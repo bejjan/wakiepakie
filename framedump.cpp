@@ -1,6 +1,9 @@
-// Debug: send the 1-bit frame buffer over serial (the 'Z' command), so a
-// screen can be turned into a PNG on a computer and compared with the design.
-// The buffer is private in the Inkplate driver; this file alone opens it up.
+// Reaches into private parts of the Inkplate library, in this one file only:
+// - the 1-bit frame buffer, sent over serial by the 'Z' command so a screen
+//   can be turned into a PNG and compared with the design;
+// - the buzzer's own digital potentiometer, to set the raw pitch setting
+//   (0-127). The library's frequency formula is wrong above ~1200 Hz, and a
+//   second driver instance doesn't reach the chip, so audio.cpp uses this.
 #define private public
 #define protected public
 #include "Inkplate.h"
@@ -8,6 +11,19 @@
 #undef protected
 
 extern Inkplate display;
+
+void buzzerSetWiper(uint8_t value)
+{
+    display.buzzer.digipot.setWiperValue(value & 0x7F);
+}
+
+// Reads the setting back from the chip (0x2F), or -1 if it doesn't answer.
+int buzzerReadWiper()
+{
+    if (Wire.requestFrom((uint8_t)0x2F, (uint8_t)1) != 1)
+        return -1;
+    return Wire.read() & 0x7F;
+}
 
 void dumpFrame()
 {

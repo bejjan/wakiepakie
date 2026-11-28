@@ -42,10 +42,10 @@ void runSoundDemo()
     int n;
     const uint8_t savedVolume = audioGetVolume();
 
-    // 1. Range: a two-octave D major scale, D5 (587 Hz) to D7 (2349 Hz).
-    showSection(1, TOTAL, tr(S_SND_RANGE), tr(S_SND_RANGE_1), "587 - 2349 Hz");
+    // 1. Range: a two-octave E major scale, E5 (659 Hz) to E7 (2637 Hz).
+    showSection(1, TOTAL, tr(S_SND_RANGE), tr(S_SND_RANGE_1), "659 - 2637 Hz");
     {
-        static const uint8_t scale[] = {74, 76, 78, 79, 81, 83, 85, 86, 88, 90, 91, 93, 95, 97, 98};
+        static const uint8_t scale[] = {76, 78, 80, 81, 83, 85, 87, 88, 90, 92, 93, 95, 97, 99, 100};
         n = 0;
         for (uint8_t m : scale)
             buf[n++] = {noteHz(m), 170}, buf[n++] = {0, 30};
@@ -55,9 +55,9 @@ void runSoundDemo()
 
     // 2. Slide: the full range, low to high and back, as smooth as the
     // digital potentiometer allows.
-    showSection(2, TOTAL, tr(S_SND_SLIDE), tr(S_SND_SLIDE_1), "572 - 2933 Hz");
-    n = sweep(buf, 0, 572, 2933, 12, 12);
-    n = sweep(buf, n, 2933, 572, 12, 12);
+    showSection(2, TOTAL, tr(S_SND_SLIDE), tr(S_SND_SLIDE_1), "627 - 2979 Hz");
+    n = sweep(buf, 0, 627, 2979, 12, 12);
+    n = sweep(buf, n, 2979, 627, 12, 12);
     if (!audioPlayAndWait(buf, n))
         return;
 

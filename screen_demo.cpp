@@ -60,11 +60,7 @@ static void drawCenterClock(uint16_t color)
     char buf[8];
     display.rtc.getRtcData();
     snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
-    display.setTextColor(color);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(2);
-    printCentered(buf, CX, CY + 30);
-    display.setTextSize(1);
+    bigPrintCentered(BigBold48, buf, CX, CY + 30, color);
 }
 
 static void comet(unsigned long durationMs)

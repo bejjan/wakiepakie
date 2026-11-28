@@ -266,10 +266,7 @@ void drawClock(bool full)
     {
         char t[8];
         formatTime(t, sizeof(t), h, m);
-        display.setFont(&FreeSansBold24pt8b);
-        display.setTextSize(4);
-        printCentered(t, 300, 262);
-        display.setTextSize(1);
+        bigPrintCentered(BigClockDigits, t, 300, 262, BLACK);
 
         // The sleeping head and what it says.
         drawArt(ART_HEAD_ASLEEP_160, 24, 296, BLACK);
@@ -330,10 +327,7 @@ void drawNumberCard(int16_t x, int value)
     iconChevron(x + w / 2, y + h - 47, 50, false, WHITE);
     char v[4];
     snprintf(v, sizeof(v), "%02d", value);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(3);
-    printCentered(v, x + w / 2, y + h / 2 + 52);
-    display.setTextSize(1);
+    bigPrintCentered(BigCardDigits, v, x + w / 2, y + h / 2 + 52, BLACK);
 }
 
 void drawSetAlarm(bool full)
@@ -437,11 +431,8 @@ void drawNight(bool full)
     display.rtc.getRtcData();
     char t[8];
     formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
+    bigPrintCentered(BigBold48, t, 300, 88, WHITE);
     display.setTextColor(WHITE);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(2);
-    printCentered(t, 300, 88);
-    display.setTextSize(1);
 
     iconMoon(500, 78, 60, WHITE, BLACK);
     iconSparkle(80, 150, 30, WHITE);

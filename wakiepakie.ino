@@ -29,6 +29,7 @@
 //   M              sound (music) demo
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
+//   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
@@ -635,6 +636,35 @@ void handleSerial()
             otaRequest(strcasecmp(arg, "install") == 0);
         else if (cmd == 'U')
             otaSetManifestUrl(arg);
+        else if (cmd == 'Q' && strncasecmp(arg, "stats", 5) == 0)
+        {
+            audioPrintPitchStats();
+            continue;
+        }
+        else if (cmd == 'Q' && everyday)
+        {
+            int ms = 500;
+            if ((arg[0] == 'f' || arg[0] == 'F') && sscanf(arg + 1, "%d %d", &h, &ms) >= 1)
+            {
+                // The library's own pitch function, for comparison: "Q f880 500".
+                audioStop();
+                delay(20);
+                display.i2cLock();
+                display.buzzer.beepOn(h);
+                display.i2cUnlock();
+                delay(ms);
+                display.i2cLock();
+                display.buzzer.beepOff();
+                display.i2cUnlock();
+                Serial.printf("CAL f%d done\n", h);
+            }
+            else if (sscanf(arg, "%d %d", &h, &ms) >= 1)
+            {
+                audioRawTone(h, ms);
+                Serial.printf("CAL %d done\n", h);
+            }
+            continue;
+        }
         else if (cmd == 'Z')
         {
             dumpFrame();

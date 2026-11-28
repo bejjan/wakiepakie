@@ -155,7 +155,7 @@ enum Lang : uint8_t
     X(VOLUME_OF, "Volym %d/%d", "Volume %d/%d")                                                                    \
     X(TAP_TO_STOP, "Tryck för att stoppa", "Tap to stop")                                                          \
     X(SND_RANGE, "Omfång", "Range")                                                                                \
-    X(SND_RANGE_1, "Två oktaver, D5 till D7", "Two octaves, D5 to D7")                                             \
+    X(SND_RANGE_1, "Två oktaver, E5 till E7", "Two octaves, E5 to E7")                                             \
     X(SND_SLIDE, "Glidning", "Slide")                                                                              \
     X(SND_SLIDE_1, "Lägsta till högsta", "Lowest to highest")                                                      \
     X(SND_SIREN, "Siren", "Siren")                                                                                 \

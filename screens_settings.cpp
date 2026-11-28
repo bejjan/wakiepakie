@@ -263,10 +263,7 @@ void drawClockStylePage(bool full)
     bool analog = clockStyle == CLOCK_ANALOG;
 
     drawPanel(24, 130, 264, 400, !analog);
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(2);
-    printCentered("07:00", 156, 318, 230);
-    display.setTextSize(1);
+    bigPrintCentered(BigSans36Digits, "07:00", 156, 318, BLACK);
     display.setFont(&FreeSansBold24pt8b);
     printCentered(tr(S_CLOCK_DIGITAL), 156, 488);
     addTarget(T_CLOCK_DIGITAL, 24, 130, 264, 400);

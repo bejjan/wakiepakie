@@ -17,9 +17,9 @@ struct Step
     uint16_t ms;
 };
 
-// What the buzzer can play (the driver caps anything outside this).
-const uint16_t BUZZER_MIN_HZ = 572;
-const uint16_t BUZZER_MAX_HZ = 2933;
+// What the buzzer can play, measured with a microphone (see audio.cpp).
+const uint16_t BUZZER_MIN_HZ = 627;
+const uint16_t BUZZER_MAX_HZ = 2979;
 
 struct RtttlInfo
 {

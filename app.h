@@ -6,6 +6,7 @@
 #include "strings.h"
 #include "text.h"
 #include "faces.h"
+#include "bigfont.h"
 #include "ui.h"
 #include "wifi.h"
 #include "ota.h"
@@ -78,6 +79,11 @@ const uint8_t VOLUME_MIN = 1;
 const uint8_t VOLUME_MAX = 5;
 
 void audioBegin();
+void audioRawTone(uint8_t wiper, uint16_t ms); // calibration: one raw pitch setting
+void buzzerSetWiper(uint8_t value);              // framedump.cpp: the buzzer's own digipot, 0-127
+uint8_t pitchSetting(uint16_t hz);               // the digipot setting for a frequency (measured curve)
+int buzzerReadWiper();                           // framedump.cpp: read the setting back, -1 on error
+void audioPrintPitchStats();                     // serial: how pitch writes are going
 void audioSetVolume(uint8_t level); // VOLUME_MIN..VOLUME_MAX
 uint8_t audioGetVolume();
 

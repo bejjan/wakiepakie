@@ -25,16 +25,42 @@ int wakeMinuteOfDay()
     return alarmEnabled ? alarmHour * 60 + alarmMinute : DEFAULT_WAKE_MINUTE;
 }
 
+bool nightWindow(int *start, int *end)
+{
+    int wake = wakeMinuteOfDay();
+    if (nightMode == NIGHT_CUSTOM)
+    {
+        *start = nightStartMinute, *end = wake;
+        return true;
+    }
+    SunTimes s = todaysSun();
+    if (s.hasRise && s.hasSet)
+    {
+        // Sunset to sunrise; if the alarm comes before sunrise, the morning ends there.
+        *start = s.setMinute;
+        *end = alarmEnabled && alarmHour * 60 + alarmMinute < s.riseMinute ? alarmHour * 60 + alarmMinute
+                                                                           : s.riseMinute;
+        return true;
+    }
+    if (s.alwaysUp)
+        return false; // midnight sun: no night at all
+    // Polar night: night until the alarm (or 07:00), then day until 19:30.
+    *start = DEFAULT_NIGHT_START_MINUTE, *end = wake;
+    return true;
+}
+
 bool isNight(int m)
 {
-    int start = nightStartMinute, wake = wakeMinuteOfDay();
-    if (start == wake)
+    int start, wake;
+    if (!nightWindow(&start, &wake) || start == wake)
         return false;
     return start > wake ? (m >= start || m < wake) : (m >= start && m < wake);
 }
 
 ScreenId homeScreen()
 {
+    if (!setupDone)
+        return SCR_SETUP_LANGUAGE; // first boot, or after a factory reset
     if (nightOverrideUntil && (long)(millis() - nightOverrideUntil) < 0)
         return SCR_CLOCK;
     nightOverrideUntil = 0;
@@ -77,6 +103,15 @@ void drawScreen(bool full)
     case SCR_WIFI_ON: drawWifiOnPage(full); break;
     case SCR_UPDATE: drawUpdatePage(full); break;
     case SCR_TESTS: drawTests(full); break;
+    case SCR_LOCATION: drawLocationPage(full); break;
+    case SCR_CLOCK_SET: drawClockSetPage(full); break;
+    case SCR_RESET: drawResetPage(full); break;
+    case SCR_SETUP_LANGUAGE:
+    case SCR_SETUP_WIFI:
+    case SCR_SETUP_LOCATION:
+    case SCR_SETUP_CLOCK:
+    case SCR_SETUP_ALARM:
+    case SCR_SETUP_DONE: drawSetupPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
 }
@@ -104,6 +139,8 @@ void onTarget(uint8_t id)
 {
     if (screen == SCR_SHOW)
         showTarget(id);
+    else if (isSetupScreen(screen))
+        setupTarget(id);
     else if (isTechScreen(screen))
         techTarget(id);
     else if (screen <= SCR_TOO_EARLY)
@@ -120,6 +157,7 @@ void screensTick()
         return;
     }
     techTick();
+    setupTick();
 
     static unsigned long lastPoll = 0;
     if (millis() - lastPoll < 500)
@@ -133,7 +171,7 @@ void screensTick()
         drawScreen(false);
 
     // The alarm.
-    if (alarmEnabled && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
+    if (alarmEnabled && setupDone && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
     {
         lastFiredMinute = m;
         showStart();
@@ -146,7 +184,7 @@ void screensTick()
     else if (screen == SCR_TOO_EARLY && inScreen > 10000)
         goTo(SCR_NIGHT);
     else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY && screen != SCR_WIFI_SETUP &&
-             millis() - lastInteraction > 120000)
+             !isSetupScreen(screen) && millis() - lastInteraction > 120000)
         goTo(homeScreen()); // two idle minutes on any other screen: back home
 
     if (m != lastMinute)
@@ -191,11 +229,12 @@ static void drawDate(int16_t x, int16_t baseline, uint16_t color)
     display.setTextColor(BLACK);
 }
 
-static void drawGearButton()
+// The settings button, top right; white on black at night.
+static void drawGearButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
 {
-    display.fillRoundRect(496, 20, 84, 84, 16, BLACK);
-    display.fillRoundRect(500, 24, 76, 76, 13, WHITE);
-    iconGear(538, 62, 46, BLACK);
+    display.fillRoundRect(496, 20, 84, 84, 16, ink);
+    display.fillRoundRect(500, 24, 76, 76, 13, paper);
+    iconGear(538, 62, 46, ink);
     addTarget(T_GEAR, 496, 20, 84, 84);
 }
 
@@ -316,16 +355,16 @@ void drawNumberCard(int16_t x, int16_t y, int16_t h, int value)
     iconChevron(x + w / 2, y + h - 20 - bar / 2, 50, false, WHITE);
     char v[4];
     snprintf(v, sizeof(v), "%02d", value);
-    // Centred between the bars.
+    // Centred between the bars; a shorter card (T3b) gets the smaller digits.
     int16_t mid = y + (16 + bar + h - 20 - bar) / 2;
-    bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
+    if (h >= 290)
+        bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
+    else
+        bigPrintCentered(BigBold48, v, x + w / 2, mid + 34, BLACK);
 }
 
-void drawSetAlarm(bool full)
+void drawAlarmEditor()
 {
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_ALARM_TITLE));
-
     // Number cards, taller now that the subtitle is gone (design Update 8).
     drawNumberCard(24, 112, 330, alarmHour);
     drawNumberCard(340, 112, 330, alarmMinute);
@@ -357,20 +396,44 @@ void drawSetAlarm(bool full)
         drawArt(ART_KNOB_OFF, 30, 476, BLACK);
     }
     addTarget(T_ALARM_SWITCH, 24, 470, 270, 100);
+}
 
+bool alarmEditTarget(uint8_t id)
+{
+    if (id == T_HOUR_UP || id == T_HOUR_DOWN)
+        alarmHour = (alarmHour + (id == T_HOUR_UP ? 1 : 23)) % 24;
+    else if (id == T_MIN_UP || id == T_MIN_DOWN)
+        alarmMinute = (alarmMinute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
+    else if (id == T_ALARM_SWITCH)
+        alarmEnabled = !alarmEnabled;
+    else
+        return false;
+    saveSettings();
+    drawScreen(false);
+    return true;
+}
+
+void drawSetAlarm(bool full)
+{
+    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
+    titleBar(tr(S_ALARM_TITLE));
+    drawAlarmEditor();
     drawDoneButton(T_ALARM_DONE);
     show(full);
 }
 
-void drawDoneButton(uint8_t id)
+void drawDoneButton(uint8_t id, Str label)
 {
     display.fillRoundRect(324, 478, 260, 100, 18, BLACK); // shadow
     display.fillRoundRect(316, 470, 260, 100, 18, BLACK);
     display.drawRoundRect(318, 472, 256, 96, 16, WHITE);
-    iconCheck(370, 520, 44, WHITE);
     display.setFont(&FreeSansBold24pt8b);
+    const char *text = tr(label);
+    // Check and label centred together (KLAR! fits as before; NÄSTA / NEXT too).
+    int16_t total = 54 + textWidth(text), left = 446 - total / 2;
+    iconCheck(left + 22, 520, 44, WHITE);
     display.setTextColor(WHITE);
-    printLeft(tr(S_ALARM_DONE_BUTTON), 402, 537);
+    printLeft(text, left + 54, 537);
     display.setTextColor(BLACK);
     addTarget(id, 316, 470, 260, 100);
 }
@@ -420,25 +483,32 @@ void drawNight(bool full)
     bigPrintCentered(BigBold48, t, 300, 88, WHITE);
     display.setTextColor(WHITE);
 
-    iconMoon(500, 78, 60, WHITE, BLACK);
-    if (batteryIcon() == BATTERY_LOW)
-        drawBatteryIcon(28, 47, BATTERY_LOW, WHITE, BLACK); // at night only when it needs charging
+    // Settings and the battery, where they are on the day clock, so a grown-up
+    // can still change things at bedtime; the moon moves to the left.
+    iconMoon(70, 66, 56, WHITE, BLACK);
+    drawGearButton(WHITE, BLACK);
+    drawBatteryIcon(426, 47, batteryIcon(), WHITE, BLACK);
     iconSparkle(80, 150, 30, WHITE);
     iconSparkle(524, 205, 20, WHITE);
     iconSparkle(94, 394, 18, WHITE);
     iconSparkle(541, 432, 30, WHITE);
     drawArt(ART_HEAD_ASLEEP_300, 150, 130, WHITE);
 
-    iconBell(230, 553, 36, WHITE);
+    // The alarm, as an outlined button that opens set-alarm (E2).
     if (alarmEnabled)
         formatTime(t, sizeof(t), alarmHour, alarmMinute);
     else
         snprintf(t, sizeof(t), "%s", tr(S_COMMON_OFF));
     display.setFont(&FreeSansBold24pt8b);
-    printLeft(t, 262, 569);
+    int16_t inner = 44 + textWidth(t), left = 300 - inner / 2, pillW = inner + 52;
+    display.fillRoundRect(left - 26, 514, pillW, 72, 36, WHITE);
+    display.fillRoundRect(left - 23, 517, pillW - 6, 66, 33, BLACK);
+    iconBell(left + 14, 549, 36, WHITE);
+    printLeft(t, left + 44, 566);
     display.setTextColor(BLACK);
+    addTarget(T_ALARM_CARD, left - 26, 514, pillW, 72);
 
-    addTarget(T_ANYWHERE, 0, 0, 600, 600);
+    addTarget(T_ANYWHERE, 0, 0, 600, 600); // after the buttons: they win where they overlap
     show(full);
 }
 
@@ -456,7 +526,8 @@ void drawTooEarly(bool full)
     textLines(tr(S_NIGHT_TOO_EARLY), 445, 188, 40, true);
 
     // Moon, 8 dots, sun: the dots fill as the night passes.
-    int start = nightStartMinute, wake = wakeMinuteOfDay(), now = nowMinuteOfDay();
+    int start = DEFAULT_NIGHT_START_MINUTE, wake = wakeMinuteOfDay(), now = nowMinuteOfDay();
+    nightWindow(&start, &wake);
     int length = (wake - start + 1440) % 1440, passed = (now - start + 1440) % 1440;
     int filled = length ? constrain(passed * 8 / length, 0, 8) : 8;
     iconMoon(48, 512, 50, WHITE, BLACK);
@@ -502,24 +573,8 @@ void everydayTarget(uint8_t id)
     case SCR_SET_ALARM:
         if (id == T_BACK)
             goTo(alarmReturn == SCR_CLOCK ? homeScreen() : alarmReturn);
-        else if (id == T_HOUR_UP || id == T_HOUR_DOWN)
-        {
-            alarmHour = (alarmHour + (id == T_HOUR_UP ? 1 : 23)) % 24;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_MIN_UP || id == T_MIN_DOWN)
-        {
-            alarmMinute = (alarmMinute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_ALARM_SWITCH)
-        {
-            alarmEnabled = !alarmEnabled;
-            saveSettings();
-            drawScreen(false);
-        }
+        else if (alarmEditTarget(id))
+            break;
         else if (id == T_ALARM_DONE)
             goTo(alarmEnabled ? SCR_ALARM_CONFIRM : homeScreen());
         break;
@@ -529,8 +584,12 @@ void everydayTarget(uint8_t id)
         break;
 
     case SCR_NIGHT:
-        // A tap at night says it's too early (the touch light comes on by itself).
-        goTo(SCR_TOO_EARLY);
+        if (id == T_GEAR)
+            goTo(SCR_SETTINGS);
+        else if (id == T_ALARM_CARD)
+            openSetAlarm(SCR_CLOCK); // back and KLAR! return home, which is night again
+        else
+            goTo(SCR_TOO_EARLY); // anywhere else: it's too early (the touch light comes on by itself)
         break;
 
     case SCR_TOO_EARLY:

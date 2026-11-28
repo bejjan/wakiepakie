@@ -187,7 +187,7 @@ static void funTime(int16_t cx, int16_t baseline, int h, int m, const BigFont &f
 // ---- Sunrise and sunset ------------------------------------------------------------
 
 // Today's sun times for the set location, recomputed when the date or location changes.
-static SunTimes todaysSun()
+SunTimes todaysSun()
 {
     static SunTimes cached;
     static int key = -1;

@@ -29,7 +29,7 @@
 //   M              sound (music) demo
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
-//   Y lat lon      location for sunrise/sunset (default Stockholm 59.33 18.07); "Y" alone shows today's times
+//   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
@@ -53,7 +53,11 @@ uint8_t alarmMinute = 0;
 bool alarmEnabled = true;
 uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
-float sunLatitude = DEFAULT_LATITUDE, sunLongitude = DEFAULT_LONGITUDE;
+uint8_t nightMode = NIGHT_SUN;
+uint8_t cityIndex = DEFAULT_CITY;
+float sunLatitude = CITIES[DEFAULT_CITY].latitude, sunLongitude = CITIES[DEFAULT_CITY].longitude;
+bool clockAuto = true;
+bool setupDone = false;
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
@@ -333,6 +337,40 @@ void setLanguage(uint8_t lang)
     Serial.printf("Language: %s\n", languageName(language));
 }
 
+void setCity(uint8_t index)
+{
+    cityIndex = index < CITY_COUNT ? index : DEFAULT_CITY;
+    sunLatitude = CITIES[cityIndex].latitude;
+    sunLongitude = CITIES[cityIndex].longitude;
+}
+
+// T10: forget everything (alarm, settings, Wi-Fi, streak, update state) and
+// start over with first-time setup. The touch calibration stays: it belongs to
+// this screen, not to the person using it.
+void factoryReset()
+{
+    audioStop();
+    TouchCurve x = touchX, y = touchY;
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak"};
+    for (const char *ns : NAMESPACES)
+    {
+        Preferences p;
+        if (p.begin(ns, false))
+        {
+            p.clear();
+            p.end();
+        }
+    }
+    prefs.clear();
+    prefs.putBytes("touchx", &x, sizeof(x));
+    prefs.putBytes("touchy", &y, sizeof(y));
+    prefs.end();
+    Serial.println("Factory reset: restarting into setup");
+    Serial.flush();
+    delay(100);
+    ESP.restart();
+}
+
 void saveSettings()
 {
     prefs.putUChar("hour", alarmHour);
@@ -344,6 +382,10 @@ void saveSettings()
     prefs.putBool("sun", sunriseLight);
     prefs.putUShort("night", nightStartMinute);
     prefs.putBool("otanight", otaAtNight);
+    prefs.putUChar("nightmode", nightMode);
+    prefs.putUChar("city", cityIndex);
+    prefs.putBool("clockauto", clockAuto);
+    prefs.putBool("setup", setupDone);
 }
 
 void printChipInfo()
@@ -642,9 +684,7 @@ void handleSerial()
             float la, lo;
             if (sscanf(arg, "%f %f", &la, &lo) == 2 && la > -66 && la < 90 && lo > -180 && lo < 180)
             {
-                sunLatitude = la, sunLongitude = lo;
-                prefs.putFloat("lat", la);
-                prefs.putFloat("lon", lo);
+                sunLatitude = la, sunLongitude = lo; // debug only: not saved, the city comes back at boot
                 redraw = everyday;
             }
             display.rtc.getRtcData();
@@ -721,6 +761,7 @@ void setup()
 {
     Serial.begin(115200);
     display.begin();
+    display.setTextWrap(false); // a too-long line is cut off, not wrapped onto the screen below
     display.setFullUpdateThreshold(20); // full refresh every 20 partial updates to clear ghosting
     display.frontlight.setState(false);
 
@@ -739,8 +780,13 @@ void setup()
     sunriseLight = prefs.getBool("sun", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
     otaAtNight = prefs.getBool("otanight", false);
-    sunLatitude = prefs.getFloat("lat", DEFAULT_LATITUDE);
-    sunLongitude = prefs.getFloat("lon", DEFAULT_LONGITUDE);
+    nightMode = prefs.getUChar("nightmode", NIGHT_SUN) == NIGHT_CUSTOM ? NIGHT_CUSTOM : NIGHT_SUN;
+    setCity(prefs.getUChar("city", DEFAULT_CITY));
+    clockAuto = prefs.getBool("clockauto", true);
+    // Devices set up before first-time setup existed already have an alarm saved.
+    setupDone = prefs.getBool("setup", prefs.isKey("hour"));
+    prefs.remove("lat"); // the old serial-set location; places come from CITIES now
+    prefs.remove("lon");
     if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
         prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY))
         touchX = touchY = TOUCH_IDENTITY;

@@ -96,14 +96,50 @@ enum Lang : uint8_t
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
     X(TECH_NIGHT_VALUE, "från %s", "from %s")                                                                      \
     X(TECH_CLOCK, "Klockan", "Clock time")                                                                         \
-    X(TECH_CLOCK_VALUE, "via Wi-Fi", "via Wi-Fi")                                                                  \
     X(TECH_CLOCK_MANUAL, "manuell", "manual")                                                                      \
     X(TECH_UPDATE, "Uppdatering", "Update")                                                                        \
-    X(TECH_TEST, "Test", "Test")                                                                                   \
-    X(TECH_TEST_VALUE, "skärm · ljud", "screen · sound")                                                           \
     X(NIGHT_TITLE, "NATTLÄGE", "NIGHT MODE")                                                                       \
-    X(NIGHT_QUESTION, "Skärmen blir mörk och tyst från:", "The screen goes dark and quiet from:")                  \
-    X(NIGHT_MORNING_HINT, "Morgon = när\nväckningen ringer", "Morning = when\nthe alarm rings")                    \
+    X(TECH_LOCATION, "Plats", "Location")                                                                          \
+    X(TECH_RESET, "Återställ", "Reset")                                                                            \
+    X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
+    X(TECH_NIGHT_VALUE_SUN, "följer solen", "follows the sun")                                                     \
+    X(NIGHT_MODE_SUN, "Följ solen", "Follow the sun")                                                              \
+    X(NIGHT_MODE_SUN_SUB, "standard", "default")                                                                   \
+    X(NIGHT_MODE_CUSTOM, "Egen tid", "Own time")                                                                   \
+    X(NIGHT_MODE_CUSTOM_SUB, "från en fast tid", "from a fixed time")                                              \
+    X(NIGHT_SUN_EXPLAIN, "Mörkt och tyst från solnedgång till soluppgång.", "Dark and quiet from sunset to sunrise.")\
+    X(NIGHT_TODAY, "I dag i %s: %s till %s.", "Today in %s: %s to %s.")                                            \
+    X(NIGHT_NO_NIGHT, "Midnattssol i %s: ingen natt i dag.", "Midnight sun in %s: no night today.")                \
+    X(NIGHT_POLAR, "Mörkertid i %s: natt till väckningen.", "Polar night in %s: night until the alarm.")           \
+    X(NIGHT_ENDS_AT_ALARM, "Natten slutar när\nväckningen ringer", "Night ends when\nthe alarm rings")             \
+    /* Location (T8), clock (T9), reset (T10) */                                                                   \
+    X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \
+    X(LOCATION_TIMEZONE, "Tidszon: Sverige (CET/CEST, sommartid automatiskt)", "Time zone: Sweden (CET/CEST, automatic summer time)")\
+    X(LOCATION_TIMEZONE_SHORT, "Tidszon: Sverige", "Time zone: Sweden")                                            \
+    X(CLOCKSET_TITLE, "KLOCKAN", "CLOCK")                                                                          \
+    X(CLOCKSET_AUTO_WIFI, "Automatiskt via Wi-Fi", "Automatic via Wi-Fi")                                          \
+    X(CLOCKSET_NO_WIFI, "Inget Wi-Fi", "No Wi-Fi")                                                                 \
+    X(CLOCKSET_SYNCED, "Ställd via Wi-Fi %s", "Set via Wi-Fi %s")                                                  \
+    X(CLOCKSET_NOT_SYNCED, "Väntar på Wi-Fi…", "Waiting for Wi-Fi…")                                               \
+    X(CLOCKSET_COL_DAY, "Dag", "Day")                                                                              \
+    X(CLOCKSET_COL_MONTH, "Mån", "Mon")                                                                            \
+    X(CLOCKSET_COL_YEAR, "År", "Year")                                                                             \
+    X(CLOCKSET_COL_HOUR, "Tim", "Hr")                                                                              \
+    X(CLOCKSET_COL_MINUTE, "Min", "Min")                                                                           \
+    X(RESET_TITLE, "ÅTERSTÄLL", "RESET")                                                                           \
+    X(RESET_WARNING_TITLE, "Allt raderas!", "Everything will be erased!")                                          \
+    X(RESET_WARNING, "Väckning, inställningar, Wi-Fi och dina stjärnor försvinner. Klockan startar om som ny och visar första-gången-guiden.", "Alarm, settings, Wi-Fi and your stars will be erased. The clock restarts as new and shows the first-time setup.")\
+    X(RESET_HOLD, "Håll inne i 3 sekunder", "Hold for 3 seconds")                                                  \
+    X(RESET_CANCEL, "Avbryt", "Cancel")                                                                            \
+    /* First-time setup (O1-O6) */                                                                                 \
+    X(SETUP_HELLO, "HEJ!", "HI!")                                                                                  \
+    X(SETUP_CHOOSE_LANGUAGE, "Välj språk / Choose language", "Välj språk / Choose language")                       \
+    X(SETUP_TAP_CARD, "Tryck på ett kort för att börja.", "Tap a card to start.")                                  \
+    X(SETUP_SKIP, "Hoppa över", "Skip")                                                                            \
+    X(SETUP_WHERE, "VAR BOR DU?", "YOUR TOWN?")                                                            \
+    X(SETUP_WIFI_SKIPPED_HINT, "Med Wi-Fi hoppas\nden här över.", "Skipped when\nWi-Fi is set up.")                \
+    X(SETUP_NEXT, "NÄSTA", "NEXT")                                                                                 \
+    X(SETUP_DONE, "NU KÖR VI!", "LET'S GO!")                                                                       \
     /* Wi-Fi (T4-T6) and the setup portal */                                                                       \
     X(WIFI_TITLE, "WI-FI", "WI-FI")                                                                                \
     X(WIFI_NOT_CONNECTED, "Inte ansluten", "Not connected")                                                        \

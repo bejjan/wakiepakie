@@ -47,7 +47,7 @@ int swedishUtcOffset(int year, int month, int day, int utcMinute)
 
 SunTimes sunTimes(int year, int month, int day, double latitude, double longitude)
 {
-    SunTimes t = {false, false, 0, 0};
+    SunTimes t = {false, false, false, 0, 0};
     int n = dayOfYear(year, month, day);
     double days = leapYear(year) ? 366 : 365;
     double g = 2 * PI_D / days * (n - 1); // fractional year (at noon would add 0.5; minutes don't care)
@@ -60,7 +60,10 @@ SunTimes sunTimes(int year, int month, int day, double latitude, double longitud
     double lat = rad(latitude);
     double cosH = (cos(rad(90.833)) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl));
     if (cosH > 1 || cosH < -1)
-        return t; // polar night (> 1) or midnight sun (< -1): no sunrise or sunset today
+    {
+        t.alwaysUp = cosH < -1; // midnight sun; cosH > 1 is polar night
+        return t;               // either way, no sunrise or sunset today
+    }
 
     double h = deg(acos(cosH));
     double noon = 720 - 4 * longitude - eqTime; // UTC minutes
@@ -71,3 +74,9 @@ SunTimes sunTimes(int year, int month, int day, double latitude, double longitud
     t.setMinute = ((setUtc + swedishUtcOffset(year, month, day, setUtc)) % 1440 + 1440) % 1440;
     return t;
 }
+
+const City CITIES[] = {
+    {"Stockholm", 59.33f, 18.07f}, {"Göteborg", 57.71f, 11.97f}, {"Malmö", 55.60f, 13.00f}, {"Uppsala", 59.86f, 17.64f},
+    {"Umeå", 63.83f, 20.26f},      {"Luleå", 65.58f, 22.15f},   {"Kiruna", 67.86f, 20.23f},
+};
+const int CITY_COUNT = sizeof(CITIES) / sizeof(CITIES[0]);

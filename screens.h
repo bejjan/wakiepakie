@@ -2,6 +2,7 @@
 #pragma once
 
 #include "app.h"
+#include "sun.h"
 
 // Night: from nightStartMinute (a setting, default 19:30) until wake-up (the
 // alarm time, or 07:00 with the alarm off).
@@ -11,6 +12,9 @@ const int DEFAULT_WAKE_MINUTE = 7 * 60;
 int nowMinuteOfDay();
 int wakeMinuteOfDay();
 bool isNight(int minuteOfDay);
+// Tonight's night window in minutes of the day; false when there's no night
+// at all (midnight sun with "Följ solen").
+bool nightWindow(int *start, int *end);
 
 extern unsigned long lastInteraction; // millis() of the last tap
 
@@ -25,8 +29,11 @@ void everydayTarget(uint8_t id);
 void openSetAlarm(ScreenId returnTo);
 // The E2-style number card with up/down bars (also used for the night start).
 void drawNumberCard(int16_t x, int16_t y, int16_t h, int value);
-// KLAR! button (E2, T3).
-void drawDoneButton(uint8_t id);
+// KLAR! button (E2, T3), or another label (NÄSTA in first-time setup).
+void drawDoneButton(uint8_t id, Str label = S_ALARM_DONE_BUTTON);
+// E2's hour and minute cards and PÅ/AV switch (also O5), and their taps.
+void drawAlarmEditor();
+bool alarmEditTarget(uint8_t id);
 // A 2 s press on the night screens shows the normal clock for 3 minutes, so a
 // grown-up can still set the alarm at bedtime.
 void everydayLongPress();
@@ -38,6 +45,7 @@ void drawTunePage(bool full);
 void drawWildPage(bool full);
 void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
+void drawLanguageCards(); // the Svenska / English cards (T2, O1)
 void drawTests(bool full);
 void settingsTarget(uint8_t id);
 
@@ -48,9 +56,32 @@ void drawWifiOffPage(bool full);
 void drawWifiSetupPage(bool full);
 void drawWifiOnPage(bool full);
 void drawUpdatePage(bool full);
+void drawLocationPage(bool full);
+void drawClockSetPage(bool full);
+void drawResetPage(bool full);
 void techTarget(uint8_t id);
 bool isTechScreen(ScreenId s);
 void techTick(); // follows Wi-Fi state changes on the Wi-Fi pages
+// Pieces first-time setup shares with TEKNIK.
+void drawWifiOffBody();               // T4's status panel and phone button
+void openWifiSetupFromSetup();        // T5, returning to O3 (connected) or O2
+void drawCityRows(int16_t y0, int16_t pitch, int16_t h); // T8's city list
+void clockEditBegin();                // the T9 columns start from the RTC
+bool clockEditTarget(uint8_t id);     // a column's up/down; false if not one
+void clockEditSave();                 // writes the RTC
+void drawClockColumns(int16_t labelY, int16_t colY, int16_t colH);
+void formatLastSync(char *out, size_t size); // "i dag 03:00"
+void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
+                    const char *label, uint8_t id);
+
+// First-time setup, O1-O6 (screens_setup.cpp)
+bool isSetupScreen(ScreenId s);
+void drawSetupPage(bool full);
+void setupTarget(uint8_t id);
+void setupTick();
+
+// Today's sunrise and sunset at the chosen place (clock_faces.cpp, cached per day).
+SunTimes todaysSun();
 
 // Clock faces (clock_faces.cpp).
 const char *clockFaceName(uint8_t face);

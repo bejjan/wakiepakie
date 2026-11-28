@@ -51,7 +51,8 @@ bool nightWindow(int *start, int *end)
 
 bool invertedAtNight(ScreenId s)
 {
-    if (s == SCR_NIGHT || s == SCR_TOO_EARLY || s == SCR_SHOW || isSetupScreen(s))
+    // Never during first-time setup, the Wi-Fi pages it opens included.
+    if (!setupDone || s == SCR_NIGHT || s == SCR_TOO_EARLY || s == SCR_SHOW || isSetupScreen(s))
         return false;
     return isNight(nowMinuteOfDay());
 }

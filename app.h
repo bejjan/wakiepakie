@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.5.0"
+#define FW_VERSION "0.6.0"
 
 extern Inkplate display;
 

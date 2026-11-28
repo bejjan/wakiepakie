@@ -470,6 +470,21 @@ void touchLight()
 
 static void touchLightTick()
 {
+    // First-time setup: the light stays on the whole way through (the phone
+    // pages included), at day brightness; after "NU KÖR VI!" the usual 15 s.
+    static bool setupLight = false;
+    if (!setupDone && !showActive())
+    {
+        if (!setupLight)
+        {
+            display.frontlight.setState(true);
+            display.frontlight.setBrightness(TOUCH_LIGHT_DAY);
+            setupLight = true;
+        }
+        touchLightUntil = millis() + TOUCH_LIGHT_MS;
+        return;
+    }
+    setupLight = false;
     if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
     {
         touchLightUntil = 0;

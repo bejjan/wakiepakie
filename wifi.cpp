@@ -366,9 +366,12 @@ void wifiTick()
             time_t now = time(nullptr);
             if (now > 1700000000) // NTP has answered
             {
-                writeRtc(now);
-                lastSync = now;
-                store.putULong("sync", lastSync);
+                if (clockAuto) // with the clock set by hand, Wi-Fi leaves it alone
+                {
+                    writeRtc(now);
+                    lastSync = now;
+                    store.putULong("sync", lastSync);
+                }
                 synced = true;
                 changed = true;
             }

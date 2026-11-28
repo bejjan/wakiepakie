@@ -266,16 +266,8 @@ void drawClockStylePage(bool full)
 
 // ---- G2e: language ----------------------------------------------------------------
 
-void drawLanguagePage(bool full)
+void drawLanguageCards()
 {
-    drawBackButton(20, 16);
-    addTarget(T_BACK, 20, 16, 80, 76);
-    outlinedText(tr(S_LANGUAGE_TITLE_BIG), 116, 75);
-    display.setFont(&FreeSansBold24pt8b);
-    int16_t after = 116 + textWidth(tr(S_LANGUAGE_TITLE_BIG)) + 26;
-    display.setFont(&FreeSans18pt8b);
-    printLeft(tr(S_LANGUAGE_TITLE_SMALL), after, 66);
-
     static const char *const GREETING[LANG_COUNT] = {"Hej!", "Hi!"};
     for (int l = 0; l < LANG_COUNT; l++)
     {
@@ -288,6 +280,19 @@ void drawLanguagePage(bool full)
         printCentered(languageName(l), x + 132, y + 318, 240);
         addTarget(l == LANG_SV ? T_LANG_SV : T_LANG_EN, x, y, 264, 350);
     }
+}
+
+void drawLanguagePage(bool full)
+{
+    drawBackButton(20, 16);
+    addTarget(T_BACK, 20, 16, 80, 76);
+    outlinedText(tr(S_LANGUAGE_TITLE_BIG), 116, 75);
+    display.setFont(&FreeSansBold24pt8b);
+    int16_t after = 116 + textWidth(tr(S_LANGUAGE_TITLE_BIG)) + 26;
+    display.setFont(&FreeSans18pt8b);
+    printLeft(tr(S_LANGUAGE_TITLE_SMALL), after, 66);
+
+    drawLanguageCards();
     drawDashedRoundRect(24, 500, 552, 72, 18, BLACK);
     display.setFont(&FreeSans12pt8b);
     printCentered("(nästa språk / next language)", 300, 544);

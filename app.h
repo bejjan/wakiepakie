@@ -126,7 +126,22 @@ enum WildLevel : uint8_t
 extern uint8_t alarmHour, alarmMinute;
 extern bool alarmEnabled;
 extern uint8_t clockFace;
-extern uint16_t nightStartMinute; // minute of the day night mode starts (default 19:30)
+extern uint16_t nightStartMinute; // "Egen tid": minute of the day night mode starts (default 19:30)
+
+// Night mode: follow the sun (default: sunset to sunrise at the chosen place),
+// or a fixed start time that ends at the alarm.
+enum NightMode : uint8_t
+{
+    NIGHT_SUN,
+    NIGHT_CUSTOM,
+};
+extern uint8_t nightMode;
+extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
+extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
+extern bool setupDone;    // the first-time setup has been completed
+
+// Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
+void factoryReset();
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
@@ -174,7 +189,16 @@ enum ScreenId : uint8_t
     SCR_WIFI_SETUP,    // T5
     SCR_WIFI_ON,       // T6
     SCR_UPDATE,        // T7
-    SCR_TESTS,         // demos and calibration
+    SCR_TESTS,         // demos and calibration (serial only now)
+    SCR_LOCATION,      // T8
+    SCR_CLOCK_SET,     // T9 / T9a
+    SCR_RESET,         // T10
+    SCR_SETUP_LANGUAGE, // O1..O6: first-time setup
+    SCR_SETUP_WIFI,
+    SCR_SETUP_LOCATION,
+    SCR_SETUP_CLOCK,
+    SCR_SETUP_ALARM,
+    SCR_SETUP_DONE,
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -214,6 +238,21 @@ enum TargetId : uint8_t
     T_UPDATE_AUTO,
     T_UPDATE_CHECK,
     T_UPDATE_INSTALL,
+    T_TECH_LOCATION,
+    T_TECH_RESET,
+    T_NIGHT_SUN,
+    T_NIGHT_CUSTOM,
+    T_CITY_0, // .. + 6
+    T_CITY_6 = T_CITY_0 + 6,
+    T_CLOCK_AUTO,
+    T_SET_UP_0, // ..+4: day, month, year, hour, minute up
+    T_SET_UP_4 = T_SET_UP_0 + 4,
+    T_SET_DOWN_0,
+    T_SET_DOWN_4 = T_SET_DOWN_0 + 4,
+    T_RESET_HOLD,
+    T_RESET_CANCEL,
+    T_SETUP_SKIP,
+    T_SETUP_NEXT,
     T_VOLUME_1, // .. T_VOLUME_1 + 4
     T_VOLUME_5 = T_VOLUME_1 + 4,
     T_VOLUME_TEST,
@@ -248,8 +287,10 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 void drawDialFace(int16_t cx, int16_t cy, int16_t r, bool numbers);
 void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute);
 
-// Where sunrise and sunset are computed for (the sun icons on the analog faces).
+// Where sunrise and sunset are computed for (from cityIndex, or a serial override).
 extern float sunLatitude, sunLongitude;
+void setCity(uint8_t index);
+uint8_t dayOfWeek(int y, int m, int d); // 0 = Sunday
 
 // The wake-up show (show.cpp).
 void showStart();

@@ -29,7 +29,9 @@ int main()
     printf("Kiruna 21 Dec: %s\n", polar.hasRise || polar.hasSet ? "has sun events" : "polar night, no icons");
     assert(!polar.hasRise && !polar.hasSet);
     SunTimes midnightSun = sunTimes(2026, 6, 21, 67.86, 20.23);
-    assert(!midnightSun.hasRise && !midnightSun.hasSet);
+    assert(!midnightSun.hasRise && !midnightSun.hasSet && midnightSun.alwaysUp);
+    assert(!polar.alwaysUp);
+    assert(CITY_COUNT == 7);
 
     // Summer time: 2026 switches on 29 Mar and 25 Oct at 01:00 UTC.
     assert(swedishUtcOffset(2026, 3, 29, 59) == 60 && swedishUtcOffset(2026, 3, 29, 60) == 120);

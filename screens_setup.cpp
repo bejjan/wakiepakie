@@ -1,10 +1,11 @@
-// First-time setup (design O1-O7), on first boot and after a factory reset:
-// language, Wi-Fi (skippable), location, the clock (only without Wi-Fi), the
+// First-time setup (design O1-O7, with O1b), on first boot and after a factory reset:
+// language, who wakes her (O1b), Wi-Fi (skippable), location, the clock (only without Wi-Fi), the
 // first alarm, how wild, then "NU KÖR VI!" and the clock. Back on steps 2-6 goes to the
 // previous step. Most pieces are System's, E2's and G2c's, drawn here with progress
 // dots instead of the usual title bar.
 
 #include "screens.h"
+#include "sprites.h"
 
 static const unsigned long DONE_MS = 3000; // O7 stays this long
 static bool cityFromPhone = false;         // Wi-Fi set up from O2: O3 and O4 were skipped
@@ -20,16 +21,16 @@ bool isSetupScreen(ScreenId s)
 }
 
 // Seven dots at the top right, filled up to the current step (O1 = 0).
-static const int SETUP_STEPS = 7;
+static const int SETUP_STEPS = 8;
 
 static void progressDots(int step)
 {
-    const int16_t pitch = 22, r = 8;
-    LayoutOff off; // even spacing: place the row by its right end, already padded
-    int16_t first = lay(572) - (SETUP_STEPS - 1) * pitch - r;
+    const int16_t pitch = 20, r = 8;
+    LayoutOff off; // final coordinates (Update 36): 16 px dots, top-left x 412 + 20k, y 51
+    const int16_t first = 420;
     for (int k = 0; k < SETUP_STEPS; k++)
     {
-        int16_t cx = first + pitch * k, cy = 59; // Update 24: centres 424 + 22k, y 59
+        int16_t cx = first + pitch * k, cy = 59;
         gFillCircle(cx, cy, r, BLACK);
         if (k > step)
             gFillCircle(cx, cy, r - 2, WHITE);
@@ -39,9 +40,9 @@ static void progressDots(int step)
 // Title with a back button (steps 2-5) and the dots.
 static void setupTitle(Str title, int step)
 {
-    // A title that would run into the dots (left edge 416) gets the smaller pixel size.
+    // A title that would run into the dots (left edge 412) gets the smaller pixel size.
     display.setFont(&PixelTitle);
-    bool fits = lay(116) + textWidth(tr(title)) + 8 <= 416 - 8;
+    bool fits = lay(116) + textWidth(tr(title)) + 8 <= 412 - 8;
     titleBar(tr(title), fits ? nullptr : &PixelLabel);
     progressDots(step);
 }
@@ -51,8 +52,9 @@ static ScreenId previousStep(ScreenId s)
 {
     switch (s)
     {
-    case SCR_SETUP_WIFI: return SCR_SETUP_LANGUAGE;
-    case SCR_SETUP_LOCATION: return wifiHasCredentials() ? SCR_SETUP_LANGUAGE : SCR_SETUP_WIFI;
+    case SCR_SETUP_CHARACTER: return SCR_SETUP_LANGUAGE;
+    case SCR_SETUP_WIFI: return SCR_SETUP_CHARACTER;
+    case SCR_SETUP_LOCATION: return wifiHasCredentials() ? SCR_SETUP_CHARACTER : SCR_SETUP_WIFI;
     case SCR_SETUP_CLOCK: return SCR_SETUP_LOCATION;
     case SCR_SETUP_WILD: return SCR_SETUP_ALARM;
     case SCR_SETUP_ALARM:
@@ -134,10 +136,15 @@ void drawSetupPage(bool full)
         break;
     }
 
+    case SCR_SETUP_CHARACTER: // O1b: Vem väcker? (the G2e cards, no badge)
+        setupTitle(S_CHARACTER_TITLE, 1);
+        drawCharacterCards(false);
+        break;
+
     case SCR_SETUP_WIFI: // O2: "Ska vi använda Wi-Fi?" - yes with the phone, or no thanks
     {
-        setupTitle(S_WIFI_TITLE, 1);
-        drawArt2x(ART_AVATAR_ON, 4, 298, BLACK);
+        setupTitle(S_WIFI_TITLE, 2);
+        drawArt(ART_HEAD_THINKING, 4, 298, BLACK);
         bubble(24, 108, 552, 168, 108, 150, 128, 318);
         display.setFont(&FreeSansBold24pt8b);
         printCentered(tr(S_SETUP_WIFI_QUESTION), 300, 166, 520);
@@ -165,7 +172,7 @@ void drawSetupPage(bool full)
     }
 
     case SCR_SETUP_LOCATION: // O3: the cities in two columns
-        setupTitle(S_SETUP_WHERE, 2);
+        setupTitle(S_SETUP_WHERE, 3);
         drawCityGrid();
         display.setFont(&FreeSans12pt8b);
         printLeft(tr(S_LOCATION_TIMEZONE_SHORT), 24, 528);
@@ -174,7 +181,7 @@ void drawSetupPage(bool full)
 
     case SCR_SETUP_CLOCK: // O4
         drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-        setupTitle(S_CLOCKSET_TITLE, 3);
+        setupTitle(S_CLOCKSET_TITLE, 4);
         drawClockColumns(108, 148, 290);
         drawPanel(24, 470, 270, 100, false, 6);
         iconWifi(56, 504, 30, BLACK);
@@ -185,19 +192,19 @@ void drawSetupPage(bool full)
 
     case SCR_SETUP_ALARM: // O5
         drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-        setupTitle(S_ALARM_TITLE, 4);
+        setupTitle(S_ALARM_TITLE, 5);
         drawAlarmEditor();
         drawDoneButton(T_SETUP_NEXT, S_SETUP_NEXT);
         break;
 
     case SCR_SETUP_WILD: // O6: how wild; tapping a card goes on
-        setupTitle(S_WILD_TITLE, 5);
+        setupTitle(S_WILD_TITLE, 6);
         drawWildCards(false);
         break;
 
     case SCR_SETUP_DONE: // O7: the thumbs up, then the clock
         drawArt2x(ART_FACE_THUMBSUP, 0, 0, BLACK);
-        progressDots(6);
+        progressDots(7);
         drawBurst(300, 548, 280, 44, WHITE, BLACK);
         display.setFont(&FreeSansBold24pt8b);
         printCentered(tr(S_SETUP_DONE), 300, 561, 480);
@@ -231,6 +238,15 @@ void setupTarget(uint8_t id)
         if (id == T_LANG_SV || id == T_LANG_EN)
         {
             setLanguage(id == T_LANG_SV ? LANG_SV : LANG_EN);
+            goToStep(SCR_SETUP_CHARACTER);
+        }
+        break;
+
+    case SCR_SETUP_CHARACTER: // O1b: a tap chooses who wakes her and goes on
+        if (id >= T_CHAR_0 && id < T_CHAR_0 + CHARACTER_COUNT)
+        {
+            character = id - T_CHAR_0;
+            saveSettings();
             goToStep(wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_WIFI);
         }
         break;

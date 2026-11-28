@@ -25,7 +25,6 @@ enum Lang : uint8_t
     /* Clock (E1) */                                                                                               \
     X(CLOCK_FACE_NORMAL, "Normal", "Normal")                                                                       \
     X(CLOCK_FACE_LED, "LED", "LED")                                                                                \
-    X(CLOCK_FACE_DOTS, "Prickar", "Dot matrix")                                                                    \
     X(CLOCK_FACE_FUN, "Rolig", "Fun")                                                                              \
     X(CLOCK_FACE_ANALOG, "Analog", "Analog")                                                                       \
     X(CLOCK_FACE_VIFTA, "Vifta", "Wave")                                                                           \
@@ -93,10 +92,31 @@ enum Lang : uint8_t
     /* Settings split: hers vs SYSTEM */                                                                           \
     X(SETTINGS_ALARM_TIME, "Väckningstid", "Wake-up time")                                                         \
     X(SETTINGS_TECH, "System", "System")                                                                           \
+    X(SETTINGS_CHARACTER, "Vem väcker?", "Who wakes you?")                                                         \
+    X(CHARACTER_TITLE, "VEM VÄCKER?", "WHO WAKES?")                                                                \
+    X(CHARACTER_QUESTION, "Vem ska väcka dig på morgonen?", "Who should wake you up?")                             \
+    X(CHARACTER_DAD, "Johan", "Johan")                                                                             \
+    X(CHARACTER_MOA, "Moa", "Moa")                                                                                 \
     X(TECH_TITLE, "SYSTEM", "SYSTEM")                                                                              \
     X(TECH_WIFI, "Wi-Fi", "Wi-Fi")                                                                                 \
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
-    X(TECH_NIGHT_VALUE, "från %s", "from %s")                                                                      \
+    X(TECH_NIGHT_VALUE, "%s–%s", "%s–%s")                                                                          \
+    X(NIGHT_START, "Natten börjar", "Night starts")                                                                \
+    X(NIGHT_END, "Natten slutar", "Night ends")                                                                    \
+    X(NIGHT_DUSK, "Skymning", "Dusk")                                                                              \
+    X(NIGHT_DAWN, "Gryning", "Dawn")                                                                               \
+    X(NIGHT_DUSK_VALUE, "%s före", "%s before")                                                                    \
+    X(NIGHT_DAWN_VALUE, "%s efter", "%s after")                                                                    \
+    X(NIGHT_DURATION_OFF, "Av", "Off")                                                                             \
+    X(NIGHT_DURATION_30, "30 min", "30 min")                                                                       \
+    X(NIGHT_DURATION_60, "1 tim", "1 hr")                                                                          \
+    X(NIGHT_DURATION_120, "2 tim", "2 hrs")                                                                        \
+    X(NIGHT_START_INFO, "Skymningen börjar\n%s innan.", "Dusk starts\n%s before.")                                 \
+    X(NIGHT_END_INFO, "Sen kommer gryningen\n%s.", "Then dawn comes\nfor %s.")                                     \
+    X(NIGHT_NO_DUSK, "Ingen skymning\nföre natten.", "No dusk\nbefore the night.")                                 \
+    X(NIGHT_NO_DAWN, "Ingen gryning\nefter natten.", "No dawn\nafter the night.")                                  \
+    X(DUSK_BUBBLE, "Snart läggdags!", "Bedtime soon!")                                                             \
+    X(DAWN_BUBBLE, "God morgon!", "Good morning!")                                                                 \
     X(TECH_CLOCK, "Klockan", "Clock time")                                                                         \
     X(TECH_CLOCK_MANUAL, "manuell", "manual")                                                                      \
     X(TECH_UPDATE, "Uppdatering", "Update")                                                                        \
@@ -104,16 +124,6 @@ enum Lang : uint8_t
     X(TECH_LOCATION, "Plats", "Location")                                                                          \
     X(TECH_RESET, "Återställ", "Reset")                                                                            \
     X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
-    X(TECH_NIGHT_VALUE_SUN, "följer solen", "follows the sun")                                                     \
-    X(NIGHT_MODE_SUN, "Följ solen", "Follow the sun")                                                              \
-    X(NIGHT_MODE_SUN_SUB, "standard", "default")                                                                   \
-    X(NIGHT_MODE_CUSTOM, "Egen tid", "Own time")                                                                   \
-    X(NIGHT_MODE_CUSTOM_SUB, "från en fast tid", "from a fixed time")                                              \
-    X(NIGHT_SUN_EXPLAIN, "Mörkt och tyst från solnedgång till soluppgång.", "Dark and quiet from sunset to sunrise.")\
-    X(NIGHT_TODAY, "I dag i %s: %s till %s.", "Today in %s: %s to %s.")                                            \
-    X(NIGHT_NO_NIGHT, "Midnattssol i %s: ingen natt i dag.", "Midnight sun in %s: no night today.")                \
-    X(NIGHT_POLAR, "Mörkertid i %s: natt till väckningen.", "Polar night in %s: night until the alarm.")           \
-    X(NIGHT_ENDS_AT_ALARM, "Natten slutar när\nväckningen ringer", "Night ends when\nthe alarm rings")             \
     /* Location (T8), clock (T9), reset (T10) */                                                                   \
     X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \
     X(LOCATION_TIMEZONE, "Tidszon: Sverige (CET/CEST, sommartid automatiskt)", "Time zone: Sweden (CET/CEST, automatic summer time)")\

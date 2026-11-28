@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.6.2"
+#define FW_VERSION "0.7.0"
 
 extern Inkplate display;
 
@@ -111,7 +111,7 @@ enum ClockFace : uint8_t
 {
     FACE_NORMAL,
     FACE_LED,
-    FACE_DOTS, // "Prickar", 5x7 dot matrix
+    FACE_DOTS, // retired ("Prickar", Update 33): kept so saved numbers still mean the same; shown as Normal
     FACE_FUN,  // "Rolig", outlined bouncing digits
     FACE_ANALOG,
     FACE_VIFTA, // analog, the parent's arms are the hands
@@ -135,10 +135,11 @@ extern uint16_t nightStartMinute; // "Egen tid": minute of the day night mode st
 // or a fixed start time that ends at the alarm.
 enum NightMode : uint8_t
 {
-    NIGHT_SUN,
+    NIGHT_SUN_RETIRED, // "Följ solen" is gone (design Update 31); kept so the enum doesn't renumber
     NIGHT_CUSTOM,
 };
-extern uint8_t nightMode;
+extern uint16_t nightEndMinute;      // night ends here (or at the alarm, if that comes first)
+extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and after the night (0 = off)
 extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
 extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
 extern bool setupDone;    // the first-time setup has been completed
@@ -187,7 +188,7 @@ enum ScreenId : uint8_t
     SCR_CLOCK_STYLE,   // G2d
     SCR_TECH,          // T1: grown-up menu
     SCR_LANGUAGE,      // T2
-    SCR_NIGHT_MODE,    // T3
+    SCR_NIGHT_MODE,    // T3: the timeline and four rows
     SCR_WIFI_OFF,      // T4
     SCR_WIFI_SETUP,    // T5
     SCR_WIFI_ON,       // T6
@@ -197,12 +198,16 @@ enum ScreenId : uint8_t
     SCR_CLOCK_SET,     // T9 / T9a
     SCR_RESET,         // T10
     SCR_SETUP_LANGUAGE, // O1..O7: first-time setup
+    SCR_SETUP_CHARACTER, // O1b: Vem väcker?
     SCR_SETUP_WIFI,
     SCR_SETUP_LOCATION,
     SCR_SETUP_CLOCK,
     SCR_SETUP_ALARM,
     SCR_SETUP_WILD,    // O6: Hur vild?
     SCR_SETUP_DONE,
+    SCR_CHARACTER,     // G2e: Vem väcker?
+    SCR_NIGHT_START,   // T3b
+    SCR_NIGHT_END,     // T3c
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -229,6 +234,9 @@ enum TargetId : uint8_t
     T_TILE_ALARM_TIME,
     T_TILE_ALARM_ONOFF,
     T_TILE_TECH,
+    T_TILE_CHARACTER,
+    T_CHAR_0, // .. + CHARACTER_COUNT - 1
+    T_CHAR_LAST = T_CHAR_0 + 7,
     T_TECH_WIFI,
     T_TECH_LANGUAGE,
     T_TECH_NIGHT,
@@ -244,8 +252,10 @@ enum TargetId : uint8_t
     T_UPDATE_INSTALL,
     T_TECH_LOCATION,
     T_TECH_RESET,
-    T_NIGHT_SUN,
-    T_NIGHT_CUSTOM,
+    T_NIGHT_START_ROW,
+    T_NIGHT_END_ROW,
+    T_DUSK_ROW,
+    T_DAWN_ROW,
     T_CITY_0, // .. + 6
     T_CITY_6 = T_CITY_0 + 6,
     T_CLOCK_AUTO,
@@ -324,6 +334,8 @@ struct LayoutOff                         // draw as is, for the lifetime of this
 void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);
 void fillRoundRectF(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color);
 void fillScreenF(uint16_t color);
+// A 4x4 Bayer dither (ink where the matrix value < level: 4 = 25 %, 2 = 12.5 %).
+void fillDither(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t level);
 uint8_t dayOfWeek(int y, int m, int d); // 0 = Sunday
 
 // The wake-up show (show.cpp).

@@ -7,7 +7,8 @@
 
 const char *clockFaceName(uint8_t face)
 {
-    static const Str NAMES[FACE_COUNT] = {S_CLOCK_FACE_NORMAL, S_CLOCK_FACE_LED,    S_CLOCK_FACE_DOTS,
+    // FACE_DOTS (Prickar) is retired (design Update 33): it shows as Normal.
+    static const Str NAMES[FACE_COUNT] = {S_CLOCK_FACE_NORMAL, S_CLOCK_FACE_LED,    S_CLOCK_FACE_NORMAL,
                                           S_CLOCK_FACE_FUN,    S_CLOCK_FACE_ANALOG, S_CLOCK_FACE_VIFTA};
     return tr(NAMES[face < FACE_COUNT ? face : 0]);
 }
@@ -98,59 +99,6 @@ static void ledTime(float x, float y, int h, int m, const LedGeometry &g)
             fillRectF(cx - g.square / 2, y + g.h * 0.30f - g.square / 2, g.square, g.square, BLACK);
             fillRectF(cx - g.square / 2, y + g.h * 0.66f - g.square / 2, g.square, g.square, BLACK);
             x += g.colonW + g.spacing;
-        }
-    }
-}
-
-// ---- Prickar (5x7 dot matrix) ---------------------------------------------------------------
-
-static const uint8_t DOT_DIGITS[10][7] = {
-    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
-    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}, {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},
-    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
-    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},
-    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}, {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},
-};
-
-static void dotColumn(float x, float y, uint8_t rowsLit, float pitch, float rLit, float rUnlit)
-{
-    for (int r = 0; r < 7; r++)
-    {
-        float cx = x + pitch / 2, cy = y + r * pitch + pitch / 2;
-        if (rowsLit & (1 << r))
-            gFillCircle(cx, cy, rLit, BLACK);
-        else if (rUnlit >= 1)
-            gFillCircle(cx, cy, rUnlit, BLACK);
-        else if (rUnlit > 0)
-            gDrawPixel(cx, cy, BLACK);
-    }
-}
-
-static void dotTime(float x, float y, int h, int m, float pitch, float rLit, float rUnlit, float charGap)
-{
-    if (layoutOn())
-    {
-        LayoutOff off;
-        dotTime(lay(lroundf(x)), lay(lroundf(y)), h, m, pitch, rLit, rUnlit, charGap);
-        return;
-    }
-    int d[4];
-    digitsOf(h, m, d);
-    for (int i = 0; i < 4; i++)
-    {
-        for (int col = 0; col < 5; col++)
-        {
-            uint8_t rows = 0;
-            for (int r = 0; r < 7; r++)
-                if (DOT_DIGITS[d[i]][r] & (0x10 >> col))
-                    rows |= 1 << r;
-            dotColumn(x + col * pitch, y, rows, pitch, rLit, rUnlit);
-        }
-        x += 5 * pitch + charGap;
-        if (i == 1)
-        {
-            dotColumn(x, y, (1 << 2) | (1 << 4), pitch, rLit, rUnlit); // colon: rows 2 and 4
-            x += pitch + charGap;
         }
     }
 }
@@ -267,7 +215,10 @@ static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
 
 static void viftaFace(int h, int m)
 {
-    const int16_t cx = 300, cy = 316, r = 196; // no outer ring (design Update 9)
+    // The dial keeps its size with the padding: only its centre moves (design
+    // Update 24 measured it this way: ticks at radius 172-193, numerals at 155).
+    LayoutOff off;
+    const int16_t cx = lay(300), cy = lay(316), r = 196; // no outer ring (design Update 9)
     for (int i = 0; i < 60; i++)
     {
         bool hourTick = i % 5 == 0;
@@ -281,14 +232,14 @@ static void viftaFace(int h, int m)
         float a = (n * 30 - 90) * DEG_TO_RAD;
         char num[3];
         snprintf(num, sizeof(num), "%d", n);
-        printCentered(num, cx + 160 * cosf(a), cy + 160 * sinf(a) + 17);
+        printCentered(num, cx + 155 * cosf(a), cy + 155 * sinf(a) + 17);
     }
     drawSunIcons(cx, cy, 112, 44); // under the arms
     drawArm(ARM_HOUR, cx, cy, (h % 12 + m / 60.0f) * 30);
     drawArm(ARM_MINUTE, cx, cy, m * 6.0f);
     ArtId head = alarmEnabled ? ART_VIFTA_HEAD_ON : ART_VIFTA_HEAD_OFF;
-    drawArtOpaque(head, 254, 256, BLACK, WHITE); // on top of the sleeves
-    addTarget(T_ALARM_CARD, 254, 256, 93, 112); // tap the head: set the alarm
+    drawArtOpaque(head, cx - 46, cy - 60, BLACK, WHITE); // on top of the arms' roots
+    addTarget(T_ALARM_CARD, cx - 46, cy - 60, 93, 112);   // tap the head: set the alarm
 }
 
 // ---- Drawing --------------------------------------------------------------------------------
@@ -304,9 +255,6 @@ void drawClockFace(uint8_t face, int h, int m)
         ledTime(38, 150, h, m, g);
         break;
     }
-    case FACE_DOTS:
-        dotTime(24, 160, h, m, 24, 10, 1.6f, 12);
-        break;
     case FACE_FUN:
         funTime(300, 330, h, m, BigFunDigits, 8, 8, FUN_BOUNCE, 17);
         break;
@@ -347,9 +295,6 @@ void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
         ledTime(cx - 117, y + 16, 7, 0, g);
         break;
     }
-    case FACE_DOTS:
-        dotTime(cx - 103, y + 18, 7, 0, 9, 4, 0, 4);
-        break;
     case FACE_FUN:
         funTime(cx, y + 82, 7, 0, BigBold48, 3, 3, FUN_BOUNCE, 6);
         break;

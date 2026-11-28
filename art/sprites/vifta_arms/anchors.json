@@ -1,0 +1,65 @@
+{
+  "minute_point": {
+    "source": "point",
+    "radius_px": 183,
+    "tight_size_px": [
+      37,
+      184
+    ],
+    "pivot_px": [
+      16,
+      183
+    ],
+    "centered_size_px": [
+      401,
+      401
+    ],
+    "centered_pivot_px": [
+      200,
+      200
+    ],
+    "zero_angle": "12 o\u2019clock; positive clockwise"
+  },
+  "hour_fist": {
+    "source": "fist",
+    "radius_px": 136,
+    "tight_size_px": [
+      36,
+      138
+    ],
+    "pivot_px": [
+      13,
+      136
+    ],
+    "centered_size_px": [
+      401,
+      401
+    ],
+    "centered_pivot_px": [
+      200,
+      200
+    ],
+    "zero_angle": "12 o\u2019clock; positive clockwise"
+  },
+  "hour_point": {
+    "source": "point",
+    "radius_px": 136,
+    "tight_size_px": [
+      32,
+      137
+    ],
+    "pivot_px": [
+      14,
+      136
+    ],
+    "centered_size_px": [
+      401,
+      401
+    ],
+    "centered_pivot_px": [
+      200,
+      200
+    ],
+    "zero_angle": "12 o\u2019clock; positive clockwise"
+  }
+}

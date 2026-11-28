@@ -4,6 +4,7 @@
 // here.
 
 #include "screens.h"
+#include "sprites.h"
 
 void runDemo(void (*demo)()); // wakiepakie.ino
 
@@ -80,7 +81,7 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
 }
 
 static void iconVolumeTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSpeaker(cx, cy, s, c); }
-static void iconWildTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSparkle(cx, cy, s, c); }
+static void iconWildTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconBolt(cx, cy, s, c); }
 
 void drawSettingsMenu(bool full)
 {
@@ -96,16 +97,53 @@ void drawSettingsMenu(bool full)
     tuneName(tuneIndex, tune, sizeof(tune));
 
     const int16_t L = 24, R = 308;
-    // One alarm tile, full width: the time, or "Av" when the alarm is off. It opens
-    // set-alarm (E2), which has the PÅ/AV switch.
-    tile(L, 110, iconBell, S_SETTINGS_ALARM_TIME, alarm, T_TILE_ALARM_TIME, false, 552, !alarmEnabled);
+    // The alarm: the time, or "Av" when it's off; it opens set-alarm (E2), which has
+    // the PÅ/AV switch. Next to it, who wakes her (Update 25).
+    tile(L, 110, iconBell, S_SETTINGS_ALARM_TIME, alarm, T_TILE_ALARM_TIME, false, TILE_W, !alarmEnabled);
+    tile(R, 110, iconFace, S_SETTINGS_CHARACTER, characterName(character), T_TILE_CHARACTER);
     tile(L, 226, iconVolumeTile, S_SETTINGS_VOLUME, vol, T_TILE_VOLUME);
     tile(R, 226, iconNote, S_SETTINGS_TUNE, tune, T_TILE_TUNE);
     tile(L, 342, iconWildTile, S_SETTINGS_WILD, wildName(wildLevel), T_TILE_WILD);
-    tile(R, 342, iconClock, S_SETTINGS_CLOCK, clockFaceName(clockFace), T_TILE_CLOCK);
+    tile(R, 342, iconPalette, S_SETTINGS_CLOCK, clockFaceName(clockFace), T_TILE_CLOCK);
     tile(L, 458, iconSun, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SUNRISE);
     tile(R, 458, iconGear, S_SETTINGS_TECH, nullptr, T_TILE_TECH); // Teknik: opens the technical settings
     show(full);
+}
+
+// ---- G2e: who wakes her ------------------------------------------------------------
+
+const char *characterName(uint8_t ch)
+{
+    static const Str NAMES[] = {S_CHARACTER_DAD, S_CHARACTER_MOA};
+    if (ch < sizeof(NAMES) / sizeof(NAMES[0]))
+        return tr(NAMES[ch]);
+    return CHARACTER_KEYS[ch % CHARACTER_COUNT]; // a character added later, before it has a string
+}
+
+void drawCharacterPage(bool full)
+{
+    titleBar(tr(S_CHARACTER_TITLE));
+    drawCharacterCards(true);
+    show(full);
+}
+
+// G2e's question and character cards (also setup O1b, without the badge).
+void drawCharacterCards(bool showChoice)
+{
+    question(S_CHARACTER_QUESTION);
+    int chosen = showChoice ? character : -1;
+    for (int k = 0; k < CHARACTER_COUNT && k < 2; k++)
+    {
+        int16_t x = 24 + 288 * k, y = 160, w = 264, h = 345;
+        drawPanel(x, y, w, h, chosen == k);
+        // The neutral head at 1:1, cropped to its bounds and centred in the card.
+        const SpriteImage *head = characterHead(k, EXPR_NEUTRAL, 1);
+        if (head)
+            drawSpriteImage(head, x + w / 2 - head->x - head->w / 2, y + 22 - head->y);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(characterName(k), x + w / 2, y + 314, w - 24);
+        addTarget(T_CHAR_0 + k, x, y, w, h);
+    }
 }
 
 // ---- G2a: how loud -----------------------------------------------------------------
@@ -263,10 +301,13 @@ void drawWildCards(bool showChoice)
 void drawClockStylePage(bool full)
 {
     titleBar(tr(S_CLOCK_TITLE));
-    static const int16_t POS[FACE_COUNT][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {24, 424}, {312, 424}};
-    for (int f = 0; f < FACE_COUNT; f++)
+    // Five faces (Prickar is gone, Update 33): two rows of two, Vifta centred below.
+    static const uint8_t FACES[] = {FACE_NORMAL, FACE_LED, FACE_FUN, FACE_ANALOG, FACE_VIFTA};
+    static const int16_t POS[5][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {168, 424}};
+    for (int k = 0; k < 5; k++)
     {
-        int16_t x = POS[f][0], y = POS[f][1];
+        uint8_t f = FACES[k];
+        int16_t x = POS[k][0], y = POS[k][1];
         drawPanel(x, y, 264, 140, clockFace == f);
         drawClockFacePreview(f, x, y);
         display.setFont(&FreeSans18pt8b);
@@ -354,6 +395,8 @@ void settingsTarget(uint8_t id)
     case SCR_SETTINGS:
         if (id == T_TILE_ALARM_TIME)
             openSetAlarm(SCR_SETTINGS);
+        else if (id == T_TILE_CHARACTER)
+            goTo(SCR_CHARACTER);
         else if (id == T_TILE_SUNRISE)
         {
             sunriseLight = !sunriseLight;
@@ -404,6 +447,15 @@ void settingsTarget(uint8_t id)
         if (id >= T_WILD_0 && id <= T_WILD_2)
         {
             wildLevel = id - T_WILD_0;
+            saveSettings();
+            drawScreen(false);
+        }
+        break;
+
+    case SCR_CHARACTER:
+        if (id >= T_CHAR_0 && id < T_CHAR_0 + CHARACTER_COUNT)
+        {
+            character = id - T_CHAR_0;
             saveSettings();
             drawScreen(false);
         }

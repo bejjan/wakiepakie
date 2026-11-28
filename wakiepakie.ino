@@ -41,6 +41,7 @@
 #include "app.h"
 #include "screens.h"
 #include "sun.h"
+#include "sprites.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -53,11 +54,13 @@ uint8_t alarmMinute = 0;
 bool alarmEnabled = true;
 uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
-uint8_t nightMode = NIGHT_SUN;
+uint16_t nightEndMinute = DEFAULT_WAKE_MINUTE;
+uint8_t duskMinutes = 60, dawnMinutes = 60;
 uint8_t cityIndex = DEFAULT_CITY;
 float sunLatitude = CITIES[DEFAULT_CITY].latitude, sunLongitude = CITIES[DEFAULT_CITY].longitude;
 bool clockAuto = true;
 bool setupDone = false;
+uint8_t character = 0; // CharacterId: who wakes her ("Vem väcker?"), Dad by default
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
@@ -414,10 +417,13 @@ void saveSettings()
     prefs.putBool("sun", sunriseLight);
     prefs.putUShort("night", nightStartMinute);
     prefs.putBool("otanight", otaAtNight);
-    prefs.putUChar("nightmode", nightMode);
+    prefs.putUShort("nightend", nightEndMinute);
+    prefs.putUChar("dusk", duskMinutes);
+    prefs.putUChar("dawn", dawnMinutes);
     prefs.putUChar("city", cityIndex);
     prefs.putBool("clockauto", clockAuto);
     prefs.putBool("setup", setupDone);
+    prefs.putUChar("char", character);
 }
 
 void printChipInfo()
@@ -431,7 +437,7 @@ void printChipInfo()
                   (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
     Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
                   (unsigned long)ESP.getFreePsram() / 1024);
-    Serial.printf("Firmware %s; face art: %s\n", FW_VERSION, haveArt() ? "yes (art/)" : "no, placeholders");
+    Serial.printf("Firmware %s; character: %s\n", FW_VERSION, CHARACTER_KEYS[character % CHARACTER_COUNT]);
     static const char *const WIFI[] = {"off", "setup", "connecting", "connected"};
     char ip[24];
     wifiIp(ip, sizeof(ip));
@@ -472,15 +478,30 @@ void runDemo(void (*demo)())
 
 const unsigned long TOUCH_LIGHT_MS = 15000;
 const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
-static unsigned long touchLightUntil = 0;
+const unsigned long TOUCH_LIGHT_FADE_STEP_MS = 25; // fading out from 45 takes about a second
+static unsigned long touchLightUntil = 0, lastFadeStep = 0;
+static int touchLightLevel = 0; // the brightness now, while lit or fading (0 = off)
+static bool touchLightFading = false;
 
 void touchLight()
 {
     if (showActive())
         return; // the sunrise light is in charge
     bool dark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    int target = dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY;
+    touchLightFading = false;
     display.frontlight.setState(true);
-    display.frontlight.setBrightness(dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY);
+    if (touchLightLevel < target)
+    {
+        // A very quick fade in (about 80 ms) from wherever it is, so the tap still answers at once.
+        for (int step = 1; step <= 8; step++)
+        {
+            display.frontlight.setBrightness(touchLightLevel + (target - touchLightLevel) * step / 8);
+            delay(10);
+        }
+    }
+    touchLightLevel = target;
+    display.frontlight.setBrightness(touchLightLevel);
     touchLightUntil = millis() + TOUCH_LIGHT_MS;
 }
 
@@ -498,14 +519,28 @@ static void touchLightTick()
             setupLight = true;
         }
         touchLightUntil = millis() + TOUCH_LIGHT_MS;
+        touchLightLevel = TOUCH_LIGHT_DAY;
         return;
     }
     setupLight = false;
     if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
     {
         touchLightUntil = 0;
-        if (!showActive())
+        touchLightFading = !showActive() && touchLightLevel > 0; // fade out rather than switch off
+        lastFadeStep = millis();
+    }
+    if (touchLightFading && millis() - lastFadeStep >= TOUCH_LIGHT_FADE_STEP_MS)
+    {
+        lastFadeStep = millis();
+        if (showActive())
+            touchLightFading = false; // the sunrise light took over
+        else if (--touchLightLevel > 0)
+            display.frontlight.setBrightness(touchLightLevel);
+        else
+        {
+            touchLightFading = false;
             display.frontlight.setState(false);
+        }
     }
     // Keep it on while a finger rests on the screen.
     if (touchLightUntil && touchIsDown())
@@ -720,6 +755,8 @@ void handleSerial()
         else if (cmd == 'K' && everyday)
         {
             clockFace = (clockFace + 1) % FACE_COUNT;
+            if (clockFace == FACE_DOTS)
+                clockFace++; // retired
             saveSettings();
             redraw = true;
         }
@@ -831,13 +868,19 @@ void setup()
     // One clock-face setting; it replaced a digital/analog flag ("clock": 1 = analog).
     clockFace = prefs.isKey("face") ? prefs.getUChar("face", FACE_NORMAL) % FACE_COUNT
                                     : (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL);
+    if (clockFace == FACE_DOTS)
+        clockFace = FACE_NORMAL; // Prickar is retired (Update 33)
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
     otaAtNight = prefs.getBool("otanight", false);
-    nightMode = prefs.getUChar("nightmode", NIGHT_SUN) == NIGHT_CUSTOM ? NIGHT_CUSTOM : NIGHT_SUN;
+    nightEndMinute = prefs.getUShort("nightend", DEFAULT_WAKE_MINUTE) % 1440;
+    duskMinutes = prefs.getUChar("dusk", 60);
+    dawnMinutes = prefs.getUChar("dawn", 60);
+    prefs.remove("nightmode"); // "Följ solen" is gone (Update 31)
     setCity(prefs.getUChar("city", DEFAULT_CITY));
     clockAuto = prefs.getBool("clockauto", true);
+    character = prefs.getUChar("char", 0) % CHARACTER_COUNT;
     // Devices set up before first-time setup existed already have an alarm saved.
     setupDone = prefs.getBool("setup", prefs.isKey("hour"));
     prefs.remove("lat"); // the old serial-set location; places come from CITIES now

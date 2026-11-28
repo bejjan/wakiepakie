@@ -102,6 +102,36 @@ bool fastStripes(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t spacing, 
     return true;
 }
 
+// The dusk / dawn sky (Update 31): the whole frame filled with a 4x4 Bayer
+// dither, ink where the matrix value is below `level` (4 = 25 %, 2 = 12.5 %).
+// The pattern repeats every 4 px, so each buffer row is one repeated byte.
+bool fastDither(uint8_t level)
+{
+    if (display.getDisplayMode() != INKPLATE_1BIT)
+        return false;
+    static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    const int S = 600;
+    uint8_t rot = display.getRotation();
+    for (int by = 0; by < S; by++)
+    {
+        uint8_t b = 0;
+        for (int bit = 0; bit < 8; bit++)
+        {
+            int bx = bit, x = bx, y = by; // logical pixel for buffer (bx, by), inverting the driver's rotation
+            if (rot == 0)
+                x = by, y = S - 1 - bx;
+            else if (rot == 1)
+                x = S - 1 - bx, y = S - 1 - by;
+            else if (rot == 2)
+                x = S - 1 - by, y = bx;
+            if (BAYER[y & 3][x & 3] < level)
+                b |= 1 << bit;
+        }
+        memset(display._partial + S / 8 * by, b, S / 8);
+    }
+    return true;
+}
+
 // Night mode on every screen: flip the whole drawn frame to white on black.
 void invertFrame()
 {

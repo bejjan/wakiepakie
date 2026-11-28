@@ -4,17 +4,27 @@
 #include "app.h"
 #include "sun.h"
 
-// Night: from nightStartMinute (a setting, default 19:30) until wake-up (the
-// alarm time, or 07:00 with the alarm off).
+// Night: from nightStartMinute (default 19:30) to nightEndMinute (default
+// 07:00), ending at the alarm if that comes first.
 const int DEFAULT_NIGHT_START_MINUTE = 19 * 60 + 30;
 const int DEFAULT_WAKE_MINUTE = 7 * 60;
 
 int nowMinuteOfDay();
 int wakeMinuteOfDay();
 bool isNight(int minuteOfDay);
-// Tonight's night window in minutes of the day; false when there's no night
-// at all (midnight sun with "Följ solen").
+// Tonight's night window in minutes of the day (the alarm ends it early); false
+// when start and end are the same.
 bool nightWindow(int *start, int *end);
+// The parts of the day (Update 31): dusk before the night and dawn after it get
+// their own look on the clock (E5, E6).
+enum DayPhase : uint8_t
+{
+    PHASE_DAY,
+    PHASE_DUSK,
+    PHASE_NIGHT,
+    PHASE_DAWN,
+};
+DayPhase dayPhase(int minuteOfDay);
 // Night mode on every screen (design Update 13): at night, the screens she can
 // open are drawn white on black (the frame is inverted in show()). Not the
 // night screens themselves, the wake-up show or first-time setup.
@@ -50,6 +60,9 @@ void drawVolumePage(bool full);
 void drawTunePage(bool full);
 void drawWildPage(bool full);
 void drawWildCards(bool showChoice); // the question and the three cards (G2c, O6)
+void drawCharacterPage(bool full);   // G2e: Vem väcker?
+void drawCharacterCards(bool showChoice); // its question and cards (G2e, O1b)
+const char *characterName(uint8_t ch);
 void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
 void drawLanguageCards(); // the Svenska / English cards (T2)
@@ -59,6 +72,7 @@ void settingsTarget(uint8_t id);
 // TEKNIK (screens_tech.cpp)
 void drawTechMenu(bool full);
 void drawNightModePage(bool full);
+void drawNightTimePage(bool full); // T3b / T3c
 void drawWifiOffPage(bool full);
 void drawWifiSetupPage(bool full);
 void drawWifiOnPage(bool full);

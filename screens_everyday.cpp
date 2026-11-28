@@ -20,33 +20,46 @@ int nowMinuteOfDay()
     return display.rtc.getHour() * 60 + display.rtc.getMinute();
 }
 
+static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
+
 int wakeMinuteOfDay()
 {
-    return alarmEnabled ? alarmHour * 60 + alarmMinute : DEFAULT_WAKE_MINUTE;
+    int start, end;
+    nightWindow(&start, &end);
+    return end;
 }
 
+// m within [from, to) on a 24-hour circle.
+static bool inSpan(int m, int from, int to)
+{
+    from = (from % 1440 + 1440) % 1440, to = (to % 1440 + 1440) % 1440;
+    return from <= to ? (m >= from && m < to) : (m >= from || m < to);
+}
+
+// Night (design Update 31): from "Natten börjar" to "Natten slutar", or until
+// the alarm if that rings first.
 bool nightWindow(int *start, int *end)
 {
-    int wake = wakeMinuteOfDay();
-    if (nightMode == NIGHT_CUSTOM)
-    {
-        *start = nightStartMinute, *end = wake;
-        return true;
-    }
-    SunTimes s = todaysSun();
-    if (s.hasRise && s.hasSet)
-    {
-        // Sunset to sunrise; if the alarm comes before sunrise, the morning ends there.
-        *start = s.setMinute;
-        *end = alarmEnabled && alarmHour * 60 + alarmMinute < s.riseMinute ? alarmHour * 60 + alarmMinute
-                                                                           : s.riseMinute;
-        return true;
-    }
-    if (s.alwaysUp)
-        return false; // midnight sun: no night at all
-    // Polar night: night until the alarm (or 07:00), then day until 19:30.
-    *start = DEFAULT_NIGHT_START_MINUTE, *end = wake;
-    return true;
+    *start = nightStartMinute;
+    *end = nightEndMinute;
+    int alarm = alarmHour * 60 + alarmMinute;
+    if (alarmEnabled && inSpan(alarm, *start, *end) && alarm != *start)
+        *end = alarm;
+    return *start != *end;
+}
+
+DayPhase dayPhase(int m)
+{
+    int start, end;
+    if (!nightWindow(&start, &end))
+        return PHASE_DAY;
+    if (inSpan(m, start, end))
+        return PHASE_NIGHT;
+    if (duskMinutes && inSpan(m, start - duskMinutes, start))
+        return PHASE_DUSK;
+    if (dawnMinutes && inSpan(m, end, end + dawnMinutes))
+        return PHASE_DAWN;
+    return PHASE_DAY;
 }
 
 bool invertedAtNight(ScreenId s)
@@ -62,10 +75,7 @@ __attribute__((weak)) void invertFrame() {}
 
 bool isNight(int m)
 {
-    int start, wake;
-    if (!nightWindow(&start, &wake) || start == wake)
-        return false;
-    return start > wake ? (m >= start || m < wake) : (m >= start && m < wake);
+    return dayPhase(m) == PHASE_NIGHT;
 }
 
 ScreenId homeScreen()
@@ -121,12 +131,16 @@ void drawScreen(bool full)
     case SCR_CLOCK_SET: drawClockSetPage(full); break;
     case SCR_RESET: drawResetPage(full); break;
     case SCR_SETUP_LANGUAGE:
+    case SCR_SETUP_CHARACTER:
     case SCR_SETUP_WIFI:
     case SCR_SETUP_LOCATION:
     case SCR_SETUP_CLOCK:
     case SCR_SETUP_ALARM:
     case SCR_SETUP_WILD:
     case SCR_SETUP_DONE: drawSetupPage(full); break;
+    case SCR_CHARACTER: drawCharacterPage(full); break;
+    case SCR_NIGHT_START:
+    case SCR_NIGHT_END: drawNightTimePage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
 }
@@ -222,8 +236,10 @@ void screensTick()
             if (home != screen)
                 goTo(home, true);
             else
-                // Hourly clean-up of the ghosting, unless someone is using the clock right now.
-                drawScreen(newHour && millis() - lastInteraction > 20000);
+                // A full refresh when dusk or dawn starts or ends (the whole sky changes),
+                // and an hourly clean-up of the ghosting unless someone is using the clock.
+                drawScreen((screen == SCR_CLOCK && dayPhase(m) != shownClockPhase) ||
+                           (newHour && millis() - lastInteraction > 20000));
         }
         else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
             drawScreen(false); // night began or ended on another screen: flip it (show() makes it a full refresh)
@@ -277,26 +293,48 @@ static void drawTopBattery(uint16_t ink, uint16_t paper)
 // off, with a speech bubble. Tapping anywhere in the bottom band sets the alarm.
 static void drawAvatarBubble()
 {
-    drawArt(alarmEnabled ? ART_AVATAR_ON : ART_AVATAR_OFF, 24, 422, BLACK);
-    // Bubble (96 px tall) with a tail pointing at the head.
-    gFillTriangle(186, 494, 186, 538, 148, 516, BLACK);
-    fillRoundRectF(180, 476, 396, 96, 16, BLACK);
-    fillRoundRectF(185, 481, 386, 86, 12, WHITE);
-    gFillTriangle(188, 502, 188, 530, 160, 516, WHITE);
-    if (alarmEnabled)
+    DayPhase phase = shownClockPhase;
+    ArtId avatar = phase == PHASE_DUSK   ? ART_AVATAR_DUSK
+                   : phase == PHASE_DAWN ? ART_AVATAR_DAWN
+                   : alarmEnabled        ? ART_AVATAR_ON
+                                         : ART_AVATAR_OFF;
+    drawArt(avatar, 24, 422, BLACK);
+    // The bubble (Update 32, final coordinates): 264x80 with a 5 px outline and a
+    // tail pointing at the head.
+    LayoutOff off;
+    gFillTriangle(179, 512, 179, 538, 152, 526, BLACK);
+    fillRoundRectF(174, 484, 264, 80, 20, BLACK);
+    fillRoundRectF(179, 489, 254, 70, 15, WHITE);
+    gFillTriangle(184, 518, 184, 532, 162, 526, WHITE);
+    char t[8];
+    formatTime(t, sizeof(t), alarmHour, alarmMinute);
+    if (phase == PHASE_DUSK || phase == PHASE_DAWN)
     {
-        char t[8];
-        formatTime(t, sizeof(t), alarmHour, alarmMinute);
-        iconBell(226, 524, 46, BLACK);
-        bigPrint(BigBold48, t, 262, 555, BLACK);
+        // Dusk / dawn (E5, E6): "Snart läggdags!" / "God morgon!", then the alarm.
+        if (phase == PHASE_DUSK)
+            iconMoon(205, 507, 22, BLACK, WHITE);
+        else
+            iconSunEvent(205, 507, 26, true, BLACK);
+        display.setFont(&FreeSans12pt8b);
+        printLeft(tr(phase == PHASE_DUSK ? S_DUSK_BUBBLE : S_DAWN_BUBBLE), 224, 515);
+        iconBell(205, 542, 26, BLACK);
+        display.setFont(&FreeSans18pt8b);
+        printLeft(alarmEnabled ? t : tr(S_COMMON_OFF), 226, 554);
+    }
+    else if (alarmEnabled)
+    {
+        iconBell(214, 524, 36, BLACK);
+        display.setFont(&FreeSansBold24pt8b);
+        printLeft(t, 242, 541);
     }
     else
     {
-        display.setFont(&FreeSansBold24pt8b);
-        textLines(tr(S_CLOCK_ALARM_OFF_BUBBLE), 200, 516, 36, false);
+        display.setFont(&FreeSans12pt8b);
+        textLines(tr(S_CLOCK_ALARM_OFF_BUBBLE), 306, 518, 24, true);
     }
-    addTarget(T_ALARM_CARD, 0, 420, 600, 180);
+    addTarget(T_ALARM_CARD, 32, 414, 536, 166);
 }
+
 
 // Vifta keeps the alarm in a pill under the dial (the head opens it too).
 static void drawAlarmPill()
@@ -367,6 +405,12 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 void drawClock(bool full)
 {
     display.rtc.getRtcData();
+    // Dusk and dawn (Update 31): the face over a dithered sky, 25 % / 12.5 %.
+    shownClockPhase = dayPhase(nowMinuteOfDay());
+    if (shownClockPhase == PHASE_DUSK)
+        fillDither(0, 0, 600, 600, 4);
+    else if (shownClockPhase == PHASE_DAWN)
+        fillDither(0, 0, 600, 600, 2);
     // Top bar (Updates 26, 30): menu top left, date centred, battery top right.
     drawMenuButton();
     drawDateCentered();
@@ -499,7 +543,7 @@ static void burstText(const char *text, int16_t cx, int16_t cy, int16_t rx, int1
 
 void drawAlarmConfirm(bool full)
 {
-    drawArt2x(ART_FACE_THUMBSUP, 0, 0, BLACK);
+    drawArt2x(ART_FACE_COOL, 0, 0, BLACK); // "JAG KOMMER!": cool
     char t[8], line[48];
     formatTime(t, sizeof(t), alarmHour, alarmMinute);
     snprintf(line, sizeof(line), tr(S_ALARM_CONFIRM_SHOUT), t);

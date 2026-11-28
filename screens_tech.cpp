@@ -17,7 +17,8 @@ static bool fromSetup = false;
 bool isTechScreen(ScreenId s)
 {
     return s == SCR_TECH || s == SCR_NIGHT_MODE || s == SCR_WIFI_OFF || s == SCR_WIFI_SETUP || s == SCR_WIFI_ON ||
-           s == SCR_UPDATE || s == SCR_LOCATION || s == SCR_CLOCK_SET || s == SCR_RESET;
+           s == SCR_UPDATE || s == SCR_LOCATION || s == SCR_CLOCK_SET || s == SCR_RESET || s == SCR_NIGHT_START ||
+           s == SCR_NIGHT_END;
 }
 
 static void resetTick();
@@ -29,9 +30,10 @@ static void iconWifiRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconWif
 static void iconMoonRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconMoon(cx, cy, s, c, WHITE); }
 
 // One menu row; value nullptr: no pill.
-static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label, const char *value, uint8_t id)
+// One row at y (design coordinates); chevron: it opens another page.
+static void techRowAt(int16_t y, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label, const char *value,
+                      uint8_t id, bool chevron = true)
 {
-    int16_t y = 102 + 70 * k;
     drawPanel(24, y, 544, 58, false, 6);
     icon(58, y + 29, 30, BLACK);
     display.setFont(&PixelLabel);
@@ -42,10 +44,16 @@ static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), St
         char v[40];
         fitText(value, v, sizeof(v), 190);
         int16_t pw = textWidth(v) + 28;
-        drawPill(520 - pw, y + 12, pw, 34, v);
+        drawPill((chevron ? 520 : 554) - pw, y + 12, pw, 34, v);
     }
-    iconForward(547, y + 29, 22, BLACK); // lands at x 540, as in the design
+    if (chevron)
+        iconForward(547, y + 29, 22, BLACK); // lands at x 540, as in the design
     addTarget(id, 24, y, 544, 58);
+}
+
+static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label, const char *value, uint8_t id)
+{
+    techRowAt(102 + 70 * k, icon, label, value, id);
 }
 
 // The clock follows Wi-Fi only when that's on and there's a network to use.
@@ -63,13 +71,11 @@ void drawTechMenu(bool full)
         wifiSsid(wifi, sizeof(wifi));
     else
         snprintf(wifi, sizeof(wifi), "%s", tr(S_WIFI_NOT_CONNECTED));
-    if (nightMode == NIGHT_SUN)
-        snprintf(night, sizeof(night), "%s", tr(S_TECH_NIGHT_VALUE_SUN));
-    else
     {
-        char t[8];
-        snprintf(t, sizeof(t), "%02d:%02d", nightStartMinute / 60, nightStartMinute % 60);
-        snprintf(night, sizeof(night), tr(S_TECH_NIGHT_VALUE), t);
+        char from[8], to[8];
+        snprintf(from, sizeof(from), "%02d:%02d", nightStartMinute / 60, nightStartMinute % 60);
+        snprintf(to, sizeof(to), "%02d:%02d", nightEndMinute / 60, nightEndMinute % 60);
+        snprintf(night, sizeof(night), tr(S_TECH_NIGHT_VALUE), from, to); // "19:30–07:00"
     }
     snprintf(version, sizeof(version), "v%s", FW_VERSION);
 
@@ -84,101 +90,130 @@ void drawTechMenu(bool full)
     show(full);
 }
 
-// ---- T3 / T3b: night mode -------------------------------------------------------------
+// ---- T3 / T3b / T3c: night mode (design Update 31) ----------------------------------------
 
 static void timeText(char *out, size_t size, int minuteOfDay)
 {
     snprintf(out, size, "%02d:%02d", minuteOfDay / 60 % 24, minuteOfDay % 60);
 }
 
-static void sunsetIcon(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, false, c); }
+// "1 tim", "30 min"... for the dusk and dawn lengths.
+static const char *durationText(uint8_t minutes)
+{
+    switch (minutes)
+    {
+    case 30: return tr(S_NIGHT_DURATION_30);
+    case 60: return tr(S_NIGHT_DURATION_60);
+    case 120: return tr(S_NIGHT_DURATION_120);
+    default: return tr(S_NIGHT_DURATION_OFF);
+    }
+}
+
+// Av -> 30 min -> 1 tim -> 2 tim -> Av.
+static uint8_t nextDuration(uint8_t minutes)
+{
+    return minutes == 0 ? 30 : minutes == 30 ? 60 : minutes == 60 ? 120 : 0;
+}
+
+static void sunsetSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, false, c); }
+static void sunriseSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, true, c); }
+
+// The timeline card: noon to noon, night black, dusk and dawn dithered.
+static void drawNightTimeline()
+{
+    LayoutOff off; // final coordinates from the design
+    drawPanel(32, 110, 536, 150);
+    const int16_t bx = 56, by = 172, bw = 488, bh = 36;
+    auto xAt = [&](int minute) { return (int16_t)(bx + ((minute - 720 + 1440) % 1440) * (long)bw / 1440); };
+    int start = nightStartMinute, end = nightEndMinute;
+    fillRoundRectF(bx, by, bw, bh, 10, BLACK);
+    fillRoundRectF(bx + 3, by + 3, bw - 6, bh - 6, 7, WHITE);
+    auto span = [&](int from, int to, int8_t kind) { // kind: 1 black, 0 dither
+        int16_t x0 = xAt(from), x1 = xAt(to);
+        if (x1 < x0)
+            x1 = bx + bw; // doesn't happen with a noon-to-noon bar unless the night crosses noon
+        if (kind)
+            fillRectF(x0, by + 3, x1 - x0, bh - 6, BLACK);
+        else
+            fillDither(x0, by + 3, x1 - x0, bh - 6, 4);
+    };
+    if (duskMinutes)
+        span(start - duskMinutes, start, 0);
+    span(start, end, 1);
+    if (dawnMinutes)
+        span(end, end + dawnMinutes, 0);
+    // Icons above, times below.
+    iconSunEvent(xAt(start - duskMinutes / 2), 150, 30, false, BLACK);
+    int mid = start + ((end - start + 1440) % 1440) / 2;
+    iconMoon(xAt(mid), 150, 26, BLACK, WHITE);
+    iconSunEvent(xAt(end + dawnMinutes / 2), 150, 30, true, BLACK);
+    char t[8];
+    display.setFont(&FreeSans12pt8b);
+    timeText(t, sizeof(t), start);
+    printCentered(t, xAt(start), 236, 90);
+    timeText(t, sizeof(t), end);
+    printCentered(t, xAt(end), 236, 90);
+    printCentered("12", bx + 12, 236, 40);
+    printCentered("12", bx + bw - 12, 236, 40);
+}
 
 void drawNightModePage(bool full)
 {
     drawStripes(0, 0, 600, 600, 26, 2, BLACK);
     titleBar(tr(S_NIGHT_TITLE));
-    bool sun = nightMode == NIGHT_SUN;
-
-    if (sun)
-    {
-        // Two tall mode cards: the chosen one has the check badge.
-        drawPanel(24, 110, 264, 150, true);
-        iconSunEvent(70, 148, 40, false, BLACK);
-        iconSunEvent(242, 148, 40, true, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(tr(S_NIGHT_MODE_SUN), 156, 213, 240);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_NIGHT_MODE_SUN_SUB), 156, 242, 240);
-        addTarget(T_NIGHT_SUN, 24, 110, 264, 150);
-
-        drawPanel(312, 110, 264, 150);
-        iconClock(444, 148, 40, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(tr(S_NIGHT_MODE_CUSTOM), 444, 213, 240);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_NIGHT_MODE_CUSTOM_SUB), 444, 242, 240);
-        addTarget(T_NIGHT_CUSTOM, 312, 110, 264, 150);
-
-        // Today's times at the chosen place.
-        drawPanel(24, 292, 552, 170);
-        SunTimes st = todaysSun();
-        int start = 0, end = 0;
-        bool hasNight = nightWindow(&start, &end);
-        char from[8], to[8], line[96];
-        if (st.hasRise && st.hasSet)
-            timeText(from, sizeof(from), st.setMinute), timeText(to, sizeof(to), st.riseMinute);
-        else if (hasNight)
-            timeText(from, sizeof(from), start), timeText(to, sizeof(to), end);
-        else
-            snprintf(from, sizeof(from), "--:--"), snprintf(to, sizeof(to), "--:--");
-        iconSunEvent(75, 340, 44, false, BLACK);
-        display.setFont(&FreeSansBold24pt8b);
-        printLeft(from, 114, 358);
-        iconSunEvent(352, 340, 44, true, BLACK);
-        printLeft(to, 390, 358);
-
-        display.setFont(&FreeSans12pt8b);
-        printLeft(tr(S_NIGHT_SUN_EXPLAIN), 48, 405);
-        if (!hasNight)
-            snprintf(line, sizeof(line), tr(S_NIGHT_NO_NIGHT), CITIES[cityIndex].name);
-        else if (!st.hasRise)
-            snprintf(line, sizeof(line), tr(S_NIGHT_POLAR), CITIES[cityIndex].name);
-        else
-        {
-            // The night ends at sunrise, or at the alarm if that comes first.
-            timeText(from, sizeof(from), start);
-            timeText(to, sizeof(to), end);
-            snprintf(line, sizeof(line), tr(S_NIGHT_TODAY), CITIES[cityIndex].name, from, to);
-        }
-        printLeft(line, 48, 432);
-    }
+    drawNightTimeline();
+    char from[8], to[8], dusk[24], dawn[24];
+    timeText(from, sizeof(from), nightStartMinute);
+    timeText(to, sizeof(to), nightEndMinute);
+    if (duskMinutes)
+        snprintf(dusk, sizeof(dusk), tr(S_NIGHT_DUSK_VALUE), durationText(duskMinutes));
     else
+        snprintf(dusk, sizeof(dusk), "%s", tr(S_NIGHT_DURATION_OFF));
+    if (dawnMinutes)
+        snprintf(dawn, sizeof(dawn), tr(S_NIGHT_DAWN_VALUE), durationText(dawnMinutes));
+    else
+        snprintf(dawn, sizeof(dawn), "%s", tr(S_NIGHT_DURATION_OFF));
+    // Rows at y 286 + 70 i (final) = 285 + 72 i in the layout's coordinates.
+    techRowAt(285, iconMoonRow, S_NIGHT_START, from, T_NIGHT_START_ROW);
+    techRowAt(357, iconSun, S_NIGHT_END, to, T_NIGHT_END_ROW);
+    techRowAt(429, sunsetSmall, S_NIGHT_DUSK, dusk, T_DUSK_ROW, false);
+    techRowAt(501, sunriseSmall, S_NIGHT_DAWN, dawn, T_DAWN_ROW, false);
+    show(full);
+}
+
+// T3b / T3c: the start or the end of the night, as hour and minute cards.
+void drawNightTimePage(bool full)
+{
+    bool startPage = screen == SCR_NIGHT_START;
+    uint16_t minute = startPage ? nightStartMinute : nightEndMinute;
+    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
+    titleBar(tr(S_NIGHT_TITLE));
     {
-        // Compact mode cards, then the start time.
-        drawPanel(24, 110, 264, 64);
-        iconSunEvent(60, 142, 34, false, BLACK);
+        LayoutOff off;
+        drawPanel(32, 118, 536, 64, false, 0);
         display.setFont(&FreeSans18pt8b);
-        printLeft(tr(S_NIGHT_MODE_SUN), 94, 154);
-        addTarget(T_NIGHT_SUN, 24, 110, 264, 64);
-        drawPanel(312, 110, 264, 64, true);
-        iconClock(348, 142, 32, BLACK);
-        printLeft(tr(S_NIGHT_MODE_CUSTOM), 382, 154);
-        addTarget(T_NIGHT_CUSTOM, 312, 110, 264, 64);
-
-        drawNumberCard(24, 200, 262, nightStartMinute / 60);
-        drawNumberCard(340, 200, 262, nightStartMinute % 60);
-        fillRoundRectF(288, 300, 26, 26, 7, BLACK);
-        fillRoundRectF(288, 350, 26, 26, 7, BLACK);
-        addTarget(T_HOUR_UP, 24, 200, 236, 120, true);
-        addTarget(T_HOUR_DOWN, 24, 342, 236, 120, true);
-        addTarget(T_MIN_UP, 340, 200, 236, 120, true);
-        addTarget(T_MIN_DOWN, 340, 342, 236, 120, true);
-
-        drawPanel(24, 488, 270, 84, false, 6);
-        iconMoon(58, 526, 30, BLACK, WHITE);
-        display.setFont(&FreeSans12pt8b);
-        textLines(tr(S_NIGHT_ENDS_AT_ALARM), 86, 522, 26, false);
+        printLeft(tr(startPage ? S_NIGHT_START : S_NIGHT_END), 52, 162);
     }
+    drawNumberCard(24, 200, 262, minute / 60);
+    drawNumberCard(340, 200, 262, minute % 60);
+    fillRoundRectF(288, 300, 26, 26, 7, BLACK);
+    fillRoundRectF(288, 350, 26, 26, 7, BLACK);
+    addTarget(T_HOUR_UP, 24, 200, 236, 120, true);
+    addTarget(T_HOUR_DOWN, 24, 342, 236, 120, true);
+    addTarget(T_MIN_UP, 340, 200, 236, 120, true);
+    addTarget(T_MIN_DOWN, 340, 342, 236, 120, true);
+
+    // What happens around it: when dusk starts, or how long dawn lasts.
+    drawPanel(24, 488, 270, 84, false, 6);
+    iconSunEvent(50, 526, 26, !startPage, BLACK);
+    uint8_t around = startPage ? duskMinutes : dawnMinutes;
+    char info[64];
+    if (around)
+        snprintf(info, sizeof(info), tr(startPage ? S_NIGHT_START_INFO : S_NIGHT_END_INFO), durationText(around));
+    else
+        snprintf(info, sizeof(info), "%s", tr(startPage ? S_NIGHT_NO_DUSK : S_NIGHT_NO_DAWN));
+    display.setFont(&FreeSans12pt8b);
+    textLines(info, 70, 522, 26, false); // "Sen kommer gryningen" just fits from here
     drawDoneButton(T_ALARM_DONE);
     show(full);
 }
@@ -851,6 +886,8 @@ void techTarget(uint8_t id)
             wifiStopSetup();
             leaveWifiSetup(false);
         }
+        else if (screen == SCR_NIGHT_START || screen == SCR_NIGHT_END)
+            goTo(SCR_NIGHT_MODE);
         else
             goTo(SCR_TECH);
         return;
@@ -881,29 +918,38 @@ void techTarget(uint8_t id)
         break;
 
     case SCR_NIGHT_MODE:
-        if (id == T_NIGHT_SUN || id == T_NIGHT_CUSTOM)
+        if (id == T_NIGHT_START_ROW)
+            goTo(SCR_NIGHT_START);
+        else if (id == T_NIGHT_END_ROW)
+            goTo(SCR_NIGHT_END);
+        else if (id == T_DUSK_ROW || id == T_DAWN_ROW)
         {
-            nightMode = id == T_NIGHT_SUN ? NIGHT_SUN : NIGHT_CUSTOM;
+            uint8_t &d = id == T_DUSK_ROW ? duskMinutes : dawnMinutes;
+            d = nextDuration(d); // a tap cycles Av, 30 min, 1 tim, 2 tim
             saveSettings();
             drawScreen(false);
         }
-        else if (id == T_HOUR_UP || id == T_HOUR_DOWN)
-        {
-            nightStartMinute = (nightStartMinute + (id == T_HOUR_UP ? 60 : 1380)) % 1440;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_MIN_UP || id == T_MIN_DOWN)
-        {
-            int h = nightStartMinute / 60, m = nightStartMinute % 60 / 5 * 5;
-            m = (m + (id == T_MIN_UP ? 5 : 55)) % 60;
-            nightStartMinute = h * 60 + m;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_ALARM_DONE)
-            goTo(SCR_TECH);
         break;
+
+    case SCR_NIGHT_START:
+    case SCR_NIGHT_END:
+    {
+        uint16_t &t = screen == SCR_NIGHT_START ? nightStartMinute : nightEndMinute;
+        if (id == T_HOUR_UP || id == T_HOUR_DOWN)
+            t = (t + (id == T_HOUR_UP ? 60 : 1380)) % 1440;
+        else if (id == T_MIN_UP || id == T_MIN_DOWN)
+            t = t / 60 * 60 + (t % 60 / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60; // steps of 5
+        else if (id == T_ALARM_DONE)
+        {
+            goTo(SCR_NIGHT_MODE);
+            break;
+        }
+        else
+            break;
+        saveSettings();
+        drawScreen(false);
+        break;
+    }
 
     case SCR_WIFI_OFF:
         if (id == T_WIFI_CONNECT)

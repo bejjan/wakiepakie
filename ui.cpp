@@ -286,6 +286,26 @@ void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
         display.fillRect(x, y, w, h, color);
 }
 
+__attribute__((weak)) bool fastDither(uint8_t) { return false; }
+
+// A Bayer 4x4 dither over a rectangle: ink where the matrix value < level.
+void fillDither(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t level)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillDither(lay(x), lay(y), layLen(x, w), layLen(y, h), level);
+        return;
+    }
+    if (x <= 0 && y <= 0 && w >= 600 && h >= 600 && fastDither(level))
+        return;
+    static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    for (int16_t py = y; py < y + h; py++)
+        for (int16_t px = x; px < x + w; px++)
+            if (BAYER[py & 3][px & 3] < level)
+                display.drawPixel(px, py, BLACK);
+}
+
 void fillScreenF(uint16_t color)
 {
     fillRectF(0, 0, 600, 600, color);
@@ -558,7 +578,7 @@ void drawBackButton(int16_t x, int16_t y, bool close)
 
 #include "art/icons.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE };
 
 struct IconBitmap
 {
@@ -576,6 +596,8 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_CLOSE, 28, icon_close_28},
     {IK_FORWARD, 22, icon_forward_22},
     {IK_FACE, 28, icon_face_28},
+    {IK_BOLT, 28, icon_bolt_28},
+    {IK_PALETTE, 28, icon_palette_28},
     {IK_BELL, 28, icon_bell_28},
     {IK_BELL, 32, icon_bell_32},
     {IK_BELL, 36, icon_bell_36},
@@ -727,6 +749,31 @@ void iconFace(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     if (drawIconBitmap(IK_FACE, cx, cy, s, color))
         return;
     display.drawCircle(cx, cy, s / 2, color);
+}
+
+// Tile icons (Update 35): a lightning bolt (Hur vild?) and a paint palette (Utseende).
+void iconBolt(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconBolt(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (!drawIconBitmap(IK_BOLT, cx, cy, s, color))
+        iconSparkle(cx, cy, s, color);
+}
+
+void iconPalette(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconPalette(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (!drawIconBitmap(IK_PALETTE, cx, cy, s, color))
+        iconClock(cx, cy, s, color);
 }
 
 void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)

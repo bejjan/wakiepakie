@@ -118,6 +118,12 @@ cc -O2 -w ~/Documents/Arduino/libraries/InkplateLibrary/extras/fontconvert/fontc
 /tmp/fontconvert ~/Library/Fonts/FreeSans.otf 18 32 255 > fonts/FreeSans18pt8b.h
 ```
 
+The titles and the settings menus' labels use **Born2bSporty** by JapanYoshi (BitFontMaker2, Creative Commons NonCommercial), converted at whole-number multiples of its pixel grid by `tools/pixelfontconvert.py` into `fonts/pixel/`.
+
+### Characters and the Vifta arms
+
+The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image has a transparency mask and a black/white plane, so faces cover what's under them. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
+
 ### Host tests
 
 ```bash

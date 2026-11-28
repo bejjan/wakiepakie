@@ -72,8 +72,8 @@ void drawNightModePage(bool full)
     drawSpeechBox(24, 104, textWidth(q) + 26, 38, 2);
     printLeft(q, 37, 131);
 
-    drawNumberCard(24, nightStartMinute / 60);
-    drawNumberCard(340, nightStartMinute % 60);
+    drawNumberCard(24, 152, 290, nightStartMinute / 60);
+    drawNumberCard(340, 152, 290, nightStartMinute % 60);
     display.fillRoundRect(288, 262, 26, 26, 7, BLACK);
     display.fillRoundRect(288, 322, 26, 26, 7, BLACK);
     addTarget(T_HOUR_UP, 24, 152, 236, 120, true);

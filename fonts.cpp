@@ -10,4 +10,4 @@
 #include "fonts/BigBold48.h"
 #include "fonts/BigCardDigits.h"
 #include "fonts/BigClockDigits.h"
-#include "fonts/BigSans36Digits.h"
+#include "fonts/BigFunDigits.h"

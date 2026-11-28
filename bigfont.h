@@ -25,10 +25,10 @@ struct BigFont
 };
 
 // The fonts (fonts.cpp includes their data).
-extern const BigFont BigClockDigits; // FreeSans Bold 96 pt, "0".."9" and ":" - the digital clock
+extern const BigFont BigClockDigits; // FreeSans Bold 112 pt, "0".."9" and ":" - the Normal clock face
+extern const BigFont BigFunDigits;   // FreeSans Bold 104 pt, digits - the Rolig (outlined) clock face
 extern const BigFont BigCardDigits;  // FreeSans Bold 72 pt, digits - the set-alarm and night-start cards
 extern const BigFont BigBold48;      // FreeSans Bold 48 pt, Latin-1 - the night clock and other 2x text
-extern const BigFont BigSans36Digits; // FreeSans 36 pt, digits - the clock-picker card
 
 // Width of the text's ink, and its left edge relative to the cursor.
 int16_t bigTextWidth(const BigFont &font, const char *utf8, int16_t *left = nullptr);

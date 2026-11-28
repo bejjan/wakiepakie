@@ -71,3 +71,5 @@ void iconZzz(int16_t x, int16_t y, int16_t size, uint16_t color);
 void iconWifi(int16_t cx, int16_t cy, int16_t size, uint16_t color, bool crossed = false);
 void iconPhone(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconDownload(int16_t cx, int16_t cy, int16_t size, uint16_t color);
+// Half sun on a horizon with an arrow: up for sunrise, down for sunset.
+void iconSunEvent(int16_t cx, int16_t cy, int16_t size, bool rise, uint16_t color);

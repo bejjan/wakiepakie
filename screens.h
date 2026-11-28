@@ -24,7 +24,7 @@ void everydayTarget(uint8_t id);
 // Opens the set-alarm screen (E2); its back button returns to returnTo.
 void openSetAlarm(ScreenId returnTo);
 // The E2-style number card with up/down bars (also used for the night start).
-void drawNumberCard(int16_t x, int value);
+void drawNumberCard(int16_t x, int16_t y, int16_t h, int value);
 // KLAR! button (E2, T3).
 void drawDoneButton(uint8_t id);
 // A 2 s press on the night screens shows the normal clock for 3 minutes, so a
@@ -51,6 +51,11 @@ void drawUpdatePage(bool full);
 void techTarget(uint8_t id);
 bool isTechScreen(ScreenId s);
 void techTick(); // follows Wi-Fi state changes on the Wi-Fi pages
+
+// Clock faces (clock_faces.cpp).
+const char *clockFaceName(uint8_t face);
+void drawClockFace(uint8_t face, int hour, int minute);         // full size, on the idle clock
+void drawClockFacePreview(uint8_t face, int16_t x, int16_t y); // in a 264x140 picker card
 
 // Back button and outlined title, as on every settings page.
 void titleBar(const char *title);

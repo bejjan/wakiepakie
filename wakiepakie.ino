@@ -9,6 +9,7 @@
 // Serial commands (115200 baud, one per line):
 //   T HH:MM[:SS]   set the clock
 //   A HH:MM        set the alarm (and switch it on)
+//   A on | A off   switch the alarm on or off
 //   V n            set the volume (1-5)
 //   L              list the alarm tunes
 //   N n            choose alarm tune n
@@ -18,6 +19,7 @@
 //   I              chip, memory and storage info
 //   E              switch language (Swedish / English)
 //   G              go to the next screen (clock -> settings -> language)
+//   K              switch clock face (digital / analog)
 //   R              ring now (for testing)
 //   X              stop ringing / stop a demo
 //   D              screen demo
@@ -43,6 +45,13 @@ enum Screen
     SCREEN_LANGUAGE,
 };
 Screen screen = SCREEN_CLOCK;
+
+enum ClockStyle : uint8_t
+{
+    CLOCK_DIGITAL,
+    CLOCK_ANALOG,
+};
+uint8_t clockStyle = CLOCK_DIGITAL;
 
 uint8_t alarmHour = 7;
 uint8_t alarmMinute = 0;
@@ -75,23 +84,26 @@ struct Button
 };
 
 // Clock screen
-Button btnLang = {10, 10, 90, 70, nullptr, S_LANGUAGE_BUTTON};
 Button btnMenu = {515, 10, 75, 70, "", -1};
-Button btnHourDown = {20, 500, 100, 80, nullptr, S_HOUR_DOWN};
-Button btnHourUp = {130, 500, 100, 80, nullptr, S_HOUR_UP};
-Button btnMinDown = {250, 500, 100, 80, nullptr, S_MIN_DOWN};
-Button btnMinUp = {360, 500, 100, 80, nullptr, S_MIN_UP};
-Button btnToggle = {470, 500, 110, 80, nullptr, S_COMMON_ON};
+Button btnHourDown = {20, 505, 100, 80, nullptr, S_HOUR_DOWN};
+Button btnHourUp = {130, 505, 100, 80, nullptr, S_HOUR_UP};
+Button btnMinDown = {250, 505, 100, 80, nullptr, S_MIN_DOWN};
+Button btnMinUp = {360, 505, 100, 80, nullptr, S_MIN_UP};
+Button btnToggle = {470, 505, 110, 80, nullptr, S_COMMON_ON};
 
 // Settings screen
-Button btnBack = {20, 20, 150, 70, nullptr, S_BACK};
-Button btnVolDown = {40, 155, 100, 80, "-", -1};
-Button btnVolUp = {460, 155, 100, 80, "+", -1};
-Button btnTunePrev = {40, 330, 90, 80, "<", -1};
-Button btnTuneName = {140, 330, 320, 80, "", -1};
-Button btnTuneNext = {470, 330, 90, 80, ">", -1};
-Button btnScreenDemo = {40, 480, 250, 90, nullptr, S_SETTINGS_SCREEN_DEMO};
-Button btnSoundDemo = {310, 480, 250, 90, nullptr, S_SETTINGS_SOUND_DEMO};
+// One row per setting: label on the left (x 30), control from x 225.
+Button btnBack = {20, 12, 150, 66, nullptr, S_BACK};
+Button btnVolDown = {225, 95, 70, 70, "-", -1};
+Button btnVolUp = {500, 95, 70, 70, "+", -1};
+Button btnTunePrev = {225, 180, 55, 70, "<", -1};
+Button btnTuneName = {288, 180, 224, 70, "", -1};
+Button btnTuneNext = {520, 180, 50, 70, ">", -1};
+Button btnClockDigital = {225, 265, 168, 70, nullptr, S_CLOCK_DIGITAL};
+Button btnClockAnalog = {402, 265, 168, 70, nullptr, S_CLOCK_ANALOG};
+Button btnLanguage = {225, 350, 345, 70, "", -1}; // label: current language
+Button btnScreenDemo = {30, 450, 265, 80, nullptr, S_SETTINGS_SCREEN_DEMO};
+Button btnSoundDemo = {305, 450, 265, 80, nullptr, S_SETTINGS_SOUND_DEMO};
 
 // Language screen. Language names are always shown in their own language.
 Button btnLangSv = {100, 170, 400, 100, "Svenska", -1};
@@ -110,6 +122,14 @@ void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t
     if ((int16_t)w > maxWidth)
         Serial.printf("WARN text too wide: \"%s\" is %d px, room for %d\n", text, w, maxWidth);
     display.setCursor(centerX - (int16_t)w / 2 - x1, baselineY);
+    display.print(latin1);
+}
+
+void printLeft(const char *text, int16_t x, int16_t baselineY)
+{
+    char latin1[128];
+    utf8ToLatin1(text, latin1, sizeof(latin1));
+    display.setCursor(x, baselineY);
     display.print(latin1);
 }
 
@@ -298,6 +318,13 @@ void toggleLanguage()
     setLanguage(language + 1);
 }
 
+void setClockStyle(uint8_t style)
+{
+    clockStyle = style == CLOCK_ANALOG ? CLOCK_ANALOG : CLOCK_DIGITAL;
+    prefs.putUChar("clock", clockStyle);
+    Serial.printf("Clock: %s\n", clockStyle == CLOCK_ANALOG ? "analog" : "digital");
+}
+
 void saveSettings()
 {
     prefs.putUChar("hour", alarmHour);
@@ -331,6 +358,93 @@ void show(bool full)
         display.partialUpdate(false, false);
 }
 
+// ---- Analog clock ----------------------------------------------------------
+
+const int DIAL_CX = 300, DIAL_CY = 290, DIAL_R = 170;
+
+// A line w pixels thick with round ends.
+void fillThickLine(float x0, float y0, float x1, float y1, float w)
+{
+    float dx = x1 - x0, dy = y1 - y0;
+    float len = sqrtf(dx * dx + dy * dy);
+    if (len < 0.5f)
+        return;
+    float nx = -dy / len * w / 2, ny = dx / len * w / 2;
+    display.fillTriangle(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, BLACK);
+    display.fillTriangle(x0 + nx, y0 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny, BLACK);
+    display.fillCircle(x0, y0, w / 2, BLACK);
+    display.fillCircle(x1, y1, w / 2, BLACK);
+}
+
+// Point at angle a (degrees clockwise from 12 o'clock) and radius r.
+void dialPoint(float a, float r, float *x, float *y)
+{
+    float rad = (a - 90) * DEG_TO_RAD;
+    *x = DIAL_CX + r * cosf(rad);
+    *y = DIAL_CY + r * sinf(rad);
+}
+
+void drawSun(float cx, float cy)
+{
+    display.fillCircle(cx, cy, 11, BLACK);
+    for (int i = 0; i < 8; i++)
+    {
+        float a = i * 45 * DEG_TO_RAD;
+        fillThickLine(cx + 16 * cosf(a), cy + 16 * sinf(a), cx + 23 * cosf(a), cy + 23 * sinf(a), 4);
+    }
+}
+
+void drawAnalogDial(int hour, int minute)
+{
+    // Rim
+    for (int i = 0; i < 4; i++)
+        display.drawCircle(DIAL_CX, DIAL_CY, DIAL_R - i, BLACK);
+
+    // Ticks: every minute, heavier on the hours.
+    for (int i = 0; i < 60; i++)
+    {
+        float x0, y0, x1, y1;
+        bool hourTick = i % 5 == 0;
+        dialPoint(i * 6, DIAL_R - (hourTick ? 18 : 10), &x0, &y0);
+        dialPoint(i * 6, DIAL_R - 5, &x1, &y1);
+        fillThickLine(x0, y0, x1, y1, hourTick ? 5 : 2);
+    }
+
+    // Numbers 1-12; while the alarm is on, a sun replaces the alarm hour's
+    // number ("when the short hand points at the sun, you can get up").
+    int sunHour = alarmHour % 12 == 0 ? 12 : alarmHour % 12;
+    display.setFont(&FreeSans18pt8b);
+    display.setTextSize(1);
+    for (int n = 1; n <= 12; n++)
+    {
+        float x, y;
+        dialPoint(n * 30, DIAL_R - 45, &x, &y);
+        if (alarmEnabled && n == sunHour)
+            drawSun(x, y);
+        else
+        {
+            char num[3];
+            snprintf(num, sizeof(num), "%d", n);
+            printCentered(num, x, y + 12); // baseline: about half the digit height below centre
+        }
+    }
+
+    // Hands (no second hand: the minute hand moves once a minute).
+    float hx, hy, mx, my, tx, ty;
+    float hourAngle = (hour % 12 + minute / 60.0f) * 30;
+    float minuteAngle = minute * 6;
+    dialPoint(hourAngle, 90, &hx, &hy);
+    dialPoint(hourAngle + 180, 14, &tx, &ty);
+    fillThickLine(tx, ty, hx, hy, 13);
+    dialPoint(minuteAngle, 138, &mx, &my);
+    dialPoint(minuteAngle + 180, 18, &tx, &ty);
+    fillThickLine(tx, ty, mx, my, 7);
+
+    // Hub
+    display.fillCircle(DIAL_CX, DIAL_CY, 10, BLACK);
+    display.fillCircle(DIAL_CX, DIAL_CY, 3, WHITE);
+}
+
 void drawClockScreen(bool full)
 {
     display.rtc.getRtcData();
@@ -340,31 +454,46 @@ void drawClockScreen(bool full)
     display.setTextColor(BLACK);
 
     drawMenuButton(btnMenu);
-    drawButton(btnLang, false);
 
-    // Big clock
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(4);
-    snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
-    printCentered(buf, 300, 250);
+    char date[40];
+    snprintf(date, sizeof(date), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
+             monthName(display.rtc.getMonth()));
+    capitalizeFirst(date);
 
-    // Date
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(1);
-    uint8_t m = display.rtc.getMonth();
-    snprintf(buf, sizeof(buf), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(), monthName(m));
-    capitalizeFirst(buf);
-    printCentered(buf, 300, 320);
+    if (clockStyle == CLOCK_ANALOG)
+    {
+        // Date top left, dial in the middle, alarm on one line under it.
+        display.setFont(&FreeSans18pt8b);
+        display.setTextSize(1);
+        printLeft(date, 20, 55);
+        drawAnalogDial(display.rtc.getHour(), display.rtc.getMinute());
+        snprintf(buf, sizeof(buf), "%s %02d:%02d", tr(S_ALARM_TITLE), alarmHour, alarmMinute);
+        display.setFont(&FreeSans18pt8b);
+        printCentered(buf, 300, 494);
+    }
+    else
+    {
+        // Big clock
+        display.setFont(&FreeSansBold24pt8b);
+        display.setTextSize(4);
+        snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
+        printCentered(buf, 300, 250);
 
-    // Divider
-    display.fillRect(40, 370, 520, 3, BLACK);
+        // Date
+        display.setFont(&FreeSans18pt8b);
+        display.setTextSize(1);
+        printCentered(date, 300, 320);
 
-    // Alarm
-    display.setFont(&FreeSans12pt8b);
-    printCentered(tr(S_ALARM_TITLE), 300, 410);
-    display.setFont(&FreeSansBold24pt8b);
-    snprintf(buf, sizeof(buf), "%02d:%02d", alarmHour, alarmMinute);
-    printCentered(buf, 300, 470);
+        // Divider
+        display.fillRect(40, 370, 520, 3, BLACK);
+
+        // Alarm
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_ALARM_TITLE), 300, 410);
+        display.setFont(&FreeSansBold24pt8b);
+        snprintf(buf, sizeof(buf), "%02d:%02d", alarmHour, alarmMinute);
+        printCentered(buf, 300, 470);
+    }
 
     btnToggle.str = alarmEnabled ? S_COMMON_ON : S_COMMON_OFF;
     drawButton(btnHourDown, false);
@@ -384,30 +513,30 @@ void drawSettingsScreen(bool full)
     drawButton(btnBack, false);
     display.setFont(&FreeSansBold24pt8b);
     display.setTextSize(1);
-    printCentered(tr(S_SETTINGS_TITLE), 385, 70, 400);
+    printCentered(tr(S_SETTINGS_TITLE), 385, 60, 400);
 
-    // Volume
-    display.setFont(&FreeSans18pt8b);
-    printCentered(tr(S_SETTINGS_VOLUME), 300, 140);
+    // Row labels
+    display.setFont(&FreeSans12pt8b);
+    printLeft(tr(S_SETTINGS_VOLUME), 30, btnVolDown.y + 43);
+    printLeft(tr(S_ALARM_TUNE), 30, btnTuneName.y + 43);
+    printLeft(tr(S_SETTINGS_CLOCK), 30, btnClockDigital.y + 43);
+    printLeft(tr(S_SETTINGS_LANGUAGE), 30, btnLanguage.y + 43);
+
+    // Volume: - [bars] +
     drawButton(btnVolDown, false);
     drawButton(btnVolUp, false);
-    // Bars of increasing height between the - and + buttons.
-    const int barW = 48, gap = 14, left = 160, bottom = 235;
+    const int barW = 30, gap = 7, left = 308, bottom = btnVolDown.y + 62;
     for (int i = 0; i < VOLUME_MAX; i++)
     {
-        int h = 26 + i * 16;
+        int h = 18 + i * 11;
         int x = left + i * (barW + gap);
         if (i < audioGetVolume())
-            display.fillRoundRect(x, bottom - h, barW, h, 6, BLACK);
+            display.fillRoundRect(x, bottom - h, barW, h, 5, BLACK);
         else
-            display.drawRoundRect(x, bottom - h, barW, h, 6, BLACK);
+            display.drawRoundRect(x, bottom - h, barW, h, 5, BLACK);
     }
-    display.setFont(&FreeSans12pt8b);
-    printCentered(tr(S_VOLUME_HINT), 300, 265);
 
-    // Alarm tune
-    display.setFont(&FreeSans18pt8b);
-    printCentered(tr(S_ALARM_TUNE), 300, 315);
+    // Alarm tune: < name >  (tap the name to listen)
     drawButton(btnTunePrev, false);
     drawButton(btnTuneNext, false);
     display.drawRoundRect(btnTuneName.x, btnTuneName.y, btnTuneName.w, btnTuneName.h, 12, BLACK);
@@ -416,8 +545,16 @@ void drawSettingsScreen(bool full)
     if (textWidth(name) > btnTuneName.w - 24)
         display.setFont(&FreeSans12pt8b); // long names get the small font
     printCentered(name, btnTuneName.x + btnTuneName.w / 2, btnTuneName.y + btnTuneName.h / 2 + 10, btnTuneName.w - 12);
-    display.setFont(&FreeSans12pt8b);
-    printCentered(tr(S_TAP_NAME_TO_LISTEN), 300, 445);
+
+    // Clock: Digital | Analog
+    drawButton(btnClockDigital, clockStyle == CLOCK_DIGITAL);
+    drawButton(btnClockAnalog, clockStyle == CLOCK_ANALOG);
+
+    // Language: opens the language list
+    static char languageLabel[40];
+    snprintf(languageLabel, sizeof(languageLabel), "%s  >", languageName(language));
+    btnLanguage.label = languageLabel;
+    drawButton(btnLanguage, false);
 
     drawButton(btnScreenDemo, false);
     drawButton(btnSoundDemo, false);
@@ -567,13 +704,7 @@ void handleTouch()
     if (screen == SCREEN_CLOCK)
     {
         bool changed = true;
-        if (hit(btnLang, x, y, 10))
-        {
-            screen = SCREEN_LANGUAGE;
-            drawLanguageScreen(false);
-            return;
-        }
-        else if (hit(btnMenu, x, y, 35)) // generous: it's small and in a corner
+        if (hit(btnMenu, x, y, 35)) // generous: it's small and in a corner
         {
             screen = SCREEN_SETTINGS;
             drawSettingsScreen(false);
@@ -608,8 +739,8 @@ void handleTouch()
             chosen = LANG_EN;
         else if (hit(btnLangDone, x, y))
         {
-            screen = SCREEN_CLOCK;
-            drawClockScreen(false);
+            screen = SCREEN_SETTINGS;
+            drawSettingsScreen(false);
             return;
         }
         if (chosen != language)
@@ -638,6 +769,16 @@ void handleTouch()
         }
         else if (hit(btnTuneName, x, y))
             playTune(tuneText(tuneIndex));
+        else if (hit(btnClockDigital, x, y) || hit(btnClockAnalog, x, y))
+        {
+            setClockStyle(hit(btnClockAnalog, x, y) ? CLOCK_ANALOG : CLOCK_DIGITAL);
+            drawSettingsScreen(false);
+        }
+        else if (hit(btnLanguage, x, y))
+        {
+            screen = SCREEN_LANGUAGE;
+            drawLanguageScreen(false);
+        }
         else if (hit(btnScreenDemo, x, y))
             runDemo(runScreenDemo);
         else if (hit(btnSoundDemo, x, y))
@@ -674,6 +815,13 @@ void handleSerial()
             display.rtc.setTime(h, m, s);
             lastShownMinute = -1;
             lastFiredMinuteOfDay = -1;
+        }
+        else if (cmd == 'A' && (strcasecmp(arg, "on") == 0 || strcasecmp(arg, "off") == 0))
+        {
+            alarmEnabled = strcasecmp(arg, "on") == 0;
+            saveSettings();
+            if (!ringing && screen == SCREEN_CLOCK)
+                drawClockScreen(false);
         }
         else if (cmd == 'A' && sscanf(line + 1, "%d:%d", &h, &m) == 2)
         {
@@ -733,6 +881,11 @@ void handleSerial()
             toggleLanguage();
             redraw(false);
         }
+        else if (cmd == 'K' && !ringing)
+        {
+            setClockStyle(clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG);
+            redraw(false);
+        }
         else if (cmd == 'G' && !ringing)
         {
             screen = (Screen)((screen + 1) % 3);
@@ -750,7 +903,7 @@ void handleSerial()
         else if (cmd == 'M' && !ringing)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | R | X | D | M | S");
         printStatus();
     }
 }
@@ -772,6 +925,7 @@ void setup()
     alarmMinute = prefs.getUChar("min", 0);
     alarmEnabled = prefs.getBool("on", true);
     language = prefs.getUChar("lang", LANG_SV);
+    clockStyle = prefs.getUChar("clock", CLOCK_DIGITAL);
 
     audioBegin();
     audioSetVolume(prefs.getUChar("vol", VOLUME_MAX));

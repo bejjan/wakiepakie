@@ -41,9 +41,11 @@ enum Lang : uint8_t
     X(BACK, "Tillbaka", "Back")                                                                                    \
     X(SETTINGS_TITLE, "Inställningar", "Settings")                                                                 \
     X(SETTINGS_VOLUME, "Volym", "Volume")                                                                          \
-    X(VOLUME_HINT, "Lägre nivåer pulsar summern: surrigare ljud", "Lower levels pulse the buzzer: buzzier sound")  \
     X(ALARM_TUNE, "Väckningsmelodi", "Alarm tune")                                                                 \
-    X(TAP_NAME_TO_LISTEN, "Tryck på namnet för att lyssna", "Tap the name to listen")                              \
+    X(SETTINGS_CLOCK, "Klocka", "Clock")                                                                           \
+    X(CLOCK_DIGITAL, "Digital", "Digital")                                                                         \
+    X(CLOCK_ANALOG, "Analog", "Analog")                                                                            \
+    X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
     X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Screen demo */                                                                                              \

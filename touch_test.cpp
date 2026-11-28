@@ -1,13 +1,15 @@
 // Touch calibration test: measures where taps register compared with where
-// they were aimed.
+// they were aimed, and saves a correction.
 //
 // Shows 12 crosses one at a time (a 3x4 grid, the outer ones 44 px from the
-// edges, so the top row probes the area the case's frame partly covers). Tap
-// the centre of each. Afterwards every cross is drawn with a line to where
-// the tap registered, and the offsets are printed on serial: per target, on
-// average, and for the top row on its own.
+// edges). Tap the centre of each. The touch controller's own (uncorrected)
+// coordinates are recorded, and a straight-line fit per axis
+// (screen = a * raw + b) is saved as the touch correction. Stray taps (more
+// than 120 px off) are left out of the fit. Afterwards every cross is drawn
+// with a line to where the raw tap registered and a dot where it lands once
+// corrected, with the error before and after.
 //
-// Send 'x' on serial to abort; "W x y" on serial stands in for a tap.
+// Send 'x' on serial to abort; "W x y" on serial stands in for a raw tap.
 
 #include "app.h"
 
@@ -49,7 +51,7 @@ static bool waitForTap(uint16_t *x, uint16_t *y)
             else if (len < sizeof(line) - 1)
                 line[len++] = c;
         }
-        if (pollTap(x, y))
+        if (pollTapRaw(x, y))
             return true;
         delay(10);
     }
@@ -91,43 +93,93 @@ void runTouchTest()
     }
     display.einkOff();
 
-    // Averages: all targets, and the top row (closest to the frame) on its own.
-    float sumX = 0, sumY = 0, topX = 0, topY = 0;
-    int worst = 0;
+    // Leave stray taps (e.g. a tap before the cross appeared) out of the fit.
+    const float STRAY_PX = 120;
+    bool use[N];
+    int kept = 0;
     for (int i = 0; i < N; i++)
     {
-        int dx = tapX[i] - COLS[i % N_COLS], dy = tapY[i] - ROWS[i / N_COLS];
-        sumX += dx;
-        sumY += dy;
-        if (i < N_COLS)
-            topX += dx, topY += dy;
-        int d = (int)sqrtf(dx * dx + dy * dy);
-        if (d > worst)
-            worst = d;
+        float dx = tapX[i] - COLS[i % N_COLS], dy = tapY[i] - ROWS[i / N_COLS];
+        use[i] = sqrtf(dx * dx + dy * dy) <= STRAY_PX;
+        kept += use[i];
+        if (!use[i])
+            Serial.printf("Touch test %2d: left out (stray tap)\n", i + 1);
     }
-    char all[48], top[48], far[48];
-    snprintf(all, sizeof(all), tr(S_TOUCH_TEST_AVERAGE), sumX / N, sumY / N);
-    snprintf(top, sizeof(top), tr(S_TOUCH_TEST_TOP_ROW), topX / N_COLS, topY / N_COLS);
-    snprintf(far, sizeof(far), tr(S_TOUCH_TEST_WORST), worst);
-    Serial.printf("Touch test: average dx %+.1f dy %+.1f; top row dx %+.1f dy %+.1f; worst %d px\n", sumX / N,
-                  sumY / N, topX / N_COLS, topY / N_COLS, worst);
 
-    // Summary: every cross with a line to where the tap registered.
+    // Least squares per axis: screen = a * raw + b.
+    float ax = 1, bx = 0, ay = 1, by = 0;
+    bool saved = false;
+    if (kept >= 6)
+    {
+        float mrx = 0, mtx = 0, mry = 0, mty = 0;
+        for (int i = 0; i < N; i++)
+            if (use[i])
+                mrx += tapX[i], mtx += COLS[i % N_COLS], mry += tapY[i], mty += ROWS[i / N_COLS];
+        mrx /= kept, mtx /= kept, mry /= kept, mty /= kept;
+        float sxx = 0, sxt = 0, syy = 0, syt = 0;
+        for (int i = 0; i < N; i++)
+            if (use[i])
+            {
+                sxx += (tapX[i] - mrx) * (tapX[i] - mrx);
+                sxt += (tapX[i] - mrx) * (COLS[i % N_COLS] - mtx);
+                syy += (tapY[i] - mry) * (tapY[i] - mry);
+                syt += (tapY[i] - mry) * (ROWS[i / N_COLS] - mty);
+            }
+        if (sxx > 0 && syy > 0)
+        {
+            ax = sxt / sxx, bx = mtx - ax * mrx;
+            ay = syt / syy, by = mty - ay * mry;
+            // Only save something plausible: a small scale and shift.
+            saved = ax > 0.8f && ax < 1.25f && ay > 0.8f && ay < 1.25f && fabsf(bx) < 100 && fabsf(by) < 100;
+        }
+    }
+    if (saved)
+        setTouchCorrection(ax, bx, ay, by);
+    else
+        ax = 1, bx = 0, ay = 1, by = 0, Serial.println("Touch test: correction not saved (too few good taps)");
+
+    // Error before and after the correction, over the taps that were used.
+    float sumBefore = 0, maxBefore = 0, sumAfter = 0, maxAfter = 0;
+    for (int i = 0; i < N; i++)
+    {
+        if (!use[i])
+            continue;
+        float tx = COLS[i % N_COLS], ty = ROWS[i / N_COLS];
+        float b = hypotf(tapX[i] - tx, tapY[i] - ty);
+        float a = hypotf(ax * tapX[i] + bx - tx, ay * tapY[i] + by - ty);
+        sumBefore += b, sumAfter += a;
+        maxBefore = max(maxBefore, b), maxAfter = max(maxAfter, a);
+    }
+    int n = kept > 0 ? kept : 1;
+    char before[48], after[48], result[48];
+    snprintf(before, sizeof(before), tr(S_TOUCH_TEST_BEFORE), (int)(sumBefore / n + 0.5f), (int)(maxBefore + 0.5f));
+    snprintf(after, sizeof(after), tr(S_TOUCH_TEST_AFTER), (int)(sumAfter / n + 0.5f), (int)(maxAfter + 0.5f));
+    snprintf(result, sizeof(result), "%s", tr(saved ? S_TOUCH_TEST_SAVED : S_TOUCH_TEST_NOT_SAVED));
+    Serial.printf("Touch test: %d of %d taps used; error before %.1f px avg (%.0f max), after %.1f px avg (%.0f max)\n",
+                  kept, N, sumBefore / n, maxBefore, sumAfter / n, maxAfter);
+
+    // Summary: each cross, a line to the raw tap, and a dot where it lands corrected.
     display.clearDisplay();
     for (int i = 0; i < N; i++)
     {
         int16_t cx = COLS[i % N_COLS], cy = ROWS[i / N_COLS];
         drawCross(cx, cy);
+        if (!use[i])
+            continue;
         display.drawLine(cx, cy, tapX[i], tapY[i], BLACK);
-        display.fillCircle(tapX[i], tapY[i], 5, BLACK);
+        display.drawCircle(tapX[i], tapY[i], 5, BLACK);
+        uint16_t sx, sy;
+        sx = (uint16_t)constrain(lroundf(ax * tapX[i] + bx), 0, 599);
+        sy = (uint16_t)constrain(lroundf(ay * tapY[i] + by), 0, 599);
+        display.fillCircle(sx, sy, 5, BLACK);
     }
     // Box between the middle rows of crosses (their arms end at y 220 and 360).
     display.fillRect(90, 230, 420, 120, WHITE);
     display.drawRect(90, 230, 420, 120, BLACK);
     display.setFont(&FreeSans12pt8b);
-    printCentered(all, 300, 263, 400);
-    printCentered(top, 300, 295, 400);
-    printCentered(far, 300, 327, 400);
+    printCentered(before, 300, 263, 400);
+    printCentered(after, 300, 295, 400);
+    printCentered(result, 300, 327, 400);
     display.display();
 
     while (!demoShouldStop())

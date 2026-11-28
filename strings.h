@@ -78,9 +78,10 @@ enum Lang : uint8_t
     X(SND_TUNE, "En melodi", "A tune")                                                                             \
     /* Touch test */                                                                                               \
     X(TOUCH_TEST_TAP_CROSS, "Tryck mitt på krysset", "Tap the centre of the cross")                                \
-    X(TOUCH_TEST_AVERAGE, "Medel: dx %+.1f  dy %+.1f px", "Average: dx %+.1f  dy %+.1f px")                        \
-    X(TOUCH_TEST_TOP_ROW, "Översta raden: dx %+.1f  dy %+.1f", "Top row: dx %+.1f  dy %+.1f")                      \
-    X(TOUCH_TEST_WORST, "Störst: %d px", "Largest: %d px")
+    X(TOUCH_TEST_BEFORE, "Före: medel %d px, störst %d px", "Before: average %d px, largest %d px")              \
+    X(TOUCH_TEST_AFTER, "Efter: medel %d px, störst %d px", "After: average %d px, largest %d px")                \
+    X(TOUCH_TEST_SAVED, "Korrigeringen är sparad", "Correction saved")                                             \
+    X(TOUCH_TEST_NOT_SAVED, "Inte sparad: för få bra tryck", "Not saved: too few good taps")
 
 enum Str : uint16_t
 {

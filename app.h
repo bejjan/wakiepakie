@@ -28,8 +28,17 @@ const int16_t SAFE_WIDTH = SAFE_MAX - SAFE_MIN;
 void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth = SAFE_WIDTH);
 uint16_t textWidth(const char *text); // in the current font
 
-// Returns true once per finger-down, with the touch position.
+// Returns true once per finger-down, with the touch position in screen
+// coordinates (the saved touch correction applied).
 bool pollTap(uint16_t *x, uint16_t *y);
+// Same, but the touch controller's own coordinates, uncorrected.
+bool pollTapRaw(uint16_t *x, uint16_t *y);
+
+// The touch controller's grid doesn't line up exactly with the display's, so
+// taps are corrected per axis: screen = a * raw + b. The touch test (serial
+// 'H') measures this and saves it.
+void setTouchCorrection(float ax, float bx, float ay, float by);
+void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y);
 
 // For long-running demos: true when the screen was tapped or 'x' arrived on serial.
 bool demoShouldStop();

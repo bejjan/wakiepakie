@@ -22,7 +22,8 @@
 //   K              switch clock face (digital / analog)
 //   W x y          pretend the screen was tapped at x,y (for testing)
 //   F              edge calibration: nested frames to see how much the case hides
-//   H              touch test: tap 12 crosses, measures where taps register
+//   H              touch test: tap 12 crosses; measures and saves the touch correction
+//   J ax bx ay by  set the touch correction by hand (screen = a * raw + b); "J" alone resets it
 //   R              ring now (for testing)
 //   X              stop ringing / stop a demo
 //   D              screen demo
@@ -180,7 +181,38 @@ bool hit(const Button &b, uint16_t x, uint16_t y, int16_t pad = 0)
     return x >= b.x - pad && x < b.x + b.w + pad && y >= b.y - pad && y < b.y + b.h + pad;
 }
 
+// ---- Touch correction ------------------------------------------------------
+
+float touchAx = 1, touchBx = 0, touchAy = 1, touchBy = 0;
+
+void setTouchCorrection(float ax, float bx, float ay, float by)
+{
+    touchAx = ax, touchBx = bx, touchAy = ay, touchBy = by;
+    prefs.putFloat("tax", ax);
+    prefs.putFloat("tbx", bx);
+    prefs.putFloat("tay", ay);
+    prefs.putFloat("tby", by);
+    Serial.printf("Touch correction: x = %.4f * raw + %.1f, y = %.4f * raw + %.1f\n", ax, bx, ay, by);
+}
+
+void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
+{
+    float cx = touchAx * rawX + touchBx, cy = touchAy * rawY + touchBy;
+    *x = (uint16_t)constrain(lroundf(cx), 0, 599);
+    *y = (uint16_t)constrain(lroundf(cy), 0, 599);
+}
+
 bool pollTap(uint16_t *x, uint16_t *y)
+{
+    uint16_t rx, ry;
+    if (!pollTapRaw(&rx, &ry))
+        return false;
+    correctTouch(rx, ry, x, y);
+    Serial.printf("Touch X=%d Y=%d (raw %d,%d)\n", *x, *y, rx, ry);
+    return true;
+}
+
+bool pollTapRaw(uint16_t *x, uint16_t *y)
 {
     static bool wasTouching = false;
     if (!display.touchscreen.available())
@@ -194,7 +226,6 @@ bool pollTap(uint16_t *x, uint16_t *y)
         return false;
     *x = xs[0];
     *y = ys[0];
-    Serial.printf("Touch X=%d Y=%d\n", *x, *y);
     return true;
 }
 
@@ -313,6 +344,8 @@ void printChipInfo()
                   (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
     Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
                   (unsigned long)ESP.getFreePsram() / 1024);
+    Serial.printf("Touch correction: x = %.4f * raw + %.1f, y = %.4f * raw + %.1f\n", touchAx, touchBx, touchAy,
+                  touchBy);
 }
 
 void setLanguage(uint8_t lang)
@@ -715,12 +748,12 @@ const Button *const SETTINGS_BUTTONS[] = {&btnBack,         &btnVolDown,     &bt
                                           &btnLanguage,     &btnScreenDemo,  &btnSoundDemo};
 const Button *const LANGUAGE_BUTTONS[] = {&btnLangSv, &btnLangEn, &btnLangDone};
 
-// How far outside a button a tap still counts for it. Taps on the top-edge
-// buttons have landed 10-20 px below them (the case's frame hides part of
-// those buttons, and a fingertip tends to register a little low), so taps get
-// some slack; when two buttons are near, the closer one wins. Misses are
-// logged with their position, to measure this better.
-const int16_t TAP_SLOP = 24;
+// How far outside a button a tap still counts for it, for the remaining
+// scatter once the touch correction is applied (about 8 px on average, up to
+// ~20). When two buttons are near, the closer one wins. Kept well under the
+// 15 px gaps between Settings rows' halves, so rows don't steal each other's
+// taps. Misses are logged with their position.
+const int16_t TAP_SLOP = 10;
 
 // Distance from (x, y) to the button's rectangle; 0 inside it.
 int distanceTo(const Button &b, int x, int y)
@@ -745,7 +778,7 @@ const Button *buttonAt(uint16_t x, uint16_t y)
     int bestDistance = 1 << 30;
     for (size_t i = 0; i < n; i++)
     {
-        int slop = list[i] == &btnMenu ? 35 : TAP_SLOP; // the menu button is small and in a corner
+        int slop = list[i] == &btnMenu ? 25 : TAP_SLOP; // the menu button is small and in a corner
         int d = distanceTo(*list[i], x, y);
         if (d <= slop && d < bestDistance)
         {
@@ -1004,6 +1037,14 @@ void handleSerial()
             runDemo(runEdgeTest);
         else if (cmd == 'H' && !ringing)
             runDemo(runTouchTest);
+        else if (cmd == 'J')
+        {
+            float ax, bx, ay, by;
+            if (!*arg)
+                setTouchCorrection(1, 0, 1, 0);
+            else if (sscanf(arg, "%f %f %f %f", &ax, &bx, &ay, &by) == 4)
+                setTouchCorrection(ax, bx, ay, by);
+        }
         else if (cmd == 'K' && !ringing)
         {
             setClockStyle(clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG);
@@ -1026,7 +1067,7 @@ void handleSerial()
         else if (cmd == 'M' && !ringing)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | F | H | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | F | H | J | R | X | D | M | S");
         printStatus();
     }
 }
@@ -1048,6 +1089,10 @@ void setup()
     alarmMinute = prefs.getUChar("min", 0);
     alarmEnabled = prefs.getBool("on", true);
     language = prefs.getUChar("lang", LANG_SV);
+    touchAx = prefs.getFloat("tax", 1);
+    touchBx = prefs.getFloat("tbx", 0);
+    touchAy = prefs.getFloat("tay", 1);
+    touchBy = prefs.getFloat("tby", 0);
     clockStyle = prefs.getUChar("clock", CLOCK_DIGITAL);
 
     audioBegin();

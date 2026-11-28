@@ -38,7 +38,6 @@ void drawTunePage(bool full);
 void drawWildPage(bool full);
 void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
-void drawGate(bool full);
 void drawTests(bool full);
 void settingsTarget(uint8_t id);
 

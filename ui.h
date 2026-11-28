@@ -14,11 +14,10 @@ struct Target
     int16_t x, y, w, h;
     uint8_t id;
     bool repeat; // holding it repeats the action (the set-alarm arrows)
-    bool hold;   // a hold, not a tap (the settings title -> tests gate)
 };
 
 void clearTargets();
-void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat = false, bool hold = false);
+void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat = false);
 const Target *targetAt(int16_t x, int16_t y, int16_t slop);
 const Target *findTarget(uint8_t id);
 // Outline drawn around a target while it's pressed.

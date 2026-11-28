@@ -69,7 +69,6 @@ void drawScreen(bool full)
     case SCR_TUNE: drawTunePage(full); break;
     case SCR_WILD: drawWildPage(full); break;
     case SCR_CLOCK_STYLE: drawClockStylePage(full); break;
-    case SCR_GATE: drawGate(full); break;
     case SCR_TECH: drawTechMenu(full); break;
     case SCR_LANGUAGE: drawLanguagePage(full); break;
     case SCR_NIGHT_MODE: drawNightModePage(full); break;
@@ -84,9 +83,6 @@ void drawScreen(bool full)
 
 void goTo(ScreenId s, bool full)
 {
-    // Leaving the dark screens: the frontlight was only for them.
-    if ((screen == SCR_TOO_EARLY || screen == SCR_NIGHT) && s != SCR_TOO_EARLY && s != SCR_NIGHT)
-        display.frontlight.setState(false);
     // Leaving the Wi-Fi pages: stop the setup portal, and let the radio go off again.
     if (screen == SCR_WIFI_SETUP && s != SCR_WIFI_SETUP && s != SCR_WIFI_ON && wifiState() == WIFI_SETUP)
         wifiStopSetup();
@@ -149,7 +145,13 @@ void screensTick()
     if (m != lastMinute)
     {
         if (m == 3 * 60)
+        {
             wifiConnect(false); // the daily clock sync, at 03:00
+            // And the nightly update, if it's on and the alarm isn't within the hour.
+            bool alarmSoon = alarmEnabled && (alarmHour * 60 + alarmMinute - m + 1440) % 1440 <= 60;
+            if (otaAtNight && !alarmSoon)
+                otaRequest(true);
+        }
         bool newHour = lastMinute >= 0 && m / 60 != lastMinute / 60;
         lastMinute = m;
         if (screen == SCR_CLOCK || screen == SCR_NIGHT)
@@ -548,9 +550,7 @@ void everydayTarget(uint8_t id)
         break;
 
     case SCR_NIGHT:
-        // A tap at night: light up for 10 s and say it's too early.
-        display.frontlight.setState(true);
-        display.frontlight.setBrightness(20);
+        // A tap at night says it's too early (the touch light comes on by itself).
         goTo(SCR_TOO_EARLY);
         break;
 

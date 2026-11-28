@@ -8,9 +8,10 @@
 #include "faces.h"
 #include "ui.h"
 #include "wifi.h"
+#include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.3.0"
+#define FW_VERSION "0.4.0"
 
 extern Inkplate display;
 
@@ -122,6 +123,10 @@ extern int alarmStepCount;
 extern Step previewSteps[];
 extern int previewStepCount;
 
+// The frontlight comes on with a touch and goes off after a quiet while
+// (wakiepakie.ino); the wake-up show's sunrise light takes over while it runs.
+void touchLight();
+
 void saveSettings(); // alarm, volume, clock style, wild level, sunrise light, night start, OTA at night
 void setLanguage(uint8_t lang);
 int tuneCount();
@@ -149,7 +154,6 @@ enum ScreenId : uint8_t
     SCR_TUNE,          // G2b
     SCR_WILD,          // G2c
     SCR_CLOCK_STYLE,   // G2d
-    SCR_GATE,          // T0: hold the TEKNIK tile
     SCR_TECH,          // T1: grown-up menu
     SCR_LANGUAGE,      // T2
     SCR_NIGHT_MODE,    // T3
@@ -196,6 +200,7 @@ enum TargetId : uint8_t
     T_WIFI_FORGET,
     T_UPDATE_AUTO,
     T_UPDATE_CHECK,
+    T_UPDATE_INSTALL,
     T_VOLUME_1, // .. T_VOLUME_1 + 4
     T_VOLUME_5 = T_VOLUME_1 + 4,
     T_VOLUME_TEST,
@@ -224,9 +229,6 @@ void onTarget(uint8_t id);                // a tap on a target of the current sc
 void screensTick();                       // time-based behaviour; called from loop()
 ScreenId homeScreen();                    // the clock, or the night screen at night
 
-// The gate (T0): started by holding the TEKNIK tile; opens the TEKNIK menu.
-void gateStart();
-void gateTick(bool touching);
 
 // Analog dial (also drawn small on the clock-style page).
 void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers, int sunHour);

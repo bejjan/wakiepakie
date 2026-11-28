@@ -59,6 +59,7 @@ void drawBackButton(int16_t x = 20, int16_t y = 16);
 void iconGear(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconMenu(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // hamburger: the clock's settings button
 void iconReset(int16_t cx, int16_t cy, int16_t size, uint16_t color); // counter-clockwise arrow
+void iconPin(int16_t cx, int16_t cy, int16_t size, uint16_t color);   // map pin: Plats
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);

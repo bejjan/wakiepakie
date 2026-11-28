@@ -51,7 +51,7 @@ void drawTunePage(bool full);
 void drawWildPage(bool full);
 void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
-void drawLanguageCards(); // the Svenska / English cards (T2, O1)
+void drawLanguageCards(); // the Svenska / English cards (T2)
 void drawTests(bool full);
 void settingsTarget(uint8_t id);
 

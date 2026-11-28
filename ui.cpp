@@ -294,7 +294,7 @@ void drawBackButton(int16_t x, int16_t y)
 
 #include "art/icons.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN };
 
 struct IconBitmap
 {
@@ -308,6 +308,7 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_MENU, 36, icon_menu_36},
     {IK_RESET, 30, icon_reset_30},
     {IK_RESET, 40, icon_reset_40},
+    {IK_PIN, 30, icon_pin_30},
     {IK_BELL, 28, icon_bell_28},
     {IK_BELL, 32, icon_bell_32},
     {IK_BELL, 36, icon_bell_36},
@@ -388,6 +389,14 @@ void iconReset(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     if (drawIconBitmap(IK_RESET, cx, cy, s, color))
         return;
     iconGear(cx, cy, s, color);
+}
+
+// A place (System -> Plats, Update 19): a map pin; the globe if there's no bitmap.
+void iconPin(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (drawIconBitmap(IK_PIN, cx, cy, s, color))
+        return;
+    iconGlobe(cx, cy, s, color);
 }
 
 void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)

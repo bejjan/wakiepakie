@@ -77,7 +77,7 @@ void drawTechMenu(bool full)
     techRow(0, iconWifiRow, S_TECH_WIFI, wifi, T_TECH_WIFI);
     techRow(1, iconClock, S_TECH_CLOCK, tr(clockIsAuto() ? S_TECH_CLOCK_VALUE_AUTO : S_TECH_CLOCK_MANUAL),
             T_TECH_CLOCK);
-    techRow(2, iconGlobe, S_TECH_LOCATION, CITIES[cityIndex].name, T_TECH_LOCATION);
+    techRow(2, iconPin, S_TECH_LOCATION, CITIES[cityIndex].name, T_TECH_LOCATION);
     techRow(3, iconGlobe, S_SETTINGS_LANGUAGE, languageName(language), T_TECH_LANGUAGE);
     techRow(4, iconMoonRow, S_TECH_NIGHT, night, T_TECH_NIGHT);
     techRow(5, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);

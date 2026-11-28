@@ -137,7 +137,11 @@ void goTo(ScreenId s, bool full)
     // Switching between light and dark screens gets a full refresh: show() sees to that.
     // Coming back to the idle clock from another screen: a full refresh, so the
     // face is clean of traces from the screens before (partial updates leave some).
-    bool backToClock = s == SCR_CLOCK && screen != SCR_CLOCK;
+    // The night screen too: at night the screens before it are dark as well,
+    // so nothing else would force the full refresh. Not from E4 "För tidigt!",
+    // which flips back to the night screen every time she taps.
+    bool backToClock = (s == SCR_CLOCK || s == SCR_NIGHT) && screen != SCR_CLOCK && screen != SCR_NIGHT &&
+                       screen != SCR_TOO_EARLY;
     screen = s;
     enteredAt = lastInteraction = millis(); // a new screen restarts the idle timer
     drawScreen(full || backToClock);

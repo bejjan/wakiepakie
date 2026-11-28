@@ -277,7 +277,7 @@ void drawLanguageCards()
     static const char *const GREETING[LANG_COUNT] = {"Hej!", "Hi!"};
     for (int l = 0; l < LANG_COUNT; l++)
     {
-        int16_t x = 24 + 288 * l, y = 120;
+        int16_t x = 24 + 288 * l, y = 165; // centred under the header (Update 21)
         drawPanel(x, y, 264, 350, language == l);
         drawSpeechBox(x + 96, y + 26, 150, 84, 4, x + 108, y + 128);
         display.setFont(&FreeSansBold24pt8b);
@@ -299,9 +299,6 @@ void drawLanguagePage(bool full)
     printLeft(tr(S_LANGUAGE_TITLE_SMALL), after, 66);
 
     drawLanguageCards();
-    drawDashedRoundRect(24, 500, 552, 72, 18, BLACK);
-    display.setFont(&FreeSans12pt8b);
-    printCentered("(nästa språk / next language)", 300, 544);
     show(full);
 }
 

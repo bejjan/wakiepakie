@@ -106,6 +106,22 @@ The checksum proves the download is intact, not who made it. Signing releases wo
 
 Serial `Z` sends the 1-bit frame buffer (45,000 bytes after a `FRAME 45000` line). Decoded LSB-first per byte and rotated 90°, it gives the 600×600 screen as an image, to compare with the design exports.
 
+### Simulator (macOS)
+
+`sim/run.sh` runs the UI on the Mac, without flashing: the sketch's own sources, compiled with clang against small stand-ins for the Arduino core and the Inkplate library (`sim/include`, `sim/src`). Drawing goes through the installed InkplateLibrary's own Adafruit_GFX, so text and shapes look as they do on the device. It needs the Xcode command line tools and the toolchain above, nothing else.
+
+```bash
+sim/run.sh            # build if needed, open the 600×600 window
+sim/run.sh --fresh    # forget saved settings first: starts like a new clock
+sim/run.sh --mute     # also: --scale 1.5, --headless
+```
+
+- **Touch:** the mouse is a finger. Holding the button holds the finger, so the repeating arrows and long presses work.
+- **Serial:** the terminal is the serial monitor; type the usual commands (`S`, `T 07:00`, `G 21`, `W x y`). `Z` saves the frame buffer as a PNG in `sim/out/`.
+- **Scripting:** lines starting with `~` go to the simulator: `~down x y`, `~up`, `~tap x y`, `~shot` (the panel and the window as PNGs), `~quit`. With `--headless`, a script can step through screens and collect screenshots.
+- **Hardware:** the window shows what the last screen update sent, and the frontlight warms the paper. The buzzer plays through the Mac's speakers. The RTC is the Mac's clock (in the Mac's time zone) plus whatever `T` or the clock page set. The battery reads 80 % (`WAKIE_SIM_BATTERY=charging`, `none` or a percentage changes it). Settings are kept in `sim/prefs.json`. A restart (factory reset, update) starts the simulator over.
+- **Not simulated:** Wi-Fi, NTP and updates (`wifi.cpp`, `ota.cpp`): there is never a saved network, the setup page opens but nothing can join, and an update check fails with "no Wi-Fi". The e-paper's refresh time isn't simulated either.
+
 ### Fonts and text
 
 The fonts in `fonts/` cover Latin-1 (0x20–0xFF), so å ä ö work. Strings in the code are plain UTF-8; `printCentered()` converts them with `utf8ToLatin1()` (`text.cpp`). Translations live in `strings.h` (Swedish default, English).

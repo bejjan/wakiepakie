@@ -1,10 +1,9 @@
-// wakiepakie — alarm clock proof of concept for the Inkplate 4TEMPERA.
+// wakiepakie — an alarm clock for a 7-year-old on the Inkplate 4TEMPERA.
 //
-// Clock screen (600x600): big clock, date, alarm time with touch buttons to
-// change it and switch it on/off, and a menu button (top right) for Settings.
-// Settings: volume, screen demo, sound demo.
-// When the alarm goes off, the frontlight fades up, a tune plays, and tapping
-// anywhere on the screen stops it.
+// The UI follows the Figma design "wakiepakie UI": the clock (E1/E1b) with a
+// sleeping head, a toy-box alarm screen (E2), night screens (E3/E4), fun
+// settings the child can change herself (G2-G2e), and the wake-up show
+// (I1-I6) starring an illustrated parent. See screens_*.cpp and show.cpp.
 //
 // Serial commands (115200 baud, one per line):
 //   T HH:MM[:SS]   set the clock
@@ -18,16 +17,17 @@
 //   C              (no tune) delete the custom tune
 //   I              chip, memory and storage info
 //   E              switch language (Swedish / English)
-//   G              go to the next screen (clock -> settings -> language)
+//   G n            go to screen n (see ScreenId in app.h); "G" alone: next screen
 //   K              switch clock face (digital / analog)
-//   W x y          pretend the screen was tapped at x,y (for testing)
+//   W x y [ms]     pretend the screen was tapped at x,y (held for ms, for testing holds)
 //   F              edge calibration: nested frames to see how much the case hides
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
-//   J ax bx ay by  set the touch correction by hand (screen = a * raw + b); "J" alone resets it
-//   R              ring now (for testing)
-//   X              stop ringing / stop a demo
+//   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone resets it
+//   R              start the wake-up show now (for testing)
+//   X              stop the show / stop a demo
 //   D              screen demo
 //   M              sound (music) demo
+//   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
 #ifndef ARDUINO_INKPLATE4TEMPERA
@@ -35,6 +35,7 @@
 #endif
 
 #include "app.h"
+#include "screens.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -42,31 +43,14 @@ Preferences prefs;
 
 // ---- State -----------------------------------------------------------------
 
-enum Screen
-{
-    SCREEN_CLOCK,
-    SCREEN_SETTINGS,
-    SCREEN_LANGUAGE,
-};
-Screen screen = SCREEN_CLOCK;
-
-enum ClockStyle : uint8_t
-{
-    CLOCK_DIGITAL,
-    CLOCK_ANALOG,
-};
-uint8_t clockStyle = CLOCK_DIGITAL;
-
 uint8_t alarmHour = 7;
 uint8_t alarmMinute = 0;
 bool alarmEnabled = true;
-
-bool ringing = false;
-unsigned long ringStartedAt = 0;
-const unsigned long RING_TIMEOUT_MS = 2UL * 60UL * 1000UL; // give up after 2 min
-
-int lastShownMinute = -1;
-int lastFiredMinuteOfDay = -1; // so the alarm fires once per matching minute
+uint8_t clockStyle = CLOCK_DIGITAL;
+uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
+bool otaAtNight = false;
+uint8_t wildLevel = WILD_SILLY;
+bool sunriseLight = true;
 
 const int TUNE_STEPS = 520;
 Step alarmSteps[TUNE_STEPS];
@@ -78,43 +62,10 @@ int previewStepCount = 0;
 uint8_t tuneIndex = 0;
 String customTune; // saved from serial with 'C'; empty if none
 
-// ---- Layout ----------------------------------------------------------------
+const Step CLICK_SOUND[] = {{2400, 14}};
+const Step MISS_SOUND[] = {{640, 45}};
 
-struct Button
-{
-    int16_t x, y, w, h;
-    const char *label; // fixed label, used when str is -1
-    int str;           // a translated label (Str), or -1
-};
-
-// Clock screen
-Button btnMenu = {SAFE_MAX - 76, SAFE_MIN, 76, 66, "", -1};
-Button btnHourDown = {SAFE_MIN, 494, 98, 78, nullptr, S_HOUR_DOWN};
-Button btnHourUp = {132, 494, 98, 78, nullptr, S_HOUR_UP};
-Button btnMinDown = {246, 494, 98, 78, nullptr, S_MIN_DOWN};
-Button btnMinUp = {354, 494, 98, 78, nullptr, S_MIN_UP};
-Button btnToggle = {468, 494, SAFE_MAX - 468, 78, nullptr, S_COMMON_ON};
-
-// Settings screen
-// One row per setting: label on the left (x 34), control from x 225.
-Button btnBack = {SAFE_MIN, SAFE_MIN, 150, 62, nullptr, S_BACK};
-Button btnVolDown = {225, 95, 70, 70, "-", -1};
-Button btnVolUp = {SAFE_MAX - 70, 95, 70, 70, "+", -1};
-Button btnTunePrev = {225, 180, 55, 70, "<", -1};
-Button btnTuneName = {288, 180, SAFE_MAX - 50 - 8 - 288, 70, "", -1};
-Button btnTuneNext = {SAFE_MAX - 50, 180, 50, 70, ">", -1};
-Button btnClockDigital = {225, 265, 168, 70, nullptr, S_CLOCK_DIGITAL};
-Button btnClockAnalog = {402, 265, SAFE_MAX - 402, 70, nullptr, S_CLOCK_ANALOG};
-Button btnLanguage = {225, 350, SAFE_MAX - 225, 70, "", -1}; // label: current language
-Button btnScreenDemo = {SAFE_MIN + 6, 450, 260, 80, nullptr, S_SETTINGS_SCREEN_DEMO};
-Button btnSoundDemo = {SAFE_MAX - 6 - 260, 450, 260, 80, nullptr, S_SETTINGS_SOUND_DEMO};
-
-// Language screen. Language names are always shown in their own language.
-Button btnLangSv = {100, 170, 400, 100, "Svenska", -1};
-Button btnLangEn = {100, 300, 400, 100, "English", -1};
-Button btnLangDone = {200, 470, 200, 90, nullptr, S_COMMON_DONE};
-
-// ---- Helpers ---------------------------------------------------------------
+// ---- Text helpers ------------------------------------------------------------
 
 void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth)
 {
@@ -147,59 +98,101 @@ uint16_t textWidth(const char *text)
     return w;
 }
 
-void drawButton(const Button &b, bool filled)
+void fitText(const char *text, char *out, size_t size, int16_t maxWidth)
 {
-    if (filled)
-        display.fillRoundRect(b.x, b.y, b.w, b.h, 12, BLACK);
-    else
-        display.drawRoundRect(b.x, b.y, b.w, b.h, 12, BLACK);
-    display.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 11, BLACK);
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(1);
-    display.setTextColor(filled ? WHITE : BLACK);
-    const char *label = b.str >= 0 ? tr((Str)b.str) : b.label;
-    int16_t baselineDrop = 12;
-    if (textWidth(label) > b.w - 24)
+    snprintf(out, size, "%s", text);
+    if (textWidth(out) <= (uint16_t)maxWidth)
+        return;
+    size_t n = strlen(out);
+    while (n > 0)
     {
-        display.setFont(&FreeSans12pt8b); // long labels get the small font
-        baselineDrop = 8;
+        // Step back over a whole UTF-8 character.
+        do
+            n--;
+        while (n > 0 && ((uint8_t)out[n] & 0xC0) == 0x80);
+        char trial[96];
+        snprintf(trial, sizeof(trial), "%.*s...", (int)n, out);
+        if (textWidth(trial) <= (uint16_t)maxWidth)
+        {
+            snprintf(out, size, "%s", trial);
+            return;
+        }
     }
-    printCentered(label, b.x + b.w / 2, b.y + b.h / 2 + baselineDrop, b.w - 12);
-    display.setTextColor(BLACK);
+    out[0] = 0;
 }
 
-void drawMenuButton(const Button &b)
+unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
+
+void show(bool full)
 {
-    display.drawRoundRect(b.x, b.y, b.w, b.h, 12, BLACK);
-    display.drawRoundRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 11, BLACK);
-    for (int i = 0; i < 3; i++) // hamburger icon
-        display.fillRoundRect(b.x + 17, b.y + 18 + i * 14, b.w - 34, 6, 3, BLACK);
+    screenUpdates++;
+    if (full)
+        display.display();
+    else
+        display.partialUpdate(false, false);
 }
 
-bool hit(const Button &b, uint16_t x, uint16_t y, int16_t pad = 0)
+// ---- Touch -------------------------------------------------------------------
+
+const TouchCurve TOUCH_IDENTITY = {{0, 1, 0}};
+TouchCurve touchX = TOUCH_IDENTITY, touchY = TOUCH_IDENTITY;
+
+static float applyCurve(const TouchCurve &k, float raw)
 {
-    return x >= b.x - pad && x < b.x + b.w + pad && y >= b.y - pad && y < b.y + b.h + pad;
+    return (k.c[0] * raw + k.c[1]) * raw + k.c[2];
 }
 
-// ---- Touch correction ------------------------------------------------------
-
-float touchAx = 1, touchBx = 0, touchAy = 1, touchBy = 0;
-
-void setTouchCorrection(float ax, float bx, float ay, float by)
+void printTouchCorrection()
 {
-    touchAx = ax, touchBx = bx, touchAy = ay, touchBy = by;
-    prefs.putFloat("tax", ax);
-    prefs.putFloat("tbx", bx);
-    prefs.putFloat("tay", ay);
-    prefs.putFloat("tby", by);
-    Serial.printf("Touch correction: x = %.4f * raw + %.1f, y = %.4f * raw + %.1f\n", ax, bx, ay, by);
+    Serial.printf("Touch correction: x = %.7f*r^2 + %.5f*r + %.2f, y = %.7f*r^2 + %.5f*r + %.2f\n", touchX.c[0],
+                  touchX.c[1], touchX.c[2], touchY.c[0], touchY.c[1], touchY.c[2]);
+}
+
+void setTouchCorrection(const TouchCurve &x, const TouchCurve &y)
+{
+    touchX = x;
+    touchY = y;
+    prefs.putBytes("touchx", &touchX, sizeof(touchX));
+    prefs.putBytes("touchy", &touchY, sizeof(touchY));
+    printTouchCorrection();
 }
 
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
 {
-    float cx = touchAx * rawX + touchBx, cy = touchAy * rawY + touchBy;
-    *x = (uint16_t)constrain(lroundf(cx), 0, 599);
-    *y = (uint16_t)constrain(lroundf(cy), 0, 599);
+    *x = (uint16_t)constrain(lroundf(applyCurve(touchX, rawX)), 0, 599);
+    *y = (uint16_t)constrain(lroundf(applyCurve(touchY, rawY)), 0, 599);
+}
+
+static bool fingerDown = false;
+static unsigned long simulatedUntil = 0; // serial "W x y ms" holds
+
+static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
+{
+    if (!display.touchscreen.available())
+        return TOUCH_NONE;
+    uint16_t xs[2], ys[2];
+    uint8_t n = display.touchscreen.getData(xs, ys);
+    if (n > 0)
+    {
+        *x = xs[0];
+        *y = ys[0];
+        TouchEvent e = fingerDown ? TOUCH_MOVE : TOUCH_DOWN;
+        fingerDown = true;
+        return e;
+    }
+    bool was = fingerDown;
+    fingerDown = false;
+    return was ? TOUCH_UP : TOUCH_NONE;
+}
+
+bool touchIsDown()
+{
+    return fingerDown || (simulatedUntil && (long)(millis() - simulatedUntil) < 0);
+}
+
+bool pollTapRaw(uint16_t *x, uint16_t *y)
+{
+    return pollTouchRaw(x, y) == TOUCH_DOWN;
 }
 
 bool pollTap(uint16_t *x, uint16_t *y)
@@ -209,23 +202,6 @@ bool pollTap(uint16_t *x, uint16_t *y)
         return false;
     correctTouch(rx, ry, x, y);
     Serial.printf("Touch X=%d Y=%d (raw %d,%d)\n", *x, *y, rx, ry);
-    return true;
-}
-
-bool pollTapRaw(uint16_t *x, uint16_t *y)
-{
-    static bool wasTouching = false;
-    if (!display.touchscreen.available())
-        return false;
-    uint16_t xs[2], ys[2];
-    uint8_t n = display.touchscreen.getData(xs, ys);
-    bool touching = n > 0;
-    bool pressed = touching && !wasTouching; // finger-down only
-    wasTouching = touching;
-    if (!pressed)
-        return false;
-    *x = xs[0];
-    *y = ys[0];
     return true;
 }
 
@@ -241,6 +217,8 @@ bool demoShouldStop()
     uint16_t x, y;
     return pollTap(&x, &y) || stop;
 }
+
+// ---- Clock -----------------------------------------------------------------
 
 // Day of week, 0 = Sunday (Sakamoto's method).
 uint8_t dayOfWeek(int y, int m, int d)
@@ -271,6 +249,11 @@ void setRtcFromBuildTime()
 int tuneCount()
 {
     return BUILTIN_TUNE_COUNT + (customTune.length() ? 1 : 0);
+}
+
+bool isCustomTune(int i)
+{
+    return i >= BUILTIN_TUNE_COUNT;
 }
 
 const char *tuneText(int i)
@@ -329,8 +312,30 @@ void listTunes()
     for (int i = 0; i < tuneCount(); i++)
     {
         tuneName(i, name, sizeof(name));
-        Serial.printf("%c %d  %s%s\n", i == tuneIndex ? '*' : ' ', i, name, i >= BUILTIN_TUNE_COUNT ? " (custom)" : "");
+        Serial.printf("%c %d  %s%s\n", i == tuneIndex ? '*' : ' ', i, name, isCustomTune(i) ? " (custom)" : "");
     }
+}
+
+// ---- Settings ------------------------------------------------------------------
+
+void setLanguage(uint8_t lang)
+{
+    language = lang % LANG_COUNT;
+    prefs.putUChar("lang", language);
+    Serial.printf("Language: %s\n", languageName(language));
+}
+
+void saveSettings()
+{
+    prefs.putUChar("hour", alarmHour);
+    prefs.putUChar("min", alarmMinute);
+    prefs.putBool("on", alarmEnabled);
+    prefs.putUChar("vol", audioGetVolume());
+    prefs.putUChar("clock", clockStyle);
+    prefs.putUChar("wild", wildLevel);
+    prefs.putBool("sun", sunriseLight);
+    prefs.putUShort("night", nightStartMinute);
+    prefs.putBool("otanight", otaAtNight);
 }
 
 void printChipInfo()
@@ -344,39 +349,19 @@ void printChipInfo()
                   (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
     Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
                   (unsigned long)ESP.getFreePsram() / 1024);
-    Serial.printf("Touch correction: x = %.4f * raw + %.1f, y = %.4f * raw + %.1f\n", touchAx, touchBx, touchAy,
-                  touchBy);
-}
-
-void setLanguage(uint8_t lang)
-{
-    language = lang % LANG_COUNT;
-    prefs.putUChar("lang", language);
-    Serial.printf("Language: %s\n", languageName(language));
-}
-
-void toggleLanguage()
-{
-    setLanguage(language + 1);
-}
-
-void setClockStyle(uint8_t style)
-{
-    clockStyle = style == CLOCK_ANALOG ? CLOCK_ANALOG : CLOCK_DIGITAL;
-    prefs.putUChar("clock", clockStyle);
-    Serial.printf("Clock: %s\n", clockStyle == CLOCK_ANALOG ? "analog" : "digital");
-}
-
-void saveSettings()
-{
-    prefs.putUChar("hour", alarmHour);
-    prefs.putUChar("min", alarmMinute);
-    prefs.putBool("on", alarmEnabled);
-    prefs.putUChar("vol", audioGetVolume());
+    Serial.printf("Firmware %s; face art: %s\n", FW_VERSION, haveArt() ? "yes (art/)" : "no, placeholders");
+    static const char *const WIFI[] = {"off", "setup", "connecting", "connected"};
+    char ip[24];
+    wifiIp(ip, sizeof(ip));
+    Serial.printf("Wi-Fi: %s, network %s%s%s, last sync %lu\n", WIFI[wifiState()],
+                  wifiHasCredentials() ? "saved" : "not set", ip[0] ? ", IP " : "", ip,
+                  (unsigned long)wifiLastSync());
+    printTouchCorrection();
 }
 
 void printStatus()
 {
+    static const char *const WILD[] = {"calm", "silly", "wild"};
     char name[32], date[40];
     tuneName(tuneIndex, name, sizeof(name));
     display.rtc.getRtcData();
@@ -384,562 +369,124 @@ void printStatus()
              monthName(display.rtc.getMonth()));
     capitalizeFirst(date);
     Serial.printf("%s %d  ", date, display.rtc.getYear());
-    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  Tune %s  %s  %s\n", display.rtc.getHour(),
-                  display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
+    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  Tune %s  %s  %s  %s  sunrise %s  screen %d%s\n",
+                  display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
                   alarmEnabled ? "ON" : "OFF", audioGetVolume(), name, languageName(language),
-                  ringing ? "RINGING" : "");
+                  clockStyle == CLOCK_ANALOG ? "analog" : "digital", WILD[wildLevel % 3], sunriseLight ? "on" : "off",
+                  screen, showActive() ? "  SHOW" : "");
 }
-
-// ---- Screens ---------------------------------------------------------------
-
-unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
-
-void show(bool full)
-{
-    screenUpdates++;
-    if (full)
-        display.display();
-    else
-        display.partialUpdate(false, false);
-}
-
-// ---- Analog clock ----------------------------------------------------------
-
-const int DIAL_CX = 300, DIAL_CY = 290, DIAL_R = 170;
-
-// A line w pixels thick with round ends.
-void fillThickLine(float x0, float y0, float x1, float y1, float w)
-{
-    float dx = x1 - x0, dy = y1 - y0;
-    float len = sqrtf(dx * dx + dy * dy);
-    if (len < 0.5f)
-        return;
-    float nx = -dy / len * w / 2, ny = dx / len * w / 2;
-    display.fillTriangle(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, BLACK);
-    display.fillTriangle(x0 + nx, y0 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny, BLACK);
-    display.fillCircle(x0, y0, w / 2, BLACK);
-    display.fillCircle(x1, y1, w / 2, BLACK);
-}
-
-// Point at angle a (degrees clockwise from 12 o'clock) and radius r.
-void dialPoint(float a, float r, float *x, float *y)
-{
-    float rad = (a - 90) * DEG_TO_RAD;
-    *x = DIAL_CX + r * cosf(rad);
-    *y = DIAL_CY + r * sinf(rad);
-}
-
-void drawSun(float cx, float cy)
-{
-    display.fillCircle(cx, cy, 11, BLACK);
-    for (int i = 0; i < 8; i++)
-    {
-        float a = i * 45 * DEG_TO_RAD;
-        fillThickLine(cx + 16 * cosf(a), cy + 16 * sinf(a), cx + 23 * cosf(a), cy + 23 * sinf(a), 4);
-    }
-}
-
-void drawAnalogDial(int hour, int minute)
-{
-    // Rim
-    for (int i = 0; i < 4; i++)
-        display.drawCircle(DIAL_CX, DIAL_CY, DIAL_R - i, BLACK);
-
-    // Ticks: every minute, heavier on the hours.
-    for (int i = 0; i < 60; i++)
-    {
-        float x0, y0, x1, y1;
-        bool hourTick = i % 5 == 0;
-        dialPoint(i * 6, DIAL_R - (hourTick ? 18 : 10), &x0, &y0);
-        dialPoint(i * 6, DIAL_R - 5, &x1, &y1);
-        fillThickLine(x0, y0, x1, y1, hourTick ? 5 : 2);
-    }
-
-    // Numbers 1-12; while the alarm is on, a sun replaces the alarm hour's
-    // number ("when the short hand points at the sun, you can get up").
-    int sunHour = alarmHour % 12 == 0 ? 12 : alarmHour % 12;
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(1);
-    for (int n = 1; n <= 12; n++)
-    {
-        float x, y;
-        dialPoint(n * 30, DIAL_R - 45, &x, &y);
-        if (alarmEnabled && n == sunHour)
-            drawSun(x, y);
-        else
-        {
-            char num[3];
-            snprintf(num, sizeof(num), "%d", n);
-            printCentered(num, x, y + 12); // baseline: about half the digit height below centre
-        }
-    }
-
-    // Hands (no second hand: the minute hand moves once a minute).
-    float hx, hy, mx, my, tx, ty;
-    float hourAngle = (hour % 12 + minute / 60.0f) * 30;
-    float minuteAngle = minute * 6;
-    dialPoint(hourAngle, 90, &hx, &hy);
-    dialPoint(hourAngle + 180, 14, &tx, &ty);
-    fillThickLine(tx, ty, hx, hy, 13);
-    dialPoint(minuteAngle, 138, &mx, &my);
-    dialPoint(minuteAngle + 180, 18, &tx, &ty);
-    fillThickLine(tx, ty, mx, my, 7);
-
-    // Hub
-    display.fillCircle(DIAL_CX, DIAL_CY, 10, BLACK);
-    display.fillCircle(DIAL_CX, DIAL_CY, 3, WHITE);
-}
-
-void drawClockScreen(bool full)
-{
-    display.rtc.getRtcData();
-    char buf[32];
-
-    display.clearDisplay();
-    display.setTextColor(BLACK);
-
-    drawMenuButton(btnMenu);
-
-    char date[40];
-    snprintf(date, sizeof(date), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
-             monthName(display.rtc.getMonth()));
-    capitalizeFirst(date);
-
-    if (clockStyle == CLOCK_ANALOG)
-    {
-        // Date top left, dial in the middle, alarm on one line under it.
-        display.setFont(&FreeSans18pt8b);
-        display.setTextSize(1);
-        printLeft(date, SAFE_MIN + 4, SAFE_MIN + 34);
-        drawAnalogDial(display.rtc.getHour(), display.rtc.getMinute());
-        snprintf(buf, sizeof(buf), "%s %02d:%02d", tr(S_ALARM_TITLE), alarmHour, alarmMinute);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(buf, 300, 486);
-    }
-    else
-    {
-        // Big clock
-        display.setFont(&FreeSansBold24pt8b);
-        display.setTextSize(4);
-        snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
-        printCentered(buf, 300, 250);
-
-        // Date
-        display.setFont(&FreeSans18pt8b);
-        display.setTextSize(1);
-        printCentered(date, 300, 320);
-
-        // Divider
-        display.fillRect(40, 370, 520, 3, BLACK);
-
-        // Alarm
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_ALARM_TITLE), 300, 410);
-        display.setFont(&FreeSansBold24pt8b);
-        snprintf(buf, sizeof(buf), "%02d:%02d", alarmHour, alarmMinute);
-        printCentered(buf, 300, 470);
-    }
-
-    btnToggle.str = alarmEnabled ? S_COMMON_ON : S_COMMON_OFF;
-    drawButton(btnHourDown, false);
-    drawButton(btnHourUp, false);
-    drawButton(btnMinDown, false);
-    drawButton(btnMinUp, false);
-    drawButton(btnToggle, alarmEnabled);
-
-    show(full);
-}
-
-void drawSettingsScreen(bool full)
-{
-    display.clearDisplay();
-    display.setTextColor(BLACK);
-
-    drawButton(btnBack, false);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(1);
-    printCentered(tr(S_SETTINGS_TITLE), 385, 68, 360);
-
-    // Row labels
-    display.setFont(&FreeSans12pt8b);
-    const int16_t labelX = SAFE_MIN + 10;
-    printLeft(tr(S_SETTINGS_VOLUME), labelX, btnVolDown.y + 43);
-    printLeft(tr(S_ALARM_TUNE), labelX, btnTuneName.y + 43);
-    printLeft(tr(S_SETTINGS_CLOCK), labelX, btnClockDigital.y + 43);
-    printLeft(tr(S_SETTINGS_LANGUAGE), labelX, btnLanguage.y + 43);
-
-    // Volume: - [bars] +
-    drawButton(btnVolDown, false);
-    drawButton(btnVolUp, false);
-    const int barW = 30, gap = 7, left = 308, bottom = btnVolDown.y + 62;
-    for (int i = 0; i < VOLUME_MAX; i++)
-    {
-        int h = 18 + i * 11;
-        int x = left + i * (barW + gap);
-        if (i < audioGetVolume())
-            display.fillRoundRect(x, bottom - h, barW, h, 5, BLACK);
-        else
-            display.drawRoundRect(x, bottom - h, barW, h, 5, BLACK);
-    }
-
-    // Alarm tune: < name >  (tap the name to listen)
-    drawButton(btnTunePrev, false);
-    drawButton(btnTuneNext, false);
-    static char tuneLabel[32];
-    tuneName(tuneIndex, tuneLabel, sizeof(tuneLabel));
-    btnTuneName.label = tuneLabel;
-    drawButton(btnTuneName, false);
-
-    // Clock: Digital | Analog
-    drawButton(btnClockDigital, clockStyle == CLOCK_DIGITAL);
-    drawButton(btnClockAnalog, clockStyle == CLOCK_ANALOG);
-
-    // Language: opens the language list
-    static char languageLabel[40];
-    snprintf(languageLabel, sizeof(languageLabel), "%s  >", languageName(language));
-    btnLanguage.label = languageLabel;
-    drawButton(btnLanguage, false);
-
-    drawButton(btnScreenDemo, false);
-    drawButton(btnSoundDemo, false);
-
-    show(full);
-}
-
-void drawLanguageScreen(bool full)
-{
-    display.clearDisplay();
-    display.setTextColor(BLACK);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(1);
-    printCentered(tr(S_LANGUAGE_TITLE), 300, 100);
-    drawButton(btnLangSv, language == LANG_SV);
-    drawButton(btnLangEn, language == LANG_EN);
-    drawButton(btnLangDone, false);
-    show(full);
-}
-
-// Big two-line text: split at the first space, each line drawn at the largest
-// size (up to 2x) that fits the screen.
-void printShout(const char *text, int16_t y1, int16_t y2)
-{
-    char line1[64], line2[64];
-    const char *space = strchr(text, ' ');
-    size_t n = space ? min((size_t)(space - text), sizeof(line1) - 1) : strlen(text);
-    memcpy(line1, text, n);
-    line1[n] = 0;
-    snprintf(line2, sizeof(line2), "%s", space ? space + 1 : "");
-
-    display.setFont(&FreeSansBold24pt8b);
-    const char *lines[] = {line1, line2};
-    const int16_t ys[] = {y1, y2};
-    for (int i = 0; i < 2; i++)
-    {
-        display.setTextSize(1);
-        uint16_t w = textWidth(lines[i]);
-        display.setTextSize(w * 2 <= SAFE_WIDTH ? 2 : 1);
-        printCentered(lines[i], 300, ys[i]);
-    }
-    display.setTextSize(1);
-}
-
-void drawRingingScreen()
-{
-    display.clearDisplay();
-    display.fillScreen(BLACK);
-    display.setTextColor(WHITE);
-    printShout(tr(S_SHOW_SHOUT), 200, 300);
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(1);
-    printCentered(tr(S_TAP_TO_STOP_ALARM), 300, 450);
-    display.setTextColor(BLACK);
-    display.display();
-}
-
-void redraw(bool full)
-{
-    if (screen == SCREEN_CLOCK)
-        drawClockScreen(full);
-    else if (screen == SCREEN_SETTINGS)
-        drawSettingsScreen(full);
-    else
-        drawLanguageScreen(full);
-}
-
-// ---- Alarm -----------------------------------------------------------------
-
-int frontlightLevel = 0;
-unsigned long frontlightStepAt = 0;
-
-void startRinging()
-{
-    Serial.println("Alarm: ringing");
-    ringing = true;
-    ringStartedAt = millis();
-    frontlightLevel = 0;
-    frontlightStepAt = 0;
-    display.frontlight.setState(true);
-    display.frontlight.setBrightness(0);
-    drawRingingScreen();
-    audioPlay(alarmSteps, alarmStepCount, true);
-}
-
-void stopRinging()
-{
-    Serial.println("Alarm: stopped");
-    ringing = false;
-    audioStop();
-    display.frontlight.setBrightness(0);
-    display.frontlight.setState(false);
-    screen = SCREEN_CLOCK;
-    drawClockScreen(true);
-}
-
-void serviceRinging()
-{
-    unsigned long now = millis();
-
-    // Fade the frontlight up over ~30 seconds, like a sunrise.
-    if (frontlightLevel < 63 && now - frontlightStepAt >= 500)
-    {
-        frontlightLevel++;
-        display.frontlight.setBrightness(frontlightLevel);
-        frontlightStepAt = now;
-    }
-
-    if (now - ringStartedAt >= RING_TIMEOUT_MS)
-        stopRinging();
-}
-
-// ---- Demos -----------------------------------------------------------------
 
 void runDemo(void (*demo)())
 {
     audioStop();
     demo();
     audioStop();
-    lastShownMinute = -1;
-    redraw(true);
+    drawScreen(true);
 }
 
-// ---- Input -----------------------------------------------------------------
-
-void changeVolume(int delta)
-{
-    audioSetVolume(audioGetVolume() + delta);
-    saveSettings();
-    printStatus();
-    drawSettingsScreen(false);
-    audioPlay(previewSteps, previewStepCount, false);
-}
-
-// ---- Tap feedback ----------------------------------------------------------
+// ---- Input -------------------------------------------------------------------
 //
-// Every tap answers at once: a click and the button drawn inverted (a fast
-// partial update), then the action's own redraw. A tap that misses every
-// button gets a low "bonk", so a miss is never mistaken for a frozen screen.
+// Every tap answers at once: a click and an outline around the tapped target
+// (a fast partial update), then the action's own redraw. A tap that misses
+// every target gets a low "bonk". The wake-up show handles its own taps.
 
-const Step CLICK_SOUND[] = {{2400, 14}};
-const Step MISS_SOUND[] = {{640, 45}};
-
-const Button *const CLOCK_BUTTONS[] = {&btnMenu, &btnHourDown, &btnHourUp, &btnMinDown, &btnMinUp, &btnToggle};
-const Button *const SETTINGS_BUTTONS[] = {&btnBack,         &btnVolDown,     &btnVolUp,    &btnTunePrev,
-                                          &btnTuneName,     &btnTuneNext,    &btnClockDigital, &btnClockAnalog,
-                                          &btnLanguage,     &btnScreenDemo,  &btnSoundDemo};
-const Button *const LANGUAGE_BUTTONS[] = {&btnLangSv, &btnLangEn, &btnLangDone};
-
-// How far outside a button a tap still counts for it, for the remaining
-// scatter once the touch correction is applied (about 8 px on average, up to
-// ~20). When two buttons are near, the closer one wins. Kept well under the
-// 15 px gaps between Settings rows' halves, so rows don't steal each other's
-// taps. Misses are logged with their position.
+// How far outside a target a tap still counts for it, for the scatter that
+// remains after the touch correction; the closer target wins.
 const int16_t TAP_SLOP = 10;
+const unsigned long REPEAT_DELAY_MS = 600, REPEAT_EVERY_MS = 250, LONG_PRESS_MS = 2000;
 
-// Distance from (x, y) to the button's rectangle; 0 inside it.
-int distanceTo(const Button &b, int x, int y)
-{
-    int dx = x < b.x ? b.x - x : (x >= b.x + b.w ? x - (b.x + b.w - 1) : 0);
-    int dy = y < b.y ? b.y - y : (y >= b.y + b.h ? y - (b.y + b.h - 1) : 0);
-    return dx > dy ? dx : dy;
-}
-
-const Button *buttonAt(uint16_t x, uint16_t y)
-{
-    const Button *const *list;
-    size_t n;
-    if (screen == SCREEN_CLOCK)
-        list = CLOCK_BUTTONS, n = sizeof(CLOCK_BUTTONS) / sizeof(*CLOCK_BUTTONS);
-    else if (screen == SCREEN_SETTINGS)
-        list = SETTINGS_BUTTONS, n = sizeof(SETTINGS_BUTTONS) / sizeof(*SETTINGS_BUTTONS);
-    else
-        list = LANGUAGE_BUTTONS, n = sizeof(LANGUAGE_BUTTONS) / sizeof(*LANGUAGE_BUTTONS);
-
-    const Button *best = nullptr;
-    int bestDistance = 1 << 30;
-    for (size_t i = 0; i < n; i++)
-    {
-        int slop = list[i] == &btnMenu ? 25 : TAP_SLOP; // the menu button is small and in a corner
-        int d = distanceTo(*list[i], x, y);
-        if (d <= slop && d < bestDistance)
-        {
-            best = list[i];
-            bestDistance = d;
-        }
-    }
-    if (best && bestDistance > 0)
-        Serial.printf("Tap %d px outside a button, counted for it\n", bestDistance);
-    return best;
-}
-
-// Whether a button is currently drawn filled (selected / on).
-bool isFilled(const Button *b)
-{
-    return (b == &btnToggle && alarmEnabled) || (b == &btnClockDigital && clockStyle == CLOCK_DIGITAL) ||
-           (b == &btnClockAnalog && clockStyle == CLOCK_ANALOG) || (b == &btnLangSv && language == LANG_SV) ||
-           (b == &btnLangEn && language == LANG_EN);
-}
-
-void showPressed(const Button *b)
-{
-    audioPlay(CLICK_SOUND, 1, false);
-    if (b == &btnMenu)
-    {
-        display.fillRoundRect(b->x, b->y, b->w, b->h, 12, BLACK);
-        for (int i = 0; i < 3; i++)
-            display.fillRoundRect(b->x + 17, b->y + 18 + i * 14, b->w - 34, 6, 3, WHITE);
-    }
-    else
-    {
-        display.fillRoundRect(b->x, b->y, b->w, b->h, 12, WHITE);
-        drawButton(*b, !isFilled(b));
-    }
-    display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
-}
-
-void handleTouch()
-{
-    uint16_t x, y;
-    if (pollTap(&x, &y))
-        handleTap(x, y);
-}
+static uint8_t heldId = T_NONE;
+static bool heldRepeats = false;
+static unsigned long touchedAt = 0, lastRepeat = 0;
+static bool longPressDone = false;
 
 void handleTap(uint16_t x, uint16_t y)
 {
-    if (ringing)
+    lastInteraction = touchedAt = millis();
+    longPressDone = false;
+    heldId = T_NONE;
+    heldRepeats = false;
+
+    const Target *found = targetAt(x, y, TAP_SLOP);
+    if (screen == SCR_SHOW)
     {
-        stopRinging();
+        showTarget(found ? found->id : T_NONE); // one sound at a time: the show's tune keeps playing
         return;
     }
-
-    const Button *pressed = buttonAt(x, y);
-    if (!pressed)
+    if (!found)
     {
         Serial.printf("Miss at X=%d Y=%d\n", x, y);
         audioPlay(MISS_SOUND, 1, false);
         return;
     }
-    unsigned long t = millis();
-    showPressed(pressed);
-    Serial.printf("Pressed feedback in %lu ms\n", millis() - t);
+    Target t = *found; // the list is rebuilt by the next draw
+
+    audioPlay(CLICK_SOUND, 1, false);
+    if (t.hold)
+    {
+        gateStart();
+        return;
+    }
+    bool wholeScreen = t.w >= 500 && t.h >= 500;
+    if (!wholeScreen)
+    {
+        drawPressed(t, BLACK);
+        display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
+    }
+    heldId = t.id;
+    heldRepeats = t.repeat;
+    lastRepeat = millis();
 
     unsigned long updatesBefore = screenUpdates;
-    actOnTap(pressed);
-    if (screenUpdates == updatesBefore && !ringing)
-        redraw(false); // the action didn't redraw: put the button back
+    onTarget(t.id);
+    if (screenUpdates == updatesBefore && screen != SCR_SHOW)
+        drawScreen(false); // the action didn't redraw: take the outline away
 }
 
-// Runs the action for a tapped button.
-void actOnTap(const Button *b)
+void handleTouch()
 {
-    if (screen == SCREEN_CLOCK)
+    uint16_t rx, ry;
+    TouchEvent e = pollTouchRaw(&rx, &ry);
+    if (e == TOUCH_DOWN)
     {
-        bool changed = true;
-        if (b == &btnMenu)
-        {
-            screen = SCREEN_SETTINGS;
-            drawSettingsScreen(false);
-            return;
-        }
-        else if (b == &btnHourDown)
-            alarmHour = (alarmHour + 23) % 24;
-        else if (b == &btnHourUp)
-            alarmHour = (alarmHour + 1) % 24;
-        else if (b == &btnMinDown)
-            alarmMinute = (alarmMinute + 55) % 60; // 5-minute steps
-        else if (b == &btnMinUp)
-            alarmMinute = (alarmMinute + 5) % 60;
-        else if (b == &btnToggle)
-            alarmEnabled = !alarmEnabled;
-        else
-            changed = false;
+        uint16_t x, y;
+        correctTouch(rx, ry, &x, &y);
+        Serial.printf("Touch X=%d Y=%d (raw %d,%d)\n", x, y, rx, ry);
+        handleTap(x, y);
+    }
 
-        if (changed)
-        {
-            saveSettings();
-            printStatus();
-            drawClockScreen(false);
-        }
-    }
-    else if (screen == SCREEN_LANGUAGE)
+    bool down = touchIsDown();
+    if (screen == SCR_GATE)
     {
-        uint8_t chosen = language;
-        if (b == &btnLangSv)
-            chosen = LANG_SV;
-        else if (b == &btnLangEn)
-            chosen = LANG_EN;
-        else if (b == &btnLangDone)
-        {
-            screen = SCREEN_SETTINGS;
-            drawSettingsScreen(false);
-            return;
-        }
-        if (chosen != language)
-        {
-            setLanguage(chosen);
-            drawLanguageScreen(false);
-        }
+        gateTick(down);
+        return;
     }
-    else
+    if (!down)
     {
-        if (b == &btnBack)
-        {
-            screen = SCREEN_CLOCK;
-            drawClockScreen(false);
-        }
-        else if (b == &btnVolDown)
-            changeVolume(-1);
-        else if (b == &btnVolUp)
-            changeVolume(+1);
-        else if (b == &btnTunePrev || b == &btnTuneNext)
-        {
-            chooseTune(tuneIndex + (b == &btnTuneNext ? 1 : -1));
-            printStatus();
-            drawSettingsScreen(false);
-            playTune(tuneText(tuneIndex));
-        }
-        else if (b == &btnTuneName)
-            playTune(tuneText(tuneIndex));
-        else if (b == &btnClockDigital || b == &btnClockAnalog)
-        {
-            setClockStyle(b == &btnClockAnalog ? CLOCK_ANALOG : CLOCK_DIGITAL);
-            drawSettingsScreen(false);
-        }
-        else if (b == &btnLanguage)
-        {
-            screen = SCREEN_LANGUAGE;
-            drawLanguageScreen(false);
-        }
-        else if (b == &btnScreenDemo)
-            runDemo(runScreenDemo);
-        else if (b == &btnSoundDemo)
-            runDemo(runSoundDemo);
+        heldId = T_NONE;
+        return;
+    }
+    unsigned long now = millis();
+    if (!longPressDone && now - touchedAt > LONG_PRESS_MS && (screen == SCR_NIGHT || screen == SCR_TOO_EARLY))
+    {
+        longPressDone = true;
+        everydayLongPress();
+    }
+    if (heldRepeats && heldId != T_NONE && now - touchedAt > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
+    {
+        lastRepeat = now;
+        lastInteraction = now;
+        audioPlay(CLICK_SOUND, 1, false);
+        onTarget(heldId);
     }
 }
+
+// ---- Serial ------------------------------------------------------------------
 
 void handleSerial()
 {
     static char line[640]; // room for a pasted RTTTL tune
-    static uint8_t len = 0;
+    static uint16_t len = 0;
 
     while (Serial.available())
     {
@@ -959,60 +506,55 @@ void handleSerial()
         const char *arg = line + 1;
         while (*arg == ' ')
             arg++;
+        bool everyday = !showActive();
+        bool redraw = false;
         int h, m, s = 0;
-        if (cmd == 'T' && sscanf(line + 1, "%d:%d:%d", &h, &m, &s) >= 2)
+        if (cmd == 'T' && sscanf(arg, "%d:%d:%d", &h, &m, &s) >= 2)
         {
             display.rtc.setTime(h, m, s);
-            lastShownMinute = -1;
-            lastFiredMinuteOfDay = -1;
+            redraw = everyday;
         }
         else if (cmd == 'A' && (strcasecmp(arg, "on") == 0 || strcasecmp(arg, "off") == 0))
         {
             alarmEnabled = strcasecmp(arg, "on") == 0;
             saveSettings();
-            if (!ringing && screen == SCREEN_CLOCK)
-                drawClockScreen(false);
+            redraw = everyday;
         }
-        else if (cmd == 'A' && sscanf(line + 1, "%d:%d", &h, &m) == 2)
+        else if (cmd == 'A' && sscanf(arg, "%d:%d", &h, &m) == 2)
         {
             alarmHour = h % 24;
             alarmMinute = m % 60;
             alarmEnabled = true;
-            lastFiredMinuteOfDay = -1;
             saveSettings();
-            if (!ringing && screen == SCREEN_CLOCK)
-                drawClockScreen(false);
+            redraw = everyday;
         }
-        else if (cmd == 'V' && sscanf(line + 1, "%d", &h) == 1)
+        else if (cmd == 'V' && sscanf(arg, "%d", &h) == 1)
         {
             audioSetVolume(h);
             saveSettings();
-            if (!ringing && screen == SCREEN_SETTINGS)
-                drawSettingsScreen(false);
             audioPlay(previewSteps, previewStepCount, false);
+            redraw = everyday;
         }
         else if (cmd == 'L')
             listTunes();
         else if (cmd == 'N' && sscanf(arg, "%d", &h) == 1 && h >= 0 && h < tuneCount())
         {
             chooseTune(h);
-            if (screen == SCREEN_SETTINGS && !ringing)
-                drawSettingsScreen(false);
             playTune(tuneText(tuneIndex));
+            redraw = everyday;
         }
-        else if (cmd == 'P' && !ringing)
+        else if (cmd == 'P' && everyday)
             playTune(arg);
-        else if (cmd == 'C' && !ringing && !*arg)
+        else if (cmd == 'C' && everyday && !*arg)
         {
             customTune = "";
             prefs.remove("custom");
             if (tuneIndex >= tuneCount())
                 chooseTune(0);
             Serial.println("Custom tune deleted.");
-            if (screen == SCREEN_SETTINGS)
-                drawSettingsScreen(false);
+            redraw = true;
         }
-        else if (cmd == 'C' && !ringing)
+        else if (cmd == 'C' && everyday)
         {
             if (playTune(arg))
             {
@@ -1020,54 +562,75 @@ void handleSerial()
                 prefs.putString("custom", customTune);
                 chooseTune(BUILTIN_TUNE_COUNT);
                 Serial.println("Saved as the custom tune and chosen for the alarm.");
-                if (screen == SCREEN_SETTINGS)
-                    drawSettingsScreen(false);
+                redraw = true;
             }
         }
         else if (cmd == 'I')
             printChipInfo();
-        else if (cmd == 'E' && !ringing)
+        else if (cmd == 'E' && everyday)
         {
-            toggleLanguage();
-            redraw(false);
+            setLanguage(language + 1);
+            redraw = true;
         }
-        else if (cmd == 'W' && sscanf(arg, "%d %d", &h, &m) == 2)
-            handleTap(h, m);
-        else if (cmd == 'F' && !ringing)
+        else if (cmd == 'W')
+        {
+            int ms = 0;
+            if (sscanf(arg, "%d %d %d", &h, &m, &ms) >= 2)
+            {
+                if (ms > 0)
+                    simulatedUntil = millis() + ms;
+                handleTap(h, m);
+            }
+        }
+        else if (cmd == 'F' && everyday)
             runDemo(runEdgeTest);
-        else if (cmd == 'H' && !ringing)
+        else if (cmd == 'H' && everyday)
             runDemo(runTouchTest);
         else if (cmd == 'J')
         {
-            float ax, bx, ay, by;
+            TouchCurve x, y;
             if (!*arg)
-                setTouchCorrection(1, 0, 1, 0);
-            else if (sscanf(arg, "%f %f %f %f", &ax, &bx, &ay, &by) == 4)
-                setTouchCorrection(ax, bx, ay, by);
+                setTouchCorrection(TOUCH_IDENTITY, TOUCH_IDENTITY);
+            else if (sscanf(arg, "%f %f %f %f %f %f", &x.c[0], &x.c[1], &x.c[2], &y.c[0], &y.c[1], &y.c[2]) == 6)
+                setTouchCorrection(x, y);
         }
-        else if (cmd == 'K' && !ringing)
+        else if (cmd == 'K' && everyday)
         {
-            setClockStyle(clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG);
-            redraw(false);
+            clockStyle = clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG;
+            saveSettings();
+            redraw = true;
         }
-        else if (cmd == 'G' && !ringing)
+        else if (cmd == 'G' && everyday)
         {
-            screen = (Screen)((screen + 1) % 3);
-            redraw(false);
+            int n;
+            ScreenId next = sscanf(arg, "%d", &n) == 1 ? (ScreenId)n : (ScreenId)((screen + 1) % SCR_SHOW);
+            if (next < SCR_SHOW)
+                goTo(next);
+        }
+        else if (cmd == 'Z')
+        {
+            dumpFrame();
+            continue; // no status line after the binary frame
         }
         else if (cmd == 'R')
-            startRinging();
+            showStart();
         else if (cmd == 'X')
         {
-            if (ringing)
-                stopRinging();
+            if (showActive())
+            {
+                showStop();
+                goTo(homeScreen(), true);
+            }
         }
-        else if (cmd == 'D' && !ringing)
+        else if (cmd == 'D' && everyday)
             runDemo(runScreenDemo);
-        else if (cmd == 'M' && !ringing)
+        else if (cmd == 'M' && everyday)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | F | H | J | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | "
+                           "G [n] | K | W x y [ms] | F | H | J | R | X | D | M | S");
+        if (redraw)
+            drawScreen(false);
         printStatus();
     }
 }
@@ -1089,11 +652,14 @@ void setup()
     alarmMinute = prefs.getUChar("min", 0);
     alarmEnabled = prefs.getBool("on", true);
     language = prefs.getUChar("lang", LANG_SV);
-    touchAx = prefs.getFloat("tax", 1);
-    touchBx = prefs.getFloat("tbx", 0);
-    touchAy = prefs.getFloat("tay", 1);
-    touchBy = prefs.getFloat("tby", 0);
     clockStyle = prefs.getUChar("clock", CLOCK_DIGITAL);
+    wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
+    sunriseLight = prefs.getBool("sun", true);
+    nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
+    otaAtNight = prefs.getBool("otanight", false);
+    if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
+        prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY))
+        touchX = touchY = TOUCH_IDENTITY;
 
     audioBegin();
     audioSetVolume(prefs.getUChar("vol", VOLUME_MAX));
@@ -1110,49 +676,22 @@ void setup()
     if (!display.rtc.isSet())
         setRtcFromBuildTime();
 
-    Serial.println("wakiepakie PoC started");
+    wifiBegin();
+
+    Serial.printf("wakiepakie %s started\n", FW_VERSION);
     printStatus();
 
     static const Step hello[] = {{1319, 60}};
     audioPlay(hello, 1, false);
 
-    drawClockScreen(true);
-    display.rtc.getRtcData();
-    lastShownMinute = display.rtc.getMinute();
+    screen = homeScreen();
+    goTo(screen, true);
 }
 
 void loop()
 {
     handleSerial();
     handleTouch();
-
-    if (ringing)
-    {
-        serviceRinging();
-        return;
-    }
-
-    static unsigned long lastRtcPoll = 0;
-    if (millis() - lastRtcPoll < 500)
-        return;
-    lastRtcPoll = millis();
-
-    display.rtc.getRtcData();
-    int minute = display.rtc.getMinute();
-    int minuteOfDay = display.rtc.getHour() * 60 + minute;
-
-    if (alarmEnabled && display.rtc.getHour() == alarmHour && minute == alarmMinute &&
-        lastFiredMinuteOfDay != minuteOfDay)
-    {
-        lastFiredMinuteOfDay = minuteOfDay;
-        startRinging();
-        return;
-    }
-
-    if (minute != lastShownMinute)
-    {
-        lastShownMinute = minute;
-        if (screen == SCREEN_CLOCK)
-            drawClockScreen(false);
-    }
+    screensTick();
+    wifiTick();
 }

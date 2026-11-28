@@ -1,10 +1,64 @@
 # wakiepakie
 
-An alarm clock for a 7-year-old, running on a [Soldered Inkplate 4TEMPERA](https://soldered.com/product/inkplate-4-tempera/) (ESP32, 4.7" e-paper, touchscreen, frontlight, buzzer, RTC).
+**An alarm clock that wakes my 7-year-old with… me. Loudly.**
 
-Status: proof of concept.
+<p align="center"><img src="docs/screenshots/hero.png" alt="Three screens from the wake-up show: a cartoon face shouting GOD MORRRGON, holding up a hand for a high five, and giving a thumbs-up" width="900"></p>
 
-## Toolchain
+wakiepakie is a home-made alarm clock for one very specific 7-year-old. Instead of a beep, she gets a pixel-art cartoon of me that whispers, shouts, pulls faces and demands high fives until she's out of bed.
+
+It runs on a little square e-paper screen that can only do black and white at about five frames a second, so it leans into that: choppy, loud, over-the-top party-game energy, with the whole screen flashing on the beat. Everything else (the clock, the settings) stays calm and big enough for small fingers.
+
+The clock speaks Swedish by default. English is one setting away.
+
+## The morning show
+
+When the alarm goes off, the frontlight fades up like a sunrise and the show starts. It keeps going, and gets wilder, until she's up.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/show-1-psst.png" width="260" alt="Psst screen"> | <img src="docs/screenshots/show-2-shout.png" width="260" alt="Shout screen"> | <img src="docs/screenshots/show-3-vaakna.png" width="260" alt="Inverted grimace screen"> |
+| **Psst…** a gentle start | **GOD MORRRGON!!!** | **VAAAKNA!!!** The whole screen flashes on the beat |
+| <img src="docs/screenshots/show-4-high-five.png" width="260" alt="High five screen"> | <img src="docs/screenshots/show-5-snooze.png" width="260" alt="Snooze screen"> | <img src="docs/screenshots/show-6-youre-up.png" width="260" alt="Thumbs-up reward screen"> |
+| **GE MIG FEM!** Three high fives to stop it | **Snooze:** five more minutes, but it breaks the streak | **DU ÄR UPPE!** Thumbs up, plus mornings in a row |
+
+How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything).
+
+## The rest of the day
+
+| | | | |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/clock-digital.png" width="190" alt="Digital clock"> | <img src="docs/screenshots/clock-analog.png" width="190" alt="Analog clock"> | <img src="docs/screenshots/night.png" width="190" alt="Night screen"> | <img src="docs/screenshots/too-early.png" width="190" alt="Too early screen"> |
+| Digital clock, with me dozing in the corner | Or analog: when the short hand points at the sun, she can get up | Night mode: dark and quiet | Tap too early and I send her back to bed |
+
+## Settings she can change herself
+
+Everything she might want to fiddle with is a chunky toy-box tile, and most choices are made by picking one of my faces.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as five faces"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
+| The toy-box menu | *How loud should I shout?* From whisper to SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
+
+The grown-up stuff sits behind a two-second hold on the black TEKNIK tile: language, when night mode starts, Wi-Fi (set up from your phone with a QR code, in progress) and, one day, updates over the air.
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/tech-menu.png" width="260" alt="TEKNIK menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi setup with QR code"> |
+| TEKNIK, for grown-ups | Wi-Fi setup: scan, pick your network, done |
+
+The screenshots come from the design; the firmware draws the same layouts with a few simplifications (for example, the tiles aren't tilted).
+
+## The hardware
+
+- A [Soldered Inkplate 4TEMPERA](https://soldered.com/product/inkplate-4-tempera/): ESP32, 4.7" square 600×600 e-paper, touchscreen, frontlight, buzzer and a real-time clock.
+- The buzzer plays one tone at a time (roughly D5 to F#7), so every tune is a beeped melody. You can add your own tune in RTTTL format over serial.
+- The e-paper does fast 1-bit partial updates (about 180 ms) and slow full refreshes that flash. The flash is part of the show.
+
+Status: work in progress.
+
+## Under the hood
+
+### Toolchain
 
 ```bash
 brew install arduino-cli
@@ -16,7 +70,36 @@ arduino-cli lib install InkplateLibrary
 
 Board FQBN: `Inkplate_Boards:esp32:Inkplate4TEMPERA`
 
-## Fonts and text
+### Screens
+
+The UI follows the Figma design ("wakiepakie UI"): the clock (digital or analog) with a sleeping head, a toy-box alarm screen, night screens, her everyday settings, the grown-ups' TEKNIK settings, and the wake-up show starring an illustrated parent.
+
+- `screens_everyday.cpp`: clock, set alarm, night and "too early", plus the screen dispatcher and night timing.
+- `screens_settings.cpp`: her settings (alarm time, alarm on/off, volume, tune, how wild, clock, sunrise light). Holding the black TEKNIK tile for 2 s opens the grown-ups gate.
+- `screens_tech.cpp`: TEKNIK: Wi-Fi, language, night mode start, clock source, updates, and tests (demos, touch and edge calibration).
+- `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives, snooze, "you're up" with a streak). It runs until she's up; any snooze resets the streak.
+- `wifi.cpp`: Wi-Fi setup and the clock sync (below).
+- `ui.cpp`: the design's drawing language (outlined titles, panels, stripes, bursts, icons) and the tap targets.
+- `faces.cpp`: the face bitmaps from `art/`, or drawn placeholders when `art/` is missing.
+
+Night mode starts at a time set under TEKNIK (default 19:30) and ends at the alarm (07:00 if it's off). A 2 s press on the night screen shows the normal clock for 3 minutes, so a grown-up can set the alarm at bedtime.
+
+### Wi-Fi and the clock
+
+The clock works fully offline (set the time over serial with `T`). With Wi-Fi it sets its own time:
+
+- **Setup:** TEKNIK → Wi-Fi → "Anslut med telefonen" opens an open access point `wakiepakie-setup` for 5 minutes, with a captive portal at 192.168.4.1. The on-screen QR code joins it. Pick a network and type the password. Credentials are stored on the device only (Preferences) and never printed.
+- **Sync:** NTP with Europe/Stockholm time (summer time included), written to the RTC. It connects at boot, daily at 03:00 and while the Wi-Fi or update page is open, never during the wake-up show, and turns the radio off afterwards.
+
+### Updates (OTA): planned, not built
+
+The update page shows `FW_VERSION` (in `app.h`). The plan: switch the partition scheme to one with two app slots (`min_spiffs`, 2 × 1.9 MB; the firmware is ~1.1 MB with Wi-Fi), fetch a version manifest (version, URL, sha256) next to a GitHub release `.bin` over HTTPS, install with `Update`, verify, reboot, and mark the new image valid after a good boot so a bad one rolls back. With "automatically at night" on, check at 03:00, never during the show or within an hour of the alarm.
+
+### Debugging screens
+
+Serial `Z` sends the 1-bit frame buffer (45,000 bytes after a `FRAME 45000` line). Decoded LSB-first per byte and rotated 90°, it gives the 600×600 screen as an image, to compare with the design exports.
+
+### Fonts and text
 
 The fonts in `fonts/` cover Latin-1 (0x20–0xFF), so å ä ö work. Strings in the code are plain UTF-8; `printCentered()` converts them with `utf8ToLatin1()` (`text.cpp`). Translations live in `strings.h` (Swedish default, English).
 
@@ -28,7 +111,7 @@ cc -O2 -w ~/Documents/Arduino/libraries/InkplateLibrary/extras/fontconvert/fontc
 /tmp/fontconvert ~/Library/Fonts/FreeSans.otf 18 32 255 > fonts/FreeSans18pt8b.h
 ```
 
-## Host tests
+### Host tests
 
 ```bash
 mkdir -p build

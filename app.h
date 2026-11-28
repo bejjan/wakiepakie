@@ -5,6 +5,12 @@
 #include "rtttl.h"
 #include "strings.h"
 #include "text.h"
+#include "faces.h"
+#include "ui.h"
+#include "wifi.h"
+
+// Shown on the update page; the future OTA manifest compares against it.
+#define FW_VERSION "0.3.0"
 
 extern Inkplate display;
 
@@ -26,18 +32,40 @@ const int16_t SAFE_WIDTH = SAFE_MAX - SAFE_MIN;
 // Text is UTF-8 and is converted for the Latin-1 fonts. Logs a warning on
 // serial when it is wider than maxWidth, so overflowing translations show up.
 void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth = SAFE_WIDTH);
+void printLeft(const char *text, int16_t x, int16_t baselineY);
 uint16_t textWidth(const char *text); // in the current font
+// Cuts text to fit maxWidth in the current font, ending it with "..." if cut.
+void fitText(const char *text, char *out, size_t size, int16_t maxWidth);
+
+// Sends the frame buffer to the panel: partial update, or a full refresh.
+void show(bool full);
 
 // Returns true once per finger-down, with the touch position in screen
 // coordinates (the saved touch correction applied).
 bool pollTap(uint16_t *x, uint16_t *y);
 // Same, but the touch controller's own coordinates, uncorrected.
 bool pollTapRaw(uint16_t *x, uint16_t *y);
+// Whether a finger is on the screen right now.
+bool touchIsDown();
 
-// The touch controller's grid doesn't line up exactly with the display's, so
-// taps are corrected per axis: screen = a * raw + b. The touch test (serial
-// 'H') measures this and saves it.
-void setTouchCorrection(float ax, float bx, float ay, float by);
+enum TouchEvent : uint8_t
+{
+    TOUCH_NONE,
+    TOUCH_DOWN,
+    TOUCH_MOVE,
+    TOUCH_UP,
+};
+
+// The touch controller's grid doesn't line up exactly with the display's
+// (measured: ~55 px low at the top edge, ~20 px left at the left edge, less
+// towards the middle), so taps are corrected per axis with a gentle curve:
+// screen = c[0] * raw^2 + c[1] * raw + c[2]. The touch test (serial 'H')
+// measures this and saves it.
+struct TouchCurve
+{
+    float c[3];
+};
+void setTouchCorrection(const TouchCurve &x, const TouchCurve &y);
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y);
 
 // For long-running demos: true when the screen was tapped or 'x' arrived on serial.
@@ -64,6 +92,155 @@ uint16_t noteHz(uint8_t midi);
 
 // Note lists are {midi note, length in eighths}; midi 0 is a rest.
 int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16_t eighthMs, uint16_t gapMs);
+
+// ---- App state (wakiepakie.ino) ----------------------------------------------
+
+enum ClockStyle : uint8_t
+{
+    CLOCK_DIGITAL,
+    CLOCK_ANALOG,
+};
+
+// "Hur vild?": how far the wake-up show escalates.
+enum WildLevel : uint8_t
+{
+    WILD_CALM,
+    WILD_SILLY,
+    WILD_WILD,
+};
+
+extern uint8_t alarmHour, alarmMinute;
+extern bool alarmEnabled;
+extern uint8_t clockStyle;
+extern uint16_t nightStartMinute; // minute of the day night mode starts (default 19:30)
+extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
+extern uint8_t wildLevel;
+extern bool sunriseLight;
+extern uint8_t tuneIndex;
+extern Step alarmSteps[];
+extern int alarmStepCount;
+extern Step previewSteps[];
+extern int previewStepCount;
+
+void saveSettings(); // alarm, volume, clock style, wild level, sunrise light, night start, OTA at night
+void setLanguage(uint8_t lang);
+int tuneCount();
+const char *tuneText(int i);
+void tuneName(int i, char *out, size_t size);
+void chooseTune(int i);
+bool playTune(const char *text);
+bool isCustomTune(int i);
+
+// Sounds for tap feedback.
+extern const Step CLICK_SOUND[];
+extern const Step MISS_SOUND[];
+
+// ---- Screens (screens_*.cpp, show.cpp) ---------------------------------------
+
+enum ScreenId : uint8_t
+{
+    SCR_CLOCK,         // E1 / E1b
+    SCR_SET_ALARM,     // E2
+    SCR_ALARM_CONFIRM, // E2c
+    SCR_NIGHT,         // E3
+    SCR_TOO_EARLY,     // E4
+    SCR_SETTINGS,      // G2: her everyday settings
+    SCR_VOLUME,        // G2a
+    SCR_TUNE,          // G2b
+    SCR_WILD,          // G2c
+    SCR_CLOCK_STYLE,   // G2d
+    SCR_GATE,          // T0: hold the TEKNIK tile
+    SCR_TECH,          // T1: grown-up menu
+    SCR_LANGUAGE,      // T2
+    SCR_NIGHT_MODE,    // T3
+    SCR_WIFI_OFF,      // T4
+    SCR_WIFI_SETUP,    // T5
+    SCR_WIFI_ON,       // T6
+    SCR_UPDATE,        // T7
+    SCR_TESTS,         // demos and calibration
+    SCR_SHOW,          // I1-I6, the wake-up show
+};
+
+// Tap target ids (see ui.h). One namespace for all screens.
+enum TargetId : uint8_t
+{
+    T_NONE,
+    T_ANYWHERE,
+    T_BACK,
+    T_GEAR,
+    T_ALARM_CARD,
+    T_HOUR_UP,
+    T_HOUR_DOWN,
+    T_MIN_UP,
+    T_MIN_DOWN,
+    T_ALARM_SWITCH,
+    T_ALARM_DONE,
+    T_TILE_VOLUME,
+    T_TILE_TUNE,
+    T_TILE_WILD,
+    T_TILE_CLOCK,
+    T_TILE_LANGUAGE,
+    T_TILE_SUNRISE,
+    T_TILE_ALARM_TIME,
+    T_TILE_ALARM_ONOFF,
+    T_TILE_TECH,
+    T_TECH_WIFI,
+    T_TECH_LANGUAGE,
+    T_TECH_NIGHT,
+    T_TECH_CLOCK,
+    T_TECH_UPDATE,
+    T_TECH_TEST,
+    T_WIFI_CONNECT,
+    T_WIFI_CANCEL,
+    T_WIFI_CHANGE,
+    T_WIFI_FORGET,
+    T_UPDATE_AUTO,
+    T_UPDATE_CHECK,
+    T_VOLUME_1, // .. T_VOLUME_1 + 4
+    T_VOLUME_5 = T_VOLUME_1 + 4,
+    T_VOLUME_TEST,
+    T_TUNE_ROW_0, // .. + 3
+    T_TUNE_ROW_3 = T_TUNE_ROW_0 + 3,
+    T_TUNE_PAGE,
+    T_TUNE_PLAY,
+    T_WILD_0, // .. + 2
+    T_WILD_2 = T_WILD_0 + 2,
+    T_CLOCK_DIGITAL,
+    T_CLOCK_ANALOG,
+    T_LANG_SV,
+    T_LANG_EN,
+    T_TEST_SCREEN_DEMO,
+    T_TEST_SOUND_DEMO,
+    T_TEST_TOUCH,
+    T_TEST_EDGE,
+    T_SHOW_RING,
+    T_SHOW_SNOOZE,
+};
+
+extern ScreenId screen;
+void goTo(ScreenId s, bool full = false); // switch screen and draw it
+void drawScreen(bool full);              // redraw the current screen
+void onTarget(uint8_t id);                // a tap on a target of the current screen
+void screensTick();                       // time-based behaviour; called from loop()
+ScreenId homeScreen();                    // the clock, or the night screen at night
+
+// The gate (T0): started by holding the TEKNIK tile; opens the TEKNIK menu.
+void gateStart();
+void gateTick(bool touching);
+
+// Analog dial (also drawn small on the clock-style page).
+void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers, int sunHour);
+
+// The wake-up show (show.cpp).
+void showStart();
+void showStop();
+bool showActive();
+void showTick();
+void showTarget(uint8_t id);
+void drawShow(bool full);
+
+// Debug: send the frame buffer over serial (framedump.cpp).
+void dumpFrame();
 
 // ---- Demos -----------------------------------------------------------------
 

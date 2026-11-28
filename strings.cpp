@@ -20,6 +20,16 @@ static const char *const MONTHS[LANG_COUNT][12] = {
      "December"},
 };
 
+static const char *const MONTHS_SHORT[LANG_COUNT][12] = {
+    {"jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
+    {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
+};
+
+static const char *const HOUR_WORDS[LANG_COUNT][12] = {
+    {"ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv"},
+    {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"},
+};
+
 static uint8_t lang()
 {
     return language < LANG_COUNT ? language : LANG_SV;
@@ -43,4 +53,15 @@ const char *monthName(int month)
 const char *languageName(uint8_t l)
 {
     return l == LANG_EN ? "English" : "Svenska";
+}
+
+const char *monthShortName(int month)
+{
+    return month >= 1 && month <= 12 ? MONTHS_SHORT[lang()][month - 1] : "";
+}
+
+const char *hourWord(int hour)
+{
+    int h = hour % 12;
+    return HOUR_WORDS[lang()][(h == 0 ? 12 : h) - 1];
 }

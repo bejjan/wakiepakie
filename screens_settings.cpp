@@ -1,0 +1,491 @@
+// Her everyday settings: the toy-box menu (G2) and its pick-a-face pages
+// (G2a-G2d). Holding the black TEKNIK tile opens the grown-ups gate (T0) to
+// the TEKNIK menu (screens_tech.cpp), which also leads to the language page
+// (T2) and the tests here.
+
+#include "screens.h"
+
+void runDemo(void (*demo)()); // wakiepakie.ino
+
+// ---- Shared ------------------------------------------------------------------
+
+void titleBar(const char *title)
+{
+    drawBackButton(20, 16);
+    addTarget(T_BACK, 20, 16, 80, 76);
+    outlinedText(title, 116, 75);
+}
+
+static void question(Str s)
+{
+    display.setFont(&FreeSans18pt8b);
+    display.setTextColor(BLACK);
+    printLeft(tr(s), 24, 128);
+}
+
+// A black rounded action button with an icon and Bold24 label.
+static void actionButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
+                         const char *label, uint8_t id)
+{
+    display.fillRoundRect(x, y, w, h, 16, BLACK);
+    display.setFont(&FreeSansBold24pt8b);
+    int16_t tw = textWidth(label), total = 46 + tw;
+    int16_t left = x + (w - total) / 2;
+    icon(left + 18, y + h / 2, 38, WHITE);
+    display.setTextColor(WHITE);
+    printLeft(label, left + 46, y + h / 2 + 15);
+    display.setTextColor(BLACK);
+    addTarget(id, x, y, w, h);
+}
+
+static const char *wildName(uint8_t w)
+{
+    return tr(w == WILD_CALM ? S_SETTINGS_WILD_CALM : w == WILD_WILD ? S_SETTINGS_WILD_WILD : S_SETTINGS_WILD_SILLY);
+}
+
+// ---- G2: the menu ----------------------------------------------------------------
+
+static const int16_t TILE_W = 260, TILE_H = 100;
+
+static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label,
+                 const char *value, uint8_t id, bool dark = false, bool hold = false)
+{
+    uint16_t ink = dark ? WHITE : BLACK;
+    drawPanel(x, y, TILE_W, TILE_H, false, 8, dark ? BLACK : WHITE);
+    if (!dark)
+    {
+        drawStripes(x + 5, y + 5, TILE_W - 10, 14, 10, 3, BLACK); // hatched band
+        display.fillRect(x + 5, y + 19, TILE_W - 10, 3, BLACK);
+    }
+    icon(x + 32, y + 41, 28, ink);
+
+    display.setFont(&FreeSans12pt8b);
+    char v[32];
+    fitText(value, v, sizeof(v), 124);
+    int16_t pw = min(150, textWidth(v) + 28);
+    drawPill(x + TILE_W - 16 - pw, y + 30, pw, 34, v, !dark);
+
+    display.setFont(&FreeSans18pt8b);
+    char l[32];
+    fitText(tr(label), l, sizeof(l), TILE_W - 32);
+    display.setTextColor(ink);
+    printLeft(l, x + 16, y + 89);
+    display.setTextColor(BLACK);
+    addTarget(id, x, y, TILE_W, TILE_H, false, hold);
+}
+
+static void iconVolumeTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSpeaker(cx, cy, s, c); }
+static void iconWildTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSparkle(cx, cy, s, c); }
+
+void drawSettingsMenu(bool full)
+{
+    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
+    titleBar(tr(S_SETTINGS_MENU_TITLE));
+
+    char alarm[8], vol[16], tune[32];
+    snprintf(alarm, sizeof(alarm), "%02d:%02d", alarmHour, alarmMinute);
+    snprintf(vol, sizeof(vol), tr(S_SETTINGS_VOLUME_VALUE), audioGetVolume());
+    tuneName(tuneIndex, tune, sizeof(tune));
+
+    const int16_t L = 24, R = 308;
+    tile(L, 110, iconBell, S_SETTINGS_ALARM_TIME, alarm, T_TILE_ALARM_TIME);
+    tile(R, 110, iconBell, S_SETTINGS_ALARM_ONOFF, tr(alarmEnabled ? S_COMMON_ON : S_COMMON_OFF), T_TILE_ALARM_ONOFF);
+    tile(L, 226, iconVolumeTile, S_SETTINGS_VOLUME, vol, T_TILE_VOLUME);
+    tile(R, 226, iconNote, S_SETTINGS_TUNE, tune, T_TILE_TUNE);
+    tile(L, 342, iconWildTile, S_SETTINGS_WILD, wildName(wildLevel), T_TILE_WILD);
+    tile(R, 342, iconClock, S_SETTINGS_CLOCK, tr(clockStyle == CLOCK_ANALOG ? S_CLOCK_ANALOG : S_CLOCK_DIGITAL),
+         T_TILE_CLOCK);
+    tile(L, 458, iconSun, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SUNRISE);
+    // TEKNIK: black, and it needs a 2 s hold (the gate), so a quick tap does nothing.
+    tile(R, 458, iconGear, S_SETTINGS_TECH, tr(S_SETTINGS_TECH_HINT), T_TILE_TECH, true, true);
+    show(full);
+}
+
+// ---- G2a: how loud -----------------------------------------------------------------
+
+static const int16_t VOLUME_FACE_X[5] = {82, 168, 262, 372, 494};
+
+void drawVolumePage(bool full)
+{
+    titleBar(tr(S_VOLUME_TITLE));
+    question(S_VOLUME_QUESTION);
+    drawPanel(24, 146, 544, 300);
+    display.setFont(&FreeSans12pt8b);
+    printLeft(tr(S_VOLUME_LOW), 44, 186);
+    display.setFont(&FreeSans18pt8b);
+    printLeft(tr(S_VOLUME_HIGH), 548 - textWidth(tr(S_VOLUME_HIGH)), 194);
+
+    uint8_t v = audioGetVolume();
+    for (int i = 0; i < 5; i++)
+    {
+        int16_t cx = VOLUME_FACE_X[i];
+        bool selected = v == i + 1;
+        const Art &a = art((ArtId)(ART_VOL1 + i));
+        if (selected)
+            drawBurst(cx, 356 - a.h / 2, a.w / 2 + 34, a.h / 2 + 30, WHITE, BLACK);
+        drawArt((ArtId)(ART_VOL1 + i), cx - a.w / 2, 356 - a.h, BLACK);
+        // Number below the face.
+        char n[2] = {(char)('1' + i), 0};
+        if (selected)
+            display.fillCircle(cx, 396, 19, BLACK);
+        else
+            for (int k = 0; k < 3; k++)
+                display.drawCircle(cx, 396, 19 - k, BLACK);
+        display.setFont(&FreeSans12pt8b);
+        display.setTextColor(selected ? WHITE : BLACK);
+        printCentered(n, cx, 404);
+        display.setTextColor(BLACK);
+        addTarget(T_VOLUME_1 + i, cx - 46, 196, 92, 226);
+    }
+    actionButton(150, 500, 300, 80, iconSpeaker, tr(S_VOLUME_TEST), T_VOLUME_TEST);
+    show(full);
+}
+
+// ---- G2b: which tune -------------------------------------------------------------
+
+static uint8_t tunePage = 0;
+
+// Display order: the user's own tune first, then the built-ins.
+static int tuneAt(int position)
+{
+    bool custom = tuneCount() > BUILTIN_TUNE_COUNT;
+    if (custom)
+        return position == 0 ? BUILTIN_TUNE_COUNT : position - 1;
+    return position;
+}
+
+static void tuneBars(int idx, int16_t x, int16_t bottom, uint16_t color)
+{
+    static Step steps[48];
+    int n = parseRtttl(tuneText(idx), steps, 48, nullptr);
+    uint16_t hz[6];
+    int count = 0;
+    for (int i = 0; i < n && count < 6; i++)
+        if (steps[i].hz)
+            hz[count++] = steps[i].hz;
+    uint16_t lo = 65535, hi = 0;
+    for (int i = 0; i < count; i++)
+        lo = min(lo, hz[i]), hi = max(hi, hz[i]);
+    for (int i = 0; i < count; i++)
+    {
+        int16_t h = hi > lo ? 10 + (hz[i] - lo) * 30 / (hi - lo) : 14;
+        display.fillRoundRect(x + i * 20, bottom - h, 14, h, 3, color);
+    }
+}
+
+void drawTunePage(bool full)
+{
+    titleBar(tr(S_TUNE_TITLE));
+    int total = tuneCount(), pages = (total + 3) / 4;
+    if (tunePage >= pages)
+        tunePage = 0;
+    if (pages > 1)
+    {
+        char p[8];
+        snprintf(p, sizeof(p), "%d/%d", tunePage + 1, pages);
+        display.setFont(&FreeSans18pt8b);
+        drawPill(478, 28, 98, 54, p);
+        addTarget(T_TUNE_PAGE, 478, 28, 98, 54);
+    }
+
+    for (int k = 0; k < 4; k++)
+    {
+        int position = tunePage * 4 + k;
+        if (position >= total)
+            break;
+        int idx = tuneAt(position);
+        int16_t y = 112 + 98 * k;
+        bool selected = idx == tuneIndex;
+        drawPanel(24, y, 544, 82, false, 6, selected ? BLACK : WHITE);
+        uint16_t ink = selected ? WHITE : BLACK;
+        iconNote(66, y + 41, 40, ink);
+        char name[32], fitted[32];
+        tuneName(idx, name, sizeof(name));
+        display.setFont(&FreeSans18pt8b);
+        fitText(name, fitted, sizeof(fitted), 296);
+        display.setTextColor(ink);
+        printLeft(fitted, 112, y + 53);
+        display.setTextColor(BLACK);
+        tuneBars(idx, 424, y + 62, ink);
+        addTarget(T_TUNE_ROW_0 + k, 24, y, 544, 82);
+    }
+    actionButton(150, 510, 300, 76, iconNote, tr(S_TUNE_PLAY), T_TUNE_PLAY);
+    show(full);
+}
+
+// ---- G2c: how wild ----------------------------------------------------------------
+
+void drawWildPage(bool full)
+{
+    titleBar(tr(S_WILD_TITLE));
+    question(S_WILD_QUESTION);
+    static const Str subs[3] = {S_WILD_CALM_SUB, S_WILD_SILLY_SUB, S_WILD_WILD_SUB};
+    for (int i = 0; i < 3; i++)
+    {
+        int16_t x = 24 + 188 * i, y = 150, w = 172, h = 420;
+        bool selected = wildLevel == i;
+        drawPanel(x, y, w, h, selected);
+        const Art &a = art((ArtId)(ART_WILD_LUGN + i));
+        if (i == WILD_WILD)
+        {
+            // Hazard stripes, with white boxes for the face and the words.
+            drawStripes(x + 10, y + 10, w - 20, h - 20, 24, 5, BLACK);
+            display.fillRoundRect(x + 16, y + 28, w - 32, 176, 10, BLACK);
+            display.fillRoundRect(x + 20, y + 32, w - 40, 168, 8, WHITE);
+            display.fillRoundRect(x + 14, y + 252, w - 28, 102, 10, BLACK);
+            display.fillRoundRect(x + 18, y + 256, w - 36, 94, 8, WHITE);
+        }
+        drawArt((ArtId)(ART_WILD_LUGN + i), x + (w - a.w) / 2, y + 40, BLACK);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(wildName(i), x + w / 2, y + 300, w - 36);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(subs[i]), x + w / 2, y + 334, w - 20);
+        addTarget(T_WILD_0 + i, x, y, w, h);
+    }
+    show(full);
+}
+
+// ---- G2d: which clock -------------------------------------------------------------
+
+void drawClockStylePage(bool full)
+{
+    titleBar(tr(S_CLOCK_TITLE));
+    bool analog = clockStyle == CLOCK_ANALOG;
+
+    drawPanel(24, 130, 264, 400, !analog);
+    display.setFont(&FreeSans18pt8b);
+    display.setTextSize(2);
+    printCentered("07:00", 156, 318, 230);
+    display.setTextSize(1);
+    display.setFont(&FreeSansBold24pt8b);
+    printCentered(tr(S_CLOCK_DIGITAL), 156, 488);
+    addTarget(T_CLOCK_DIGITAL, 24, 130, 264, 400);
+
+    drawPanel(312, 130, 264, 400, analog);
+    drawDial(444, 275, 96, 7, 0, false, 0);
+    display.setFont(&FreeSansBold24pt8b);
+    printCentered(tr(S_CLOCK_ANALOG), 444, 488);
+    addTarget(T_CLOCK_ANALOG, 312, 130, 264, 400);
+    show(full);
+}
+
+// ---- G2e: language ----------------------------------------------------------------
+
+void drawLanguagePage(bool full)
+{
+    drawBackButton(20, 16);
+    addTarget(T_BACK, 20, 16, 80, 76);
+    outlinedText(tr(S_LANGUAGE_TITLE_BIG), 116, 75);
+    display.setFont(&FreeSansBold24pt8b);
+    int16_t after = 116 + textWidth(tr(S_LANGUAGE_TITLE_BIG)) + 26;
+    display.setFont(&FreeSans18pt8b);
+    printLeft(tr(S_LANGUAGE_TITLE_SMALL), after, 66);
+
+    static const char *const GREETING[LANG_COUNT] = {"Hej!", "Hi!"};
+    for (int l = 0; l < LANG_COUNT; l++)
+    {
+        int16_t x = 24 + 288 * l, y = 120;
+        drawPanel(x, y, 264, 350, language == l);
+        drawSpeechBox(x + 96, y + 26, 150, 84, 4, x + 108, y + 128);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(GREETING[l], x + 171, y + 84);
+        drawArt(l == LANG_SV ? ART_LANG_SV : ART_LANG_EN, x + 18, y + 130, BLACK);
+        printCentered(languageName(l), x + 132, y + 318, 240);
+        addTarget(l == LANG_SV ? T_LANG_SV : T_LANG_EN, x, y, 264, 350);
+    }
+    drawDashedRoundRect(24, 500, 552, 72, 18, BLACK);
+    display.setFont(&FreeSans12pt8b);
+    printCentered("(nästa språk / next language)", 300, 544);
+    show(full);
+}
+
+// ---- G1: the grown-ups gate --------------------------------------------------------
+
+static const int GATE_STEPS = 5;
+static const unsigned long GATE_STEP_MS = 400; // 5 steps = 2 s
+static unsigned long gateBegin = 0;
+static int gateShown = 0;
+
+void gateStart()
+{
+    gateBegin = millis();
+    gateShown = 0;
+    goTo(SCR_GATE);
+}
+
+void gateTick(bool touching)
+{
+    if (screen != SCR_GATE)
+        return;
+    if (!touching)
+    {
+        goTo(SCR_SETTINGS); // let go: cancelled
+        return;
+    }
+    int step = min((unsigned long)GATE_STEPS, (millis() - gateBegin) / GATE_STEP_MS);
+    if (step >= GATE_STEPS)
+        goTo(SCR_TECH);
+    else if (step != gateShown)
+    {
+        gateShown = step;
+        drawScreen(false);
+    }
+}
+
+void drawGate(bool full)
+{
+    display.setFont(&FreeSansBold24pt8b);
+    printCentered(tr(S_GATE_TITLE), 300, 88);
+    // Progress ring: solid for the part held so far, dashed for the rest.
+    const int16_t cx = 300, cy = 290, r = 140;
+    float done = (gateShown + 1) * 360.0f / GATE_STEPS;
+    for (float a = 0; a < 360; a += 6)
+    {
+        float a0 = (a - 90) * DEG_TO_RAD, a1 = (a + 6 - 90) * DEG_TO_RAD;
+        if (a < done)
+            fillThickLine(cx + r * cosf(a0), cy + r * sinf(a0), cx + r * cosf(a1), cy + r * sinf(a1), 22, BLACK);
+        else if ((int)(a / 6) % 2 == 0)
+            fillThickLine(cx + r * cosf(a0), cy + r * sinf(a0), cx + r * cosf(a1), cy + r * sinf(a1), 4, BLACK);
+    }
+    iconGear(cx, cy, 130, BLACK);
+    display.setFont(&FreeSansBold24pt8b);
+    printCentered(tr(S_GATE_HOLD), 300, 505);
+    display.setFont(&FreeSans18pt8b);
+    printCentered(tr(S_GATE_CANCEL), 300, 548);
+    show(full);
+}
+
+// ---- Tests (behind the gate) --------------------------------------------------------
+
+static void testPanel(int16_t x, int16_t y, Str label, uint8_t id)
+{
+    drawPanel(x, y, 260, 140);
+    display.setFont(&FreeSans18pt8b);
+    printCentered(tr(label), x + 130, y + 80, 230);
+    addTarget(id, x, y, 260, 140);
+}
+
+void drawTests(bool full)
+{
+    titleBar(tr(S_TESTS_TITLE));
+    testPanel(24, 130, S_SETTINGS_SCREEN_DEMO, T_TEST_SCREEN_DEMO);
+    testPanel(308, 130, S_SETTINGS_SOUND_DEMO, T_TEST_SOUND_DEMO);
+    testPanel(24, 300, S_TESTS_TOUCH, T_TEST_TOUCH);
+    testPanel(308, 300, S_TESTS_EDGE, T_TEST_EDGE);
+    show(full);
+}
+
+// ---- Taps --------------------------------------------------------------------------
+
+// Where the back button goes from each settings screen.
+static ScreenId parentOf(ScreenId s)
+{
+    switch (s)
+    {
+    case SCR_SETTINGS: return homeScreen();
+    case SCR_LANGUAGE:
+    case SCR_TESTS: return SCR_TECH;
+    default: return SCR_SETTINGS;
+    }
+}
+
+void settingsTarget(uint8_t id)
+{
+    if (id == T_BACK)
+    {
+        goTo(parentOf(screen));
+        return;
+    }
+    switch (screen)
+    {
+    case SCR_SETTINGS:
+        if (id == T_TILE_ALARM_TIME)
+            openSetAlarm(SCR_SETTINGS);
+        else if (id == T_TILE_ALARM_ONOFF || id == T_TILE_SUNRISE)
+        {
+            if (id == T_TILE_ALARM_ONOFF)
+                alarmEnabled = !alarmEnabled;
+            else
+                sunriseLight = !sunriseLight;
+            saveSettings();
+            drawScreen(false);
+        }
+        else if (id == T_TILE_VOLUME)
+            goTo(SCR_VOLUME);
+        else if (id == T_TILE_TUNE)
+            goTo(SCR_TUNE);
+        else if (id == T_TILE_WILD)
+            goTo(SCR_WILD);
+        else if (id == T_TILE_CLOCK)
+            goTo(SCR_CLOCK_STYLE);
+        break;
+
+    case SCR_VOLUME:
+        if (id >= T_VOLUME_1 && id <= T_VOLUME_5)
+        {
+            audioSetVolume(id - T_VOLUME_1 + 1);
+            saveSettings();
+            drawScreen(false);
+            audioPlay(previewSteps, previewStepCount, false);
+        }
+        else if (id == T_VOLUME_TEST)
+            audioPlay(alarmSteps, alarmStepCount, false);
+        break;
+
+    case SCR_TUNE:
+        if (id >= T_TUNE_ROW_0 && id <= T_TUNE_ROW_3)
+        {
+            chooseTune(tuneAt(tunePage * 4 + id - T_TUNE_ROW_0));
+            drawScreen(false);
+            playTune(tuneText(tuneIndex));
+        }
+        else if (id == T_TUNE_PAGE)
+        {
+            tunePage++;
+            drawScreen(false);
+        }
+        else if (id == T_TUNE_PLAY)
+            playTune(tuneText(tuneIndex));
+        break;
+
+    case SCR_WILD:
+        if (id >= T_WILD_0 && id <= T_WILD_2)
+        {
+            wildLevel = id - T_WILD_0;
+            saveSettings();
+            drawScreen(false);
+        }
+        break;
+
+    case SCR_CLOCK_STYLE:
+        if (id == T_CLOCK_DIGITAL || id == T_CLOCK_ANALOG)
+        {
+            clockStyle = id == T_CLOCK_ANALOG ? CLOCK_ANALOG : CLOCK_DIGITAL;
+            saveSettings();
+            drawScreen(false);
+        }
+        break;
+
+    case SCR_LANGUAGE:
+        if (id == T_LANG_SV || id == T_LANG_EN)
+        {
+            setLanguage(id == T_LANG_SV ? LANG_SV : LANG_EN);
+            drawScreen(false);
+        }
+        break;
+
+    case SCR_TESTS:
+        if (id == T_TEST_SCREEN_DEMO)
+            runDemo(runScreenDemo);
+        else if (id == T_TEST_SOUND_DEMO)
+            runDemo(runSoundDemo);
+        else if (id == T_TEST_TOUCH)
+            runDemo(runTouchTest);
+        else if (id == T_TEST_EDGE)
+            runDemo(runEdgeTest);
+        break;
+
+    default:
+        break;
+    }
+}

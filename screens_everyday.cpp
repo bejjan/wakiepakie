@@ -88,8 +88,11 @@ void everydayLongPress()
 
 // ---- Dispatcher --------------------------------------------------------------
 
+unsigned long drawStartedAt = 0;
+
 void drawScreen(bool full)
 {
+    drawStartedAt = millis();
     clearTargets();
     display.clearDisplay();
     display.setTextSize(1);
@@ -218,7 +221,8 @@ void screensTick()
             if (home != screen)
                 goTo(home, true);
             else
-                drawScreen(screen == SCR_NIGHT && newHour); // hourly clean-up at night: the flash is dark anyway
+                // Hourly clean-up of the ghosting, unless someone is using the clock right now.
+                drawScreen(newHour && millis() - lastInteraction > 20000);
         }
         else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
             drawScreen(false); // night began or ended on another screen: flip it (show() makes it a full refresh)
@@ -247,8 +251,8 @@ static void drawDate(int16_t x, int16_t baseline, uint16_t color)
 // The settings button (a hamburger), top right; white on black at night.
 static void drawGearButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
 {
-    display.fillRoundRect(496, 20, 84, 84, 16, ink);
-    display.fillRoundRect(500, 24, 76, 76, 13, paper);
+    fillRoundRectF(496, 20, 84, 84, 16, ink);
+    fillRoundRectF(500, 24, 76, 76, 13, paper);
     iconMenu(538, 62, 30, ink);
     addTarget(T_GEAR, 496, 20, 84, 84);
 }
@@ -260,8 +264,8 @@ static void drawAvatarBubble()
     drawArt(alarmEnabled ? ART_AVATAR_ON : ART_AVATAR_OFF, 24, 422, BLACK);
     // Bubble (96 px tall) with a tail pointing at the head.
     display.fillTriangle(186, 494, 186, 538, 148, 516, BLACK);
-    display.fillRoundRect(180, 476, 396, 96, 16, BLACK);
-    display.fillRoundRect(185, 481, 386, 86, 12, WHITE);
+    fillRoundRectF(180, 476, 396, 96, 16, BLACK);
+    fillRoundRectF(185, 481, 386, 86, 12, WHITE);
     display.fillTriangle(188, 502, 188, 530, 160, 516, WHITE);
     if (alarmEnabled)
     {
@@ -281,8 +285,8 @@ static void drawAvatarBubble()
 // Vifta keeps the alarm in a pill under the dial (the head opens it too).
 static void drawAlarmPill()
 {
-    display.fillRoundRect(202, 528, 196, 56, 28, BLACK);
-    display.fillRoundRect(207, 533, 186, 46, 23, WHITE);
+    fillRoundRectF(202, 528, 196, 56, 28, BLACK);
+    fillRoundRectF(207, 533, 186, 46, 23, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     if (alarmEnabled)
     {
@@ -364,9 +368,9 @@ void drawNumberCard(int16_t x, int16_t y, int16_t h, int value)
 {
     const int16_t w = 236, inset = 20, bar = 60;
     drawPanel(x, y, w, h);
-    display.fillRoundRect(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
+    fillRoundRectF(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
     iconChevron(x + w / 2, y + 16 + bar / 2, 50, true, WHITE);
-    display.fillRoundRect(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
+    fillRoundRectF(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
     iconChevron(x + w / 2, y + h - 20 - bar / 2, 50, false, WHITE);
     char v[4];
     snprintf(v, sizeof(v), "%02d", value);
@@ -383,16 +387,16 @@ void drawAlarmEditor()
     // Number cards, taller now that the subtitle is gone (design Update 8).
     drawNumberCard(24, 112, 330, alarmHour);
     drawNumberCard(340, 112, 330, alarmMinute);
-    display.fillRoundRect(288, 242, 26, 26, 7, BLACK);
-    display.fillRoundRect(288, 302, 26, 26, 7, BLACK);
+    fillRoundRectF(288, 242, 26, 26, 7, BLACK);
+    fillRoundRectF(288, 302, 26, 26, 7, BLACK);
     addTarget(T_HOUR_UP, 24, 112, 236, 150, true);
     addTarget(T_HOUR_DOWN, 24, 292, 236, 150, true);
     addTarget(T_MIN_UP, 340, 112, 236, 150, true);
     addTarget(T_MIN_DOWN, 340, 292, 236, 150, true);
 
     // PÅ / AV switch; the knob is the parent's face, awake or asleep.
-    display.fillRoundRect(32, 478, 270, 100, 50, BLACK); // shadow
-    display.fillRoundRect(24, 470, 270, 100, 50, BLACK);
+    fillRoundRectF(32, 478, 270, 100, 50, BLACK); // shadow
+    fillRoundRectF(24, 470, 270, 100, 50, BLACK);
     display.setFont(&FreeSansBold24pt8b);
     if (alarmEnabled)
     {
@@ -404,7 +408,7 @@ void drawAlarmEditor()
     }
     else
     {
-        display.fillRoundRect(29, 475, 260, 90, 45, WHITE);
+        fillRoundRectF(29, 475, 260, 90, 45, WHITE);
         printLeft(tr(S_COMMON_OFF), 190, 537);
         display.fillCircle(74, 520, 46, BLACK);
         display.fillCircle(74, 520, 43, WHITE);
@@ -439,8 +443,8 @@ void drawSetAlarm(bool full)
 
 void drawDoneButton(uint8_t id, Str label)
 {
-    display.fillRoundRect(324, 478, 260, 100, 18, BLACK); // shadow
-    display.fillRoundRect(316, 470, 260, 100, 18, BLACK);
+    fillRoundRectF(324, 478, 260, 100, 18, BLACK); // shadow
+    fillRoundRectF(316, 470, 260, 100, 18, BLACK);
     display.drawRoundRect(318, 472, 256, 96, 16, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     const char *text = tr(label);
@@ -491,7 +495,7 @@ void drawAlarmConfirm(bool full)
 
 void drawNight(bool full)
 {
-    display.fillScreen(BLACK);
+    fillScreenF(BLACK);
     display.rtc.getRtcData();
     char t[8];
     formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
@@ -516,8 +520,8 @@ void drawNight(bool full)
         snprintf(t, sizeof(t), "%s", tr(S_COMMON_OFF));
     display.setFont(&FreeSansBold24pt8b);
     int16_t inner = 44 + textWidth(t), left = 300 - inner / 2, pillW = inner + 52;
-    display.fillRoundRect(left - 26, 514, pillW, 72, 36, WHITE);
-    display.fillRoundRect(left - 23, 517, pillW - 6, 66, 33, BLACK);
+    fillRoundRectF(left - 26, 514, pillW, 72, 36, WHITE);
+    fillRoundRectF(left - 23, 517, pillW - 6, 66, 33, BLACK);
     iconBell(left + 14, 549, 36, WHITE);
     printLeft(t, left + 44, 566);
     display.setTextColor(BLACK);
@@ -560,7 +564,7 @@ static void fillEllipse(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t
 
 void drawTooEarly(bool full)
 {
-    display.fillScreen(BLACK);
+    fillScreenF(BLACK);
     drawArt(ART_HEAD_SCRUNCH_300, 0, 200, WHITE);
 
     // Round speech bubble (296,100)-(592,430), its tail pointing at the face.

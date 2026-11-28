@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.6.0"
+#define FW_VERSION "0.6.1"
 
 extern Inkplate display;
 
@@ -290,6 +290,11 @@ void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute);
 // Where sunrise and sunset are computed for (from cityIndex, or a serial override).
 extern float sunLatitude, sunLongitude;
 void setCity(uint8_t index);
+// Fast filled shapes (ui.cpp): same pixels as display.fillRect / fillRoundRect /
+// fillScreen, written into the frame buffer a byte at a time.
+void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);
+void fillRoundRectF(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color);
+void fillScreenF(uint16_t color);
 uint8_t dayOfWeek(int y, int m, int d); // 0 = Sunday
 
 // The wake-up show (show.cpp).

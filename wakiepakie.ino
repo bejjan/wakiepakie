@@ -152,10 +152,14 @@ void show(bool full)
     if (dark != shownDark)
         full = true;
     shownInverted = inverted, shownDark = dark;
+    extern unsigned long drawStartedAt;
+    unsigned long drawn = millis();
     if (full)
         display.display();
     else
         display.partialUpdate(false, false);
+    if (drawn - drawStartedAt > 250) // drawing should take a fraction of the update
+        Serial.printf("[%lu] slow draw: %lu ms (screen %d)\n", millis(), drawn - drawStartedAt, screen);
 }
 
 // ---- Touch -------------------------------------------------------------------
@@ -509,7 +513,7 @@ const unsigned long REPEAT_DELAY_MS = 600, REPEAT_EVERY_MS = 250, LONG_PRESS_MS 
 
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
-static unsigned long touchedAt = 0, lastRepeat = 0;
+static unsigned long touchedAt = 0, lastRepeat = 0, repeatFrom = 0;
 static bool longPressDone = false;
 
 void handleTap(uint16_t x, uint16_t y)
@@ -543,12 +547,16 @@ void handleTap(uint16_t x, uint16_t y)
     }
     heldId = t.id;
     heldRepeats = t.repeat;
-    lastRepeat = millis();
 
     unsigned long updatesBefore = screenUpdates;
     onTarget(t.id);
     if (screenUpdates == updatesBefore && screen != SCR_SHOW)
         drawScreen(false); // the action didn't redraw: take the outline away
+    // Holding repeats only once the finger has stayed down this long after the
+    // screen answered: while it redraws (about half a second) no touch reports
+    // are read, and the first one afterwards can still say "touching" even
+    // though the finger has lifted - which made one tap count twice.
+    lastRepeat = repeatFrom = millis();
 }
 
 void handleTouch()
@@ -559,7 +567,7 @@ void handleTouch()
     {
         uint16_t x, y;
         correctTouch(rx, ry, &x, &y);
-        Serial.printf("Touch X=%d Y=%d (raw %d,%d)\n", x, y, rx, ry);
+        Serial.printf("[%lu] Touch X=%d Y=%d (raw %d,%d)\n", millis(), x, y, rx, ry);
         handleTap(x, y);
     }
 
@@ -575,12 +583,12 @@ void handleTouch()
         longPressDone = true;
         everydayLongPress();
     }
-    if (heldRepeats && heldId != T_NONE && now - touchedAt > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
+    if (heldRepeats && heldId != T_NONE && now - repeatFrom > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
     {
-        lastRepeat = now;
         lastInteraction = now;
         audioPlay(CLICK_SOUND, 1, false);
         onTarget(heldId);
+        lastRepeat = millis(); // from the end of the redraw, for the same reason as above
     }
 }
 
@@ -793,7 +801,11 @@ void setup()
     Serial.begin(115200);
     display.begin();
     display.setTextWrap(false); // a too-long line is cut off, not wrapped onto the screen below
-    display.setFullUpdateThreshold(20); // full refresh every 20 partial updates to clear ghosting
+    // No automatic full refresh after N partial updates: it struck at random,
+    // often mid-tap, blinking the screen and blocking touches for a second. The
+    // clean-ups happen when going home and once an hour on the idle clock
+    // (screensTick) instead.
+    display.setFullUpdateThreshold(0);
     display.frontlight.setState(false);
 
     if (!display.touchscreen.init(true))
@@ -851,12 +863,23 @@ void setup()
     goTo(screen, true);
 }
 
+// Reports any part of the loop that keeps the clock from reading the touch
+// screen for a while (taps then wait or get lost).
+static void timed(const char *what, void (*step)())
+{
+    unsigned long t0 = millis();
+    step();
+    unsigned long took = millis() - t0;
+    if (took > 400)
+        Serial.printf("[%lu] busy %lu ms in %s (screen %d)\n", millis(), took, what, screen);
+}
+
 void loop()
 {
-    handleSerial();
-    handleTouch();
-    screensTick();
-    wifiTick();
-    otaTick();
-    touchLightTick();
+    timed("serial", handleSerial);
+    timed("touch", handleTouch);
+    timed("screens", screensTick);
+    timed("wifi", wifiTick);
+    timed("ota", otaTick);
+    timed("light", touchLightTick);
 }

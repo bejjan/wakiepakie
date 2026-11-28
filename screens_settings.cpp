@@ -27,7 +27,7 @@ static void question(Str s)
 static void actionButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
                          const char *label, uint8_t id)
 {
-    display.fillRoundRect(x, y, w, h, 16, BLACK);
+    fillRoundRectF(x, y, w, h, 16, BLACK);
     display.setFont(&FreeSansBold24pt8b);
     int16_t tw = textWidth(label), total = 46 + tw;
     int16_t left = x + (w - total) / 2;
@@ -57,7 +57,7 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
     if (!dark)
     {
         drawStripes(x + 5, y + 5, w - 10, 14, 10, 3, BLACK); // hatched band
-        display.fillRect(x + 5, y + 19, w - 10, 3, BLACK);
+        fillRectF(x + 5, y + 19, w - 10, 3, BLACK);
     }
     icon(x + 32, y + 41, 28, ink);
 
@@ -176,7 +176,7 @@ static void tuneBars(int idx, int16_t x, int16_t bottom, uint16_t color)
     for (int i = 0; i < count; i++)
     {
         int16_t h = hi > lo ? 10 + (hz[i] - lo) * 30 / (hi - lo) : 14;
-        display.fillRoundRect(x + i * 20, bottom - h, 14, h, 3, color);
+        fillRoundRectF(x + i * 20, bottom - h, 14, h, 3, color);
     }
 }
 
@@ -237,10 +237,10 @@ void drawWildPage(bool full)
         {
             // Hazard stripes, with white boxes for the face and the words.
             drawStripes(x + 10, y + 10, w - 20, h - 20, 24, 5, BLACK);
-            display.fillRoundRect(x + 16, y + 28, w - 32, 176, 10, BLACK);
-            display.fillRoundRect(x + 20, y + 32, w - 40, 168, 8, WHITE);
-            display.fillRoundRect(x + 14, y + 252, w - 28, 102, 10, BLACK);
-            display.fillRoundRect(x + 18, y + 256, w - 36, 94, 8, WHITE);
+            fillRoundRectF(x + 16, y + 28, w - 32, 176, 10, BLACK);
+            fillRoundRectF(x + 20, y + 32, w - 40, 168, 8, WHITE);
+            fillRoundRectF(x + 14, y + 252, w - 28, 102, 10, BLACK);
+            fillRoundRectF(x + 18, y + 256, w - 36, 94, 8, WHITE);
         }
         drawArt((ArtId)(ART_WILD_LUGN + i), x + (w - a.w) / 2, y + 40, BLACK);
         display.setFont(&FreeSansBold24pt8b);

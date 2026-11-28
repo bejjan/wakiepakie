@@ -151,8 +151,87 @@ void fillThickLine(float x0, float y0, float x1, float y1, float w, uint16_t col
     display.fillCircle(x1, y1, w / 2, color);
 }
 
+// Fast fills (framedump.cpp writes straight into the frame buffer; the
+// simulator has no frame buffer of that kind and falls back to GFX).
+__attribute__((weak)) bool fastFill(int16_t, int16_t, int16_t, int16_t, uint16_t)
+{
+    return false;
+}
+
+void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
+{
+    if (w <= 0 || h <= 0)
+        return;
+    if (!fastFill(x, y, w, h, color))
+        display.fillRect(x, y, w, h, color);
+}
+
+void fillScreenF(uint16_t color)
+{
+    fillRectF(0, 0, 600, 600, color);
+}
+
+// Same shape as GFX's fillRoundRect (its fillCircleHelper corners), drawn with
+// the fast fills.
+void fillRoundRectF(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color)
+{
+    int16_t maxR = (w < h ? w : h) / 2;
+    if (r > maxR)
+        r = maxR;
+    if (r <= 0)
+    {
+        fillRectF(x, y, w, h, color);
+        return;
+    }
+    fillRectF(x + r, y, w - 2 * r, h, color);
+    // fillCircleHelper(x0, y0, r, corners, delta): columns either side of the middle band.
+    auto helper = [&](int16_t x0, int16_t y0, uint8_t corners, int16_t delta) {
+        int16_t f = 1 - r, ddF_x = 1, ddF_y = -2 * r, px = 0, py = r, xx = px, yy = py;
+        delta++;
+        while (px < py)
+        {
+            if (f >= 0)
+            {
+                py--;
+                ddF_y += 2;
+                f += ddF_y;
+            }
+            px++;
+            ddF_x += 2;
+            f += ddF_x;
+            if (px < (py + 1))
+            {
+                if (corners & 1)
+                    fillRectF(x0 + px, y0 - py, 1, 2 * py + delta, color);
+                if (corners & 2)
+                    fillRectF(x0 - px, y0 - py, 1, 2 * py + delta, color);
+            }
+            if (py != yy)
+            {
+                if (corners & 1)
+                    fillRectF(x0 + yy, y0 - xx, 1, 2 * xx + delta, color);
+                if (corners & 2)
+                    fillRectF(x0 - yy, y0 - xx, 1, 2 * xx + delta, color);
+                yy = py;
+            }
+            xx = px;
+        }
+    };
+    helper(x + w - r - 1, y + r, 1, h - 2 * r - 1);
+    helper(x + r, y + r, 2, h - 2 * r - 1);
+}
+
+// framedump.cpp writes them straight into the frame buffer; this weak one is
+// for builds without it (the simulator), which then draw line by line.
+__attribute__((weak)) bool fastStripes(int16_t, int16_t, int16_t, int16_t, int16_t, int16_t, uint16_t)
+{
+    return false;
+}
+
 void drawStripes(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t spacing, int16_t width, uint16_t color)
 {
+    if (fastStripes(x0, y0, w, h, spacing, width, color))
+        return;
     // Lines x + y = c, clipped to the rectangle.
     for (int c = x0 + y0; c <= x0 + w + y0 + h; c += spacing)
         for (int k = 0; k < width; k++)
@@ -176,9 +255,9 @@ void drawPanel(int16_t x, int16_t y, int16_t w, int16_t h, bool selected, int16_
 {
     const int16_t r = 18, b = selected ? 10 : 5;
     if (shadow)
-        display.fillRoundRect(x + shadow, y + shadow, w, h, r, BLACK);
-    display.fillRoundRect(x, y, w, h, r, BLACK);
-    display.fillRoundRect(x + b, y + b, w - 2 * b, h - 2 * b, max(4, r - b), fill);
+        fillRoundRectF(x + shadow, y + shadow, w, h, r, BLACK);
+    fillRoundRectF(x, y, w, h, r, BLACK);
+    fillRoundRectF(x + b, y + b, w - 2 * b, h - 2 * b, max(4, r - b), fill);
     if (selected)
         drawCheckBadge(x + w - 10, y + 10);
 }
@@ -193,9 +272,9 @@ static int16_t capHeight()
 
 void drawPill(int16_t x, int16_t y, int16_t w, int16_t h, const char *text, bool filled)
 {
-    display.fillRoundRect(x, y, w, h, h / 2 < 20 ? h / 2 : 20, BLACK);
+    fillRoundRectF(x, y, w, h, h / 2 < 20 ? h / 2 : 20, BLACK);
     if (!filled)
-        display.fillRoundRect(x + 4, y + 4, w - 8, h - 8, h / 2 < 20 ? h / 2 - 4 : 16, WHITE);
+        fillRoundRectF(x + 4, y + 4, w - 8, h - 8, h / 2 < 20 ? h / 2 - 4 : 16, WHITE);
     display.setTextColor(filled ? WHITE : BLACK);
     printCentered(text, x + w / 2, y + h / 2 + capHeight() / 2, w - 8);
     display.setTextColor(BLACK);
@@ -209,8 +288,8 @@ void drawSpeechBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t border, i
     int16_t bx0 = x + 24, bx1 = x + 60, by = y + h - border;
     if (tail)
         fillThickLine(bx0, by, tailX, tailY, border * 2, BLACK), fillThickLine(bx1, by, tailX, tailY, border * 2, BLACK);
-    display.fillRoundRect(x, y, w, h, r, BLACK);
-    display.fillRoundRect(x + border, y + border, w - 2 * border, h - 2 * border, r - 2, WHITE);
+    fillRoundRectF(x, y, w, h, r, BLACK);
+    fillRoundRectF(x + border, y + border, w - 2 * border, h - 2 * border, r - 2, WHITE);
     if (tail)
         display.fillTriangle(bx0 + border, by - 1, bx1 - border, by - 1, tailX + (tailX < bx0 ? border : 0),
                              tailY - border * 2, WHITE);
@@ -255,14 +334,14 @@ void drawDashedRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, 
     for (int16_t i = x + r; i < x + w - r; i += dash + gap)
     {
         int16_t len = min((int)dash, x + w - r - i);
-        display.fillRect(i, y, len, t, color);
-        display.fillRect(i, y + h - t, len, t, color);
+        fillRectF(i, y, len, t, color);
+        fillRectF(i, y + h - t, len, t, color);
     }
     for (int16_t i = y + r; i < y + h - r; i += dash + gap)
     {
         int16_t len = min((int)dash, y + h - r - i);
-        display.fillRect(x, i, t, len, color);
-        display.fillRect(x + w - t, i, t, len, color);
+        fillRectF(x, i, t, len, color);
+        fillRectF(x + w - t, i, t, len, color);
     }
     for (int k = 0; k < t; k++)
     {
@@ -276,8 +355,8 @@ void drawDashedRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, 
 void drawBackButton(int16_t x, int16_t y)
 {
     const int16_t w = 80, h = 76;
-    display.fillRoundRect(x, y, w, h, 16, BLACK);
-    display.fillRoundRect(x + 4, y + 4, w - 8, h - 8, 13, WHITE);
+    fillRoundRectF(x, y, w, h, 16, BLACK);
+    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 13, WHITE);
     // "<" chevron
     float cx = x + w / 2.0f - 3, cy = y + h / 2.0f;
     fillThickLine(cx + 9, cy - 17, cx - 8, cy, 8, BLACK);
@@ -380,7 +459,7 @@ void iconMenu(int16_t cx, int16_t cy, int16_t s, uint16_t color)
         return;
     int16_t w = s, t = max(3, s / 8);
     for (int i = -1; i <= 1; i++)
-        display.fillRoundRect(cx - w / 2, cy + i * s / 3 - t / 2, w, t, t / 2, color);
+        fillRoundRectF(cx - w / 2, cy + i * s / 3 - t / 2, w, t, t / 2, color);
 }
 
 // Factory reset: a counter-clockwise arrow (Update 18); the gear if there's no bitmap.
@@ -425,8 +504,8 @@ void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
         return;
     float r = s * 0.30f;
     display.fillCircle(cx, cy - s * 0.12f, r, color);
-    display.fillRect(cx - r, cy - s * 0.12f, 2 * r, s * 0.30f, color);
-    display.fillRoundRect(cx - s * 0.45f, cy + s * 0.15f, s * 0.9f, s * 0.10f, 2, color);
+    fillRectF(cx - r, cy - s * 0.12f, 2 * r, s * 0.30f, color);
+    fillRoundRectF(cx - s * 0.45f, cy + s * 0.15f, s * 0.9f, s * 0.10f, 2, color);
     display.fillCircle(cx, cy + s * 0.34f, s * 0.09f, color);
     display.fillCircle(cx, cy - s * 0.45f, s * 0.06f, color);
 }
@@ -439,8 +518,8 @@ void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     float lx = cx - s * 0.25f, rx = cx + s * 0.25f, by = cy + s * 0.30f, ty = cy - s * 0.38f;
     display.fillCircle(lx - hr + t / 2, by, hr, color);
     display.fillCircle(rx - hr + t / 2, by - s * 0.06f, hr, color);
-    display.fillRect(lx, ty, t, by - ty, color);
-    display.fillRect(rx, ty - s * 0.06f, t, by - ty, color);
+    fillRectF(lx, ty, t, by - ty, color);
+    fillRectF(rx, ty - s * 0.06f, t, by - ty, color);
     fillThickLine(lx, ty, rx + t / 2, ty - s * 0.06f, t * 1.4f, color);
 }
 
@@ -449,7 +528,7 @@ void iconSpeaker(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     if (drawIconBitmap(IK_SPEAKER, cx, cy, s, color))
         return;
     float x0 = cx - s * 0.45f;
-    display.fillRect(x0, cy - s * 0.14f, s * 0.2f, s * 0.28f, color);
+    fillRectF(x0, cy - s * 0.14f, s * 0.2f, s * 0.28f, color);
     display.fillTriangle(x0 + s * 0.1f, cy, x0 + s * 0.45f, cy - s * 0.38f, x0 + s * 0.45f, cy + s * 0.38f, color);
     for (int w = 1; w <= 2; w++)
     {
@@ -499,9 +578,9 @@ void iconGlobe(int16_t cx, int16_t cy, int16_t s, uint16_t color)
         display.drawCircle(cx, cy, r - i, color);
         display.drawElipse(r * 0.45f - i, r - i, cx, cy, color);
     }
-    display.fillRect(cx - r, cy - t / 2, 2 * r, t, color);
-    display.fillRect(cx - r * 0.85f, cy - r * 0.45f, 1.7f * r, t - 1, color);
-    display.fillRect(cx - r * 0.85f, cy + r * 0.45f, 1.7f * r, t - 1, color);
+    fillRectF(cx - r, cy - t / 2, 2 * r, t, color);
+    fillRectF(cx - r * 0.85f, cy - r * 0.45f, 1.7f * r, t - 1, color);
+    fillRectF(cx - r * 0.85f, cy + r * 0.45f, 1.7f * r, t - 1, color);
 }
 
 void iconSun(int16_t cx, int16_t cy, int16_t s, uint16_t color)
@@ -595,9 +674,9 @@ void iconPhone(int16_t cx, int16_t cy, int16_t s, uint16_t color)
         return;
     uint16_t paper = color == BLACK ? WHITE : BLACK;
     int16_t w = s * 0.52f, h = s * 0.9f, t = max(3, s / 12);
-    display.fillRoundRect(cx - w / 2, cy - h / 2, w, h, s / 8, color);
-    display.fillRoundRect(cx - w / 2 + t, cy - h / 2 + t, w - 2 * t, h - 2 * t, s / 10, paper);
-    display.fillRoundRect(cx - w / 5, cy + h / 2 - t - s / 8, 2 * w / 5, t, t / 2, color);
+    fillRoundRectF(cx - w / 2, cy - h / 2, w, h, s / 8, color);
+    fillRoundRectF(cx - w / 2 + t, cy - h / 2 + t, w - 2 * t, h - 2 * t, s / 10, paper);
+    fillRoundRectF(cx - w / 5, cy + h / 2 - t - s / 8, 2 * w / 5, t, t / 2, color);
 }
 
 void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)

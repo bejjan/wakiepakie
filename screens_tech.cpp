@@ -168,8 +168,8 @@ void drawNightModePage(bool full)
 
         drawNumberCard(24, 200, 262, nightStartMinute / 60);
         drawNumberCard(340, 200, 262, nightStartMinute % 60);
-        display.fillRoundRect(288, 300, 26, 26, 7, BLACK);
-        display.fillRoundRect(288, 350, 26, 26, 7, BLACK);
+        fillRoundRectF(288, 300, 26, 26, 7, BLACK);
+        fillRoundRectF(288, 350, 26, 26, 7, BLACK);
         addTarget(T_HOUR_UP, 24, 200, 236, 120, true);
         addTarget(T_HOUR_DOWN, 24, 342, 236, 120, true);
         addTarget(T_MIN_UP, 340, 200, 236, 120, true);
@@ -197,8 +197,8 @@ void drawCityRows(int16_t y0, int16_t pitch, int16_t h)
         uint16_t ink = chosen ? WHITE : BLACK;
         if (chosen)
         {
-            display.fillRoundRect(30, y + 6, 544, h, 12, BLACK); // shadow
-            display.fillRoundRect(24, y, 544, h, 12, BLACK);
+            fillRoundRectF(30, y + 6, 544, h, 12, BLACK); // shadow
+            fillRoundRectF(24, y, 544, h, 12, BLACK);
         }
         else
             drawPanel(24, y, 544, h, false, 6);
@@ -304,9 +304,9 @@ void drawClockColumns(int16_t labelY, int16_t colY, int16_t colH)
         printCentered(tr(LABELS[k]), x + 52, labelY + 19, 96);
 
         drawPanel(x, colY, 104, colH, false, 6);
-        display.fillRoundRect(x + 10, colY + 10, 84, 56, 12, BLACK);
+        fillRoundRectF(x + 10, colY + 10, 84, 56, 12, BLACK);
         iconChevron(x + 52, colY + 38, 38, true, WHITE);
-        display.fillRoundRect(x + 10, colY + colH - 66, 84, 56, 12, BLACK);
+        fillRoundRectF(x + 10, colY + colH - 66, 84, 56, 12, BLACK);
         iconChevron(x + 52, colY + colH - 38, 38, false, WHITE);
 
         char v[8];
@@ -328,8 +328,8 @@ void drawClockColumns(int16_t labelY, int16_t colY, int16_t colH)
 // The full-width KLAR! (T9).
 static void wideDoneButton(uint8_t id)
 {
-    display.fillRoundRect(32, 478, 552, 106, 18, BLACK); // shadow
-    display.fillRoundRect(24, 470, 552, 106, 18, BLACK);
+    fillRoundRectF(32, 478, 552, 106, 18, BLACK); // shadow
+    fillRoundRectF(24, 470, 552, 106, 18, BLACK);
     display.drawRoundRect(26, 472, 548, 102, 16, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     const char *label = tr(S_ALARM_DONE_BUTTON);
@@ -345,7 +345,7 @@ static void autoSwitch(bool on)
 {
     // PÅ: black with the knob on the right; AV: outlined with the knob on the left.
     display.setFont(&FreeSans12pt8b);
-    display.fillRoundRect(454, 116, 104, 40, 20, BLACK);
+    fillRoundRectF(454, 116, 104, 40, 20, BLACK);
     if (on)
     {
         display.setTextColor(WHITE);
@@ -355,7 +355,7 @@ static void autoSwitch(bool on)
     }
     else
     {
-        display.fillRoundRect(457, 119, 98, 34, 17, WHITE);
+        fillRoundRectF(457, 119, 98, 34, 17, WHITE);
         display.fillCircle(476, 136, 15, BLACK);
         printLeft(tr(S_COMMON_OFF), 502, 144);
     }
@@ -383,10 +383,10 @@ void drawClockSetPage(bool full)
         display.setFont(&FreeSans18pt8b);
         const char *label = tr(S_CLOCKSET_NO_WIFI);
         int16_t w = 56 + textWidth(label);
-        display.fillRoundRect(40, 116, w + 20, 40, 12, WHITE);
+        fillRoundRectF(40, 116, w + 20, 40, 12, WHITE);
         iconWifi(68, 136, 28, BLACK, true);
         printLeft(label, 96, 148);
-        display.fillRoundRect(526, 116, 36, 40, 12, WHITE);
+        fillRoundRectF(526, 116, 36, 40, 12, WHITE);
         printLeft(">", 536, 148);
         addTarget(T_CLOCK_AUTO, 24, 104, 552, 64);
     }
@@ -405,8 +405,8 @@ void drawClockSetPage(bool full)
         bigTextWidth(BigCardDigits, mm, &mmLeft);
         bigPrint(BigCardDigits, hh, 300 - 26 - hhW - hhLeft, 312, BLACK);
         bigPrint(BigCardDigits, mm, 300 + 26 - mmLeft, 312, BLACK);
-        display.fillRoundRect(291, 242, 18, 18, 5, BLACK);
-        display.fillRoundRect(291, 284, 18, 18, 5, BLACK);
+        fillRoundRectF(291, 242, 18, 18, 5, BLACK);
+        fillRoundRectF(291, 284, 18, 18, 5, BLACK);
 
         char date[48];
         snprintf(date, sizeof(date), "%s %d %s %d", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
@@ -448,21 +448,21 @@ void drawResetPage(bool full)
     textWrapped(tr(S_RESET_WARNING), 48, 206, 500, 29, 3);
 
     // Hold for 3 s; the bar fills while the finger stays down.
-    display.fillRoundRect(36, 353, 544, 98, 16, BLACK); // shadow
-    display.fillRoundRect(28, 345, 544, 98, 16, BLACK);
+    fillRoundRectF(36, 353, 544, 98, 16, BLACK); // shadow
+    fillRoundRectF(28, 345, 544, 98, 16, BLACK);
     display.drawRoundRect(30, 347, 540, 94, 14, WHITE);
     display.setFont(&FreeSans18pt8b);
     display.setTextColor(WHITE);
     printCentered(tr(S_RESET_HOLD), 300, 390, 500);
     display.setTextColor(BLACK);
-    display.fillRoundRect(68, 408, 464, 22, 11, WHITE);
-    display.fillRoundRect(71, 411, 458, 16, 8, BLACK);
+    fillRoundRectF(68, 408, 464, 22, 11, WHITE);
+    fillRoundRectF(71, 411, 458, 16, 8, BLACK);
     if (resetHoldStart)
     {
         unsigned long held = min(millis() - resetHoldStart, RESET_HOLD_MS);
         int16_t w = 458 * held / RESET_HOLD_MS;
         if (w >= 16)
-            display.fillRoundRect(71, 411, w, 16, 8, WHITE);
+            fillRoundRectF(71, 411, w, 16, 8, WHITE);
     }
     resetDrawnAt = millis();
     addTarget(T_RESET_HOLD, 28, 345, 544, 98);
@@ -511,7 +511,7 @@ void drawWifiOffBody()
     display.setFont(&FreeSans12pt8b);
     textWrapped(tr(S_WIFI_WHY), 164, 230, 380, 28, 3);
 
-    display.fillRoundRect(24, 384, 552, 96, 18, BLACK);
+    fillRoundRectF(24, 384, 552, 96, 18, BLACK);
     display.setFont(&FreeSansBold24pt8b);
     const char *label = tr(S_WIFI_CONNECT_PHONE);
     if (52 + textWidth(label) > 500)
@@ -538,8 +538,8 @@ void drawWifiOffPage(bool full)
 void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
                            const char *label, uint8_t id)
 {
-    display.fillRoundRect(x, y, w, h, 18, BLACK);
-    display.fillRoundRect(x + 4, y + 4, w - 8, h - 8, 15, WHITE);
+    fillRoundRectF(x, y, w, h, 18, BLACK);
+    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 15, WHITE);
     display.setFont(&FreeSans18pt8b); // one font for all of these, so neighbours match
     int16_t total = (icon ? 48 : 0) + textWidth(label), left = x + (w - total) / 2;
     if (icon)
@@ -644,7 +644,7 @@ void drawWifiOnPage(bool full)
     {
         int16_t h = 8 + i * 7, x = 466 + i * 13;
         if (i < bars)
-            display.fillRect(x, 234 - h, 9, h, BLACK);
+            fillRectF(x, 234 - h, 9, h, BLACK);
         else
             display.drawRect(x, 234 - h, 9, h, BLACK);
     }
@@ -728,10 +728,10 @@ void drawUpdatePage(bool full)
     {
         // Progress bar.
         int pct = st == OTA_RESTARTING ? 100 : otaProgress();
-        display.fillRoundRect(44, 238, 504, 40, 20, BLACK);
-        display.fillRoundRect(48, 242, 496, 32, 16, WHITE);
+        fillRoundRectF(44, 238, 504, 40, 20, BLACK);
+        fillRoundRectF(48, 242, 496, 32, 16, WHITE);
         if (pct > 0)
-            display.fillRoundRect(48, 242, max(32, 496 * pct / 100), 32, 16, BLACK);
+            fillRoundRectF(48, 242, max(32, 496 * pct / 100), 32, 16, BLACK);
         char line[40];
         snprintf(line, sizeof(line), tr(S_UPDATE_INSTALLING), pct);
         display.setFont(&FreeSans12pt8b);

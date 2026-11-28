@@ -73,8 +73,8 @@ static void drawPlaceholder(ArtId id, int16_t x, int16_t y, int16_t w, int16_t h
                   id == ART_VIFTA_HEAD_OFF;
     if (asleep)
     {
-        display.fillRect(cx - ex - er / 2, ey, er, t, ink);
-        display.fillRect(cx + ex - er / 2, ey, er, t, ink);
+        fillRectF(cx - ex - er / 2, ey, er, t, ink);
+        fillRectF(cx + ex - er / 2, ey, er, t, ink);
     }
     else
     {
@@ -86,9 +86,9 @@ static void drawPlaceholder(ArtId id, int16_t x, int16_t y, int16_t w, int16_t h
     bool loud = id == ART_FACE_SHOUT || id == ART_FACE_GRIMACE || id == ART_VOL5 || id == ART_VOL4 ||
                 id == ART_WILD_VILD;
     if (loud)
-        display.fillRoundRect(cx - r / 3, my - r / 8, 2 * r / 3, r / 4, r / 10, ink);
+        fillRoundRectF(cx - r / 3, my - r / 8, 2 * r / 3, r / 4, r / 10, ink);
     else
-        display.fillRect(cx - r / 4, my, r / 2, t, ink);
+        fillRectF(cx - r / 4, my, r / 2, t, ink);
 }
 
 static void drawBits(const Art &a, ArtId id, int16_t x, int16_t y, uint16_t ink, int s)
@@ -111,7 +111,7 @@ static void drawBits(const Art &a, ArtId id, int16_t x, int16_t y, uint16_t ink,
             else if (!on && runStart >= 0)
             {
                 // Draw each horizontal run of ink as one rectangle.
-                display.fillRect(x + runStart * s, y + row * s, (col - runStart) * s, s, ink);
+                fillRectF(x + runStart * s, y + row * s, (col - runStart) * s, s, ink);
                 runStart = -1;
             }
         }

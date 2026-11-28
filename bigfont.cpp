@@ -56,7 +56,7 @@ void bigPrint(const BigFont &font, const char *utf8, int16_t x, int16_t baseline
                     runStart = col;
                 else if (!on && runStart >= 0)
                 {
-                    display.fillRect(x + g->xOffset + runStart, baseline + g->yOffset + row, col - runStart, 1, color);
+                    fillRectF(x + g->xOffset + runStart, baseline + g->yOffset + row, col - runStart, 1, color);
                     runStart = -1;
                 }
             }

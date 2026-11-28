@@ -89,8 +89,8 @@ static void ledTime(float x, float y, int h, int m, const LedGeometry &g)
         {
             // Colon: two squares at 30% and 66% of the height.
             float cx = x + g.colonW / 2;
-            display.fillRect(cx - g.square / 2, y + g.h * 0.30f - g.square / 2, g.square, g.square, BLACK);
-            display.fillRect(cx - g.square / 2, y + g.h * 0.66f - g.square / 2, g.square, g.square, BLACK);
+            fillRectF(cx - g.square / 2, y + g.h * 0.30f - g.square / 2, g.square, g.square, BLACK);
+            fillRectF(cx - g.square / 2, y + g.h * 0.66f - g.square / 2, g.square, g.square, BLACK);
             x += g.colonW + g.spacing;
         }
     }

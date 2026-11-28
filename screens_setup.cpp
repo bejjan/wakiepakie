@@ -64,10 +64,10 @@ static void bubble(int16_t x, int16_t y, int16_t w, int16_t h, int16_t baseX0, i
                    int16_t tipY)
 {
     const int16_t r = 28, b = 5, bottom = y + h;
-    display.fillRoundRect(x + 6, y + 6, w, h, r, BLACK); // shadow
+    fillRoundRectF(x + 6, y + 6, w, h, r, BLACK); // shadow
     display.fillTriangle(baseX0 - b, bottom - b, baseX1 + b, bottom - b, tipX, tipY, BLACK);
-    display.fillRoundRect(x, y, w, h, r, BLACK);
-    display.fillRoundRect(x + b, y + b, w - 2 * b, h - 2 * b, r - b, WHITE);
+    fillRoundRectF(x, y, w, h, r, BLACK);
+    fillRoundRectF(x + b, y + b, w - 2 * b, h - 2 * b, r - b, WHITE);
     // The inside of the tail, its tip pulled in so the outline stays 5 px thick.
     float mx = (baseX0 + baseX1) / 2.0f, len = tipY - bottom;
     int16_t innerTipX = tipX + (int16_t)((mx - tipX) * 2.4f * b / len), innerTipY = tipY - 2.4f * b;
@@ -81,10 +81,10 @@ static void drawCityGrid()
     {
         int16_t x = 24 + 288 * (k % 2), y = 104 + 82 * (k / 2);
         bool chosen = k == cityIndex;
-        display.fillRoundRect(x + 8, y + 8, 264, 68, 14, BLACK); // shadow
-        display.fillRoundRect(x, y, 264, 68, 14, BLACK);
+        fillRoundRectF(x + 8, y + 8, 264, 68, 14, BLACK); // shadow
+        fillRoundRectF(x, y, 264, 68, 14, BLACK);
         if (!chosen)
-            display.fillRoundRect(x + 4, y + 4, 256, 60, 11, WHITE);
+            fillRoundRectF(x + 4, y + 4, 256, 60, 11, WHITE);
         display.setFont(&FreeSans18pt8b); // Bold24 doesn't fit "Stockholm"; one size for all
         display.setTextColor(chosen ? WHITE : BLACK);
         printCentered(CITIES[k].name, x + 132, y + 45, 248);
@@ -135,7 +135,7 @@ void drawSetupPage(bool full)
         display.setFont(&FreeSans12pt8b);
         textLines(tr(S_SETUP_WIFI_WHY), 300, 214, 29, true);
 
-        display.fillRoundRect(276, 318, 300, 128, 18, BLACK);
+        fillRoundRectF(276, 318, 300, 128, 18, BLACK);
         display.setTextColor(WHITE);
         display.setFont(&FreeSansBold24pt8b);
         printCentered(tr(S_SETUP_WIFI_YES), 426, 386, 280);
@@ -144,9 +144,9 @@ void drawSetupPage(bool full)
         display.setTextColor(BLACK);
         addTarget(T_WIFI_CONNECT, 276, 318, 300, 128);
 
-        display.fillRoundRect(282, 476, 300, 104, 18, BLACK); // shadow
-        display.fillRoundRect(276, 470, 300, 104, 18, BLACK);
-        display.fillRoundRect(281, 475, 290, 94, 13, WHITE);
+        fillRoundRectF(282, 476, 300, 104, 18, BLACK); // shadow
+        fillRoundRectF(276, 470, 300, 104, 18, BLACK);
+        fillRoundRectF(281, 475, 290, 94, 13, WHITE);
         display.setFont(&FreeSansBold24pt8b);
         printCentered(tr(S_SETUP_WIFI_NO), 426, 522, 280);
         display.setFont(&FreeSans12pt8b);

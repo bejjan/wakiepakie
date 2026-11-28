@@ -10,6 +10,12 @@
 //   T HH:MM[:SS]   set the clock
 //   A HH:MM        set the alarm (and switch it on)
 //   V n            set the volume (1-5)
+//   L              list the alarm tunes
+//   N n            choose alarm tune n
+//   P <rtttl>      play an RTTTL ringtone once (paste one in)
+//   C <rtttl>      save an RTTTL ringtone as the "custom" tune and choose it
+//   C              (no tune) delete the custom tune
+//   I              chip, memory and storage info
 //   R              ring now (for testing)
 //   X              stop ringing / stop a demo
 //   D              screen demo
@@ -46,10 +52,15 @@ const unsigned long RING_TIMEOUT_MS = 2UL * 60UL * 1000UL; // give up after 2 mi
 int lastShownMinute = -1;
 int lastFiredMinuteOfDay = -1; // so the alarm fires once per matching minute
 
-Step alarmSteps[80];
+const int TUNE_STEPS = 520;
+Step alarmSteps[TUNE_STEPS];
 int alarmStepCount = 0;
-Step previewSteps[8];
+Step tuneSteps[TUNE_STEPS]; // tune previews and pasted tunes
+Step previewSteps[8];       // volume preview
 int previewStepCount = 0;
+
+uint8_t tuneIndex = 0;
+String customTune; // saved from serial with 'C'; empty if none
 
 // ---- Layout ----------------------------------------------------------------
 
@@ -69,10 +80,13 @@ Button btnToggle = {470, 500, 110, 80, "ON"};
 
 // Settings screen
 Button btnBack = {20, 20, 130, 70, "Back"};
-Button btnVolDown = {40, 190, 100, 90, "-"};
-Button btnVolUp = {460, 190, 100, 90, "+"};
-Button btnScreenDemo = {40, 370, 520, 90, "Screen demo"};
-Button btnSoundDemo = {40, 480, 520, 90, "Sound demo"};
+Button btnVolDown = {40, 155, 100, 80, "-"};
+Button btnVolUp = {460, 155, 100, 80, "+"};
+Button btnTunePrev = {40, 330, 90, 80, "<"};
+Button btnTuneName = {140, 330, 320, 80, ""};
+Button btnTuneNext = {470, 330, 90, 80, ">"};
+Button btnScreenDemo = {40, 480, 250, 90, "Screen demo"};
+Button btnSoundDemo = {310, 480, 250, 90, "Sound demo"};
 
 // ---- Helpers ---------------------------------------------------------------
 
@@ -167,6 +181,86 @@ void setRtcFromBuildTime()
     Serial.printf("RTC set from build time: %04d-%02d-%02d %02d:%02d:%02d\n", year, month, day, hh, mm, ss);
 }
 
+// ---- Tunes -----------------------------------------------------------------
+
+int tuneCount()
+{
+    return BUILTIN_TUNE_COUNT + (customTune.length() ? 1 : 0);
+}
+
+const char *tuneText(int i)
+{
+    return i < BUILTIN_TUNE_COUNT ? BUILTIN_TUNES[i] : customTune.c_str();
+}
+
+// The part of an RTTTL string before the first ':'.
+void tuneName(int i, char *out, size_t size)
+{
+    const char *t = tuneText(i);
+    size_t n = 0;
+    while (t[n] && t[n] != ':' && n < size - 1)
+        n++;
+    memcpy(out, t, n);
+    out[n] = 0;
+}
+
+void buildAlarmSteps()
+{
+    int n = parseRtttl(tuneText(tuneIndex), alarmSteps, TUNE_STEPS - 1, nullptr);
+    if (n <= 0)
+        n = parseRtttl(BUILTIN_TUNES[0], alarmSteps, TUNE_STEPS - 1, nullptr);
+    alarmSteps[n++] = {0, 1500}; // pause before the tune repeats
+    alarmStepCount = n;
+}
+
+bool playTune(const char *text)
+{
+    audioStop();
+    delay(10); // let the audio task let go of the buffer
+    RtttlInfo info;
+    int n = parseRtttl(text, tuneSteps, TUNE_STEPS, &info);
+    if (n <= 0)
+    {
+        Serial.println("That isn't valid RTTTL (name:d=4,o=6,b=120:c,d,e,...)");
+        return false;
+    }
+    Serial.printf("Playing \"%s\": %d notes, %.1f s, moved %+d octaves%s\n", info.name, info.notes,
+                  info.totalMs / 1000.0f, info.octaveShift, info.fits ? "" : ", too wide: low notes capped");
+    audioPlay(tuneSteps, n, false);
+    return true;
+}
+
+void chooseTune(int i)
+{
+    int count = tuneCount();
+    tuneIndex = ((i % count) + count) % count;
+    prefs.putUChar("tune", tuneIndex);
+    buildAlarmSteps();
+}
+
+void listTunes()
+{
+    char name[32];
+    for (int i = 0; i < tuneCount(); i++)
+    {
+        tuneName(i, name, sizeof(name));
+        Serial.printf("%c %d  %s%s\n", i == tuneIndex ? '*' : ' ', i, name, i >= BUILTIN_TUNE_COUNT ? " (custom)" : "");
+    }
+}
+
+void printChipInfo()
+{
+    Serial.printf("Chip %s rev %d, %d cores at %lu MHz\n", ESP.getChipModel(), ESP.getChipRevision(),
+                  ESP.getChipCores(), (unsigned long)ESP.getCpuFreqMHz());
+    Serial.printf("Flash %lu KB; app %lu KB of %lu KB partition\n", (unsigned long)ESP.getFlashChipSize() / 1024,
+                  (unsigned long)ESP.getSketchSize() / 1024,
+                  (unsigned long)(ESP.getSketchSize() + ESP.getFreeSketchSpace()) / 1024);
+    Serial.printf("Internal RAM heap %lu KB, free %lu KB (lowest %lu KB)\n", (unsigned long)ESP.getHeapSize() / 1024,
+                  (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
+    Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
+                  (unsigned long)ESP.getFreePsram() / 1024);
+}
+
 void saveSettings()
 {
     prefs.putUChar("hour", alarmHour);
@@ -177,10 +271,12 @@ void saveSettings()
 
 void printStatus()
 {
+    char name[32];
+    tuneName(tuneIndex, name, sizeof(name));
     display.rtc.getRtcData();
-    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  %s\n", display.rtc.getHour(),
+    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  Tune %s  %s\n", display.rtc.getHour(),
                   display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
-                  alarmEnabled ? "ON" : "OFF", audioGetVolume(), ringing ? "RINGING" : "");
+                  alarmEnabled ? "ON" : "OFF", audioGetVolume(), name, ringing ? "RINGING" : "");
 }
 
 // ---- Screens ---------------------------------------------------------------
@@ -253,11 +349,11 @@ void drawSettingsScreen(bool full)
 
     // Volume
     display.setFont(&FreeSans18pt7b);
-    printCentered("Volume", 300, 165);
+    printCentered("Volume", 300, 140);
     drawButton(btnVolDown, false);
     drawButton(btnVolUp, false);
     // Bars of increasing height between the - and + buttons.
-    const int barW = 48, gap = 14, left = 160, bottom = 280;
+    const int barW = 48, gap = 14, left = 160, bottom = 235;
     for (int i = 0; i < VOLUME_MAX; i++)
     {
         int h = 26 + i * 16;
@@ -268,7 +364,24 @@ void drawSettingsScreen(bool full)
             display.drawRoundRect(x, bottom - h, barW, h, 6, BLACK);
     }
     display.setFont(&FreeSans12pt7b);
-    printCentered("Lower levels pulse the buzzer: buzzier sound", 300, 320);
+    printCentered("Lower levels pulse the buzzer: buzzier sound", 300, 265);
+
+    // Alarm tune
+    display.setFont(&FreeSans18pt7b);
+    printCentered("Alarm tune", 300, 315);
+    drawButton(btnTunePrev, false);
+    drawButton(btnTuneNext, false);
+    display.drawRoundRect(btnTuneName.x, btnTuneName.y, btnTuneName.w, btnTuneName.h, 12, BLACK);
+    char name[32];
+    tuneName(tuneIndex, name, sizeof(name));
+    int16_t x1, y1;
+    uint16_t w, h;
+    display.getTextBounds(name, 0, 0, &x1, &y1, &w, &h);
+    if (w > btnTuneName.w - 24)
+        display.setFont(&FreeSans12pt7b); // long names get the small font
+    printCentered(name, btnTuneName.x + btnTuneName.w / 2, btnTuneName.y + btnTuneName.h / 2 + 10);
+    display.setFont(&FreeSans12pt7b);
+    printCentered("Tap the name to listen", 300, 445);
 
     drawButton(btnScreenDemo, false);
     drawButton(btnSoundDemo, false);
@@ -419,6 +532,15 @@ void handleTouch()
             changeVolume(-1);
         else if (hit(btnVolUp, x, y))
             changeVolume(+1);
+        else if (hit(btnTunePrev, x, y) || hit(btnTuneNext, x, y))
+        {
+            chooseTune(tuneIndex + (hit(btnTuneNext, x, y) ? 1 : -1));
+            printStatus();
+            drawSettingsScreen(false);
+            playTune(tuneText(tuneIndex));
+        }
+        else if (hit(btnTuneName, x, y))
+            playTune(tuneText(tuneIndex));
         else if (hit(btnScreenDemo, x, y))
             runDemo(runScreenDemo);
         else if (hit(btnSoundDemo, x, y))
@@ -428,7 +550,7 @@ void handleTouch()
 
 void handleSerial()
 {
-    static char line[32];
+    static char line[640]; // room for a pasted RTTTL tune
     static uint8_t len = 0;
 
     while (Serial.available())
@@ -446,6 +568,9 @@ void handleSerial()
         len = 0;
 
         char cmd = toupper(line[0]);
+        const char *arg = line + 1;
+        while (*arg == ' ')
+            arg++;
         int h, m, s = 0;
         if (cmd == 'T' && sscanf(line + 1, "%d:%d:%d", &h, &m, &s) >= 2)
         {
@@ -471,6 +596,41 @@ void handleSerial()
                 drawSettingsScreen(false);
             audioPlay(previewSteps, previewStepCount, false);
         }
+        else if (cmd == 'L')
+            listTunes();
+        else if (cmd == 'N' && sscanf(arg, "%d", &h) == 1 && h >= 0 && h < tuneCount())
+        {
+            chooseTune(h);
+            if (screen == SCREEN_SETTINGS && !ringing)
+                drawSettingsScreen(false);
+            playTune(tuneText(tuneIndex));
+        }
+        else if (cmd == 'P' && !ringing)
+            playTune(arg);
+        else if (cmd == 'C' && !ringing && !*arg)
+        {
+            customTune = "";
+            prefs.remove("custom");
+            if (tuneIndex >= tuneCount())
+                chooseTune(0);
+            Serial.println("Custom tune deleted.");
+            if (screen == SCREEN_SETTINGS)
+                drawSettingsScreen(false);
+        }
+        else if (cmd == 'C' && !ringing)
+        {
+            if (playTune(arg))
+            {
+                customTune = arg;
+                prefs.putString("custom", customTune);
+                chooseTune(BUILTIN_TUNE_COUNT);
+                Serial.println("Saved as the custom tune and chosen for the alarm.");
+                if (screen == SCREEN_SETTINGS)
+                    drawSettingsScreen(false);
+            }
+        }
+        else if (cmd == 'I')
+            printChipInfo();
         else if (cmd == 'R')
             startRinging();
         else if (cmd == 'X')
@@ -483,7 +643,7 @@ void handleSerial()
         else if (cmd == 'M' && !ringing)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM | V 1-5 | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM | V 1-5 | L | N n | P rtttl | C [rtttl] | I | R | X | D | M | S");
         printStatus();
     }
 }
@@ -508,8 +668,11 @@ void setup()
     audioBegin();
     audioSetVolume(prefs.getUChar("vol", VOLUME_MAX));
 
-    alarmStepCount = buildMelody(alarmSteps, 78, WAKE_TUNE, WAKE_TUNE_LEN, 200, 25);
-    alarmSteps[alarmStepCount++] = {0, 1500}; // pause before the tune repeats
+    customTune = prefs.getString("custom", "");
+    tuneIndex = prefs.getUChar("tune", 0);
+    if (tuneIndex >= tuneCount())
+        tuneIndex = 0;
+    buildAlarmSteps();
 
     static const uint8_t preview[][2] = {{86, 1}, {90, 1}, {93, 2}};
     previewStepCount = buildMelody(previewSteps, 8, preview, 3, 110, 15);

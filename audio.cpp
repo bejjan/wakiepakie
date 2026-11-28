@@ -177,9 +177,7 @@ bool audioPlayAndWait(const Step *steps, int count)
 
 uint16_t noteHz(uint8_t midi)
 {
-    if (midi == 0)
-        return 0;
-    return (uint16_t)(440.0f * powf(2.0f, (midi - 69) / 12.0f) + 0.5f);
+    return midiToHz(midi);
 }
 
 int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16_t eighthMs, uint16_t gapMs)
@@ -199,13 +197,3 @@ int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16
     }
     return n;
 }
-
-// An original little wake-up tune in D major. Midi 81 = A5, 86 = D6, 98 = D7.
-const uint8_t WAKE_TUNE[][2] = {
-    {86, 1}, {90, 1}, {93, 1}, {90, 1}, {86, 1}, {81, 1}, {86, 2}, //
-    {88, 1}, {91, 1}, {95, 1}, {91, 1}, {93, 4},                   //
-    {95, 1}, {93, 1}, {91, 1}, {90, 1}, {88, 1}, {90, 1}, {91, 1}, {93, 1}, //
-    {90, 1}, {88, 1}, {86, 1}, {88, 1}, {86, 2}, {0, 1},           //
-    {86, 1}, {90, 1}, {93, 1}, {98, 3},                            //
-};
-const int WAKE_TUNE_LEN = sizeof(WAKE_TUNE) / sizeof(WAKE_TUNE[0]);

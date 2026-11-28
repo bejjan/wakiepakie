@@ -122,8 +122,9 @@ void runSoundDemo()
     }
     audioSetVolume(savedVolume);
 
-    // 8. A tune.
-    showSection(8, TOTAL, "Wake-up tune", "A little melody", "");
-    n = buildMelody(buf, 400, WAKE_TUNE, WAKE_TUNE_LEN, 200, 25);
+    // 8. A tune (the default alarm tune).
+    RtttlInfo info;
+    n = parseRtttl(BUILTIN_TUNES[0], buf, 400, &info);
+    showSection(8, TOTAL, "A tune", info.name, "");
     audioPlayAndWait(buf, n);
 }

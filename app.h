@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Inkplate.h"
+#include "rtttl.h"
 
 extern Inkplate display;
 
@@ -22,13 +23,6 @@ bool demoShouldStop();
 
 // ---- Audio (audio.cpp) -----------------------------------------------------
 
-// One step of a sound: a pitch held for a duration. hz = 0 is silence.
-struct Step
-{
-    uint16_t hz;
-    uint16_t ms;
-};
-
 const uint8_t VOLUME_MIN = 1;
 const uint8_t VOLUME_MAX = 5;
 
@@ -48,9 +42,6 @@ uint16_t noteHz(uint8_t midi);
 
 // Note lists are {midi note, length in eighths}; midi 0 is a rest.
 int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16_t eighthMs, uint16_t gapMs);
-
-extern const uint8_t WAKE_TUNE[][2];
-extern const int WAKE_TUNE_LEN;
 
 // ---- Demos -----------------------------------------------------------------
 

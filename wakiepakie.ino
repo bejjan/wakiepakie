@@ -20,6 +20,7 @@
 //   E              switch language (Swedish / English)
 //   G              go to the next screen (clock -> settings -> language)
 //   K              switch clock face (digital / analog)
+//   W x y          pretend the screen was tapped at x,y (for testing)
 //   R              ring now (for testing)
 //   X              stop ringing / stop a demo
 //   D              screen demo
@@ -154,7 +155,13 @@ void drawButton(const Button &b, bool filled)
     display.setTextSize(1);
     display.setTextColor(filled ? WHITE : BLACK);
     const char *label = b.str >= 0 ? tr((Str)b.str) : b.label;
-    printCentered(label, b.x + b.w / 2, b.y + b.h / 2 + 12, b.w - 12);
+    int16_t baselineDrop = 12;
+    if (textWidth(label) > b.w - 24)
+    {
+        display.setFont(&FreeSans12pt8b); // long labels get the small font
+        baselineDrop = 8;
+    }
+    printCentered(label, b.x + b.w / 2, b.y + b.h / 2 + baselineDrop, b.w - 12);
     display.setTextColor(BLACK);
 }
 
@@ -350,8 +357,11 @@ void printStatus()
 
 // ---- Screens ---------------------------------------------------------------
 
+unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
+
 void show(bool full)
 {
+    screenUpdates++;
     if (full)
         display.display();
     else
@@ -539,12 +549,10 @@ void drawSettingsScreen(bool full)
     // Alarm tune: < name >  (tap the name to listen)
     drawButton(btnTunePrev, false);
     drawButton(btnTuneNext, false);
-    display.drawRoundRect(btnTuneName.x, btnTuneName.y, btnTuneName.w, btnTuneName.h, 12, BLACK);
-    char name[32];
-    tuneName(tuneIndex, name, sizeof(name));
-    if (textWidth(name) > btnTuneName.w - 24)
-        display.setFont(&FreeSans12pt8b); // long names get the small font
-    printCentered(name, btnTuneName.x + btnTuneName.w / 2, btnTuneName.y + btnTuneName.h / 2 + 10, btnTuneName.w - 12);
+    static char tuneLabel[32];
+    tuneName(tuneIndex, tuneLabel, sizeof(tuneLabel));
+    btnTuneName.label = tuneLabel;
+    drawButton(btnTuneName, false);
 
     // Clock: Digital | Analog
     drawButton(btnClockDigital, clockStyle == CLOCK_DIGITAL);
@@ -689,18 +697,95 @@ void changeVolume(int delta)
     audioPlay(previewSteps, previewStepCount, false);
 }
 
+// ---- Tap feedback ----------------------------------------------------------
+//
+// Every tap answers at once: a click and the button drawn inverted (a fast
+// partial update), then the action's own redraw. A tap that misses every
+// button gets a low "bonk", so a miss is never mistaken for a frozen screen.
+
+const Step CLICK_SOUND[] = {{2400, 14}};
+const Step MISS_SOUND[] = {{640, 45}};
+
+const Button *const CLOCK_BUTTONS[] = {&btnMenu, &btnHourDown, &btnHourUp, &btnMinDown, &btnMinUp, &btnToggle};
+const Button *const SETTINGS_BUTTONS[] = {&btnBack,         &btnVolDown,     &btnVolUp,    &btnTunePrev,
+                                          &btnTuneName,     &btnTuneNext,    &btnClockDigital, &btnClockAnalog,
+                                          &btnLanguage,     &btnScreenDemo,  &btnSoundDemo};
+const Button *const LANGUAGE_BUTTONS[] = {&btnLangSv, &btnLangEn, &btnLangDone};
+
+const Button *buttonAt(uint16_t x, uint16_t y)
+{
+    const Button *const *list;
+    size_t n;
+    if (screen == SCREEN_CLOCK)
+        list = CLOCK_BUTTONS, n = sizeof(CLOCK_BUTTONS) / sizeof(*CLOCK_BUTTONS);
+    else if (screen == SCREEN_SETTINGS)
+        list = SETTINGS_BUTTONS, n = sizeof(SETTINGS_BUTTONS) / sizeof(*SETTINGS_BUTTONS);
+    else
+        list = LANGUAGE_BUTTONS, n = sizeof(LANGUAGE_BUTTONS) / sizeof(*LANGUAGE_BUTTONS);
+    for (size_t i = 0; i < n; i++)
+        if (hit(*list[i], x, y, list[i] == &btnMenu ? 35 : 0)) // the menu button is small and in a corner
+            return list[i];
+    return nullptr;
+}
+
+// Whether a button is currently drawn filled (selected / on).
+bool isFilled(const Button *b)
+{
+    return (b == &btnToggle && alarmEnabled) || (b == &btnClockDigital && clockStyle == CLOCK_DIGITAL) ||
+           (b == &btnClockAnalog && clockStyle == CLOCK_ANALOG) || (b == &btnLangSv && language == LANG_SV) ||
+           (b == &btnLangEn && language == LANG_EN);
+}
+
+void showPressed(const Button *b)
+{
+    audioPlay(CLICK_SOUND, 1, false);
+    if (b == &btnMenu)
+    {
+        display.fillRoundRect(b->x, b->y, b->w, b->h, 12, BLACK);
+        for (int i = 0; i < 3; i++)
+            display.fillRoundRect(b->x + 17, b->y + 18 + i * 14, b->w - 34, 6, 3, WHITE);
+    }
+    else
+    {
+        display.fillRoundRect(b->x, b->y, b->w, b->h, 12, WHITE);
+        drawButton(*b, !isFilled(b));
+    }
+    display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
+}
+
 void handleTouch()
 {
     uint16_t x, y;
-    if (!pollTap(&x, &y))
-        return;
+    if (pollTap(&x, &y))
+        handleTap(x, y);
+}
 
+void handleTap(uint16_t x, uint16_t y)
+{
     if (ringing)
     {
         stopRinging();
         return;
     }
 
+    const Button *pressed = buttonAt(x, y);
+    if (!pressed)
+    {
+        audioPlay(MISS_SOUND, 1, false);
+        return;
+    }
+    unsigned long t = millis();
+    showPressed(pressed);
+    Serial.printf("Pressed feedback in %lu ms\n", millis() - t);
+
+    unsigned long updatesBefore = screenUpdates;
+    actOnTap(x, y);
+    if (screenUpdates == updatesBefore && !ringing)
+        redraw(false); // the action didn't redraw: put the button back
+}
+
+void actOnTap(uint16_t x, uint16_t y)
+{
     if (screen == SCREEN_CLOCK)
     {
         bool changed = true;
@@ -881,6 +966,8 @@ void handleSerial()
             toggleLanguage();
             redraw(false);
         }
+        else if (cmd == 'W' && sscanf(arg, "%d %d", &h, &m) == 2)
+            handleTap(h, m);
         else if (cmd == 'K' && !ringing)
         {
             setClockStyle(clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG);
@@ -903,7 +990,7 @@ void handleSerial()
         else if (cmd == 'M' && !ringing)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | R | X | D | M | S");
         printStatus();
     }
 }

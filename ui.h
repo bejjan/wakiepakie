@@ -57,6 +57,8 @@ void drawBackButton(int16_t x = 20, int16_t y = 16);
 // ---- Icons (centred on cx, cy; size is roughly the icon's width) --------------
 
 void iconGear(int16_t cx, int16_t cy, int16_t size, uint16_t color);
+void iconMenu(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // hamburger: the clock's settings button
+void iconReset(int16_t cx, int16_t cy, int16_t size, uint16_t color); // counter-clockwise arrow
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);

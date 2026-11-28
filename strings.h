@@ -32,6 +32,7 @@ enum Lang : uint8_t
     X(CLOCK_ALARM_OFF_BUBBLE, "zzz… ingen\nväckning", "zzz… no\nalarm")                                            \
     X(COMMON_ON, "PÅ", "ON")                                                                                       \
     X(COMMON_OFF, "AV", "OFF")                                                                                     \
+    X(COMMON_OFF_TILE, "Av", "Off")                                                                                \
     /* Set alarm (E2) */                                                                                           \
     X(ALARM_TITLE, "VÄCKNING!", "WAKE-UP!")                                                                        \
     X(ALARM_DONE_BUTTON, "KLAR!", "DONE!")                                                                         \
@@ -89,11 +90,10 @@ enum Lang : uint8_t
     X(TESTS_TITLE, "TESTER", "TESTS")                                                                              \
     X(TESTS_TOUCH, "Pektest", "Touch test")                                                                        \
     X(TESTS_EDGE, "Kanttest", "Edge test")                                                                         \
-    /* Settings split: hers vs TEKNIK */                                                                           \
+    /* Settings split: hers vs SYSTEM */                                                                           \
     X(SETTINGS_ALARM_TIME, "Väckningstid", "Wake-up time")                                                         \
-    X(SETTINGS_ALARM_ONOFF, "Väckning", "Alarm")                                                                   \
-    X(SETTINGS_TECH, "Teknik", "Tech")                                                                             \
-    X(TECH_TITLE, "TEKNIK", "TECH")                                                                                \
+    X(SETTINGS_TECH, "System", "System")                                                                           \
+    X(TECH_TITLE, "SYSTEM", "SYSTEM")                                                                              \
     X(TECH_WIFI, "Wi-Fi", "Wi-Fi")                                                                                 \
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
     X(TECH_NIGHT_VALUE, "från %s", "from %s")                                                                      \
@@ -134,10 +134,12 @@ enum Lang : uint8_t
     X(RESET_HOLD, "Håll inne i 3 sekunder", "Hold for 3 seconds")                                                  \
     X(RESET_CANCEL, "Avbryt", "Cancel")                                                                            \
     /* First-time setup (O1-O6) */                                                                                 \
-    X(SETUP_HELLO, "HEJ!", "HI!")                                                                                  \
-    X(SETUP_CHOOSE_LANGUAGE, "Välj språk / Choose language", "Välj språk / Choose language")                       \
-    X(SETUP_TAP_CARD, "Tryck på ett kort för att börja.", "Tap a card to start.")                                  \
-    X(SETUP_SKIP, "Hoppa över", "Skip")                                                                            \
+    X(SETUP_WIFI_QUESTION, "Ska vi använda Wi-Fi?", "Shall we use Wi-Fi?")                                         \
+    X(SETUP_WIFI_WHY, "Då ställer jag klockan och hittar\nvar du bor, helt själv!", "Then I set the clock and find\nwhere you live, all by myself!")\
+    X(SETUP_WIFI_YES, "JA!", "YES!")                                                                               \
+    X(SETUP_WIFI_YES_SUB, "med telefonen", "with your phone")                                                      \
+    X(SETUP_WIFI_NO, "NEJ TACK", "NO THANKS")                                                                      \
+    X(SETUP_WIFI_NO_SUB, "utan Wi-Fi", "without Wi-Fi")                                                            \
     X(SETUP_WHERE, "VAR BOR DU?", "YOUR TOWN?")                                                            \
     X(SETUP_WIFI_SKIPPED_HINT, "Med Wi-Fi hoppas\nden här över.", "Skipped when\nWi-Fi is set up.")                \
     X(SETUP_NEXT, "NÄSTA", "NEXT")                                                                                 \
@@ -167,6 +169,8 @@ enum Lang : uint8_t
     X(PORTAL_OTHER, "Annat nätverk (namn):", "Other network (name):")                                              \
     X(PORTAL_PASSWORD, "Lösenord:", "Password:")                                                                   \
     X(PORTAL_SAVE, "Spara", "Save")                                                                                \
+    X(PORTAL_WHERE, "Var bor du?", "Where do you live?")                                                           \
+    X(PORTAL_WHERE_HINT, "Så vet klockan när solen går upp och ner.", "So the clock knows when the sun rises and sets.")\
     X(PORTAL_RESCAN, "Sök igen", "Scan again")                                                                     \
     X(PORTAL_SAVED, "Klart! Klockan ansluter nu. Du kan stänga sidan.", "Done! The clock is connecting now. You can close this page.")\
     /* Update (T7): OTA is designed, not built yet */                                                              \

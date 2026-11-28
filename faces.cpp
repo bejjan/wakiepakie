@@ -3,8 +3,9 @@
 #include "app.h"
 
 #if __has_include("art/faces_show.h") && __has_include("art/faces_small.h") && __has_include("art/avatar_alarm.h") && \
-    __has_include("art/vifta_heads.h") && __has_include("art/vifta_arms.h") && __has_include("art/vifta_preview.h")
+    __has_include("art/vifta_heads.h") && __has_include("art/vifta_arms.h") && __has_include("art/vifta_preview.h") && __has_include("art/face_present.h")
 #include "art/avatar_alarm.h"
+#include "art/face_present.h"
 #include "art/faces_show.h"
 #include "art/faces_small.h"
 #include "art/vifta_arms.h"
@@ -35,6 +36,7 @@ static const Art ARTS[ART_COUNT] = {
     ART_ENTRY(avatar_alarm_on, 125, 150),   ART_ENTRY(avatar_alarm_off, 126, 150),
     ART_ENTRY(vifta_head_on, 93, 112),      ART_ENTRY(vifta_head_off, 94, 112),
     ART_ENTRY(vifta_head_mini, 33, 40),     ART_ENTRY(vifta_preview, 100, 100),
+    ART_ENTRY(face_present, 440, 300),
 };
 
 const ArmSprite ARM_HOUR = ARM_ENTRY(arm_hour, ARM_HOUR);

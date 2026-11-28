@@ -81,7 +81,7 @@ void drawTechMenu(bool full)
     techRow(3, iconGlobe, S_SETTINGS_LANGUAGE, languageName(language), T_TECH_LANGUAGE);
     techRow(4, iconMoonRow, S_TECH_NIGHT, night, T_TECH_NIGHT);
     techRow(5, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);
-    techRow(6, iconGear, S_TECH_RESET, nullptr, T_TECH_RESET);
+    techRow(6, iconReset, S_TECH_RESET, nullptr, T_TECH_RESET);
     show(full);
 }
 
@@ -785,16 +785,25 @@ static void openSetup()
 void openWifiSetupFromSetup()
 {
     fromSetup = true;
+    wifiAskCity(true); // the phone page asks for the city too
     openSetup();
 }
+
+// The simulator has no wifi.cpp; without its own, the phone page just doesn't ask.
+__attribute__((weak)) void wifiAskCity(bool) {}
 
 // Leaving the phone setup (T5): back to where it was opened from.
 static void leaveWifiSetup(bool connected)
 {
+    wifiAskCity(false);
     if (fromSetup)
     {
         fromSetup = false;
-        goTo(connected ? SCR_SETUP_LOCATION : SCR_SETUP_WIFI);
+        // Connected: the city came from the phone and the time comes over Wi-Fi,
+        // so O3 and O4 are skipped. Not connected: back to the Wi-Fi question.
+        if (connected)
+            setupCityFromPhone();
+        goTo(connected ? SCR_SETUP_ALARM : SCR_SETUP_WIFI);
     }
     else if (connected)
         goTo(SCR_WIFI_ON);

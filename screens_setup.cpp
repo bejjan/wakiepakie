@@ -7,6 +7,12 @@
 #include "screens.h"
 
 static const unsigned long DONE_MS = 3000; // O6 stays this long
+static bool cityFromPhone = false;         // Wi-Fi set up from O2: O3 and O4 were skipped
+
+void setupCityFromPhone()
+{
+    cityFromPhone = true;
+}
 
 bool isSetupScreen(ScreenId s)
 {
@@ -46,8 +52,44 @@ static ScreenId previousStep(ScreenId s)
     case SCR_SETUP_WIFI: return SCR_SETUP_LANGUAGE;
     case SCR_SETUP_LOCATION: return wifiHasCredentials() ? SCR_SETUP_LANGUAGE : SCR_SETUP_WIFI;
     case SCR_SETUP_CLOCK: return SCR_SETUP_LOCATION;
-    case SCR_SETUP_ALARM: return wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_CLOCK;
+    case SCR_SETUP_ALARM:
+        return cityFromPhone ? SCR_SETUP_WIFI : wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_CLOCK;
     default: return SCR_SETUP_LANGUAGE;
+    }
+}
+
+// A speech bubble with a 5 px outline, a solid shadow and a tail down to (tipX, tipY),
+// leaving the bottom edge between baseX0 and baseX1.
+static void bubble(int16_t x, int16_t y, int16_t w, int16_t h, int16_t baseX0, int16_t baseX1, int16_t tipX,
+                   int16_t tipY)
+{
+    const int16_t r = 28, b = 5, bottom = y + h;
+    display.fillRoundRect(x + 6, y + 6, w, h, r, BLACK); // shadow
+    display.fillTriangle(baseX0 - b, bottom - b, baseX1 + b, bottom - b, tipX, tipY, BLACK);
+    display.fillRoundRect(x, y, w, h, r, BLACK);
+    display.fillRoundRect(x + b, y + b, w - 2 * b, h - 2 * b, r - b, WHITE);
+    // The inside of the tail, its tip pulled in so the outline stays 5 px thick.
+    float mx = (baseX0 + baseX1) / 2.0f, len = tipY - bottom;
+    int16_t innerTipX = tipX + (int16_t)((mx - tipX) * 2.4f * b / len), innerTipY = tipY - 2.4f * b;
+    display.fillTriangle(baseX0, bottom - b - 1, baseX1, bottom - b - 1, innerTipX, innerTipY, WHITE);
+}
+
+// O3's seven cities, two to a row; the chosen one is black.
+static void drawCityGrid()
+{
+    for (int k = 0; k < CITY_COUNT; k++)
+    {
+        int16_t x = 24 + 288 * (k % 2), y = 104 + 82 * (k / 2);
+        bool chosen = k == cityIndex;
+        display.fillRoundRect(x + 8, y + 8, 264, 68, 14, BLACK); // shadow
+        display.fillRoundRect(x, y, 264, 68, 14, BLACK);
+        if (!chosen)
+            display.fillRoundRect(x + 4, y + 4, 256, 60, 11, WHITE);
+        display.setFont(&FreeSans18pt8b); // Bold24 doesn't fit "Stockholm"; one size for all
+        display.setTextColor(chosen ? WHITE : BLACK);
+        printCentered(CITIES[k].name, x + 132, y + 45, 248);
+        display.setTextColor(BLACK);
+        addTarget(T_CITY_0 + k, x, y, 264, 68);
     }
 }
 
@@ -62,25 +104,60 @@ void drawSetupPage(bool full)
 {
     switch (screen)
     {
-    case SCR_SETUP_LANGUAGE: // O1: no back button, tapping a card goes on
-        outlinedText(tr(S_SETUP_HELLO), 24, 75);
+    case SCR_SETUP_LANGUAGE: // O1: the avatar holds up both languages; tapping one goes on
+    {
         progressDots(0);
-        display.setFont(&FreeSans12pt8b);
-        printLeft(tr(S_SETUP_CHOOSE_LANGUAGE), 24, 112);
-        drawLanguageCards();
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_SETUP_TAP_CARD), 300, 540);
+        static const char *const GREETING[LANG_COUNT] = {"Hej!", "Hi!"};
+        for (int l = 0; l < LANG_COUNT; l++)
+        {
+            int16_t x = 24 + 288 * l;
+            if (l == 0)
+                bubble(x, 96, 264, 160, 202, 246, 262, 300);
+            else
+                bubble(x, 96, 264, 160, 354, 398, 338, 300);
+            display.setFont(&FreeSans18pt8b);
+            printCentered(GREETING[l], x + 132, 146, 240);
+            display.setFont(&FreeSansBold24pt8b);
+            printCentered(languageName(l), x + 132, 212, 240);
+            addTarget(l == LANG_SV ? T_LANG_SV : T_LANG_EN, x, 96, 264, 160);
+        }
+        drawArt(ART_FACE_PRESENT, 80, 300, BLACK);
         break;
+    }
 
-    case SCR_SETUP_WIFI: // O2
+    case SCR_SETUP_WIFI: // O2: "Ska vi använda Wi-Fi?" - yes with the phone, or no thanks
+    {
         setupTitle(S_WIFI_TITLE, 1);
-        drawWifiOffBody();
-        outlinedButton(24, 498, 552, 80, nullptr, tr(S_SETUP_SKIP), T_SETUP_SKIP);
-        break;
+        drawArt2x(ART_AVATAR_ON, 4, 298, BLACK);
+        bubble(24, 108, 552, 168, 108, 150, 128, 318);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(tr(S_SETUP_WIFI_QUESTION), 300, 166, 520);
+        display.setFont(&FreeSans12pt8b);
+        textLines(tr(S_SETUP_WIFI_WHY), 300, 214, 29, true);
 
-    case SCR_SETUP_LOCATION: // O3: all seven cities, a little tighter than T8
+        display.fillRoundRect(276, 318, 300, 128, 18, BLACK);
+        display.setTextColor(WHITE);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(tr(S_SETUP_WIFI_YES), 426, 386, 280);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_SETUP_WIFI_YES_SUB), 426, 422, 280);
+        display.setTextColor(BLACK);
+        addTarget(T_WIFI_CONNECT, 276, 318, 300, 128);
+
+        display.fillRoundRect(282, 476, 300, 104, 18, BLACK); // shadow
+        display.fillRoundRect(276, 470, 300, 104, 18, BLACK);
+        display.fillRoundRect(281, 475, 290, 94, 13, WHITE);
+        display.setFont(&FreeSansBold24pt8b);
+        printCentered(tr(S_SETUP_WIFI_NO), 426, 522, 280);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_SETUP_WIFI_NO_SUB), 426, 556, 280);
+        addTarget(T_SETUP_SKIP, 276, 470, 300, 104);
+        break;
+    }
+
+    case SCR_SETUP_LOCATION: // O3: the cities in two columns
         setupTitle(S_SETUP_WHERE, 2);
-        drawCityRows(100, 53, 46);
+        drawCityGrid();
         display.setFont(&FreeSans12pt8b);
         printLeft(tr(S_LOCATION_TIMEZONE_SHORT), 24, 528);
         drawDoneButton(T_SETUP_NEXT, S_SETUP_NEXT);
@@ -146,9 +223,12 @@ void setupTarget(uint8_t id)
 
     case SCR_SETUP_WIFI:
         if (id == T_WIFI_CONNECT)
-            openWifiSetupFromSetup(); // T5, then back to O3 once connected
+            openWifiSetupFromSetup(); // T5 with the city on the phone page, then O5 once connected
         else if (id == T_SETUP_SKIP)
+        {
+            cityFromPhone = false;
             goToStep(SCR_SETUP_LOCATION);
+        }
         break;
 
     case SCR_SETUP_LOCATION:

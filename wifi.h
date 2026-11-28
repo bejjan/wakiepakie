@@ -43,6 +43,9 @@ void wifiConnect(bool keepUp);
 // The Wi-Fi pages call this as they close: the radio may go off again.
 void wifiRelease();
 void wifiStartSetup();
+// First-time setup: the phone page also asks which city (design Update 15).
+// Set before wifiStartSetup(); TEKNIK's "Byt nätverk" leaves it off.
+void wifiAskCity(bool ask);
 void wifiStopSetup();
 void wifiForget();
 

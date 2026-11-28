@@ -286,8 +286,114 @@ void drawBackButton(int16_t x, int16_t y)
 
 // ---- Icons --------------------------------------------------------------------
 
+// ---- Icons ---------------------------------------------------------------------
+//
+// Bitmaps exported from the Figma icon components (art/icons.h), one per size
+// the screens use. Each icon* function draws the bitmap closest to the asked
+// size (within a few px) centred on (cx, cy), or falls back to its own shapes.
+
+#include "art/icons.h"
+
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET };
+
+struct IconBitmap
+{
+    IconKind kind;
+    uint8_t size;
+    const uint8_t *bits;
+};
+
+static const IconBitmap ICON_BITMAPS[] = {
+    {IK_MENU, 30, icon_menu_30},
+    {IK_MENU, 36, icon_menu_36},
+    {IK_RESET, 30, icon_reset_30},
+    {IK_RESET, 40, icon_reset_40},
+    {IK_BELL, 28, icon_bell_28},
+    {IK_BELL, 32, icon_bell_32},
+    {IK_BELL, 36, icon_bell_36},
+    {IK_BELL, 46, icon_bell_46},
+    {IK_SPEAKER, 28, icon_speaker_28},
+    {IK_SPEAKER, 38, icon_speaker_38},
+    {IK_NOTE, 28, icon_note_28},
+    {IK_NOTE, 38, icon_note_38},
+    {IK_NOTE, 40, icon_note_40},
+    {IK_SPARKLE, 18, icon_sparkle_18},
+    {IK_SPARKLE, 20, icon_sparkle_20},
+    {IK_SPARKLE, 28, icon_sparkle_28},
+    {IK_SPARKLE, 30, icon_sparkle_30},
+    {IK_CLOCK, 28, icon_clock_28},
+    {IK_CLOCK, 30, icon_clock_30},
+    {IK_CLOCK, 32, icon_clock_32},
+    {IK_CLOCK, 40, icon_clock_40},
+    {IK_GLOBE, 30, icon_globe_30},
+    {IK_SUN, 28, icon_sun_28},
+    {IK_MOON, 30, icon_moon_30},
+    {IK_MOON, 56, icon_moon_56},
+    {IK_CHECK, 26, icon_check_26},
+    {IK_CHECK, 30, icon_check_30},
+    {IK_CHECK, 44, icon_check_44},
+    {IK_UP, 38, icon_up_38},
+    {IK_UP, 50, icon_up_50},
+    {IK_DOWN, 38, icon_down_38},
+    {IK_DOWN, 50, icon_down_50},
+    {IK_ZZZ, 26, icon_zzz_26},
+    {IK_ZZZ, 44, icon_zzz_44},
+    {IK_WIFI, 28, icon_wifi_28},
+    {IK_WIFI, 30, icon_wifi_30},
+    {IK_WIFI, 80, icon_wifi_80},
+    {IK_WIFI_OFF, 28, icon_wifi_off_28},
+    {IK_WIFI_OFF, 38, icon_wifi_off_38},
+    {IK_WIFI_OFF, 80, icon_wifi_off_80},
+    {IK_PHONE, 38, icon_phone_38},
+    {IK_PHONE, 44, icon_phone_44},
+    {IK_DOWNLOAD, 30, icon_download_30},
+    {IK_DOWNLOAD, 38, icon_download_38},
+    {IK_DOWNLOAD, 54, icon_download_54},
+    {IK_GEAR, 28, icon_gear_28},
+    {IK_GEAR, 30, icon_gear_30},
+    {IK_GEAR, 46, icon_gear_46},
+    {IK_SUNRISE, 34, icon_sunrise_34},
+    {IK_SUNRISE, 40, icon_sunrise_40},
+    {IK_SUNRISE, 44, icon_sunrise_44},
+    {IK_SUNSET, 34, icon_sunset_34},
+    {IK_SUNSET, 40, icon_sunset_40},
+    {IK_SUNSET, 44, icon_sunset_44},
+};
+
+static bool drawIconBitmap(IconKind kind, int16_t cx, int16_t cy, int16_t size, uint16_t color)
+{
+    const IconBitmap *best = nullptr;
+    for (const IconBitmap &b : ICON_BITMAPS)
+        if (b.kind == kind && abs(b.size - size) <= 4 && (!best || abs(b.size - size) < abs(best->size - size)))
+            best = &b;
+    if (!best)
+        return false;
+    display.drawBitmap(cx - best->size / 2, cy - best->size / 2, best->bits, best->size, best->size, color);
+    return true;
+}
+
+// The settings button on the clock (Update 18): three bars.
+void iconMenu(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (drawIconBitmap(IK_MENU, cx, cy, s, color))
+        return;
+    int16_t w = s, t = max(3, s / 8);
+    for (int i = -1; i <= 1; i++)
+        display.fillRoundRect(cx - w / 2, cy + i * s / 3 - t / 2, w, t, t / 2, color);
+}
+
+// Factory reset: a counter-clockwise arrow (Update 18); the gear if there's no bitmap.
+void iconReset(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (drawIconBitmap(IK_RESET, cx, cy, s, color))
+        return;
+    iconGear(cx, cy, s, color);
+}
+
 void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_GEAR, cx, cy, s, color))
+        return;
     // A solid gear: 8 square teeth around a disc, with a hole.
     uint16_t paper = color == BLACK ? WHITE : BLACK;
     float body = s * 0.36f, tooth = s * 0.5f, tw = s * 0.2f;
@@ -306,6 +412,8 @@ void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_BELL, cx, cy, s, color))
+        return;
     float r = s * 0.30f;
     display.fillCircle(cx, cy - s * 0.12f, r, color);
     display.fillRect(cx - r, cy - s * 0.12f, 2 * r, s * 0.30f, color);
@@ -316,6 +424,8 @@ void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_NOTE, cx, cy, s, color))
+        return;
     float hr = s * 0.15f, t = max(3.0f, s * 0.09f);
     float lx = cx - s * 0.25f, rx = cx + s * 0.25f, by = cy + s * 0.30f, ty = cy - s * 0.38f;
     display.fillCircle(lx - hr + t / 2, by, hr, color);
@@ -327,6 +437,8 @@ void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSpeaker(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_SPEAKER, cx, cy, s, color))
+        return;
     float x0 = cx - s * 0.45f;
     display.fillRect(x0, cy - s * 0.14f, s * 0.2f, s * 0.28f, color);
     display.fillTriangle(x0 + s * 0.1f, cy, x0 + s * 0.45f, cy - s * 0.38f, x0 + s * 0.45f, cy + s * 0.38f, color);
@@ -347,6 +459,8 @@ void iconSpeaker(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSparkle(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_SPARKLE, cx, cy, s, color))
+        return;
     float r = s / 2.0f, n = s * 0.10f;
     display.fillTriangle(cx, cy - r, cx - n, cy, cx + n, cy, color);
     display.fillTriangle(cx, cy + r, cx - n, cy, cx + n, cy, color);
@@ -356,6 +470,8 @@ void iconSparkle(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconClock(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_CLOCK, cx, cy, s, color))
+        return;
     float r = s * 0.45f, t = max(3.0f, s * 0.08f);
     for (int i = 0; i < t; i++)
         display.drawCircle(cx, cy, r - i, color);
@@ -365,6 +481,8 @@ void iconClock(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconGlobe(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_GLOBE, cx, cy, s, color))
+        return;
     float r = s * 0.45f;
     int t = max(3, s / 14);
     for (int i = 0; i < t; i++)
@@ -379,6 +497,8 @@ void iconGlobe(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSun(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_SUN, cx, cy, s, color))
+        return;
     display.fillCircle(cx, cy, s * 0.24f, color);
     for (int i = 0; i < 8; i++)
     {
@@ -390,12 +510,16 @@ void iconSun(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconMoon(int16_t cx, int16_t cy, int16_t s, uint16_t color, uint16_t background)
 {
+    if (drawIconBitmap(IK_MOON, cx, cy, s, color))
+        return;
     display.fillCircle(cx, cy, s * 0.45f, color);
     display.fillCircle(cx + s * 0.22f, cy - s * 0.16f, s * 0.38f, background);
 }
 
 void iconCheck(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_CHECK, cx, cy, s, color))
+        return;
     float t = max(4.0f, s * 0.16f);
     fillThickLine(cx - s * 0.36f, cy, cx - s * 0.10f, cy + s * 0.26f, t, color);
     fillThickLine(cx - s * 0.10f, cy + s * 0.26f, cx + s * 0.38f, cy - s * 0.26f, t, color);
@@ -403,6 +527,8 @@ void iconCheck(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconChevron(int16_t cx, int16_t cy, int16_t s, bool up, uint16_t color)
 {
+    if (drawIconBitmap(up ? IK_UP : IK_DOWN, cx, cy, s, color))
+        return;
     float t = max(5.0f, s * 0.18f), hw = s * 0.42f, hh = s * 0.22f;
     if (up)
     {
@@ -418,6 +544,8 @@ void iconChevron(int16_t cx, int16_t cy, int16_t s, bool up, uint16_t color)
 
 void iconZzz(int16_t x, int16_t y, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_ZZZ, x + s * 0.85f, y - s * 0.1f, s, color))
+        return;
     // Three Zs, each bigger and higher: s is the biggest Z's height.
     for (int i = 0; i < 3; i++)
     {
@@ -431,6 +559,8 @@ void iconZzz(int16_t x, int16_t y, int16_t s, uint16_t color)
 
 void iconWifi(int16_t cx, int16_t cy, int16_t s, uint16_t color, bool crossed)
 {
+    if (drawIconBitmap(crossed ? IK_WIFI_OFF : IK_WIFI, cx, cy, s, color))
+        return;
     uint16_t paper = color == BLACK ? WHITE : BLACK;
     float bx = cx, by = cy + s * 0.30f, t = max(3.0f, s * 0.09f);
     display.fillCircle(bx, by, s * 0.08f, color);
@@ -452,6 +582,8 @@ void iconWifi(int16_t cx, int16_t cy, int16_t s, uint16_t color, bool crossed)
 
 void iconPhone(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_PHONE, cx, cy, s, color))
+        return;
     uint16_t paper = color == BLACK ? WHITE : BLACK;
     int16_t w = s * 0.52f, h = s * 0.9f, t = max(3, s / 12);
     display.fillRoundRect(cx - w / 2, cy - h / 2, w, h, s / 8, color);
@@ -461,6 +593,8 @@ void iconPhone(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (drawIconBitmap(IK_DOWNLOAD, cx, cy, s, color))
+        return;
     float t = max(4.0f, s * 0.1f);
     fillThickLine(cx, cy - s * 0.42f, cx, cy + s * 0.12f, t, color);
     fillThickLine(cx - s * 0.24f, cy - s * 0.10f, cx, cy + s * 0.14f, t, color);
@@ -472,6 +606,8 @@ void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSunEvent(int16_t cx, int16_t cy, int16_t size, bool rise, uint16_t color)
 {
+    if (drawIconBitmap(rise ? IK_SUNRISE : IK_SUNSET, cx, cy, size, color))
+        return;
     // Drawn on a 64-unit grid with 5-unit round strokes (design Update 9).
     const float k = size / 64.0f, x0 = cx - size / 2.0f, y0 = cy - size / 2.0f, t = max(2.0f, 5 * k);
     auto line = [&](float ax, float ay, float bx, float by) {

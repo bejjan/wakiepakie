@@ -1,6 +1,7 @@
 #include "wifi.h"
 
 #include "app.h"
+#include "sun.h"
 
 #include <DNSServer.h>
 #include <Preferences.h>
@@ -26,6 +27,12 @@ static DNSServer *dns = nullptr;
 static const int MAX_SCANNED = 16;
 static String scanned[MAX_SCANNED];
 static int scannedCount = 0;
+static bool askCity = false;
+
+void wifiAskCity(bool ask)
+{
+    askCity = ask;
+}
 
 static void setState(WifiState s)
 {
@@ -192,9 +199,23 @@ static void handleRoot()
     page += htmlEscape(tr(S_PORTAL_OTHER));
     page += "<input type=text name=other maxlength=32 autocapitalize=none></label><p>";
     page += htmlEscape(tr(S_PORTAL_PASSWORD));
-    page += "<input type=password name=pass maxlength=63></p><button>";
+    page += "<input type=password name=pass maxlength=63></p>";
+    if (askCity)
+    {
+        // First-time setup: the city too, so the clock can skip that step.
+        page += "<h2>";
+        page += htmlEscape(tr(S_PORTAL_WHERE));
+        page += "</h2><p style='color:#666'>";
+        page += htmlEscape(tr(S_PORTAL_WHERE_HINT));
+        page += "</p><div style='display:grid;grid-template-columns:1fr 1fr;column-gap:.6em'>";
+        for (int k = 0; k < CITY_COUNT; k++)
+            page += String("<label><input type=radio name=city value=") + k + (k == cityIndex ? " checked" : "") +
+                    "> " + htmlEscape(CITIES[k].name) + "</label>";
+        page += "</div>";
+    }
+    page += "<p><button>";
     page += htmlEscape(tr(S_PORTAL_SAVE));
-    page += "</button></form><p><a href='/?rescan=1'>";
+    page += "</button></p></form><p><a href='/?rescan=1'>";
     page += htmlEscape(tr(S_PORTAL_RESCAN));
     page += "</a></p></body></html>";
     server->send(200, "text/html; charset=utf-8", page);
@@ -216,6 +237,16 @@ static void handleSave()
     store.putString("ssid", ssid);
     store.putString("pass", pass);
     Serial.println("Wi-Fi: network saved"); // never the name or password
+    if (askCity && server->hasArg("city"))
+    {
+        int k = server->arg("city").toInt();
+        if (k >= 0 && k < CITY_COUNT)
+        {
+            setCity(k);
+            saveSettings();
+            Serial.printf("City from the phone: %s\n", CITIES[k].name);
+        }
+    }
     String page = "<!doctype html><html><head>";
     page += PAGE_STYLE;
     page += "</head><body><h2>";

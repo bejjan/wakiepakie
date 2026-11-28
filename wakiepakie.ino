@@ -133,9 +133,25 @@ void fitText(const char *text, char *out, size_t size, int16_t maxWidth)
 
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
 
+static bool shownInverted = false, shownDark = false;
+
+bool frameIsInverted()
+{
+    return shownInverted;
+}
+
 void show(bool full)
 {
     screenUpdates++;
+    // At night the screens she opens are white on black; going between light
+    // and dark is always a full refresh (a partial one leaves heavy ghosting).
+    bool inverted = invertedAtNight(screen);
+    if (inverted)
+        invertFrame();
+    bool dark = inverted || screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    if (dark != shownDark)
+        full = true;
+    shownInverted = inverted, shownDark = dark;
     if (full)
         display.display();
     else
@@ -507,7 +523,7 @@ void handleTap(uint16_t x, uint16_t y)
     bool wholeScreen = t.w >= 500 && t.h >= 500;
     if (!wholeScreen)
     {
-        drawPressed(t, BLACK);
+        drawPressed(t, frameIsInverted() ? WHITE : BLACK); // the outline shows on a dark screen too
         display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
     }
     heldId = t.id;

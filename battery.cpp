@@ -1,6 +1,7 @@
 #include "battery.h"
 
 #include "app.h"
+#include "art/battery.h"
 
 // The 4TEMPERA's battery; the gauge uses it to compute the state of charge.
 static const uint16_t BATTERY_CAPACITY_MAH = 1200;
@@ -97,31 +98,20 @@ BatteryIcon batteryIcon()
 
 void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon state, uint16_t ink, uint16_t paper)
 {
-    if (state == BATTERY_NONE)
-        return;
-    // Body: a rounded rect with a 4 px stroke; cap on the right.
-    display.fillRoundRect(x + 2, y + 2, 46, 26, 5, ink);
-    display.fillRoundRect(x + 6, y + 6, 38, 18, 2, paper);
-    display.fillRect(x + 48, y + 10, 5, 10, ink);
-    if (state >= BATTERY_1)
+    // The Figma "Battery" component (art/battery.h), 56x31, transparent around the ink.
+    (void)paper;
+    const uint8_t *bits = nullptr;
+    switch (state)
     {
-        for (int i = 0; i <= state - BATTERY_1; i++)
-            display.fillRect(x + 7 + i * 10, y + 7, 8, 16, ink);
+    case BATTERY_1: bits = battery_25; break;
+    case BATTERY_2: bits = battery_50; break;
+    case BATTERY_3: bits = battery_75; break;
+    case BATTERY_4: bits = battery_100; break;
+    case BATTERY_LOW: bits = battery_low; break;
+    case BATTERY_CHARGING: bits = battery_charging; break;
+    default: return; // BATTERY_NONE: no icon
     }
-    else if (state == BATTERY_LOW)
-    {
-        display.fillRect(x + 23, y + 7, 4, 10, ink); // "!"
-        display.fillRect(x + 23, y + 19, 4, 4, ink);
-    }
-    else if (state == BATTERY_CHARGING)
-    {
-        // Lightning bolt, as two triangles plus the middle.
-        const int16_t p[6][2] = {{28, 5}, {17, 17}, {25, 17}, {21, 26}, {33, 13}, {25, 13}};
-        display.fillTriangle(x + p[0][0], y + p[0][1], x + p[1][0], y + p[1][1], x + p[2][0], y + p[2][1], ink);
-        display.fillTriangle(x + p[0][0], y + p[0][1], x + p[2][0], y + p[2][1], x + p[5][0], y + p[5][1], ink);
-        display.fillTriangle(x + p[3][0], y + p[3][1], x + p[4][0], y + p[4][1], x + p[5][0], y + p[5][1], ink);
-        display.fillTriangle(x + p[3][0], y + p[3][1], x + p[2][0], y + p[2][1], x + p[5][0], y + p[5][1], ink);
-    }
+    display.drawBitmap(x, y, bits, BATTERY_W, BATTERY_H, ink);
 }
 
 void batteryPrintStatus()

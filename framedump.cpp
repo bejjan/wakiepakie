@@ -25,6 +25,14 @@ int buzzerReadWiper()
     return Wire.read() & 0x7F;
 }
 
+// Night mode on every screen: flip the whole drawn frame to white on black.
+void invertFrame()
+{
+    uint8_t *p = display._partial;
+    for (int i = 0; i < 600 * 600 / 8; i++)
+        p[i] ^= 0xFF;
+}
+
 void dumpFrame()
 {
     const int bytes = 600 * 600 / 8;

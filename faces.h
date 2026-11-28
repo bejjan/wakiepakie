@@ -42,6 +42,7 @@ enum ArtId : uint8_t
     ART_VIFTA_HEAD_OFF,
     ART_VIFTA_HEAD_MINI,
     ART_VIFTA_PREVIEW,
+    ART_FACE_PRESENT, // both hands up, presenting two choices (O1)
     ART_COUNT,
 };
 

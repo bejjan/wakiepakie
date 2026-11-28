@@ -49,6 +49,16 @@ bool nightWindow(int *start, int *end)
     return true;
 }
 
+bool invertedAtNight(ScreenId s)
+{
+    if (s == SCR_NIGHT || s == SCR_TOO_EARLY || s == SCR_SHOW || isSetupScreen(s))
+        return false;
+    return isNight(nowMinuteOfDay());
+}
+
+// A build without framedump.cpp's version (an older simulator) just doesn't invert.
+__attribute__((weak)) void invertFrame() {}
+
 bool isNight(int m)
 {
     int start, wake;
@@ -124,15 +134,13 @@ void goTo(ScreenId s, bool full)
     bool wifiPage = s == SCR_WIFI_ON || s == SCR_WIFI_SETUP || s == SCR_UPDATE;
     if ((screen == SCR_WIFI_ON || screen == SCR_UPDATE) && !wifiPage)
         wifiRelease();
-    // Night is drawn white on black: switching to or from it gets a full refresh.
-    bool dark = s == SCR_NIGHT || s == SCR_TOO_EARLY;
-    bool wasDark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    // Switching between light and dark screens gets a full refresh: show() sees to that.
     // Coming back to the idle clock from another screen: a full refresh, so the
     // face is clean of traces from the screens before (partial updates leave some).
     bool backToClock = s == SCR_CLOCK && screen != SCR_CLOCK;
     screen = s;
     enteredAt = lastInteraction = millis(); // a new screen restarts the idle timer
-    drawScreen(full || dark != wasDark || backToClock);
+    drawScreen(full || backToClock);
 }
 
 void onTarget(uint8_t id)
@@ -207,6 +215,8 @@ void screensTick()
             else
                 drawScreen(screen == SCR_NIGHT && newHour); // hourly clean-up at night: the flash is dark anyway
         }
+        else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
+            drawScreen(false); // night began or ended on another screen: flip it (show() makes it a full refresh)
     }
 }
 
@@ -229,12 +239,12 @@ static void drawDate(int16_t x, int16_t baseline, uint16_t color)
     display.setTextColor(BLACK);
 }
 
-// The settings button, top right; white on black at night.
+// The settings button (a hamburger), top right; white on black at night.
 static void drawGearButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
 {
     display.fillRoundRect(496, 20, 84, 84, 16, ink);
     display.fillRoundRect(500, 24, 76, 76, 13, paper);
-    iconGear(538, 62, 46, ink);
+    iconMenu(538, 62, 30, ink);
     addTarget(T_GEAR, 496, 20, 84, 84);
 }
 

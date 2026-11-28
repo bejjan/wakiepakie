@@ -47,15 +47,17 @@ static const char *wildName(uint8_t w)
 
 static const int16_t TILE_W = 260, TILE_H = 100;
 
+// One menu tile; outlinedValue: the value pill is white with a black border
+// (the alarm tile's "Av").
 static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label,
-                 const char *value, uint8_t id, bool dark = false)
+                 const char *value, uint8_t id, bool dark = false, int16_t w = TILE_W, bool outlinedValue = false)
 {
     uint16_t ink = dark ? WHITE : BLACK;
-    drawPanel(x, y, TILE_W, TILE_H, false, 8, dark ? BLACK : WHITE);
+    drawPanel(x, y, w, TILE_H, false, 8, dark ? BLACK : WHITE);
     if (!dark)
     {
-        drawStripes(x + 5, y + 5, TILE_W - 10, 14, 10, 3, BLACK); // hatched band
-        display.fillRect(x + 5, y + 19, TILE_W - 10, 3, BLACK);
+        drawStripes(x + 5, y + 5, w - 10, 14, 10, 3, BLACK); // hatched band
+        display.fillRect(x + 5, y + 19, w - 10, 3, BLACK);
     }
     icon(x + 32, y + 41, 28, ink);
 
@@ -65,16 +67,16 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
         char v[32];
         fitText(value, v, sizeof(v), 124);
         int16_t pw = min(150, textWidth(v) + 28);
-        drawPill(x + TILE_W - 16 - pw, y + 30, pw, 34, v, !dark);
+        drawPill(x + w - 16 - pw, y + 30, pw, 34, v, !dark && !outlinedValue);
     }
 
     display.setFont(&FreeSans18pt8b);
     char l[32];
-    fitText(tr(label), l, sizeof(l), TILE_W - 32);
+    fitText(tr(label), l, sizeof(l), w - 32);
     display.setTextColor(ink);
     printLeft(l, x + 16, y + 89);
     display.setTextColor(BLACK);
-    addTarget(id, x, y, TILE_W, TILE_H);
+    addTarget(id, x, y, w, TILE_H);
 }
 
 static void iconVolumeTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSpeaker(cx, cy, s, c); }
@@ -86,13 +88,17 @@ void drawSettingsMenu(bool full)
     titleBar(tr(S_SETTINGS_MENU_TITLE));
 
     char alarm[8], vol[16], tune[32];
-    snprintf(alarm, sizeof(alarm), "%02d:%02d", alarmHour, alarmMinute);
+    if (alarmEnabled)
+        snprintf(alarm, sizeof(alarm), "%02d:%02d", alarmHour, alarmMinute);
+    else
+        snprintf(alarm, sizeof(alarm), "%s", tr(S_COMMON_OFF_TILE));
     snprintf(vol, sizeof(vol), tr(S_SETTINGS_VOLUME_VALUE), audioGetVolume());
     tuneName(tuneIndex, tune, sizeof(tune));
 
     const int16_t L = 24, R = 308;
-    tile(L, 110, iconBell, S_SETTINGS_ALARM_TIME, alarm, T_TILE_ALARM_TIME);
-    tile(R, 110, iconBell, S_SETTINGS_ALARM_ONOFF, tr(alarmEnabled ? S_COMMON_ON : S_COMMON_OFF), T_TILE_ALARM_ONOFF);
+    // One alarm tile, full width: the time, or "Av" when the alarm is off. It opens
+    // set-alarm (E2), which has the PÅ/AV switch.
+    tile(L, 110, iconBell, S_SETTINGS_ALARM_TIME, alarm, T_TILE_ALARM_TIME, false, 552, !alarmEnabled);
     tile(L, 226, iconVolumeTile, S_SETTINGS_VOLUME, vol, T_TILE_VOLUME);
     tile(R, 226, iconNote, S_SETTINGS_TUNE, tune, T_TILE_TUNE);
     tile(L, 342, iconWildTile, S_SETTINGS_WILD, wildName(wildLevel), T_TILE_WILD);
@@ -345,12 +351,9 @@ void settingsTarget(uint8_t id)
     case SCR_SETTINGS:
         if (id == T_TILE_ALARM_TIME)
             openSetAlarm(SCR_SETTINGS);
-        else if (id == T_TILE_ALARM_ONOFF || id == T_TILE_SUNRISE)
+        else if (id == T_TILE_SUNRISE)
         {
-            if (id == T_TILE_ALARM_ONOFF)
-                alarmEnabled = !alarmEnabled;
-            else
-                sunriseLight = !sunriseLight;
+            sunriseLight = !sunriseLight;
             saveSettings();
             drawScreen(false);
         }

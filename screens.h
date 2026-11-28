@@ -15,6 +15,12 @@ bool isNight(int minuteOfDay);
 // Tonight's night window in minutes of the day; false when there's no night
 // at all (midnight sun with "Följ solen").
 bool nightWindow(int *start, int *end);
+// Night mode on every screen (design Update 13): at night, the screens she can
+// open are drawn white on black (the frame is inverted in show()). Not the
+// night screens themselves, the wake-up show or first-time setup.
+bool invertedAtNight(ScreenId s);
+bool frameIsInverted(); // the frame on the panel now
+void invertFrame();     // framedump.cpp (the simulator has its own)
 
 extern unsigned long lastInteraction; // millis() of the last tap
 
@@ -79,6 +85,7 @@ bool isSetupScreen(ScreenId s);
 void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
 void setupTick();
+void setupCityFromPhone(); // the phone page set the city: O5's back goes to O2
 
 // Today's sunrise and sunset at the chosen place (clock_faces.cpp, cached per day).
 SunTimes todaysSun();

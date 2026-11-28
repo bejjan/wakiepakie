@@ -6,6 +6,11 @@
 // down is a finger on the screen, and the frontlight tints the paper.
 //
 //   wakiepakie-sim [--headless] [--mute] [--scale N] [--prefs FILE] [--out DIR]
+//                  [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]
+//
+// With --src and --sim (sim/run.sh passes them) it follows the sources: the
+// Simulator menu's Rebuild Now (Cmd-R), and with auto-rebuild on, a rebuild
+// whenever they change; a new build relaunches on the same screen.
 
 #import <AudioToolbox/AudioToolbox.h>
 #import <Cocoa/Cocoa.h>
@@ -83,6 +88,7 @@ void sim::audioStart()
     uint32_t _version;
     bool _light;
     int _lightLevel;
+    int _buildStatus;
     bool _dirty;
 }
 
@@ -115,6 +121,12 @@ void sim::audioStart()
 {
     bool light = sim::frontlightOn;
     int level = sim::frontlightLevel;
+    int status = sim::buildStatus;
+    if (status != _buildStatus)
+    {
+        _buildStatus = status;
+        [self setNeedsDisplay:YES];
+    }
     if (sim::panelTake(_panel, &_version) || light != _light || (light && level != _lightLevel))
     {
         _light = light;
@@ -164,6 +176,45 @@ void sim::audioStart()
     CGImageRelease(image);
     CGDataProviderRelease(data);
     CGColorSpaceRelease(space);
+    [self drawBanner];
+}
+
+// A strip along the bottom while building, after a failed build, or briefly
+// when Rebuild Now found nothing new.
+- (void)drawBanner
+{
+    NSString *text;
+    NSColor *color;
+    switch (_buildStatus)
+    {
+    case sim::BUILD_RUNNING:
+        text = @"Building…";
+        color = [NSColor colorWithCalibratedRed:0.15 green:0.35 blue:0.75 alpha:0.92];
+        break;
+    case sim::BUILD_FAILED:
+        text = @"Build failed: the errors are in the terminal. Running the last good build.";
+        color = [NSColor colorWithCalibratedRed:0.78 green:0.12 blue:0.12 alpha:0.92];
+        break;
+    case sim::BUILD_UP_TO_DATE:
+        text = @"Already up to date";
+        color = [NSColor colorWithCalibratedRed:0.15 green:0.5 blue:0.25 alpha:0.92];
+        break;
+    default:
+        return;
+    }
+    CGFloat h = 26;
+    NSRect strip = NSMakeRect(0, self.bounds.size.height - h, self.bounds.size.width, h);
+    [color setFill];
+    NSRectFillUsingOperation(strip, NSCompositingOperationSourceOver);
+    NSMutableParagraphStyle *para = [NSMutableParagraphStyle new];
+    para.alignment = NSTextAlignmentCenter;
+    para.lineBreakMode = NSLineBreakByTruncatingTail;
+    NSDictionary *attrs = @{
+        NSFontAttributeName : [NSFont systemFontOfSize:12 weight:NSFontWeightMedium],
+        NSForegroundColorAttributeName : NSColor.whiteColor,
+        NSParagraphStyleAttributeName : para,
+    };
+    [text drawInRect:NSInsetRect(strip, 8, 5) withAttributes:attrs];
 }
 
 - (void)touchAt:(NSEvent *)event down:(bool)down
@@ -200,6 +251,26 @@ void sim::audioStart()
 @implementation AppDelegate
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app
 {
+    return YES;
+}
+
+- (void)rebuildNow:(id)sender
+{
+    sim::requestRebuild();
+}
+
+- (void)toggleAutoRebuild:(id)sender
+{
+    sim::autoRebuild = !sim::autoRebuild;
+    fprintf(stderr, "[sim] rebuild on save: %s\n", sim::autoRebuild ? "on" : "off");
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    if (item.action == @selector(toggleAutoRebuild:))
+        item.state = sim::autoRebuild ? NSControlStateValueOn : NSControlStateValueOff;
+    if (item.action == @selector(rebuildNow:) || item.action == @selector(toggleAutoRebuild:))
+        return !sim::srcDir.empty() && !sim::simDir.empty();
     return YES;
 }
 
@@ -242,6 +313,15 @@ static void runWindow(double scale)
         NSMenu *appMenu = [NSMenu new];
         [appMenu addItemWithTitle:@"Quit wakiepakie" action:@selector(terminate:) keyEquivalent:@"q"];
         appItem.submenu = appMenu;
+
+        NSMenuItem *simItem = [NSMenuItem new];
+        [bar addItem:simItem];
+        NSMenu *simMenu = [[NSMenu alloc] initWithTitle:@"Simulator"];
+        [simMenu addItemWithTitle:@"Rebuild Now" action:@selector(rebuildNow:) keyEquivalent:@"r"];
+        [simMenu addItemWithTitle:@"Rebuild Automatically on Save"
+                           action:@selector(toggleAutoRebuild:)
+                    keyEquivalent:@""];
+        simItem.submenu = simMenu;
         app.mainMenu = bar;
 
         NSRect frame = NSMakeRect(0, 0, sim::W * scale, sim::H * scale);
@@ -250,7 +330,8 @@ static void runWindow(double scale)
                                                                  NSWindowStyleMaskMiniaturizable
                                                          backing:NSBackingStoreBuffered
                                                            defer:NO];
-        window.title = @"wakiepakie — Inkplate 4TEMPERA";
+        std::string info = sim::runningInfo();
+        window.title = [NSString stringWithUTF8String:("wakiepakie — " + (info.empty() ? "Inkplate 4TEMPERA" : info)).c_str()];
         panelView = [[PanelView alloc] initWithFrame:frame];
         window.contentView = panelView;
         sim::windowShot = saveWindowShot;
@@ -283,9 +364,24 @@ int main(int argc, char **argv)
             sim::prefsPath = argv[++i];
         else if (a == "--out" && i + 1 < argc)
             sim::outDir = argv[++i];
+        else if (a == "--src" && i + 1 < argc)
+            sim::srcDir = argv[++i];
+        else if (a == "--sim" && i + 1 < argc)
+            sim::simDir = argv[++i];
+        else if (a == "--watch")
+            sim::autoRebuild = true;
+        else if (a == "--no-watch")
+            sim::autoRebuild = false;
+        else if (a == "--screen" && i + 1 < argc)
+            sim::startScreen = atoi(argv[++i]);
+        else if (a == "--build-failed")
+            sim::buildStatus = sim::BUILD_FAILED;
         else
         {
-            fprintf(stderr, "usage: %s [--headless] [--mute] [--scale N] [--prefs FILE] [--out DIR]\n", argv[0]);
+            fprintf(stderr,
+                    "usage: %s [--headless] [--mute] [--scale N] [--prefs FILE] [--out DIR]\n"
+                    "       [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]\n",
+                    argv[0]);
             return 2;
         }
     }
@@ -297,6 +393,11 @@ int main(int argc, char **argv)
     if (!sim::mute)
         sim::audioStart();
     std::thread(sim::runFirmware).detach();
+    sim::watchStart();
+    std::string info = sim::runningInfo();
+    if (!info.empty())
+        fprintf(stderr, "[sim] running %s%s\n", info.c_str(),
+                sim::autoRebuild ? "; rebuilds when the sources change" : "");
 
     if (headless)
         for (;;)

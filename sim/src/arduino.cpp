@@ -6,7 +6,6 @@
 
 #include <chrono>
 #include <deque>
-#include <mach-o/dyld.h>
 #include <random>
 #include <string>
 #include <sys/stat.h>
@@ -147,13 +146,15 @@ static void simCommand(const std::string &line)
         if (sim::windowShot && sim::windowShot(win.c_str()))
             fprintf(stdout, "[sim] window saved to %s\n", win.c_str());
     }
+    else if (line == "~rebuild")
+        sim::requestRebuild();
     else if (line == "~quit")
     {
         fflush(stdout);
         _exit(0); // the sketch's threads are still running: skip the static destructors
     }
     else
-        fprintf(stderr, "[sim] commands: ~down X Y | ~up | ~tap X Y | ~shot | ~quit\n");
+        fprintf(stderr, "[sim] commands: ~down X Y | ~up | ~tap X Y | ~shot | ~rebuild | ~quit\n");
 }
 
 void sim::serialStartReader()
@@ -236,21 +237,10 @@ size_t HardwareSerial::write(const uint8_t *buf, size_t size)
 
 EspClass ESP;
 
-long simRtcOffset(); // inkplate.cpp
-
 void EspClass::restart()
 {
-    fflush(stdout);
-    setenv("WAKIE_SIM_RTC_OFFSET", std::to_string(simRtcOffset()).c_str(), 1);
-    char path[4096];
-    uint32_t size = sizeof(path);
-    if (sim::restartArgv && _NSGetExecutablePath(path, &size) == 0)
-    {
-        fprintf(stderr, "[sim] restarting\n");
-        execv(path, sim::restartArgv);
-    }
-    fprintf(stderr, "[sim] restart failed; exiting\n");
-    exit(0);
+    fprintf(stderr, "[sim] restarting\n");
+    sim::relaunch(-1); // a real restart: the boot screen, settings and clock kept
 }
 
 // ---- The sketch's main loop ------------------------------------------------------------------
@@ -258,6 +248,7 @@ void EspClass::restart()
 void sim::runFirmware()
 {
     setup();
+    afterSetup();
     for (;;)
     {
         loop();

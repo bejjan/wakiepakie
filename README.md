@@ -111,15 +111,18 @@ Serial `Z` sends the 1-bit frame buffer (45,000 bytes after a `FRAME 45000` line
 `sim/run.sh` runs the UI on the Mac, without flashing: the sketch's own sources, compiled with clang against small stand-ins for the Arduino core and the Inkplate library (`sim/include`, `sim/src`). Drawing goes through the installed InkplateLibrary's own Adafruit_GFX, so text and shapes look as they do on the device. It needs the Xcode command line tools and the toolchain above, nothing else.
 
 ```bash
-sim/run.sh            # build if needed, open the 600×600 window
-sim/run.sh --fresh    # forget saved settings first: starts like a new clock
-sim/run.sh --mute     # also: --scale 1.5, --headless
+sim/run.sh                       # build if needed, open the 600×600 window
+sim/run.sh --src ~/wakiepakie    # run the firmware in another checkout, as it is on disk
+sim/run.sh --fresh               # forget saved settings first: starts like a new clock
+sim/run.sh --mute                # also: --scale 1.5, --headless, --no-watch
 ```
 
+- **Always the latest code:** while it runs, it watches the firmware's sources (`*.ino`, `*.cpp`, `*.h`, `fonts/`, `art/`, and `sim/` itself). On a save it rebuilds and relaunches on the same screen, keeping the settings and the clock. If the build fails, the last good build keeps running: the errors are in the terminal and a red strip says so in the window. The Simulator menu has **Rebuild Now** (⌘R) and the **Rebuild Automatically on Save** switch. The window title shows the branch, "(modified)" for uncommitted edits, and when it was built.
+- **Another checkout:** `--src` builds the sketch in that folder (any branch, uncommitted edits included) with this `sim/` folder's stand-ins, into its own folder under `sim/build/`. Nothing is merged or pulled.
 - **Touch:** the mouse is a finger. Holding the button holds the finger, so the repeating arrows and long presses work.
 - **Serial:** the terminal is the serial monitor; type the usual commands (`S`, `T 07:00`, `G 21`, `W x y`). `Z` saves the frame buffer as a PNG in `sim/out/`.
-- **Scripting:** lines starting with `~` go to the simulator: `~down x y`, `~up`, `~tap x y`, `~shot` (the panel and the window as PNGs), `~quit`. With `--headless`, a script can step through screens and collect screenshots.
-- **Hardware:** the window shows what the last screen update sent, and the frontlight warms the paper. The buzzer plays through the Mac's speakers. The RTC is the Mac's clock (in the Mac's time zone) plus whatever `T` or the clock page set. The battery reads 80 % (`WAKIE_SIM_BATTERY=charging`, `none` or a percentage changes it). Settings are kept in `sim/prefs.json`. A restart (factory reset, update) starts the simulator over.
+- **Scripting:** lines starting with `~` go to the simulator: `~down x y`, `~up`, `~tap x y`, `~shot` (the panel and the window as PNGs), `~rebuild`, `~quit`. With `--headless`, a script can step through screens and collect screenshots.
+- **Hardware:** the window shows what the last screen update sent, and the frontlight warms the paper. The buzzer plays through the Mac's speakers. The RTC is the Mac's clock (in the Mac's time zone) plus whatever `T` or the clock page set. The battery reads 80 % (`WAKIE_SIM_BATTERY=charging`, `none` or a percentage changes it). Settings are kept in `sim/prefs.json`. A restart (factory reset, update) starts the simulator over; a factory reset only clears `sim/prefs.json`.
 - **Not simulated:** Wi-Fi, NTP and updates (`wifi.cpp`, `ota.cpp`): there is never a saved network, the setup page opens but nothing can join, and an update check fails with "no Wi-Fi". The e-paper's refresh time isn't simulated either.
 
 ### Fonts and text

@@ -38,8 +38,10 @@ enum Lang : uint8_t
     X(ALARM_CONFIRM_SHOUT, "%s? JAG KOMMER!", "%s? I'LL BE THERE!")                                                \
     /* Night (E3, E4) */                                                                                           \
     X(NIGHT_TOO_EARLY, "För tidigt!\nTillbaka i säng!", "Too early!\nBack to bed!")                                \
-    X(NIGHT_DOTS_LEFT, "%d prickar kvar till solen", "%d more dots until the sun")                                 \
-    X(NIGHT_DOTS_LEFT_ONE, "1 prick kvar till solen", "1 more dot until the sun")                                  \
+    X(NIGHT_TIME_LEFT, "Väckning om\n%s", "Wake-up in\n%s")                                                        \
+    X(TIME_LEFT_HM, "%d tim %d min", "%d h %d min")                                                                \
+    X(TIME_LEFT_H, "%d tim", "%d h")                                                                               \
+    X(TIME_LEFT_M, "%d min", "%d min")                                                                             \
     /* Wake-up show (I1-I6) */                                                                                     \
     X(SHOW_PSST, "psst…\nklockan är %s!", "psst…\nit's %s o'clock!")                                               \
     X(SHOW_SHOUT, "GOD MORRRGON!!!", "GOOD MORNIIIING!!")                                                          \

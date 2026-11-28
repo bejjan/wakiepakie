@@ -514,44 +514,54 @@ void drawNight(bool full)
 
 // ---- E4: too early -----------------------------------------------------------------
 
+// Time until the alarm, rounded up to whole minutes ("9 tim 26 min").
+static void formatTimeLeft(char *out, size_t size)
+{
+    display.rtc.getRtcData();
+    long now = display.rtc.getHour() * 3600L + display.rtc.getMinute() * 60L + display.rtc.getSecond();
+    long left = ((alarmHour * 60L + alarmMinute) * 60L - now + 86400L) % 86400L;
+    int minutes = (int)((left + 59) / 60);
+    if (minutes == 0)
+        minutes = 1440;
+    int h = minutes / 60, m = minutes % 60;
+    if (h && m)
+        snprintf(out, size, tr(S_TIME_LEFT_HM), h, m);
+    else if (h)
+        snprintf(out, size, tr(S_TIME_LEFT_H), h);
+    else
+        snprintf(out, size, tr(S_TIME_LEFT_M), m);
+}
+
+// A filled ellipse, row by row (GFX has none).
+static void fillEllipse(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t color)
+{
+    for (int16_t dy = -ry; dy <= ry; dy++)
+    {
+        float f = 1.0f - (float)dy * dy / ((float)ry * ry);
+        int16_t dx = (int16_t)lroundf(rx * sqrtf(f > 0 ? f : 0));
+        display.drawFastHLine(cx - dx, cy + dy, 2 * dx + 1, color);
+    }
+}
+
 void drawTooEarly(bool full)
 {
     display.fillScreen(BLACK);
-    drawArt(ART_HEAD_SCRUNCH_300, 0, 120, WHITE);
+    drawArt(ART_HEAD_SCRUNCH_300, 0, 200, WHITE);
 
-    // Speech bubble on the right, pointing at the head.
-    display.fillRoundRect(305, 105, 280, 185, 70, WHITE);
-    display.fillTriangle(340, 270, 395, 282, 322, 305, WHITE);
+    // Round speech bubble (296,100)-(592,430), its tail pointing at the face.
+    fillEllipse(444, 252, 148, 150, WHITE);
+    display.fillTriangle(336, 340, 392, 386, 318, 424, WHITE);
+
+    // "För tidigt! Tillbaka i säng!", then how long until the alarm.
     display.setFont(&FreeSans18pt8b);
-    textLines(tr(S_NIGHT_TOO_EARLY), 445, 188, 40, true);
-
-    // Moon, 8 dots, sun: the dots fill as the night passes.
-    int start = DEFAULT_NIGHT_START_MINUTE, wake = wakeMinuteOfDay(), now = nowMinuteOfDay();
-    nightWindow(&start, &wake);
-    int length = (wake - start + 1440) % 1440, passed = (now - start + 1440) % 1440;
-    int filled = length ? constrain(passed * 8 / length, 0, 8) : 8;
-    iconMoon(48, 512, 50, WHITE, BLACK);
-    for (int i = 0; i < 8; i++)
+    textLines(tr(S_NIGHT_TOO_EARLY), 444, 192, 36, true);
+    if (alarmEnabled)
     {
-        int16_t x = 122 + i * 52;
-        if (i < filled)
-            display.fillCircle(x, 512, 19, WHITE);
-        else
-            for (int k = 0; k < 3; k++)
-                display.drawCircle(x, 512, 19 - k, WHITE);
+        char left[32], line[64];
+        formatTimeLeft(left, sizeof(left));
+        snprintf(line, sizeof(line), tr(S_NIGHT_TIME_LEFT), left);
+        textLines(line, 444, 282, 34, true);
     }
-    iconSun(548, 512, 52, WHITE);
-
-    int left = 8 - filled;
-    char line[48];
-    if (left == 1)
-        snprintf(line, sizeof(line), "%s", tr(S_NIGHT_DOTS_LEFT_ONE));
-    else
-        snprintf(line, sizeof(line), tr(S_NIGHT_DOTS_LEFT), left);
-    display.setTextColor(WHITE);
-    display.setFont(&FreeSans18pt8b);
-    printCentered(line, 300, 575);
-    display.setTextColor(BLACK);
 
     addTarget(T_ANYWHERE, 0, 0, 600, 600);
     show(full);

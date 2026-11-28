@@ -22,8 +22,8 @@ static void showSection(int n, int total, const char *title, const char *line1, 
     display.setFont(&FreeSans12pt8b);
     char vol[40];
     snprintf(vol, sizeof(vol), tr(S_VOLUME_OF), audioGetVolume(), VOLUME_MAX);
-    printCentered(vol, 300, 520);
-    printCentered(tr(S_TAP_TO_STOP), 300, 570);
+    printCentered(vol, 300, 510);
+    printCentered(tr(S_TAP_TO_STOP), 300, SAFE_MAX - 10);
     display.partialUpdate(false, false);
     Serial.printf("Sound demo: %s\n", title);
 }

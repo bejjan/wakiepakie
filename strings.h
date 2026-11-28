@@ -41,9 +41,11 @@ enum Lang : uint8_t
     X(BACK, "Tillbaka", "Back")                                                                                    \
     X(SETTINGS_TITLE, "Inställningar", "Settings")                                                                 \
     X(SETTINGS_VOLUME, "Volym", "Volume")                                                                          \
-    X(VOLUME_HINT, "Lägre nivåer pulsar summern: surrigare ljud", "Lower levels pulse the buzzer: buzzier sound")  \
     X(ALARM_TUNE, "Väckningsmelodi", "Alarm tune")                                                                 \
-    X(TAP_NAME_TO_LISTEN, "Tryck på namnet för att lyssna", "Tap the name to listen")                              \
+    X(SETTINGS_CLOCK, "Klocka", "Clock")                                                                           \
+    X(CLOCK_DIGITAL, "Digital", "Digital")                                                                         \
+    X(CLOCK_ANALOG, "Analog", "Analog")                                                                            \
+    X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
     X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Screen demo */                                                                                              \
@@ -73,7 +75,13 @@ enum Lang : uint8_t
     X(SND_LEVEL, "Nivå %d av %d", "Level %d of %d")                                                                \
     X(SND_ALWAYS_ON, "(alltid på)", "(always on)")                                                                 \
     X(SND_PULSED, "(slås av och på)", "(switched on and off)")                                                     \
-    X(SND_TUNE, "En melodi", "A tune")
+    X(SND_TUNE, "En melodi", "A tune")                                                                             \
+    /* Touch test */                                                                                               \
+    X(TOUCH_TEST_TAP_CROSS, "Tryck mitt på krysset", "Tap the centre of the cross")                                \
+    X(TOUCH_TEST_BEFORE, "Före: medel %d px, störst %d px", "Before: average %d px, largest %d px")              \
+    X(TOUCH_TEST_AFTER, "Efter: medel %d px, störst %d px", "After: average %d px, largest %d px")                \
+    X(TOUCH_TEST_SAVED, "Korrigeringen är sparad", "Correction saved")                                             \
+    X(TOUCH_TEST_NOT_SAVED, "Inte sparad: för få bra tryck", "Not saved: too few good taps")
 
 enum Str : uint16_t
 {

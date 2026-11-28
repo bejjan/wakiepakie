@@ -15,9 +15,17 @@ extern const GFXfont FreeSans12pt8b;
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
+// The case's frame covers the outermost pixels of the 600x600 panel, so keep
+// everything at least this far from every edge. Measure it with the serial
+// 'F' command (edge calibration screen).
+const int16_t SAFE_MARGIN = 24;
+const int16_t SAFE_MIN = SAFE_MARGIN;       // first usable pixel (x or y)
+const int16_t SAFE_MAX = 600 - SAFE_MARGIN; // first pixel past the usable area
+const int16_t SAFE_WIDTH = SAFE_MAX - SAFE_MIN;
+
 // Text is UTF-8 and is converted for the Latin-1 fonts. Logs a warning on
 // serial when it is wider than maxWidth, so overflowing translations show up.
-void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth = 590);
+void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth = SAFE_WIDTH);
 uint16_t textWidth(const char *text); // in the current font
 
 // Returns true once per finger-down, with the touch position.
@@ -51,4 +59,6 @@ int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16
 // ---- Demos -----------------------------------------------------------------
 
 void runScreenDemo(); // screen_demo.cpp
+void runEdgeTest();   // screen_demo.cpp
+void runTouchTest();  // touch_test.cpp
 void runSoundDemo();  // sound_demo.cpp

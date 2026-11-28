@@ -21,6 +21,8 @@
 //   G              go to the next screen (clock -> settings -> language)
 //   K              switch clock face (digital / analog)
 //   W x y          pretend the screen was tapped at x,y (for testing)
+//   F              edge calibration: nested frames to see how much the case hides
+//   H              touch test: tap 12 crosses, measures where taps register
 //   R              ring now (for testing)
 //   X              stop ringing / stop a demo
 //   D              screen demo
@@ -85,26 +87,26 @@ struct Button
 };
 
 // Clock screen
-Button btnMenu = {515, 10, 75, 70, "", -1};
-Button btnHourDown = {20, 505, 100, 80, nullptr, S_HOUR_DOWN};
-Button btnHourUp = {130, 505, 100, 80, nullptr, S_HOUR_UP};
-Button btnMinDown = {250, 505, 100, 80, nullptr, S_MIN_DOWN};
-Button btnMinUp = {360, 505, 100, 80, nullptr, S_MIN_UP};
-Button btnToggle = {470, 505, 110, 80, nullptr, S_COMMON_ON};
+Button btnMenu = {SAFE_MAX - 76, SAFE_MIN, 76, 66, "", -1};
+Button btnHourDown = {SAFE_MIN, 494, 98, 78, nullptr, S_HOUR_DOWN};
+Button btnHourUp = {132, 494, 98, 78, nullptr, S_HOUR_UP};
+Button btnMinDown = {246, 494, 98, 78, nullptr, S_MIN_DOWN};
+Button btnMinUp = {354, 494, 98, 78, nullptr, S_MIN_UP};
+Button btnToggle = {468, 494, SAFE_MAX - 468, 78, nullptr, S_COMMON_ON};
 
 // Settings screen
-// One row per setting: label on the left (x 30), control from x 225.
-Button btnBack = {20, 12, 150, 66, nullptr, S_BACK};
+// One row per setting: label on the left (x 34), control from x 225.
+Button btnBack = {SAFE_MIN, SAFE_MIN, 150, 62, nullptr, S_BACK};
 Button btnVolDown = {225, 95, 70, 70, "-", -1};
-Button btnVolUp = {500, 95, 70, 70, "+", -1};
+Button btnVolUp = {SAFE_MAX - 70, 95, 70, 70, "+", -1};
 Button btnTunePrev = {225, 180, 55, 70, "<", -1};
-Button btnTuneName = {288, 180, 224, 70, "", -1};
-Button btnTuneNext = {520, 180, 50, 70, ">", -1};
+Button btnTuneName = {288, 180, SAFE_MAX - 50 - 8 - 288, 70, "", -1};
+Button btnTuneNext = {SAFE_MAX - 50, 180, 50, 70, ">", -1};
 Button btnClockDigital = {225, 265, 168, 70, nullptr, S_CLOCK_DIGITAL};
-Button btnClockAnalog = {402, 265, 168, 70, nullptr, S_CLOCK_ANALOG};
-Button btnLanguage = {225, 350, 345, 70, "", -1}; // label: current language
-Button btnScreenDemo = {30, 450, 265, 80, nullptr, S_SETTINGS_SCREEN_DEMO};
-Button btnSoundDemo = {305, 450, 265, 80, nullptr, S_SETTINGS_SOUND_DEMO};
+Button btnClockAnalog = {402, 265, SAFE_MAX - 402, 70, nullptr, S_CLOCK_ANALOG};
+Button btnLanguage = {225, 350, SAFE_MAX - 225, 70, "", -1}; // label: current language
+Button btnScreenDemo = {SAFE_MIN + 6, 450, 260, 80, nullptr, S_SETTINGS_SCREEN_DEMO};
+Button btnSoundDemo = {SAFE_MAX - 6 - 260, 450, 260, 80, nullptr, S_SETTINGS_SOUND_DEMO};
 
 // Language screen. Language names are always shown in their own language.
 Button btnLangSv = {100, 170, 400, 100, "Svenska", -1};
@@ -475,11 +477,11 @@ void drawClockScreen(bool full)
         // Date top left, dial in the middle, alarm on one line under it.
         display.setFont(&FreeSans18pt8b);
         display.setTextSize(1);
-        printLeft(date, 20, 55);
+        printLeft(date, SAFE_MIN + 4, SAFE_MIN + 34);
         drawAnalogDial(display.rtc.getHour(), display.rtc.getMinute());
         snprintf(buf, sizeof(buf), "%s %02d:%02d", tr(S_ALARM_TITLE), alarmHour, alarmMinute);
         display.setFont(&FreeSans18pt8b);
-        printCentered(buf, 300, 494);
+        printCentered(buf, 300, 486);
     }
     else
     {
@@ -523,14 +525,15 @@ void drawSettingsScreen(bool full)
     drawButton(btnBack, false);
     display.setFont(&FreeSansBold24pt8b);
     display.setTextSize(1);
-    printCentered(tr(S_SETTINGS_TITLE), 385, 60, 400);
+    printCentered(tr(S_SETTINGS_TITLE), 385, 68, 360);
 
     // Row labels
     display.setFont(&FreeSans12pt8b);
-    printLeft(tr(S_SETTINGS_VOLUME), 30, btnVolDown.y + 43);
-    printLeft(tr(S_ALARM_TUNE), 30, btnTuneName.y + 43);
-    printLeft(tr(S_SETTINGS_CLOCK), 30, btnClockDigital.y + 43);
-    printLeft(tr(S_SETTINGS_LANGUAGE), 30, btnLanguage.y + 43);
+    const int16_t labelX = SAFE_MIN + 10;
+    printLeft(tr(S_SETTINGS_VOLUME), labelX, btnVolDown.y + 43);
+    printLeft(tr(S_ALARM_TUNE), labelX, btnTuneName.y + 43);
+    printLeft(tr(S_SETTINGS_CLOCK), labelX, btnClockDigital.y + 43);
+    printLeft(tr(S_SETTINGS_LANGUAGE), labelX, btnLanguage.y + 43);
 
     // Volume: - [bars] +
     drawButton(btnVolDown, false);
@@ -601,7 +604,7 @@ void printShout(const char *text, int16_t y1, int16_t y2)
     {
         display.setTextSize(1);
         uint16_t w = textWidth(lines[i]);
-        display.setTextSize(w * 2 <= 580 ? 2 : 1);
+        display.setTextSize(w * 2 <= SAFE_WIDTH ? 2 : 1);
         printCentered(lines[i], 300, ys[i]);
     }
     display.setTextSize(1);
@@ -712,6 +715,21 @@ const Button *const SETTINGS_BUTTONS[] = {&btnBack,         &btnVolDown,     &bt
                                           &btnLanguage,     &btnScreenDemo,  &btnSoundDemo};
 const Button *const LANGUAGE_BUTTONS[] = {&btnLangSv, &btnLangEn, &btnLangDone};
 
+// How far outside a button a tap still counts for it. Taps on the top-edge
+// buttons have landed 10-20 px below them (the case's frame hides part of
+// those buttons, and a fingertip tends to register a little low), so taps get
+// some slack; when two buttons are near, the closer one wins. Misses are
+// logged with their position, to measure this better.
+const int16_t TAP_SLOP = 24;
+
+// Distance from (x, y) to the button's rectangle; 0 inside it.
+int distanceTo(const Button &b, int x, int y)
+{
+    int dx = x < b.x ? b.x - x : (x >= b.x + b.w ? x - (b.x + b.w - 1) : 0);
+    int dy = y < b.y ? b.y - y : (y >= b.y + b.h ? y - (b.y + b.h - 1) : 0);
+    return dx > dy ? dx : dy;
+}
+
 const Button *buttonAt(uint16_t x, uint16_t y)
 {
     const Button *const *list;
@@ -722,10 +740,22 @@ const Button *buttonAt(uint16_t x, uint16_t y)
         list = SETTINGS_BUTTONS, n = sizeof(SETTINGS_BUTTONS) / sizeof(*SETTINGS_BUTTONS);
     else
         list = LANGUAGE_BUTTONS, n = sizeof(LANGUAGE_BUTTONS) / sizeof(*LANGUAGE_BUTTONS);
+
+    const Button *best = nullptr;
+    int bestDistance = 1 << 30;
     for (size_t i = 0; i < n; i++)
-        if (hit(*list[i], x, y, list[i] == &btnMenu ? 35 : 0)) // the menu button is small and in a corner
-            return list[i];
-    return nullptr;
+    {
+        int slop = list[i] == &btnMenu ? 35 : TAP_SLOP; // the menu button is small and in a corner
+        int d = distanceTo(*list[i], x, y);
+        if (d <= slop && d < bestDistance)
+        {
+            best = list[i];
+            bestDistance = d;
+        }
+    }
+    if (best && bestDistance > 0)
+        Serial.printf("Tap %d px outside a button, counted for it\n", bestDistance);
+    return best;
 }
 
 // Whether a button is currently drawn filled (selected / on).
@@ -771,6 +801,7 @@ void handleTap(uint16_t x, uint16_t y)
     const Button *pressed = buttonAt(x, y);
     if (!pressed)
     {
+        Serial.printf("Miss at X=%d Y=%d\n", x, y);
         audioPlay(MISS_SOUND, 1, false);
         return;
     }
@@ -779,31 +810,32 @@ void handleTap(uint16_t x, uint16_t y)
     Serial.printf("Pressed feedback in %lu ms\n", millis() - t);
 
     unsigned long updatesBefore = screenUpdates;
-    actOnTap(x, y);
+    actOnTap(pressed);
     if (screenUpdates == updatesBefore && !ringing)
         redraw(false); // the action didn't redraw: put the button back
 }
 
-void actOnTap(uint16_t x, uint16_t y)
+// Runs the action for a tapped button.
+void actOnTap(const Button *b)
 {
     if (screen == SCREEN_CLOCK)
     {
         bool changed = true;
-        if (hit(btnMenu, x, y, 35)) // generous: it's small and in a corner
+        if (b == &btnMenu)
         {
             screen = SCREEN_SETTINGS;
             drawSettingsScreen(false);
             return;
         }
-        else if (hit(btnHourDown, x, y))
+        else if (b == &btnHourDown)
             alarmHour = (alarmHour + 23) % 24;
-        else if (hit(btnHourUp, x, y))
+        else if (b == &btnHourUp)
             alarmHour = (alarmHour + 1) % 24;
-        else if (hit(btnMinDown, x, y))
+        else if (b == &btnMinDown)
             alarmMinute = (alarmMinute + 55) % 60; // 5-minute steps
-        else if (hit(btnMinUp, x, y))
+        else if (b == &btnMinUp)
             alarmMinute = (alarmMinute + 5) % 60;
-        else if (hit(btnToggle, x, y))
+        else if (b == &btnToggle)
             alarmEnabled = !alarmEnabled;
         else
             changed = false;
@@ -818,11 +850,11 @@ void actOnTap(uint16_t x, uint16_t y)
     else if (screen == SCREEN_LANGUAGE)
     {
         uint8_t chosen = language;
-        if (hit(btnLangSv, x, y))
+        if (b == &btnLangSv)
             chosen = LANG_SV;
-        else if (hit(btnLangEn, x, y))
+        else if (b == &btnLangEn)
             chosen = LANG_EN;
-        else if (hit(btnLangDone, x, y))
+        else if (b == &btnLangDone)
         {
             screen = SCREEN_SETTINGS;
             drawSettingsScreen(false);
@@ -836,37 +868,37 @@ void actOnTap(uint16_t x, uint16_t y)
     }
     else
     {
-        if (hit(btnBack, x, y))
+        if (b == &btnBack)
         {
             screen = SCREEN_CLOCK;
             drawClockScreen(false);
         }
-        else if (hit(btnVolDown, x, y))
+        else if (b == &btnVolDown)
             changeVolume(-1);
-        else if (hit(btnVolUp, x, y))
+        else if (b == &btnVolUp)
             changeVolume(+1);
-        else if (hit(btnTunePrev, x, y) || hit(btnTuneNext, x, y))
+        else if (b == &btnTunePrev || b == &btnTuneNext)
         {
-            chooseTune(tuneIndex + (hit(btnTuneNext, x, y) ? 1 : -1));
+            chooseTune(tuneIndex + (b == &btnTuneNext ? 1 : -1));
             printStatus();
             drawSettingsScreen(false);
             playTune(tuneText(tuneIndex));
         }
-        else if (hit(btnTuneName, x, y))
+        else if (b == &btnTuneName)
             playTune(tuneText(tuneIndex));
-        else if (hit(btnClockDigital, x, y) || hit(btnClockAnalog, x, y))
+        else if (b == &btnClockDigital || b == &btnClockAnalog)
         {
-            setClockStyle(hit(btnClockAnalog, x, y) ? CLOCK_ANALOG : CLOCK_DIGITAL);
+            setClockStyle(b == &btnClockAnalog ? CLOCK_ANALOG : CLOCK_DIGITAL);
             drawSettingsScreen(false);
         }
-        else if (hit(btnLanguage, x, y))
+        else if (b == &btnLanguage)
         {
             screen = SCREEN_LANGUAGE;
             drawLanguageScreen(false);
         }
-        else if (hit(btnScreenDemo, x, y))
+        else if (b == &btnScreenDemo)
             runDemo(runScreenDemo);
-        else if (hit(btnSoundDemo, x, y))
+        else if (b == &btnSoundDemo)
             runDemo(runSoundDemo);
     }
 }
@@ -968,6 +1000,10 @@ void handleSerial()
         }
         else if (cmd == 'W' && sscanf(arg, "%d %d", &h, &m) == 2)
             handleTap(h, m);
+        else if (cmd == 'F' && !ringing)
+            runDemo(runEdgeTest);
+        else if (cmd == 'H' && !ringing)
+            runDemo(runTouchTest);
         else if (cmd == 'K' && !ringing)
         {
             setClockStyle(clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG);
@@ -990,7 +1026,7 @@ void handleSerial()
         else if (cmd == 'M' && !ringing)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | R | X | D | M | S");
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | G | K | W x y | F | H | R | X | D | M | S");
         printStatus();
     }
 }

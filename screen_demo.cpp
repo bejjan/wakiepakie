@@ -69,7 +69,7 @@ static void drawCenterClock(uint16_t color)
 
 static void comet(unsigned long durationMs)
 {
-    const int R = 215;
+    const int R = 200;
     const int TAIL = 10;
     const float STEP_DEG = 9;
 
@@ -84,7 +84,7 @@ static void comet(unsigned long durationMs)
         display.clearDisplay();
         display.setTextColor(BLACK);
         display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_DEMO_1BIT_TITLE), 300, 30);
+        printCentered(tr(S_DEMO_1BIT_TITLE), 300, SAFE_MIN + 24);
 
         drawCenterClock(BLACK);
         display.drawCircle(CX, CY, R, BLACK);
@@ -100,13 +100,13 @@ static void comet(unsigned long durationMs)
 
         // Static ramp of the 17 dither levels along the bottom.
         for (int l = 0; l <= 16; l++)
-            fillDitherRect(30 + l * 32, 548, 30, 20, l);
-        display.drawRect(29, 547, 17 * 32, 22, BLACK);
+            fillDitherRect(SAFE_MIN + 10 + l * 31, 530, 29, 18, l);
+        display.drawRect(SAFE_MIN + 9, 529, 17 * 31, 20, BLACK);
 
         char info[48];
         snprintf(info, sizeof(info), tr(S_DEMO_1BIT_FPS), fps, frameMs);
         display.setFont(&FreeSans12pt8b);
-        printCentered(info, 300, 592);
+        printCentered(info, 300, SAFE_MAX - 6);
 
         display.partialUpdate(false, true);
 
@@ -143,16 +143,16 @@ static void greyRing(int frameCount)
 
         // A plain ramp of the 8 shades at the bottom.
         for (int i = 0; i < 8; i++)
-            display.fillRect(60 + i * 60, 568, 60, 25, i);
+            display.fillRect(60 + i * 60, 548, 60, 24, i);
 
         display.setTextColor(0);
         display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_DEMO_3BIT_TITLE), 300, 30);
+        printCentered(tr(S_DEMO_3BIT_TITLE), 300, SAFE_MIN + 24);
         if (frames > 0)
         {
             char info[48];
             snprintf(info, sizeof(info), tr(S_DEMO_3BIT_FPS), totalMs / frames, frames * 1000.0f / totalMs);
-            printCentered(info, 300, 558);
+            printCentered(info, 300, 538);
         }
 
         unsigned long t = millis();
@@ -166,6 +166,39 @@ static void greyRing(int frameCount)
     Serial.printf("Screen demo 3-bit: %d frames, %lu ms/frame\n", frames, frames ? totalMs / frames : 0);
 
     display.selectDisplayMode(INKPLATE_1BIT);
+}
+
+// Edge calibration: nested frames every 4 px from the panel edge, each
+// labelled with its inset. The smallest number whose frame is fully visible
+// on all four sides is how much the case hides; set SAFE_MARGIN from it.
+void runEdgeTest()
+{
+    display.clearDisplay();
+    display.setTextColor(BLACK);
+    display.setTextSize(1);
+    display.setFont(&FreeSans12pt8b);
+    for (int inset = 0; inset <= 40; inset += 4)
+    {
+        display.drawRect(inset, inset, 600 - 2 * inset, 600 - 2 * inset, BLACK);
+        // Label each frame just inside it, staggered so the labels don't overlap.
+        char n[4];
+        snprintf(n, sizeof(n), "%d", inset);
+        int along = 70 + (inset / 4) * 40;
+        printCentered(n, along, inset + 52); // top
+        printCentered(n, along, 600 - inset - 34); // bottom
+        printCentered(n, inset + 60, 100 + (inset / 4) * 40); // left
+        printCentered(n, 600 - inset - 60, 100 + (inset / 4) * 40); // right
+    }
+    display.setFont(&FreeSans18pt8b);
+    printCentered("Edge test", 300, 280);
+    display.setFont(&FreeSans12pt8b);
+    printCentered("Frames every 4 px from the edge.", 300, 320);
+    printCentered("Which is the outermost you can", 300, 350);
+    printCentered("see on all four sides? Tap to exit.", 300, 380);
+    display.display();
+    Serial.println("Edge test: frames at insets 0, 4, 8 ... 40 px. Tap or send x to exit.");
+    while (!demoShouldStop())
+        delay(50);
 }
 
 void runScreenDemo()

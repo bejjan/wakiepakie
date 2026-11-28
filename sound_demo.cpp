@@ -7,23 +7,23 @@ static Step buf[400];
 
 static void showSection(int n, int total, const char *title, const char *line1, const char *line2)
 {
-    char head[24];
-    snprintf(head, sizeof(head), "Sound demo  %d/%d", n, total);
+    char head[40];
+    snprintf(head, sizeof(head), tr(S_SOUND_DEMO_HEADER), n, total);
     display.clearDisplay();
     display.setTextColor(BLACK);
     display.setTextSize(1);
-    display.setFont(&FreeSans12pt7b);
+    display.setFont(&FreeSans12pt8b);
     printCentered(head, 300, 50);
-    display.setFont(&FreeSansBold24pt7b);
+    display.setFont(&FreeSansBold24pt8b);
     printCentered(title, 300, 250);
-    display.setFont(&FreeSans18pt7b);
+    display.setFont(&FreeSans18pt8b);
     printCentered(line1, 300, 330);
     printCentered(line2, 300, 375);
-    display.setFont(&FreeSans12pt7b);
-    char vol[24];
-    snprintf(vol, sizeof(vol), "Volume %d/%d", audioGetVolume(), VOLUME_MAX);
+    display.setFont(&FreeSans12pt8b);
+    char vol[40];
+    snprintf(vol, sizeof(vol), tr(S_VOLUME_OF), audioGetVolume(), VOLUME_MAX);
     printCentered(vol, 300, 520);
-    printCentered("Tap to stop", 300, 570);
+    printCentered(tr(S_TAP_TO_STOP), 300, 570);
     display.partialUpdate(false, false);
     Serial.printf("Sound demo: %s\n", title);
 }
@@ -43,7 +43,7 @@ void runSoundDemo()
     const uint8_t savedVolume = audioGetVolume();
 
     // 1. Range: a two-octave D major scale, D5 (587 Hz) to D7 (2349 Hz).
-    showSection(1, TOTAL, "Range", "Two octaves, D5 to D7", "587 - 2349 Hz");
+    showSection(1, TOTAL, tr(S_SND_RANGE), tr(S_SND_RANGE_1), "587 - 2349 Hz");
     {
         static const uint8_t scale[] = {74, 76, 78, 79, 81, 83, 85, 86, 88, 90, 91, 93, 95, 97, 98};
         n = 0;
@@ -55,14 +55,14 @@ void runSoundDemo()
 
     // 2. Slide: the full range, low to high and back, as smooth as the
     // digital potentiometer allows.
-    showSection(2, TOTAL, "Slide", "Lowest to highest", "572 - 2933 Hz");
+    showSection(2, TOTAL, tr(S_SND_SLIDE), tr(S_SND_SLIDE_1), "572 - 2933 Hz");
     n = sweep(buf, 0, 572, 2933, 12, 12);
     n = sweep(buf, n, 2933, 572, 12, 12);
     if (!audioPlayAndWait(buf, n))
         return;
 
     // 3. Siren: fast up-and-down slides.
-    showSection(3, TOTAL, "Siren", "Quick slides", "up and down");
+    showSection(3, TOTAL, tr(S_SND_SIREN), tr(S_SND_SIREN_1), tr(S_SND_SIREN_2));
     n = 0;
     for (int r = 0; r < 4; r++)
     {
@@ -73,7 +73,7 @@ void runSoundDemo()
         return;
 
     // 4. Short and long notes.
-    showSection(4, TOTAL, "Short & long", "Staccato, then", "legato");
+    showSection(4, TOTAL, tr(S_SND_SHORT_LONG), tr(S_SND_SHORT_LONG_1), tr(S_SND_SHORT_LONG_2));
     n = 0;
     for (int i = 0; i < 8; i++)
         buf[n++] = {noteHz(i % 2 ? 90 : 86), 35}, buf[n++] = {0, 165};
@@ -84,7 +84,7 @@ void runSoundDemo()
         return;
 
     // 5. Trill and vibrato.
-    showSection(5, TOTAL, "Trill & wobble", "Two fast notes, then", "a wobbly one");
+    showSection(5, TOTAL, tr(S_SND_TRILL), tr(S_SND_TRILL_1), tr(S_SND_TRILL_2));
     n = 0;
     for (int i = 0; i < 30; i++)
         buf[n++] = {noteHz(i % 2 ? 90 : 88), 50};
@@ -95,7 +95,7 @@ void runSoundDemo()
         return;
 
     // 6. Birds: little chirps - quick upward flicks.
-    showSection(6, TOTAL, "Birds", "Chirp chirp", "");
+    showSection(6, TOTAL, tr(S_SND_BIRDS), tr(S_SND_BIRDS_1), "");
     n = 0;
     for (int c = 0; c < 6; c++)
     {
@@ -109,9 +109,9 @@ void runSoundDemo()
     for (uint8_t v = VOLUME_MIN; v <= VOLUME_MAX; v++)
     {
         audioSetVolume(v);
-        char line[24];
-        snprintf(line, sizeof(line), "Level %d of %d", v, VOLUME_MAX);
-        showSection(7, TOTAL, "Volume", line, v == VOLUME_MAX ? "(always on)" : "(switched on and off)");
+        char line[40];
+        snprintf(line, sizeof(line), tr(S_SND_LEVEL), v, VOLUME_MAX);
+        showSection(7, TOTAL, tr(S_SETTINGS_VOLUME), line, tr(v == VOLUME_MAX ? S_SND_ALWAYS_ON : S_SND_PULSED));
         static const uint8_t phrase[][2] = {{86, 1}, {90, 1}, {93, 1}, {98, 2}, {0, 2}};
         n = buildMelody(buf, 400, phrase, 5, 180, 20);
         if (!audioPlayAndWait(buf, n))
@@ -125,6 +125,6 @@ void runSoundDemo()
     // 8. A tune (the default alarm tune).
     RtttlInfo info;
     n = parseRtttl(BUILTIN_TUNES[0], buf, 400, &info);
-    showSection(8, TOTAL, "A tune", info.name, "");
+    showSection(8, TOTAL, tr(S_SND_TUNE), info.name, "");
     audioPlayAndWait(buf, n);
 }

@@ -61,7 +61,7 @@ static void drawCenterClock(uint16_t color)
     display.rtc.getRtcData();
     snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
     display.setTextColor(color);
-    display.setFont(&FreeSansBold24pt7b);
+    display.setFont(&FreeSansBold24pt8b);
     display.setTextSize(2);
     printCentered(buf, CX, CY + 30);
     display.setTextSize(1);
@@ -83,8 +83,8 @@ static void comet(unsigned long durationMs)
     {
         display.clearDisplay();
         display.setTextColor(BLACK);
-        display.setFont(&FreeSans12pt7b);
-        printCentered("1-bit: partial updates + dithered greys", 300, 30);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_DEMO_1BIT_TITLE), 300, 30);
 
         drawCenterClock(BLACK);
         display.drawCircle(CX, CY, R, BLACK);
@@ -104,8 +104,8 @@ static void comet(unsigned long durationMs)
         display.drawRect(29, 547, 17 * 32, 22, BLACK);
 
         char info[48];
-        snprintf(info, sizeof(info), "%.1f fps  (%lu ms/frame)", fps, frameMs);
-        display.setFont(&FreeSans12pt7b);
+        snprintf(info, sizeof(info), tr(S_DEMO_1BIT_FPS), fps, frameMs);
+        display.setFont(&FreeSans12pt8b);
         printCentered(info, 300, 592);
 
         display.partialUpdate(false, true);
@@ -146,12 +146,12 @@ static void greyRing(int frameCount)
             display.fillRect(60 + i * 60, 568, 60, 25, i);
 
         display.setTextColor(0);
-        display.setFont(&FreeSans12pt7b);
-        printCentered("3-bit: 8 real greys, full refresh only", 300, 30);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_DEMO_3BIT_TITLE), 300, 30);
         if (frames > 0)
         {
             char info[48];
-            snprintf(info, sizeof(info), "%lu ms/frame  (%.1f fps)", totalMs / frames, frames * 1000.0f / totalMs);
+            snprintf(info, sizeof(info), tr(S_DEMO_3BIT_FPS), totalMs / frames, frames * 1000.0f / totalMs);
             printCentered(info, 300, 558);
         }
 

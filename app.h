@@ -3,17 +3,22 @@
 
 #include "Inkplate.h"
 #include "rtttl.h"
+#include "strings.h"
+#include "text.h"
 
 extern Inkplate display;
 
 // Fonts live in fonts.cpp so each one is compiled once.
-extern const GFXfont FreeSansBold24pt7b;
-extern const GFXfont FreeSans18pt7b;
-extern const GFXfont FreeSans12pt7b;
+extern const GFXfont FreeSansBold24pt8b;
+extern const GFXfont FreeSans18pt8b;
+extern const GFXfont FreeSans12pt8b;
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
-void printCentered(const char *text, int16_t centerX, int16_t baselineY);
+// Text is UTF-8 and is converted for the Latin-1 fonts. Logs a warning on
+// serial when it is wider than maxWidth, so overflowing translations show up.
+void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth = 590);
+uint16_t textWidth(const char *text); // in the current font
 
 // Returns true once per finger-down, with the touch position.
 bool pollTap(uint16_t *x, uint16_t *y);

@@ -9,11 +9,11 @@ void runDemo(void (*demo)()); // wakiepakie.ino
 
 // ---- Shared ------------------------------------------------------------------
 
-void titleBar(const char *title)
+void titleBar(const char *title, const GFXfont *font, bool close)
 {
-    drawBackButton(20, 16);
+    drawBackButton(20, 16, close);
     addTarget(T_BACK, 20, 16, 80, 76);
-    outlinedText(title, 116, 75);
+    outlinedText(title, 116, 75, false, font);
 }
 
 static void question(Str s)
@@ -70,7 +70,7 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
         drawPill(x + w - 16 - pw, y + 30, pw, 34, v, !dark && !outlinedValue);
     }
 
-    display.setFont(&FreeSans18pt8b);
+    display.setFont(&PixelLabel);
     char l[32];
     fitText(tr(label), l, sizeof(l), w - 32);
     display.setTextColor(ink);
@@ -85,7 +85,7 @@ static void iconWildTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSp
 void drawSettingsMenu(bool full)
 {
     drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_SETTINGS_MENU_TITLE));
+    titleBar(tr(S_SETTINGS_MENU_TITLE), nullptr, true); // the menu closes: an X, not a back chevron
 
     char alarm[8], vol[16], tune[32];
     if (alarmEnabled)
@@ -134,10 +134,10 @@ void drawVolumePage(bool full)
         // Number below the face.
         char n[2] = {(char)('1' + i), 0};
         if (selected)
-            display.fillCircle(cx, 396, 19, BLACK);
+            gFillCircle(cx, 396, 19, BLACK);
         else
             for (int k = 0; k < 3; k++)
-                display.drawCircle(cx, 396, 19 - k, BLACK);
+                gDrawCircle(cx, 396, 19 - k, BLACK);
         display.setFont(&FreeSans12pt8b);
         display.setTextColor(selected ? WHITE : BLACK);
         printCentered(n, cx, 404);
@@ -225,12 +225,19 @@ void drawTunePage(bool full)
 void drawWildPage(bool full)
 {
     titleBar(tr(S_WILD_TITLE));
+    drawWildCards(true);
+    show(full);
+}
+
+// G2c's question and Lugn / Busig / VILD! cards (also setup O6, without the badge).
+void drawWildCards(bool showChoice)
+{
     question(S_WILD_QUESTION);
     static const Str subs[3] = {S_WILD_CALM_SUB, S_WILD_SILLY_SUB, S_WILD_WILD_SUB};
     for (int i = 0; i < 3; i++)
     {
         int16_t x = 24 + 188 * i, y = 150, w = 172, h = 420;
-        bool selected = wildLevel == i;
+        bool selected = showChoice && wildLevel == i;
         drawPanel(x, y, w, h, selected);
         const Art &a = art((ArtId)(ART_WILD_LUGN + i));
         if (i == WILD_WILD)
@@ -249,7 +256,6 @@ void drawWildPage(bool full)
         printCentered(tr(subs[i]), x + w / 2, y + 334, w - 20);
         addTarget(T_WILD_0 + i, x, y, w, h);
     }
-    show(full);
 }
 
 // ---- G2d: which clock face ---------------------------------------------------------
@@ -293,7 +299,7 @@ void drawLanguagePage(bool full)
     drawBackButton(20, 16);
     addTarget(T_BACK, 20, 16, 80, 76);
     outlinedText(tr(S_LANGUAGE_TITLE_BIG), 116, 75);
-    display.setFont(&FreeSansBold24pt8b);
+    display.setFont(&PixelTitle);
     int16_t after = 116 + textWidth(tr(S_LANGUAGE_TITLE_BIG)) + 26;
     display.setFont(&FreeSans18pt8b);
     printLeft(tr(S_LANGUAGE_TITLE_SMALL), after, 66);
@@ -408,7 +414,7 @@ void settingsTarget(uint8_t id)
         {
             clockFace = id - T_FACE_0;
             saveSettings();
-            drawScreen(false);
+            goTo(homeScreen()); // see the new face right away (a full refresh, as always going home)
         }
         break;
 

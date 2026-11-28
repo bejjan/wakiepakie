@@ -120,11 +120,23 @@ static void drawBits(const Art &a, ArtId id, int16_t x, int16_t y, uint16_t ink,
 
 void drawArt(ArtId id, int16_t x, int16_t y, uint16_t ink)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawArt(id, lay(x), lay(y), ink);
+        return;
+    }
     drawBits(art(id), id, x, y, ink, 1);
 }
 
 void drawArtOpaque(ArtId id, int16_t x, int16_t y, uint16_t ink, uint16_t paper)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawArtOpaque(id, lay(x), lay(y), ink, paper);
+        return;
+    }
     const Art &a = art(id);
     if (!a.bits)
     {
@@ -175,5 +187,11 @@ void drawArtOpaque(ArtId id, int16_t x, int16_t y, uint16_t ink, uint16_t paper)
 
 void drawArt2x(ArtId id, int16_t x, int16_t y, uint16_t ink)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawArt2x(id, lay(x), lay(y), ink);
+        return;
+    }
     drawBits(art(id), id, x, y, ink, 2);
 }

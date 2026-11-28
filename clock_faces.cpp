@@ -22,7 +22,7 @@ static void digitsOf(int h, int m, int d[4])
 static void fillPolygon(const float (*p)[2], int n, uint16_t color)
 {
     for (int i = 1; i + 1 < n; i++)
-        display.fillTriangle(p[0][0], p[0][1], p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], color);
+        gFillTriangle(p[0][0], p[0][1], p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], color);
 }
 
 // Faint dashed outline (dash 3, gap 5): unlit LED segments.
@@ -35,7 +35,7 @@ static void dashPolygon(const float (*p)[2], int n, uint16_t color)
         int len = (int)sqrtf((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
         for (int k = 0; k < len; k++, step++)
             if (step % 8 < 3)
-                display.drawPixel(x0 + (x1 - x0) * k / len, y0 + (y1 - y0) * k / len, color);
+                gDrawPixel(x0 + (x1 - x0) * k / len, y0 + (y1 - y0) * k / len, color);
     }
 }
 
@@ -78,6 +78,12 @@ static void ledSegment(int seg, float x, float y, const LedGeometry &g, bool lit
 
 static void ledTime(float x, float y, int h, int m, const LedGeometry &g)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        ledTime(lay(lroundf(x)), lay(lroundf(y)), h, m, g);
+        return;
+    }
     int d[4];
     digitsOf(h, m, d);
     for (int i = 0; i < 4; i++)
@@ -112,16 +118,22 @@ static void dotColumn(float x, float y, uint8_t rowsLit, float pitch, float rLit
     {
         float cx = x + pitch / 2, cy = y + r * pitch + pitch / 2;
         if (rowsLit & (1 << r))
-            display.fillCircle(cx, cy, rLit, BLACK);
+            gFillCircle(cx, cy, rLit, BLACK);
         else if (rUnlit >= 1)
-            display.fillCircle(cx, cy, rUnlit, BLACK);
+            gFillCircle(cx, cy, rUnlit, BLACK);
         else if (rUnlit > 0)
-            display.drawPixel(cx, cy, BLACK);
+            gDrawPixel(cx, cy, BLACK);
     }
 }
 
 static void dotTime(float x, float y, int h, int m, float pitch, float rLit, float rUnlit, float charGap)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        dotTime(lay(lroundf(x)), lay(lroundf(y)), h, m, pitch, rLit, rUnlit, charGap);
+        return;
+    }
     int d[4];
     digitsOf(h, m, d);
     for (int i = 0; i < 4; i++)
@@ -177,8 +189,8 @@ static void funTime(int16_t cx, int16_t baseline, int h, int m, const BigFont &f
         x += adv[i];
         if (i == 1)
         {
-            display.fillCircle(x + colonW / 2, baseline - capH * 0.62f, colonR, BLACK);
-            display.fillCircle(x + colonW / 2, baseline - capH * 0.18f, colonR, BLACK);
+            gFillCircle(x + colonW / 2, baseline - capH * 0.62f, colonR, BLACK);
+            gFillCircle(x + colonW / 2, baseline - capH * 0.18f, colonR, BLACK);
             x += colonW;
         }
     }
@@ -228,6 +240,12 @@ static inline bool bitAt(const uint8_t *p, int w, int x, int y)
 // An upright sprite rotated clockwise by deg around its pivot, placed with the pivot at (cx, cy).
 static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawArm(a, lay(cx), lay(cy), deg);
+        return;
+    }
     if (!a.mask)
     {
         // Without art/: a plain thick hand.
@@ -243,7 +261,7 @@ static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
             const int sy = lroundf(-s * dx + c * dy) + a.pivotY;
             if (sx < 0 || sy < 0 || sx >= a.w || sy >= a.h || !bitAt(a.mask, a.w, sx, sy))
                 continue;
-            display.drawPixel(cx + dx, cy + dy, bitAt(a.ink, a.w, sx, sy) ? BLACK : WHITE);
+            gDrawPixel(cx + dx, cy + dy, bitAt(a.ink, a.w, sx, sy) ? BLACK : WHITE);
         }
 }
 
@@ -313,6 +331,12 @@ void drawClockFace(uint8_t face, int h, int m)
 // Preview inside a picker card at (x, y), 264 wide; the name goes below it.
 void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawClockFacePreview(face, lay(x), lay(y));
+        return;
+    }
     static const int16_t FUN_BOUNCE[4] = {0, -5, 4, -2};
     int16_t cx = x + 132;
     switch (face)

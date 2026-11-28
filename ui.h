@@ -4,6 +4,8 @@
 
 #include <stdint.h>
 
+#include <Inkplate.h> // GFXfont
+
 // ---- Tap targets -------------------------------------------------------------
 //
 // Each screen registers its tappable areas while it draws. A tap goes to the
@@ -31,7 +33,8 @@ void textLines(const char *text, int16_t x, int16_t baseline, int16_t lineHeight
 int textWrapped(const char *text, int16_t x, int16_t baseline, int16_t maxWidth, int16_t lineHeight,
                 int maxLines = 4);
 // Titles: white letters with a black outline and a drop shadow (FreeSansBold24).
-void outlinedText(const char *text, int16_t x, int16_t baseline, bool centered = false);
+// font: the title font (PixelTitle) unless given.
+void outlinedText(const char *text, int16_t x, int16_t baseline, bool centered = false, const GFXfont *font = nullptr);
 
 // ---- Shapes -------------------------------------------------------------------
 
@@ -52,7 +55,8 @@ void drawSpeechBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t border, i
 void drawBurst(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t fill, uint16_t stroke);
 void drawDashedCircle(int16_t cx, int16_t cy, int16_t r, int16_t thickness, uint16_t color);
 void drawDashedRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color);
-void drawBackButton(int16_t x = 20, int16_t y = 16);
+// close: an X instead of the back chevron (the settings menu closes, Update 27).
+void drawBackButton(int16_t x = 20, int16_t y = 16, bool close = false);
 
 // ---- Icons (centred on cx, cy; size is roughly the icon's width) --------------
 
@@ -60,6 +64,9 @@ void iconGear(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconMenu(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // hamburger: the clock's settings button
 void iconReset(int16_t cx, int16_t cy, int16_t size, uint16_t color); // counter-clockwise arrow
 void iconPin(int16_t cx, int16_t cy, int16_t size, uint16_t color);   // map pin: Plats
+void iconClose(int16_t cx, int16_t cy, int16_t size, uint16_t color); // X: closes the settings menu
+void iconForward(int16_t cx, int16_t cy, int16_t size, uint16_t color); // right chevron: System rows
+void iconFace(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // a face: Vem väcker?
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);

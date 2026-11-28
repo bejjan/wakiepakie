@@ -2,23 +2,6 @@
 // file. app.h declares them extern for everyone else.
 #include "app.h"
 
-// Trying a pixel font: with WAKIE_PIXEL_FONT, Born2bSporty (by JapanYoshi,
-// CC NonCommercial) takes the place of every font under the same names, at
-// whole-number scales (tools/pixelfontconvert.py): the 12/18/24 pt text at 2x,
-// 3x and 4x, and the big digits at 7x-16x.
-#ifndef WAKIE_PIXEL_FONT
-#define WAKIE_PIXEL_FONT 1
-#endif
-
-#if WAKIE_PIXEL_FONT
-#include "fonts/pixel/FreeSans12pt8b.h"
-#include "fonts/pixel/FreeSans18pt8b.h"
-#include "fonts/pixel/FreeSansBold24pt8b.h"
-#include "fonts/pixel/BigBold48.h"
-#include "fonts/pixel/BigCardDigits.h"
-#include "fonts/pixel/BigClockDigits.h"
-#include "fonts/pixel/BigFunDigits.h"
-#else
 #include "fonts/FreeSans12pt8b.h"
 #include "fonts/FreeSans18pt8b.h"
 #include "fonts/FreeSansBold24pt8b.h"
@@ -28,4 +11,10 @@
 #include "fonts/BigCardDigits.h"
 #include "fonts/BigClockDigits.h"
 #include "fonts/BigFunDigits.h"
-#endif
+
+// The pixel font for titles and the settings menus' labels: Born2bSporty V1.0
+// by JapanYoshi (CC NonCommercial), at 4x and 3x of its 16 px grid, smoothed
+// (tools/pixelfontconvert.py). Numbers and other text stay in FreeSans.
+#include "fonts/pixel/PixelLabel.h"
+#include "fonts/pixel/PixelTitle.h"
+

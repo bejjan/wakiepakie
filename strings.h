@@ -65,7 +65,7 @@ enum Lang : uint8_t
     X(SETTINGS_WILD_CALM, "Lugn", "Calm")                                                                          \
     X(SETTINGS_WILD_SILLY, "Busig", "Silly")                                                                       \
     X(SETTINGS_WILD_WILD, "VILD!", "WILD!")                                                                        \
-    X(SETTINGS_CLOCK, "Klocka", "Clock")                                                                           \
+    X(SETTINGS_CLOCK, "Utseende", "Appearance")                                                                    \
     X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
@@ -79,8 +79,8 @@ enum Lang : uint8_t
     X(TUNE_TITLE, "VILKEN LÅT?", "WHICH TUNE?")                                                                    \
     X(TUNE_PLAY, "Spela!", "Play!")                                                                                \
     X(WILD_TITLE, "HUR VILD?", "HOW WILD?")                                                                        \
-    X(WILD_QUESTION, "Hur galen ska morgonen bli?", "How crazy should the morning get?")                           \
-    X(WILD_CALM_SUB, "inga blixtar", "no flashes")                                                                 \
+    X(WILD_QUESTION, "Hur galen ska väckningen bli?", "How crazy should the wake-up get?")                         \
+    X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \
     X(CLOCK_TITLE, "VILKEN KLOCKA?", "WHICH CLOCK?")                                                               \

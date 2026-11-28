@@ -98,6 +98,12 @@ BatteryIcon batteryIcon()
 
 void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon state, uint16_t ink, uint16_t paper)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawBatteryIcon(lay(x), lay(y), state, ink, paper);
+        return;
+    }
     // The Figma "Battery" component (art/battery.h), 56x31, transparent around the ink.
     (void)paper;
     const uint8_t *bits = nullptr;

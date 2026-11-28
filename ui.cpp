@@ -8,6 +8,91 @@ static const int MAX_TARGETS = 24;
 static Target targets[MAX_TARGETS];
 static int targetCount = 0;
 
+// ---- Padding (see app.h) -------------------------------------------------------------
+
+static int layoutOffDepth = 0;
+LayoutOff::LayoutOff() { layoutOffDepth++; }
+LayoutOff::~LayoutOff() { layoutOffDepth--; }
+bool layoutOn() { return layoutOffDepth == 0; }
+
+int16_t lay(int16_t v)
+{
+    const int16_t from = LAYOUT_MARGIN;
+    if (v <= 0 || v >= 600)
+        return v;
+    return (int16_t)lroundf(SAFE_MARGIN + (v - from) * (600.0f - 2 * SAFE_MARGIN) / (600.0f - 2 * from));
+}
+
+int16_t layLen(int16_t v, int16_t len)
+{
+    if (len < 100 && len > -100)
+        return len;
+    return lay(v + len) - lay(v);
+}
+
+// A radius: big ones shrink with the layout, small ones keep their size.
+int16_t layR(int16_t r)
+{
+    return r < 50 ? r : (int16_t)lroundf(r * (600.0f - 2 * SAFE_MARGIN) / (600.0f - 2 * LAYOUT_MARGIN));
+}
+
+// GFX shapes that move with the padding (for screens that draw them directly).
+void gFillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c)
+{
+    if (layoutOn())
+        cx = lay(cx), cy = lay(cy), r = layR(r);
+    display.fillCircle(cx, cy, r, c);
+}
+
+void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c)
+{
+    if (layoutOn())
+        cx = lay(cx), cy = lay(cy), r = layR(r);
+    display.drawCircle(cx, cy, r, c);
+}
+
+void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c)
+{
+    if (layoutOn())
+        x0 = lay(x0), y0 = lay(y0), x1 = lay(x1), y1 = lay(y1), x2 = lay(x2), y2 = lay(y2);
+    display.fillTriangle(x0, y0, x1, y1, x2, y2, c);
+}
+
+void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c)
+{
+    if (layoutOn())
+        w = layLen(x, w), h = layLen(y, h), x = lay(x), y = lay(y);
+    display.drawRoundRect(x, y, w, h, r, c);
+}
+
+void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c)
+{
+    if (layoutOn())
+        w = layLen(x, w), h = layLen(y, h), x = lay(x), y = lay(y);
+    display.drawRect(x, y, w, h, c);
+}
+
+void gDrawBitmap(int16_t x, int16_t y, const uint8_t *bits, int16_t w, int16_t h, uint16_t c)
+{
+    if (layoutOn())
+        x = lay(x), y = lay(y);
+    display.drawBitmap(x, y, bits, w, h, c);
+}
+
+void gDrawPixel(int16_t x, int16_t y, uint16_t c)
+{
+    if (layoutOn())
+        x = lay(x), y = lay(y);
+    display.drawPixel(x, y, c);
+}
+
+void gDrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c)
+{
+    if (layoutOn())
+        w = layLen(x, w), x = lay(x), y = lay(y);
+    display.drawFastHLine(x, y, w, c);
+}
+
 void clearTargets()
 {
     targetCount = 0;
@@ -15,6 +100,12 @@ void clearTargets()
 
 void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        addTarget(id, lay(x), lay(y), layLen(x, w), layLen(y, h), repeat);
+        return;
+    }
     if (targetCount < MAX_TARGETS)
         targets[targetCount++] = {x, y, w, h, id, repeat};
 }
@@ -60,6 +151,12 @@ void drawPressed(const Target &t, uint16_t color)
 
 void textLines(const char *text, int16_t x, int16_t baseline, int16_t lineHeight, bool centered)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        textLines(text, lay(x), lay(baseline), lineHeight, centered);
+        return;
+    }
     char line[96];
     const char *p = text;
     while (*p)
@@ -83,6 +180,11 @@ void textLines(const char *text, int16_t x, int16_t baseline, int16_t lineHeight
 
 int textWrapped(const char *text, int16_t x, int16_t baseline, int16_t maxWidth, int16_t lineHeight, int maxLines)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        return textWrapped(text, lay(x), lay(baseline), maxWidth, lineHeight, maxLines);
+    }
     char line[128];
     const char *p = text;
     int lines = 0;
@@ -118,9 +220,15 @@ int textWrapped(const char *text, int16_t x, int16_t baseline, int16_t maxWidth,
     return lines;
 }
 
-void outlinedText(const char *text, int16_t x, int16_t baseline, bool centered)
+void outlinedText(const char *text, int16_t x, int16_t baseline, bool centered, const GFXfont *font)
 {
-    display.setFont(&FreeSansBold24pt8b);
+    if (layoutOn())
+    {
+        LayoutOff off;
+        outlinedText(text, lay(x), lay(baseline), centered, font);
+        return;
+    }
+    display.setFont(font ? font : &PixelTitle);
     display.setTextSize(1);
     if (centered)
         x -= textWidth(text) / 2;
@@ -139,6 +247,12 @@ void outlinedText(const char *text, int16_t x, int16_t baseline, bool centered)
 
 void fillThickLine(float x0, float y0, float x1, float y1, float w, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillThickLine(lay(lroundf(x0)), lay(lroundf(y0)), lay(lroundf(x1)), lay(lroundf(y1)), w, color);
+        return;
+    }
     float dx = x1 - x0, dy = y1 - y0;
     float len = sqrtf(dx * dx + dy * dy);
     if (len >= 0.5f)
@@ -160,6 +274,12 @@ __attribute__((weak)) bool fastFill(int16_t, int16_t, int16_t, int16_t, uint16_t
 
 void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillRectF(lay(x), lay(y), layLen(x, w), layLen(y, h), color);
+        return;
+    }
     if (w <= 0 || h <= 0)
         return;
     if (!fastFill(x, y, w, h, color))
@@ -175,6 +295,12 @@ void fillScreenF(uint16_t color)
 // the fast fills.
 void fillRoundRectF(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillRoundRectF(lay(x), lay(y), layLen(x, w), layLen(y, h), r, color);
+        return;
+    }
     int16_t maxR = (w < h ? w : h) / 2;
     if (r > maxR)
         r = maxR;
@@ -230,6 +356,12 @@ __attribute__((weak)) bool fastStripes(int16_t, int16_t, int16_t, int16_t, int16
 
 void drawStripes(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t spacing, int16_t width, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawStripes(lay(x0), lay(y0), layLen(x0, w), layLen(y0, h), spacing, width, color);
+        return;
+    }
     if (fastStripes(x0, y0, w, h, spacing, width, color))
         return;
     // Lines x + y = c, clipped to the rectangle.
@@ -246,6 +378,12 @@ void drawStripes(int16_t x0, int16_t y0, int16_t w, int16_t h, int16_t spacing, 
 
 void drawCheckBadge(int16_t cx, int16_t cy)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawCheckBadge(lay(cx), lay(cy));
+        return;
+    }
     display.fillCircle(cx, cy, 27, WHITE);
     display.fillCircle(cx, cy, 24, BLACK);
     iconCheck(cx, cy, 26, WHITE);
@@ -253,6 +391,12 @@ void drawCheckBadge(int16_t cx, int16_t cy)
 
 void drawPanel(int16_t x, int16_t y, int16_t w, int16_t h, bool selected, int16_t shadow, uint16_t fill)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawPanel(lay(x), lay(y), layLen(x, w), layLen(y, h), selected, shadow, fill);
+        return;
+    }
     const int16_t r = 18, b = selected ? 10 : 5;
     if (shadow)
         fillRoundRectF(x + shadow, y + shadow, w, h, r, BLACK);
@@ -272,6 +416,12 @@ static int16_t capHeight()
 
 void drawPill(int16_t x, int16_t y, int16_t w, int16_t h, const char *text, bool filled)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawPill(lay(x), lay(y), layLen(x, w), layLen(y, h), text, filled);
+        return;
+    }
     fillRoundRectF(x, y, w, h, h / 2 < 20 ? h / 2 : 20, BLACK);
     if (!filled)
         fillRoundRectF(x + 4, y + 4, w - 8, h - 8, h / 2 < 20 ? h / 2 - 4 : 16, WHITE);
@@ -282,6 +432,12 @@ void drawPill(int16_t x, int16_t y, int16_t w, int16_t h, const char *text, bool
 
 void drawSpeechBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t border, int16_t tailX, int16_t tailY)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawSpeechBox(lay(x), lay(y), layLen(x, w), layLen(y, h), border, tailX >= 0 ? lay(tailX) : tailX, tailY >= 0 ? lay(tailY) : tailY);
+        return;
+    }
     const int16_t r = 14;
     bool tail = tailX >= 0;
     // Tail from the bottom edge near the left corner.
@@ -297,6 +453,12 @@ void drawSpeechBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t border, i
 
 void drawBurst(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t fill, uint16_t stroke)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawBurst(lay(cx), lay(cy), layR(rx), layR(ry), fill, stroke);
+        return;
+    }
     const int N = 28;
     for (int pass = 0; pass < 2; pass++)
     {
@@ -320,6 +482,12 @@ void drawBurst(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t fill, ui
 
 void drawDashedCircle(int16_t cx, int16_t cy, int16_t r, int16_t thickness, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawDashedCircle(lay(cx), lay(cy), layR(r), thickness, color);
+        return;
+    }
     const int DASHES = 24;
     for (int i = 0; i < DASHES; i++)
     {
@@ -330,6 +498,12 @@ void drawDashedCircle(int16_t cx, int16_t cy, int16_t r, int16_t thickness, uint
 
 void drawDashedRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawDashedRoundRect(lay(x), lay(y), layLen(x, w), layLen(y, h), r, color);
+        return;
+    }
     const int16_t dash = 14, gap = 10, t = 3;
     for (int16_t i = x + r; i < x + w - r; i += dash + gap)
     {
@@ -352,11 +526,22 @@ void drawDashedRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, 
     }
 }
 
-void drawBackButton(int16_t x, int16_t y)
+void drawBackButton(int16_t x, int16_t y, bool close)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawBackButton(lay(x), lay(y), close);
+        return;
+    }
     const int16_t w = 80, h = 76;
     fillRoundRectF(x, y, w, h, 16, BLACK);
     fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 13, WHITE);
+    if (close)
+    {
+        iconClose(x + w / 2, y + h / 2, 28, BLACK);
+        return;
+    }
     // "<" chevron
     float cx = x + w / 2.0f - 3, cy = y + h / 2.0f;
     fillThickLine(cx + 9, cy - 17, cx - 8, cy, 8, BLACK);
@@ -373,7 +558,7 @@ void drawBackButton(int16_t x, int16_t y)
 
 #include "art/icons.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE };
 
 struct IconBitmap
 {
@@ -388,6 +573,9 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_RESET, 30, icon_reset_30},
     {IK_RESET, 40, icon_reset_40},
     {IK_PIN, 30, icon_pin_30},
+    {IK_CLOSE, 28, icon_close_28},
+    {IK_FORWARD, 22, icon_forward_22},
+    {IK_FACE, 28, icon_face_28},
     {IK_BELL, 28, icon_bell_28},
     {IK_BELL, 32, icon_bell_32},
     {IK_BELL, 36, icon_bell_36},
@@ -455,6 +643,12 @@ static bool drawIconBitmap(IconKind kind, int16_t cx, int16_t cy, int16_t size, 
 // The settings button on the clock (Update 18): three bars.
 void iconMenu(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconMenu(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_MENU, cx, cy, s, color))
         return;
     int16_t w = s, t = max(3, s / 8);
@@ -465,6 +659,12 @@ void iconMenu(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 // Factory reset: a counter-clockwise arrow (Update 18); the gear if there's no bitmap.
 void iconReset(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconReset(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_RESET, cx, cy, s, color))
         return;
     iconGear(cx, cy, s, color);
@@ -473,13 +673,70 @@ void iconReset(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 // A place (System -> Plats, Update 19): a map pin; the globe if there's no bitmap.
 void iconPin(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconPin(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_PIN, cx, cy, s, color))
         return;
     iconGlobe(cx, cy, s, color);
 }
 
+// Close (the settings menu's corner button, Update 27): an X.
+void iconClose(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconClose(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (drawIconBitmap(IK_CLOSE, cx, cy, s, color))
+        return;
+    float h = s * 0.32f;
+    fillThickLine(cx - h, cy - h, cx + h, cy + h, max(3, s / 4), color);
+    fillThickLine(cx - h, cy + h, cx + h, cy - h, max(3, s / 4), color);
+}
+
+// Forward chevron (the System rows, Update 28).
+void iconForward(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconForward(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (drawIconBitmap(IK_FORWARD, cx, cy, s, color))
+        return;
+    fillThickLine(cx - s / 4, cy - s / 2 + 3, cx + s / 4, cy, 6, color);
+    fillThickLine(cx + s / 4, cy, cx - s / 4, cy + s / 2 - 3, 6, color);
+}
+
+// A face (the "Vem väcker?" tile, Update 25).
+void iconFace(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconFace(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (drawIconBitmap(IK_FACE, cx, cy, s, color))
+        return;
+    display.drawCircle(cx, cy, s / 2, color);
+}
+
 void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconGear(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_GEAR, cx, cy, s, color))
         return;
     // A solid gear: 8 square teeth around a disc, with a hole.
@@ -500,6 +757,12 @@ void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconBell(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_BELL, cx, cy, s, color))
         return;
     float r = s * 0.30f;
@@ -512,6 +775,12 @@ void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconNote(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_NOTE, cx, cy, s, color))
         return;
     float hr = s * 0.15f, t = max(3.0f, s * 0.09f);
@@ -525,6 +794,12 @@ void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSpeaker(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconSpeaker(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_SPEAKER, cx, cy, s, color))
         return;
     float x0 = cx - s * 0.45f;
@@ -547,6 +822,12 @@ void iconSpeaker(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSparkle(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconSparkle(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_SPARKLE, cx, cy, s, color))
         return;
     float r = s / 2.0f, n = s * 0.10f;
@@ -558,6 +839,12 @@ void iconSparkle(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconClock(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconClock(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_CLOCK, cx, cy, s, color))
         return;
     float r = s * 0.45f, t = max(3.0f, s * 0.08f);
@@ -569,6 +856,12 @@ void iconClock(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconGlobe(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconGlobe(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_GLOBE, cx, cy, s, color))
         return;
     float r = s * 0.45f;
@@ -585,6 +878,12 @@ void iconGlobe(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSun(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconSun(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_SUN, cx, cy, s, color))
         return;
     display.fillCircle(cx, cy, s * 0.24f, color);
@@ -598,6 +897,12 @@ void iconSun(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconMoon(int16_t cx, int16_t cy, int16_t s, uint16_t color, uint16_t background)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconMoon(lay(cx), lay(cy), s, color, background);
+        return;
+    }
     if (drawIconBitmap(IK_MOON, cx, cy, s, color))
         return;
     display.fillCircle(cx, cy, s * 0.45f, color);
@@ -606,6 +911,12 @@ void iconMoon(int16_t cx, int16_t cy, int16_t s, uint16_t color, uint16_t backgr
 
 void iconCheck(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconCheck(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_CHECK, cx, cy, s, color))
         return;
     float t = max(4.0f, s * 0.16f);
@@ -615,6 +926,12 @@ void iconCheck(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconChevron(int16_t cx, int16_t cy, int16_t s, bool up, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconChevron(lay(cx), lay(cy), s, up, color);
+        return;
+    }
     if (drawIconBitmap(up ? IK_UP : IK_DOWN, cx, cy, s, color))
         return;
     float t = max(5.0f, s * 0.18f), hw = s * 0.42f, hh = s * 0.22f;
@@ -632,6 +949,12 @@ void iconChevron(int16_t cx, int16_t cy, int16_t s, bool up, uint16_t color)
 
 void iconZzz(int16_t x, int16_t y, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconZzz(lay(x), lay(y), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_ZZZ, x + s * 0.85f, y - s * 0.1f, s, color))
         return;
     // Three Zs, each bigger and higher: s is the biggest Z's height.
@@ -647,6 +970,12 @@ void iconZzz(int16_t x, int16_t y, int16_t s, uint16_t color)
 
 void iconWifi(int16_t cx, int16_t cy, int16_t s, uint16_t color, bool crossed)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconWifi(lay(cx), lay(cy), s, color, crossed);
+        return;
+    }
     if (drawIconBitmap(crossed ? IK_WIFI_OFF : IK_WIFI, cx, cy, s, color))
         return;
     uint16_t paper = color == BLACK ? WHITE : BLACK;
@@ -670,6 +999,12 @@ void iconWifi(int16_t cx, int16_t cy, int16_t s, uint16_t color, bool crossed)
 
 void iconPhone(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconPhone(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_PHONE, cx, cy, s, color))
         return;
     uint16_t paper = color == BLACK ? WHITE : BLACK;
@@ -681,6 +1016,12 @@ void iconPhone(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconDownload(lay(cx), lay(cy), s, color);
+        return;
+    }
     if (drawIconBitmap(IK_DOWNLOAD, cx, cy, s, color))
         return;
     float t = max(4.0f, s * 0.1f);
@@ -694,6 +1035,12 @@ void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 void iconSunEvent(int16_t cx, int16_t cy, int16_t size, bool rise, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconSunEvent(lay(cx), lay(cy), size, rise, color);
+        return;
+    }
     if (drawIconBitmap(rise ? IK_SUNRISE : IK_SUNSET, cx, cy, size, color))
         return;
     // Drawn on a 64-unit grid with 5-unit round strokes (design Update 9).

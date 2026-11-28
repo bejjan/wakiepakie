@@ -34,7 +34,7 @@ static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), St
     int16_t y = 102 + 70 * k;
     drawPanel(24, y, 544, 58, false, 6);
     icon(58, y + 29, 30, BLACK);
-    display.setFont(&FreeSans18pt8b);
+    display.setFont(&PixelLabel);
     printLeft(tr(label), 90, y + 40);
     if (value)
     {
@@ -44,8 +44,7 @@ static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), St
         int16_t pw = textWidth(v) + 28;
         drawPill(520 - pw, y + 12, pw, 34, v);
     }
-    display.setFont(&FreeSans18pt8b);
-    printLeft(">", 534, y + 40);
+    iconForward(547, y + 29, 22, BLACK); // lands at x 540, as in the design
     addTarget(id, 24, y, 544, 58);
 }
 
@@ -226,8 +225,8 @@ void drawLocationPage(bool full)
 {
     titleBar(tr(S_LOCATION_TITLE));
     drawCityRows(100, 64, 52);
-    display.drawRoundRect(24, 552, 552, 36, 8, BLACK);
-    display.drawRoundRect(25, 553, 550, 34, 7, BLACK);
+    gDrawRoundRect(24, 552, 552, 36, 8, BLACK);
+    gDrawRoundRect(25, 553, 550, 34, 7, BLACK);
     display.setFont(&FreeSans12pt8b);
     const char *tz = tr(S_LOCATION_TIMEZONE);
     if (textWidth(tz) > 524)
@@ -330,7 +329,7 @@ static void wideDoneButton(uint8_t id)
 {
     fillRoundRectF(32, 478, 552, 106, 18, BLACK); // shadow
     fillRoundRectF(24, 470, 552, 106, 18, BLACK);
-    display.drawRoundRect(26, 472, 548, 102, 16, WHITE);
+    gDrawRoundRect(26, 472, 548, 102, 16, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     const char *label = tr(S_ALARM_DONE_BUTTON);
     int16_t total = 66 + textWidth(label), left = 300 - total / 2;
@@ -351,12 +350,12 @@ static void autoSwitch(bool on)
         display.setTextColor(WHITE);
         printLeft(tr(S_COMMON_ON), 468, 144);
         display.setTextColor(BLACK);
-        display.fillCircle(536, 136, 15, WHITE);
+        gFillCircle(536, 136, 15, WHITE);
     }
     else
     {
         fillRoundRectF(457, 119, 98, 34, 17, WHITE);
-        display.fillCircle(476, 136, 15, BLACK);
+        gFillCircle(476, 136, 15, BLACK);
         printLeft(tr(S_COMMON_OFF), 502, 144);
     }
 }
@@ -450,7 +449,7 @@ void drawResetPage(bool full)
     // Hold for 3 s; the bar fills while the finger stays down.
     fillRoundRectF(36, 353, 544, 98, 16, BLACK); // shadow
     fillRoundRectF(28, 345, 544, 98, 16, BLACK);
-    display.drawRoundRect(30, 347, 540, 94, 14, WHITE);
+    gDrawRoundRect(30, 347, 540, 94, 14, WHITE);
     display.setFont(&FreeSans18pt8b);
     display.setTextColor(WHITE);
     printCentered(tr(S_RESET_HOLD), 300, 390, 500);
@@ -556,7 +555,7 @@ void drawWifiSetupPage(bool full)
     drawPanel(24, 108, 544, 376);
 
     // The QR code joins the phone to the clock's setup network.
-    display.drawBitmap(56, 128, qr_wifi_setup, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
+    gDrawBitmap(56, 128, qr_wifi_setup, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
     display.setFont(&FreeSans12pt8b);
     printCentered(WIFI_SETUP_SSID, 56 + QR_WIFI_SETUP_SIZE / 2, 330);
 
@@ -564,7 +563,7 @@ void drawWifiSetupPage(bool full)
     for (int i = 0; i < 3; i++)
     {
         int16_t y = 150 + i * 70;
-        display.fillCircle(279, y, 16, BLACK);
+        gFillCircle(279, y, 16, BLACK);
         char n[2] = {(char)('1' + i), 0};
         display.setTextColor(WHITE);
         display.setFont(&FreeSans12pt8b);
@@ -646,7 +645,7 @@ void drawWifiOnPage(bool full)
         if (i < bars)
             fillRectF(x, 234 - h, 9, h, BLACK);
         else
-            display.drawRect(x, 234 - h, 9, h, BLACK);
+            gDrawRect(x, 234 - h, 9, h, BLACK);
     }
 
     display.setFont(&FreeSans12pt8b);

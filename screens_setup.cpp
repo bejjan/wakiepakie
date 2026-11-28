@@ -1,12 +1,12 @@
-// First-time setup (design O1-O6), on first boot and after a factory reset:
+// First-time setup (design O1-O7), on first boot and after a factory reset:
 // language, Wi-Fi (skippable), location, the clock (only without Wi-Fi), the
-// first alarm, then "NU KÖR VI!" and the clock. Back on steps 2-5 goes to the
-// previous step. Most pieces are TEKNIK's and E2's, drawn here with progress
+// first alarm, how wild, then "NU KÖR VI!" and the clock. Back on steps 2-6 goes to the
+// previous step. Most pieces are System's, E2's and G2c's, drawn here with progress
 // dots instead of the usual title bar.
 
 #include "screens.h"
 
-static const unsigned long DONE_MS = 3000; // O6 stays this long
+static const unsigned long DONE_MS = 3000; // O7 stays this long
 static bool cityFromPhone = false;         // Wi-Fi set up from O2: O3 and O4 were skipped
 
 void setupCityFromPhone()
@@ -19,29 +19,31 @@ bool isSetupScreen(ScreenId s)
     return s >= SCR_SETUP_LANGUAGE && s <= SCR_SETUP_DONE;
 }
 
-// Six dots at the top right, filled up to the current step. After a long
-// title they close up a little, so they don't run into it.
-static void progressDots(int step, int16_t titleEnd = 0)
+// Seven dots at the top right, filled up to the current step (O1 = 0).
+static const int SETUP_STEPS = 7;
+
+static void progressDots(int step)
 {
-    int16_t pitch = 22, r = 8;
-    if (titleEnd > 436)
-        pitch = 16, r = 6;
-    int16_t first = 576 - 5 * pitch - r;
-    for (int k = 0; k < 6; k++)
+    const int16_t pitch = 22, r = 8;
+    LayoutOff off; // even spacing: place the row by its right end, already padded
+    int16_t first = lay(572) - (SETUP_STEPS - 1) * pitch - r;
+    for (int k = 0; k < SETUP_STEPS; k++)
     {
-        int16_t cx = first + pitch * k, cy = 52;
-        display.fillCircle(cx, cy, r, BLACK);
+        int16_t cx = first + pitch * k, cy = 59; // Update 24: centres 424 + 22k, y 59
+        gFillCircle(cx, cy, r, BLACK);
         if (k > step)
-            display.fillCircle(cx, cy, r - 2, WHITE);
+            gFillCircle(cx, cy, r - 2, WHITE);
     }
 }
 
 // Title with a back button (steps 2-5) and the dots.
 static void setupTitle(Str title, int step)
 {
-    titleBar(tr(title));
-    display.setFont(&FreeSansBold24pt8b);
-    progressDots(step, 116 + textWidth(tr(title)) + 8);
+    // A title that would run into the dots (left edge 416) gets the smaller pixel size.
+    display.setFont(&PixelTitle);
+    bool fits = lay(116) + textWidth(tr(title)) + 8 <= 416 - 8;
+    titleBar(tr(title), fits ? nullptr : &PixelLabel);
+    progressDots(step);
 }
 
 // The step before this one; Wi-Fi set up means the clock step is skipped.
@@ -52,6 +54,7 @@ static ScreenId previousStep(ScreenId s)
     case SCR_SETUP_WIFI: return SCR_SETUP_LANGUAGE;
     case SCR_SETUP_LOCATION: return wifiHasCredentials() ? SCR_SETUP_LANGUAGE : SCR_SETUP_WIFI;
     case SCR_SETUP_CLOCK: return SCR_SETUP_LOCATION;
+    case SCR_SETUP_WILD: return SCR_SETUP_ALARM;
     case SCR_SETUP_ALARM:
         return cityFromPhone ? SCR_SETUP_WIFI : wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_CLOCK;
     default: return SCR_SETUP_LANGUAGE;
@@ -63,15 +66,21 @@ static ScreenId previousStep(ScreenId s)
 static void bubble(int16_t x, int16_t y, int16_t w, int16_t h, int16_t baseX0, int16_t baseX1, int16_t tipX,
                    int16_t tipY)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        bubble(lay(x), lay(y), layLen(x, w), layLen(y, h), lay(baseX0), lay(baseX1), lay(tipX), lay(tipY));
+        return;
+    }
     const int16_t r = 28, b = 5, bottom = y + h;
     fillRoundRectF(x + 6, y + 6, w, h, r, BLACK); // shadow
-    display.fillTriangle(baseX0 - b, bottom - b, baseX1 + b, bottom - b, tipX, tipY, BLACK);
+    gFillTriangle(baseX0 - b, bottom - b, baseX1 + b, bottom - b, tipX, tipY, BLACK);
     fillRoundRectF(x, y, w, h, r, BLACK);
     fillRoundRectF(x + b, y + b, w - 2 * b, h - 2 * b, r - b, WHITE);
     // The inside of the tail, its tip pulled in so the outline stays 5 px thick.
     float mx = (baseX0 + baseX1) / 2.0f, len = tipY - bottom;
     int16_t innerTipX = tipX + (int16_t)((mx - tipX) * 2.4f * b / len), innerTipY = tipY - 2.4f * b;
-    display.fillTriangle(baseX0, bottom - b - 1, baseX1, bottom - b - 1, innerTipX, innerTipY, WHITE);
+    gFillTriangle(baseX0, bottom - b - 1, baseX1, bottom - b - 1, innerTipX, innerTipY, WHITE);
 }
 
 // O3's seven cities, two to a row; the chosen one is black.
@@ -181,9 +190,14 @@ void drawSetupPage(bool full)
         drawDoneButton(T_SETUP_NEXT, S_SETUP_NEXT);
         break;
 
-    case SCR_SETUP_DONE: // O6: the thumbs up, then the clock
+    case SCR_SETUP_WILD: // O6: how wild; tapping a card goes on
+        setupTitle(S_WILD_TITLE, 5);
+        drawWildCards(false);
+        break;
+
+    case SCR_SETUP_DONE: // O7: the thumbs up, then the clock
         drawArt2x(ART_FACE_THUMBSUP, 0, 0, BLACK);
-        progressDots(5);
+        progressDots(6);
         drawBurst(300, 548, 280, 44, WHITE, BLACK);
         display.setFont(&FreeSansBold24pt8b);
         printCentered(tr(S_SETUP_DONE), 300, 561, 480);
@@ -254,9 +268,18 @@ void setupTarget(uint8_t id)
 
     case SCR_SETUP_ALARM:
         if (id == T_SETUP_NEXT)
-            goToStep(SCR_SETUP_DONE);
+            goToStep(SCR_SETUP_WILD);
         else
             alarmEditTarget(id);
+        break;
+
+    case SCR_SETUP_WILD:
+        if (id >= T_WILD_0 && id <= T_WILD_2)
+        {
+            wildLevel = id - T_WILD_0;
+            saveSettings();
+            goToStep(SCR_SETUP_DONE);
+        }
         break;
 
     case SCR_SETUP_DONE:

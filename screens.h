@@ -49,6 +49,7 @@ void drawSettingsMenu(bool full);
 void drawVolumePage(bool full);
 void drawTunePage(bool full);
 void drawWildPage(bool full);
+void drawWildCards(bool showChoice); // the question and the three cards (G2c, O6)
 void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
 void drawLanguageCards(); // the Svenska / English cards (T2)
@@ -80,7 +81,7 @@ void formatLastSync(char *out, size_t size); // "i dag 03:00"
 void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
                     const char *label, uint8_t id);
 
-// First-time setup, O1-O6 (screens_setup.cpp)
+// First-time setup, O1-O7 (screens_setup.cpp)
 bool isSetupScreen(ScreenId s);
 void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
@@ -96,4 +97,5 @@ void drawClockFace(uint8_t face, int hour, int minute);         // full size, on
 void drawClockFacePreview(uint8_t face, int16_t x, int16_t y); // in a 264x140 picker card
 
 // Back button and outlined title, as on every settings page.
-void titleBar(const char *title);
+// font: PixelTitle unless given (setup shrinks a title that would reach its dots).
+void titleBar(const char *title, const GFXfont *font = nullptr, bool close = false);

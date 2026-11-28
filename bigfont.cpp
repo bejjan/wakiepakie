@@ -36,6 +36,12 @@ int16_t bigTextWidth(const BigFont &font, const char *utf8, int16_t *left)
 
 void bigPrint(const BigFont &font, const char *utf8, int16_t x, int16_t baseline, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        bigPrint(font, utf8, lay(x), lay(baseline), color);
+        return;
+    }
     char text[64];
     utf8ToLatin1(utf8, text, sizeof(text));
     for (const uint8_t *p = (const uint8_t *)text; *p; p++)
@@ -67,6 +73,12 @@ void bigPrint(const BigFont &font, const char *utf8, int16_t x, int16_t baseline
 
 void bigPrintCentered(const BigFont &font, const char *utf8, int16_t centerX, int16_t baseline, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        bigPrintCentered(font, utf8, lay(centerX), lay(baseline), color);
+        return;
+    }
     int16_t left;
     int16_t w = bigTextWidth(font, utf8, &left);
     if (w > SAFE_WIDTH)

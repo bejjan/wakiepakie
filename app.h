@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.6.1"
+#define FW_VERSION "0.6.2"
 
 extern Inkplate display;
 
@@ -21,13 +21,16 @@ extern Inkplate display;
 extern const GFXfont FreeSansBold24pt8b;
 extern const GFXfont FreeSans18pt8b;
 extern const GFXfont FreeSans12pt8b;
+extern const GFXfont PixelTitle; // Born2bSporty 4x: the outlined screen titles
+extern const GFXfont PixelLabel; // Born2bSporty 3x: the labels in the settings and System menus
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
 // The case's frame covers the outermost pixels of the 600x600 panel, so keep
 // everything at least this far from every edge. Measure it with the serial
 // 'F' command (edge calibration screen).
-const int16_t SAFE_MARGIN = 24;
+const int16_t SAFE_MARGIN = 32;   // padding at every edge (design Update 24; was 24)
+const int16_t LAYOUT_MARGIN = 24; // the margin the screens' coordinates were written for (see lay())
 const int16_t SAFE_MIN = SAFE_MARGIN;       // first usable pixel (x or y)
 const int16_t SAFE_MAX = 600 - SAFE_MARGIN; // first pixel past the usable area
 const int16_t SAFE_WIDTH = SAFE_MAX - SAFE_MIN;
@@ -193,11 +196,12 @@ enum ScreenId : uint8_t
     SCR_LOCATION,      // T8
     SCR_CLOCK_SET,     // T9 / T9a
     SCR_RESET,         // T10
-    SCR_SETUP_LANGUAGE, // O1..O6: first-time setup
+    SCR_SETUP_LANGUAGE, // O1..O7: first-time setup
     SCR_SETUP_WIFI,
     SCR_SETUP_LOCATION,
     SCR_SETUP_CLOCK,
     SCR_SETUP_ALARM,
+    SCR_SETUP_WILD,    // O6: Hur vild?
     SCR_SETUP_DONE,
     SCR_SHOW,          // I1-I6, the wake-up show
 };
@@ -290,6 +294,31 @@ void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute);
 // Where sunrise and sunset are computed for (from cityIndex, or a serial override).
 extern float sunLatitude, sunLongitude;
 void setCity(uint8_t index);
+// Padding (design Update 24): the screens are laid out for content from 24 to
+// 576 px; the drawing helpers (ui.cpp, printLeft/printCentered, drawArt,
+// bigPrint, addTarget...) move it into SAFE_MARGIN..600-SAFE_MARGIN as they
+// draw. Positions scale about the centre; text, icons, bitmaps and small
+// shapes keep their size; big shapes (100 px or more) shrink with the layout.
+// Anything at 0 or 600 (full-bleed backgrounds, the show) stays where it is.
+int16_t lay(int16_t v);                  // a position
+int16_t layLen(int16_t v, int16_t len);  // a length starting at position v
+int16_t layR(int16_t r);                 // a radius
+bool layoutOn();                         // false inside a helper that already moved its shape
+// GFX shapes that move with the padding, for screens that draw them directly.
+void gFillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
+void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
+void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c);
+void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c);
+void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c);
+void gDrawBitmap(int16_t x, int16_t y, const uint8_t *bits, int16_t w, int16_t h, uint16_t c);
+void gDrawPixel(int16_t x, int16_t y, uint16_t c);
+void gDrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c);
+struct LayoutOff                         // draw as is, for the lifetime of this object
+{
+    LayoutOff();
+    ~LayoutOff();
+};
+
 // Fast filled shapes (ui.cpp): same pixels as display.fillRect / fillRoundRect /
 // fillScreen, written into the frame buffer a byte at a time.
 void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);

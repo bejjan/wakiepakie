@@ -79,6 +79,12 @@ const Step MISS_SOUND[] = {{640, 45}};
 
 void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        printCentered(text, lay(centerX), lay(baselineY), maxWidth);
+        return;
+    }
     char latin1[128];
     utf8ToLatin1(text, latin1, sizeof(latin1));
     int16_t x1, y1;
@@ -92,6 +98,12 @@ void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t
 
 void printLeft(const char *text, int16_t x, int16_t baselineY)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        printLeft(text, lay(x), lay(baselineY));
+        return;
+    }
     char latin1[128];
     utf8ToLatin1(text, latin1, sizeof(latin1));
     display.setCursor(x, baselineY);

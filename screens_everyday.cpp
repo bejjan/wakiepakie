@@ -125,6 +125,7 @@ void drawScreen(bool full)
     case SCR_SETUP_LOCATION:
     case SCR_SETUP_CLOCK:
     case SCR_SETUP_ALARM:
+    case SCR_SETUP_WILD:
     case SCR_SETUP_DONE: drawSetupPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
@@ -236,25 +237,40 @@ static void formatTime(char *buf, size_t size, int h, int m)
     snprintf(buf, size, "%02d:%02d", h, m);
 }
 
-static void drawDate(int16_t x, int16_t baseline, uint16_t color)
+// The date centred in the top bar (Updates 26, 30: final coordinates, centred on y 62),
+// in the smaller size if it would get wider than 380 px.
+static void drawDateCentered()
 {
     char buf[40];
     snprintf(buf, sizeof(buf), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
              monthShortName(display.rtc.getMonth()));
     capitalizeFirst(buf);
+    LayoutOff off;
     display.setFont(&FreeSans18pt8b);
-    display.setTextColor(color);
-    printLeft(buf, x, baseline);
-    display.setTextColor(BLACK);
+    int16_t baseline = 74; // centred on y 62
+    if (textWidth(buf) > 380)
+        display.setFont(&FreeSans12pt8b), baseline = 70;
+    printCentered(buf, 300, baseline, 376);
 }
 
 // The settings button (a hamburger), top right; white on black at night.
-static void drawGearButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
+// The settings button (a hamburger) in the top-left corner, the same size and
+// place as every back / close button (Updates 26, 29, 30: final coordinates).
+static void drawMenuButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
 {
-    fillRoundRectF(496, 20, 84, 84, 16, ink);
-    fillRoundRectF(500, 24, 76, 76, 13, paper);
-    iconMenu(538, 62, 30, ink);
-    addTarget(T_GEAR, 496, 20, 84, 84);
+    LayoutOff off;
+    const int16_t x = 28, y = 24, w = 80, h = 76;
+    fillRoundRectF(x, y, w, h, 16, ink);
+    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 13, paper);
+    iconMenu(x + w / 2, y + h / 2, 30, ink);
+    addTarget(T_GEAR, x, y, w, h);
+}
+
+// The battery at the top right, centred on y 62 like the buttons (final coordinates).
+static void drawTopBattery(uint16_t ink, uint16_t paper)
+{
+    LayoutOff off;
+    drawBatteryIcon(512, 47, batteryIcon(), ink, paper);
 }
 
 // The avatar is the alarm button: grinning with the alarm on, asleep with it
@@ -263,10 +279,10 @@ static void drawAvatarBubble()
 {
     drawArt(alarmEnabled ? ART_AVATAR_ON : ART_AVATAR_OFF, 24, 422, BLACK);
     // Bubble (96 px tall) with a tail pointing at the head.
-    display.fillTriangle(186, 494, 186, 538, 148, 516, BLACK);
+    gFillTriangle(186, 494, 186, 538, 148, 516, BLACK);
     fillRoundRectF(180, 476, 396, 96, 16, BLACK);
     fillRoundRectF(185, 481, 386, 86, 12, WHITE);
-    display.fillTriangle(188, 502, 188, 530, 160, 516, WHITE);
+    gFillTriangle(188, 502, 188, 530, 160, 516, WHITE);
     if (alarmEnabled)
     {
         char t[8];
@@ -336,8 +352,8 @@ void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute)
                   13 * k, BLACK);
     fillThickLine(cx - 18 * k * cosf(ma), cy - 18 * k * sinf(ma), cx + 138 * k * cosf(ma), cy + 138 * k * sinf(ma),
                   7 * k, BLACK);
-    display.fillCircle(cx, cy, 10 * k, BLACK);
-    display.fillCircle(cx, cy, 3 * k, WHITE);
+    gFillCircle(cx, cy, 10 * k, BLACK);
+    gFillCircle(cx, cy, 3 * k, WHITE);
 }
 
 void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers)
@@ -351,9 +367,10 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 void drawClock(bool full)
 {
     display.rtc.getRtcData();
-    drawDate(28, 72, BLACK);
-    drawGearButton();
-    drawBatteryIcon(426, 47, batteryIcon(), BLACK, WHITE);
+    // Top bar (Updates 26, 30): menu top left, date centred, battery top right.
+    drawMenuButton();
+    drawDateCentered();
+    drawTopBattery(BLACK, WHITE);
     drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
     if (clockFace == FACE_VIFTA)
         drawAlarmPill();
@@ -403,15 +420,15 @@ void drawAlarmEditor()
         display.setTextColor(WHITE);
         printLeft(tr(S_COMMON_ON), 54, 537);
         display.setTextColor(BLACK);
-        display.fillCircle(244, 520, 43, WHITE);
+        gFillCircle(244, 520, 43, WHITE);
         drawArt(ART_KNOB_ON, 200, 476, BLACK);
     }
     else
     {
         fillRoundRectF(29, 475, 260, 90, 45, WHITE);
         printLeft(tr(S_COMMON_OFF), 190, 537);
-        display.fillCircle(74, 520, 46, BLACK);
-        display.fillCircle(74, 520, 43, WHITE);
+        gFillCircle(74, 520, 46, BLACK);
+        gFillCircle(74, 520, 43, WHITE);
         drawArt(ART_KNOB_OFF, 30, 476, BLACK);
     }
     addTarget(T_ALARM_SWITCH, 24, 470, 270, 100);
@@ -445,7 +462,7 @@ void drawDoneButton(uint8_t id, Str label)
 {
     fillRoundRectF(324, 478, 260, 100, 18, BLACK); // shadow
     fillRoundRectF(316, 470, 260, 100, 18, BLACK);
-    display.drawRoundRect(318, 472, 256, 96, 16, WHITE);
+    gDrawRoundRect(318, 472, 256, 96, 16, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     const char *text = tr(label);
     // Check and label centred together (KLAR! fits as before; NÄSTA / NEXT too).
@@ -499,14 +516,21 @@ void drawNight(bool full)
     display.rtc.getRtcData();
     char t[8];
     formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
-    bigPrintCentered(BigBold48, t, 300, 88, WHITE);
+    {
+        LayoutOff off;
+        bigPrintCentered(BigBold48, t, 300, 96, WHITE); // centred on y 62, like the buttons
+    }
     display.setTextColor(WHITE);
 
-    // Settings and the battery, where they are on the day clock, so a grown-up
-    // can still change things at bedtime; the moon moves to the left.
-    iconMoon(70, 66, 56, WHITE, BLACK);
-    drawGearButton(WHITE, BLACK);
-    drawBatteryIcon(426, 47, batteryIcon(), WHITE, BLACK);
+    // The same top bar as the day clock (Updates 29, 30): menu top left, battery
+    // top right, so a grown-up can still change things at bedtime. The moon
+    // moves into the sky.
+    drawMenuButton(WHITE, BLACK);
+    drawTopBattery(WHITE, BLACK);
+    {
+        LayoutOff off;
+        iconMoon(504, 140, 56, WHITE, BLACK);
+    }
     iconSparkle(80, 150, 30, WHITE);
     iconSparkle(524, 205, 20, WHITE);
     iconSparkle(94, 394, 18, WHITE);
@@ -554,11 +578,17 @@ static void formatTimeLeft(char *out, size_t size)
 // A filled ellipse, row by row (GFX has none).
 static void fillEllipse(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t color)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillEllipse(lay(cx), lay(cy), layR(rx), layR(ry), color);
+        return;
+    }
     for (int16_t dy = -ry; dy <= ry; dy++)
     {
         float f = 1.0f - (float)dy * dy / ((float)ry * ry);
         int16_t dx = (int16_t)lroundf(rx * sqrtf(f > 0 ? f : 0));
-        display.drawFastHLine(cx - dx, cy + dy, 2 * dx + 1, color);
+        gDrawFastHLine(cx - dx, cy + dy, 2 * dx + 1, color);
     }
 }
 
@@ -569,7 +599,7 @@ void drawTooEarly(bool full)
 
     // Round speech bubble (296,100)-(592,430), its tail pointing at the face.
     fillEllipse(444, 252, 148, 150, WHITE);
-    display.fillTriangle(336, 340, 392, 386, 318, 424, WHITE);
+    gFillTriangle(336, 340, 392, 386, 318, 424, WHITE);
 
     // "För tidigt! Tillbaka i säng!", then how long until the alarm.
     display.setFont(&FreeSans18pt8b);

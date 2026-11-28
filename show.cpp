@@ -368,9 +368,9 @@ void drawShow(bool full)
         for (int i = 0; i < HITS_NEEDED; i++)
         {
             int16_t x = 50 + i * 40;
-            display.fillCircle(x, 136, 12, BLACK);
+            gFillCircle(x, 136, 12, BLACK);
             if (i >= hits)
-                display.fillCircle(x, 136, 9, WHITE);
+                gFillCircle(x, 136, 9, WHITE);
         }
         // The target ring around the hand.
         drawDashedCircle(492, 400, 104, 6, BLACK);

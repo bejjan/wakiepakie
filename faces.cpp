@@ -3,10 +3,9 @@
 #include "app.h"
 #include "sprites.h"
 
-// The G2d picker's mini Vifta (new arms at 10:10 and the neutral head), mask + ink.
-#include "art/vifta_preview_v2.h"
-static const SpriteImage VIFTA_PREVIEW = {0, 0, VIFTA_PREVIEW_V2_W, VIFTA_PREVIEW_V2_H, vifta_preview_v2_mask,
-                                          vifta_preview_v2_ink};
+// The G2d picker's mini Vifta (new arms at 10:10 and the neutral head), run-length.
+#include "art/images_packed.h"
+static const SpriteImage VIFTA_PREVIEW = {0, 0, VIFTA_PREVIEW_V2_W, VIFTA_PREVIEW_V2_H, vifta_preview_v2};
 
 // The arms are the generated Vifta arm set (art/sprites/firmware.json).
 const ArmSprite &ARM_HOUR = *(const ArmSprite *)&ARM_IMAGES[VIFTA_HOUR_ARM];

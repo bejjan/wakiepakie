@@ -5,8 +5,9 @@
 // these pieces.
 
 #include "screens.h"
-#include "qr_portal_url.h"
-#include "qr_wifi_setup.h"
+#include "weather.h"
+#include "art/images_packed.h" // the QR codes, run-length (tools/packimages.py)
+#include "runs.h"
 
 #include <time.h>
 
@@ -591,7 +592,7 @@ void drawWifiSetupPage(bool full)
     if (stage == SETUP_WAITING)
     {
         // The QR code joins the phone to the clock's setup network.
-        gDrawBitmap(56, 128, qr_wifi_setup, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
+        drawRunsBitmap(qr_wifi_setup, 56, 128, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
         display.setFont(&FreeSans12pt8b);
         printCentered(WIFI_SETUP_SSID, 56 + QR_WIFI_SETUP_SIZE / 2, 330);
         static const Str steps[3] = {S_WIFI_STEP1, S_WIFI_STEP2, S_WIFI_STEP3};
@@ -624,7 +625,7 @@ void drawWifiSetupPage(bool full)
         textWrapped(tr(page ? S_WIFI_PAGE_OPEN : S_WIFI_CLOSE_CAMERA), 48, 280, 300, 34, 4);
         display.setFont(&FreeSans12pt8b);
         printCentered(tr(S_WIFI_NO_PAGE), 470, 236, 190);
-        gDrawBitmap(470 - QR_PORTAL_URL_SIZE / 2, 254, qr_portal_url, QR_PORTAL_URL_SIZE, QR_PORTAL_URL_SIZE, BLACK);
+        drawRunsBitmap(qr_portal_url, 470 - QR_PORTAL_URL_SIZE / 2, 254, QR_PORTAL_URL_SIZE, QR_PORTAL_URL_SIZE, BLACK);
         printCentered(WIFI_SETUP_IP, 470, 412, 190);
     }
 
@@ -1044,6 +1045,13 @@ static const char *phaseName(int8_t p)
     return p < 0 ? tr(S_DEV_PHASE_AUTO) : tr(NAMES[p]);
 }
 
+static const char *weatherName(int8_t w)
+{
+    static const Str NAMES[] = {S_DEV_WEATHER_NONE, S_DEV_WEATHER_SUN, S_DEV_WEATHER_CLOUDS, S_DEV_WEATHER_RAIN,
+                                S_DEV_WEATHER_SNOW};
+    return w < 0 ? tr(S_DEV_PHASE_AUTO) : tr(NAMES[w]);
+}
+
 static void iconFaceRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconFace(cx, cy, s, c); }
 
 void drawDevToolsPage(bool full)
@@ -1053,6 +1061,8 @@ void drawDevToolsPage(bool full)
     techRowAt(102 + 70, iconMoonRow, S_DEV_PHASE, phaseName(devPhase), T_DEV_PHASE, false);
     techRow(2, iconBell, S_DEV_START_ALARM, nullptr, T_DEV_START_ALARM);
     techRow(3, iconSpeaker, S_DEV_TESTS, nullptr, T_DEV_TESTS);
+    // Kompis's weather moods (Update 40), without waiting for the weather.
+    techRowAt(102 + 70 * 4, iconSun, S_DEV_WEATHER, weatherName(devWeather), T_DEV_WEATHER, false);
     show(full);
 }
 
@@ -1211,7 +1221,7 @@ void techTarget(uint8_t id)
         {
             devMode = !devMode;
             if (!devMode)
-                devPhase = -1; // back to the real time of day
+                devPhase = devWeather = -1; // back to the real time of day and weather
             saveSettings();
             drawScreen(false);
         }
@@ -1234,6 +1244,11 @@ void techTarget(uint8_t id)
             showStart();
         else if (id == T_DEV_TESTS)
             goTo(SCR_TESTS);
+        else if (id == T_DEV_WEATHER)
+        {
+            devWeather = devWeather >= WEATHER_SNOW ? -1 : devWeather + 1; // auto, none, sun, clouds, rain, snow
+            drawScreen(false);
+        }
         break;
 
     case SCR_NIGHT_MODE:

@@ -4,6 +4,7 @@
 
 #include "screens.h"
 #include "sprites.h"
+#include "weather.h"
 
 ScreenId screen = SCR_CLOCK;
 unsigned long lastInteraction = 0;
@@ -23,6 +24,13 @@ int nowMinuteOfDay()
 
 static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
 static unsigned long tickleUntil = 0;         // Kompis laughs for a moment after a tap
+static WeatherMood shownWeather = WEATHER_NONE; // the weather sky the clock was last drawn with
+
+// Kompis follows the weather in the daytime only (Update 40): dusk, dawn and night win.
+static WeatherMood clockWeather(DayPhase phase)
+{
+    return clockFace == FACE_KOMPIS && phase == PHASE_DAY ? weatherMood() : WEATHER_NONE;
+}
 
 int wakeMinuteOfDay()
 {
@@ -217,6 +225,9 @@ void screensTick()
         return;
     }
 
+    if (weatherTakeChange() && screen == SCR_CLOCK && clockFace == FACE_KOMPIS)
+        drawScreen(clockWeather(dayPhase(m)) != shownWeather);
+
     if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
     {
         tickleUntil = 0;
@@ -253,7 +264,8 @@ void screensTick()
             else
                 // A full refresh when dusk or dawn starts or ends (the whole sky changes),
                 // and an hourly clean-up of the ghosting unless someone is using the clock.
-                drawScreen((screen == SCR_CLOCK && dayPhase(m) != shownClockPhase) ||
+                drawScreen((screen == SCR_CLOCK && (dayPhase(m) != shownClockPhase ||
+                                                    clockWeather(dayPhase(m)) != shownWeather)) ||
                            (newHour && millis() - lastInteraction > 20000));
         }
         else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
@@ -336,24 +348,80 @@ static void drawBottomAlarmPill()
     {
         char t[8];
         formatTime(t, sizeof(t), alarmHour, alarmMinute);
-        display.setFont(&FreeSansBold24pt8b);
         int16_t left = 300 - (34 + textWidth(t)) / 2; // the bell and the time, centred
         iconBell(left + 13, 543, 32, BLACK);
         printLeft(t, left + 34, 560);
     }
     else
     {
-        iconBell(262, 543, 32, BLACK);
-        fillThickLine(246, 527, 278, 559, 4, BLACK); // crossed out
-        fillThickLine(249, 524, 281, 556, 2, WHITE);
-        printLeft(tr(S_COMMON_OFF_TILE), 292, 560);
+        int16_t left = 300 - (40 + textWidth(tr(S_COMMON_OFF_TILE))) / 2; // the bell and "Av", centred
+        iconBellOff(left + 18, 543, 36, BLACK);
+        printLeft(tr(S_COMMON_OFF_TILE), left + 40, 560);
     }
     addTarget(T_ALARM_CARD, 199, 508, 202, 70);
 }
 
+// A filled weather icon in a box of size s (Update 40's chip): sun, cloud,
+// cloud with rain, cloud with snow. Final coordinates.
+static void iconWeather(WeatherMood m, int16_t cx, int16_t cy, int16_t s, uint16_t c)
+{
+    if (m == WEATHER_SUN)
+    {
+        int16_t r = s * 22 / 100;
+        display.fillCircle(cx, cy, r, c);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * (float)M_PI / 4, r0 = r + s * 0.08f, r1 = s * 0.48f;
+            fillThickLine(cx + r0 * cosf(a), cy + r0 * sinf(a), cx + r1 * cosf(a), cy + r1 * sinf(a), 3, c);
+        }
+        return;
+    }
+    // The cloud: three puffs on a flat bottom, raised when rain or snow falls from it.
+    int16_t cy0 = m == WEATHER_CLOUDS ? cy + s / 10 : cy - s / 8;
+    int16_t u = s / 2; // half the box
+    display.fillCircle(cx - u * 45 / 100, cy0 + u * 5 / 100, u * 38 / 100, c);
+    display.fillCircle(cx + u * 2 / 100, cy0 - u * 20 / 100, u * 52 / 100, c);
+    display.fillCircle(cx + u * 52 / 100, cy0 + u * 8 / 100, u * 35 / 100, c);
+    fillRoundRectF(cx - u * 80 / 100, cy0, u * 167 / 100, u * 43 / 100, u * 20 / 100, c);
+    int16_t below = cy0 + u * 43 / 100 + 4;
+    for (int i = 0; i < 3; i++)
+    {
+        int16_t x = cx - u * 45 / 100 + i * u * 45 / 100;
+        if (m == WEATHER_RAIN)
+            fillThickLine(x + 2, below, x - 2, below + 7, 3, c);
+        else if (m == WEATHER_SNOW)
+            display.fillCircle(x, below + 3 + (i % 2) * 2, 3, c);
+    }
+}
+
+// The temperature chip (Update 40): the weather icon and the degrees, top right
+// under the battery. Display only for now (the W1 weather hub isn't designed).
+static void drawWeatherChip(WeatherMood m, int temp)
+{
+    LayoutOff off;
+    const int16_t x = 444, y = 150, w = 124, h = 52, icon = 36, gap = 6;
+    fillRoundRectF(x, y, w, h, 26, BLACK);
+    fillRoundRectF(x + 3, y + 3, w - 6, h - 6, 23, WHITE);
+    // The degrees in 16 pt bold, with the degree sign drawn as a ring.
+    char t[8];
+    snprintf(t, sizeof(t), "%d", temp);
+    int16_t inkLeft = 0, textW = bigTextWidth(BigBold16, t, &inkLeft);
+    const int16_t ring = 5, cap = 22;
+    int16_t total = icon + gap + textW + 3 + 2 * ring;
+    int16_t left = x + (w - total) / 2, baseline = y + h / 2 + cap / 2;
+    iconWeather(m, left + icon / 2, y + h / 2, icon, BLACK);
+    int16_t textX = left + icon + gap;
+    bigPrint(BigBold16, t, textX - inkLeft, baseline, BLACK);
+    int16_t rx = textX + textW + 3 + ring, ry = baseline - cap + ring;
+    display.fillCircle(rx, ry, ring, BLACK);
+    display.fillCircle(rx, ry, ring - 2, WHITE);
+}
+
 // Kompis (Update 39): the night screen's layout in day colours. The time and
 // the date at the top, the character in the middle among sparkles, its face
-// following the day (refreshed at dawn, happy by day, tired at dusk).
+// following the day (refreshed at dawn, happy by day, tired at dusk). In the
+// daytime it follows the weather too (Update 40): cool in the sun, neutral
+// under clouds, side-eyeing the rain, star-eyed in the snow, on a weather sky.
 static void drawKompis()
 {
     {
@@ -368,18 +436,27 @@ static void drawKompis()
         display.setFont(&FreeSans12pt8b);
         printCentered(date, 300, 120, 300);
     }
-    iconSparkle(80, 150, 30, BLACK);
-    iconSparkle(164, 242, 14, BLACK);
-    iconSparkle(524, 205, 20, BLACK);
-    iconSparkle(94, 394, 18, BLACK);
-    iconSparkle(541, 432, 30, BLACK);
+    if (shownWeather == WEATHER_NONE) // no sparkles on the weather skies
+    {
+        iconSparkle(80, 150, 30, BLACK);
+        iconSparkle(164, 242, 14, BLACK);
+        iconSparkle(524, 205, 20, BLACK);
+        iconSparkle(94, 394, 18, BLACK);
+        iconSparkle(541, 432, 30, BLACK);
+    }
     bool tickled = tickleUntil && (long)(millis() - tickleUntil) < 0;
-    ExpressionId face = tickled                           ? EXPR_LAUGH
-                        : shownClockPhase == PHASE_DUSK   ? EXPR_TIRED
-                        : shownClockPhase == PHASE_DAWN   ? EXPR_REFRESHED
-                                                          : EXPR_HAPPY;
+    ExpressionId face = tickled                            ? EXPR_LAUGH
+                        : shownClockPhase == PHASE_DUSK    ? EXPR_TIRED
+                        : shownClockPhase == PHASE_DAWN    ? EXPR_REFRESHED
+                        : shownWeather == WEATHER_SUN      ? EXPR_COOL
+                        : shownWeather == WEATHER_CLOUDS   ? EXPR_NEUTRAL
+                        : shownWeather == WEATHER_RAIN     ? EXPR_SUSPICIOUS
+                        : shownWeather == WEATHER_SNOW     ? EXPR_EXCITED
+                                                           : EXPR_HAPPY;
     drawCharacter(face, 1, 150, 140);
     addTarget(T_KOMPIS_AVATAR, 150, 140, 300, 300);
+    if (shownWeather != WEATHER_NONE)
+        drawWeatherChip(shownWeather, weatherTemperature());
     if (tickled)
     {
         LayoutOff off;
@@ -465,6 +542,9 @@ void drawClock(bool full)
         fillDither(0, 0, 600, 600, 4);
     else if (shownClockPhase == PHASE_DAWN)
         fillDither(0, 0, 600, 600, 2);
+    // Kompis's weather skies (Update 40): white clouds, sun, rain or snow on a dithered sky.
+    shownWeather = clockWeather(shownClockPhase);
+    drawWeatherSky(shownWeather);
     // Top bar (Updates 26, 30): menu top left, the date (or Kompis's time and
     // date) centred, battery top right (the bug in developer mode).
     drawMenuButton();

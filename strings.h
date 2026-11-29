@@ -136,6 +136,12 @@ enum Lang : uint8_t
     X(DEV_PHASE_DAWN, "gryning", "dawn")                                                                           \
     X(DEV_START_ALARM, "Starta väckningen", "Start the alarm")                                                     \
     X(DEV_TESTS, "Tester", "Tests")                                                                                \
+    X(DEV_WEATHER, "Väder", "Weather")                                                                             \
+    X(DEV_WEATHER_NONE, "inget", "none")                                                                           \
+    X(DEV_WEATHER_SUN, "sol", "sun")                                                                               \
+    X(DEV_WEATHER_CLOUDS, "moln", "clouds")                                                                        \
+    X(DEV_WEATHER_RAIN, "regn", "rain")                                                                            \
+    X(DEV_WEATHER_SNOW, "snö", "snow")                                                                             \
     X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
     /* Location (T8), clock (T9), reset (T10) */                                                                   \
     X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \

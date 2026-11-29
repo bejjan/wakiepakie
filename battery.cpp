@@ -1,7 +1,8 @@
 #include "battery.h"
 
 #include "app.h"
-#include "art/battery.h"
+#include "art/images_packed.h" // the battery, run-length (tools/packimages.py)
+#include "runs.h"
 
 // The 4TEMPERA's battery; the gauge uses it to compute the state of charge.
 static const uint16_t BATTERY_CAPACITY_MAH = 1200;
@@ -117,7 +118,7 @@ void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon state, uint16_t ink, uint
     case BATTERY_CHARGING: bits = battery_charging; break;
     default: return; // BATTERY_NONE: no icon
     }
-    display.drawBitmap(x, y, bits, BATTERY_W, BATTERY_H, ink);
+    drawRuns(bits, BATTERY_W, BATTERY_H, x, y, 1, -1, ink);
 }
 
 void batteryPrintStatus()

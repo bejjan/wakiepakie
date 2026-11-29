@@ -10,9 +10,9 @@ Inputs (the source of truth, see docs/sprites.md):
     art/sprites/firmware.json               which images go into flash, and at which sizes
 
 Every source PNG is RGBA with alpha exactly 0 or 255 and opaque pixels exactly
-black or white. Each built image becomes two packed 1-bit planes, MSB = left:
-a mask (1 = opaque) and an ink plane (1 = black, only meaningful where opaque),
-cropped to the opaque pixels. The crop's offset in the canvas is kept, so all
+black or white. Each built image is cropped to its opaque pixels and stored as
+a run-length stream of transparent, white and black pixels (tools/imageruns.py,
+runs.h in the firmware), about a quarter of the size of two 1-bit planes. The crop's offset in the canvas is kept, so all
 expressions of a character share one origin and switching them doesn't jump.
 
 Smaller sizes divide the 300 px canvas by 2, 3 or 4 with nearest-neighbour
@@ -28,6 +28,9 @@ import os
 import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from imageruns import encode_checked, c_array  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'art', 'sprites')
@@ -89,21 +92,9 @@ def crop(mask, ink):
     return (x0, y0, x1 - x0, y1 - y0, [r[x0:x1] for r in mask[y0:y1]], [r[x0:x1] for r in ink[y0:y1]])
 
 
-def pack(rows):
-    out = []
-    for row in rows:
-        for i in range(0, len(row), 8):
-            chunk = row[i:i + 8] + [0] * (8 - len(row[i:i + 8]))
-            out.append(sum(b << (7 - k) for k, b in enumerate(chunk)))
-    return out
-
-
-def c_array(name, data):
-    lines = [f'static const uint8_t {name}[] PROGMEM = {{ // {len(data)} bytes']
-    for i in range(0, len(data), 24):
-        lines.append('    ' + ', '.join(f'0x{b:02X}' for b in data[i:i + 24]) + ',')
-    lines.append('};')
-    return '\n'.join(lines)
+def runs(mask, ink):
+    """The image as the firmware's run-length stream (tools/imageruns.py)."""
+    return encode_checked([0 if not m else (2 if k else 1) for mr, kr in zip(mask, ink) for m, k in zip(mr, kr)])
 
 
 def ident(s):
@@ -136,20 +127,20 @@ def main():
         if name not in limbs:
             limbs.append(name)
 
-    data_parts, table_heads, table_limbs, total = [], {}, {}, 0
+    data_parts, table_heads, table_limbs, total, raw = [], {}, {}, 0, 0
     previews = []
 
     method = config.get('downscale', 'nearest')
 
     def build(label, mask, ink, d):
-        nonlocal total
+        nonlocal total, raw
         m, i = downscale(mask, ink, d, method)
         x, y, w, h, m, i = crop(m, i)
-        mp, ip = pack(m), pack(i)
-        total += len(mp) + len(ip)
-        data_parts.append(c_array(f'{label}_mask', mp))
-        data_parts.append(c_array(f'{label}_ink', ip))
-        data_parts.append(f'static const SpriteImage {label} = {{{x}, {y}, {w}, {h}, {label}_mask, {label}_ink}};')
+        data = runs(m, i)
+        total += len(data)
+        raw += 2 * ((w + 7) // 8) * h
+        data_parts.append(c_array(f'{label}_runs', data))
+        data_parts.append(f'static const SpriteImage {label} = {{{x}, {y}, {w}, {h}, {label}_runs}};')
         previews.append((label, x, y, w, h, m, i, d))
         return label
 
@@ -181,11 +172,11 @@ def main():
         w, h = len(mask[0]), len(mask)
         if [w, h] != a['tight_size_px']:
             sys.exit(f'{name}.png is {w}x{h}, anchors.json says {a["tight_size_px"]}')
-        mp, ip = pack(mask), pack(ink)
-        total += len(mp) + len(ip)
-        data_parts.append(c_array(f'arm_{name}_mask', mp))
-        data_parts.append(c_array(f'arm_{name}_ink', ip))
-        arm_rows.append(f'    {{arm_{name}_mask, arm_{name}_ink, {w}, {h}, {a["pivot_px"][0]}, {a["pivot_px"][1]}, '
+        data = runs(mask, ink)
+        total += len(data)
+        raw += 2 * ((w + 7) // 8) * h
+        data_parts.append(c_array(f'arm_{name}_runs', data))
+        arm_rows.append(f'    {{arm_{name}_runs, {w}, {h}, {a["pivot_px"][0]}, {a["pivot_px"][1]}, '
                         f'{a["radius_px"]}}}, // {name}')
 
     # ---- sprites_gen.h: declarations for everyone.
@@ -200,17 +191,17 @@ def main():
     hdr += [f'    LIMB_{ident(l)},' for l in limbs] + ['    LIMB_COUNT,', '};', '',
             f'const int16_t SPRITE_CANVAS = {CANVAS}; // every head and hand is placed on this canvas',
             f'const int SPRITE_SCALES = {SCALES};     // canvas divisors 1..{SCALES}', '',
-            '// One built image: two 1-bit planes (MSB = left, rows padded to bytes), cropped;',
+            '// One built image, cropped, as a run-length stream (runs.h: transparent, white, black);',
             '// x, y: where the crop sits in its (scaled) canvas.',
-            'struct SpriteImage', '{', '    int16_t x, y, w, h;', '    const uint8_t *mask; // 1 = opaque',
-            '    const uint8_t *ink;  // 1 = black (where opaque)', '};', '',
+            'struct SpriteImage', '{', '    int16_t x, y, w, h;', '    const uint8_t *runs;', '};', '',
             '// [character][expression or hand][divisor - 1]; nullptr where not built (firmware.json).',
             'extern const SpriteImage *const SPRITE_HEADS[CHARACTER_COUNT][EXPRESSION_COUNT][SPRITE_SCALES];',
             'extern const SpriteImage *const SPRITE_LIMBS[CHARACTER_COUNT][LIMB_COUNT][SPRITE_SCALES];',
             '// The hands the manifest puts on each expression (bit per LimbId), drawn after the head.',
             'extern const uint32_t EXPRESSION_LIMBS[CHARACTER_COUNT][EXPRESSION_COUNT];', '',
             '// Vifta arms: tight sprites, upright, rotated clockwise about the pivot (anchors.json).',
-            'struct ArmImage', '{', '    const uint8_t *mask, *ink;', '    int16_t w, h, pivotX, pivotY, radius;',
+            'struct ArmImage', '{', '    const uint8_t *runs; // runs.h; unpacked into RAM to rotate',
+            '    int16_t w, h, pivotX, pivotY, radius;',
             '};', 'enum ArmImageId : uint8_t', '{']
     hdr += [f'    ARM_IMAGE_{ident(n)},' for n in arm_names] + ['    ARM_IMAGE_COUNT,', '};',
             'extern const ArmImage ARM_IMAGES[ARM_IMAGE_COUNT];',
@@ -251,7 +242,8 @@ def main():
     out += ['};', '', 'const ArmImage ARM_IMAGES[ARM_IMAGE_COUNT] = {'] + arm_rows + ['};', '']
     open(os.path.join(ROOT, 'art', 'sprites_data.h'), 'w').write('\n'.join(out))
     print(f'{len(characters)} characters, {len(expressions)} expressions, {len(table_heads)} heads, '
-          f'{len(table_limbs)} hands, {len(arm_names)} arms: {total} bytes of bitmaps')
+          f'{len(table_limbs)} hands, {len(arm_names)} arms: {total} bytes of runs '
+          f'({raw} bytes as two planes, {100 * total // max(raw, 1)} %)')
 
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)

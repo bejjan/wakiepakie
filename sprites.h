@@ -2,9 +2,9 @@
 // tools/spritegen.py from art/sprites/ into art/sprites_gen.h / sprites_data.h.
 // See docs/sprites.md for adding a character, an expression or an arm set.
 //
-// Each image has an opacity mask and an ink plane: transparent pixels leave
-// the frame alone, opaque ones are drawn black or white, so a face covers
-// whatever is under it (an arm passing behind the head).
+// Each image is a run-length stream (runs.h) of transparent, white and black
+// pixels: transparent ones leave the frame alone, opaque ones are drawn black or
+// white, so a face covers whatever is under it (an arm passing behind the head).
 #pragma once
 
 #include "art/sprites_gen.h"

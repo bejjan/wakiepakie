@@ -17,7 +17,9 @@ picked under Inställningar → Vem väcker?
 | `art/sprites/vifta_arms/*.png`, `anchors.json` | The arm sprites (tight and 401×401 centred) with their pivots and radii. |
 | `art/sprites/firmware.json` | What goes into flash: which heads and hands at which size, mirrored hands, which arms are the hour and minute hand. |
 | `tools/spritegen.py` | The generator (Python 3 + Pillow). |
-| `art/sprites_gen.h`, `art/sprites_data.h` | **Generated**, don't edit: enums, tables and bitmaps. |
+| `tools/imageruns.py` | The run-length image format, shared with `tools/packimages.py` (icons, battery, QR codes, Vifta preview → `art/images_packed.h`). |
+| `art/sprites_gen.h`, `art/sprites_data.h` | **Generated**, don't edit: enums, tables and image data. |
+| `runs.h` / `runs.cpp` | Drawing (and unpacking) run-length images. |
 | `sprites.h` / `sprites.cpp` | Drawing: `drawCharacter`, `drawHand`, `drawSpriteImage`. |
 | `faces.cpp` | The roles: which expression, size and hands each UI place uses. |
 
@@ -32,10 +34,13 @@ background, so transparency shows.
 
 ## How an image is stored
 
-Each image is two packed 1-bit planes, MSB = leftmost pixel, rows padded to bytes:
-
-- **mask:** 1 = opaque;
-- **ink:** 1 = black, 0 = white, where opaque.
+Each pixel is transparent, white or black, and each image is stored as runs of
+equal pixels, row after row (runs continue across row ends). A run takes one
+byte: which of the other two kinds it is, and its length (up to 120; longer runs
+take two or three bytes). `tools/imageruns.py` has the details. That's about a
+quarter of the size of two 1-bit planes, and drawing needs no unpacking: each
+run becomes one rectangle. Only the Vifta arms, which are rotated pixel by pixel,
+are unpacked into RAM (once, about 1.2 KB each).
 
 Transparent pixels leave the frame alone. White pixels inside a face or hand are
 opaque, so a head covers the arms passing behind it. Images are cropped to their
@@ -96,6 +101,7 @@ dial centre is (300, 316), and the dial keeps its size with the padding.
 | I6 Du är uppe, O7 Nu kör vi | pumped + both fists | |
 | I7 För tidigt (show), E4 | tired | E4 inverted |
 | Kompis face (the default) | happy; laugh when tickled, tired at dusk, refreshed at dawn, 1:1 | drawn directly in `drawKompis()`, not a role |
+| Kompis weather moods (sun / clouds / rain / snow) | cool / neutral / suspicious / excited, 1:1 | daytime only, on the weather skies |
 | G2d Kompis preview | neutral, ¼ | |
 | E2 PÅ/AV knob | neutral / sleeping, ¼ | |
 | E2c Jag kommer | cool | |
@@ -108,16 +114,15 @@ dial centre is (300, 316), and the dial keeps its size with the padding.
 | O2 Wi-Fi question | thinking | |
 | G2e picker | neutral, 1:1 | |
 
-Built but unused for now: surprised, suspicious, angry, determined, idea,
-waking_up and refreshed are in the source and manifest, but not in
-`firmware.json`, so they aren't built.
+Built but unused for now: surprised, angry, determined, idea and waking_up are
+in the source and manifest, but not in `firmware.json`, so they aren't built.
 
 The G2d picker's Vifta preview is a separate mask + ink bitmap from the design
 (`art/vifta_preview_v2.h`, the new arms at 10:10).
 
 ## Flash
 
-The built set is about 390 KB of bitmaps (`spritegen.py` prints the total),
-replacing about 140 KB of old art. The firmware is about 1.83 MB of the 1.97 MB
-update slot. To make room later, build fewer sizes in `firmware.json`, or
-run-length encode the planes (the masks are mostly long runs).
+The built set is about 111 KB of runs, against 448 KB as two planes
+(`spritegen.py` prints both). With the icons, battery, QR codes and Vifta
+preview packed the same way (23.5 KB → 12.6 KB), the firmware is about 1.54 MB
+of the 1.97 MB update slot. The fonts are plain GFX / big-font bitmaps.

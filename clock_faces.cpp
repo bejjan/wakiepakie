@@ -3,6 +3,7 @@
 // preview on the "VILKEN KLOCKA?" picker.
 
 #include "screens.h"
+#include "runs.h"
 #include "sprites.h"
 #include "sun.h"
 
@@ -184,7 +185,32 @@ static void drawSunIcons(int16_t cx, int16_t cy, int16_t radius, int16_t size)
 
 static inline bool bitAt(const uint8_t *p, int w, int x, int y)
 {
-    return pgm_read_byte(p + y * ((w + 7) / 8) + x / 8) & (0x80 >> (x & 7));
+    return p[y * ((w + 7) / 8) + x / 8] & (0x80 >> (x & 7));
+}
+
+// The arms are rotated pixel by pixel, so they're unpacked from their runs into
+// RAM once (about 1.2 KB each) and kept.
+static bool armPlanes(const ArmSprite &a, const uint8_t **mask, const uint8_t **ink)
+{
+    static const uint8_t *keys[4];
+    static uint8_t *planes[4];
+    int slot = 0;
+    while (slot < 4 && keys[slot] && keys[slot] != a.runs)
+        slot++;
+    if (slot == 4)
+        return false;
+    size_t bytes = (size_t)(a.w + 7) / 8 * a.h;
+    if (!keys[slot])
+    {
+        planes[slot] = (uint8_t *)malloc(2 * bytes);
+        if (!planes[slot])
+            return false;
+        unpackRuns(a.runs, a.w, a.h, planes[slot], planes[slot] + bytes);
+        keys[slot] = a.runs;
+    }
+    *mask = planes[slot];
+    *ink = planes[slot] + bytes;
+    return true;
 }
 
 // An upright sprite rotated clockwise by deg around its pivot, placed with the pivot at (cx, cy).
@@ -196,7 +222,8 @@ static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
         drawArm(a, lay(cx), lay(cy), deg);
         return;
     }
-    if (!a.mask)
+    const uint8_t *mask = nullptr, *ink = nullptr;
+    if (!a.runs || !armPlanes(a, &mask, &ink))
     {
         // Without art/: a plain thick hand.
         float r = (a.h - (a.h - a.pivotY)) * 0.75f, rad = (deg - 90) * DEG_TO_RAD;
@@ -209,9 +236,9 @@ static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
         {
             const int sx = lroundf(c * dx + s * dy) + a.pivotX; // inverse rotation into sprite space
             const int sy = lroundf(-s * dx + c * dy) + a.pivotY;
-            if (sx < 0 || sy < 0 || sx >= a.w || sy >= a.h || !bitAt(a.mask, a.w, sx, sy))
+            if (sx < 0 || sy < 0 || sx >= a.w || sy >= a.h || !bitAt(mask, a.w, sx, sy))
                 continue;
-            gDrawPixel(cx + dx, cy + dy, bitAt(a.ink, a.w, sx, sy) ? BLACK : WHITE);
+            gDrawPixel(cx + dx, cy + dy, bitAt(ink, a.w, sx, sy) ? BLACK : WHITE);
         }
 }
 

@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.8.0"
+#define FW_VERSION "0.9.0"
 
 extern Inkplate display;
 
@@ -273,6 +273,7 @@ enum TargetId : uint8_t
     T_DEV_PHASE,
     T_DEV_START_ALARM,
     T_DEV_TESTS,
+    T_DEV_WEATHER,
     T_NIGHT_START_ROW,
     T_NIGHT_END_ROW,
     T_DUSK_ROW,
@@ -341,7 +342,6 @@ void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
 void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c);
 void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c);
 void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c);
-void gDrawBitmap(int16_t x, int16_t y, const uint8_t *bits, int16_t w, int16_t h, uint16_t c);
 void gDrawPixel(int16_t x, int16_t y, uint16_t c);
 void gDrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c);
 struct LayoutOff                         // draw as is, for the lifetime of this object

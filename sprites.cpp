@@ -1,6 +1,7 @@
 #include "sprites.h"
 
 #include "app.h"
+#include "runs.h"
 #include "art/sprites_data.h"
 
 void drawSpriteImage(const SpriteImage *img, int16_t canvasX, int16_t canvasY, uint8_t zoom, bool inverted)
@@ -13,34 +14,9 @@ void drawSpriteImage(const SpriteImage *img, int16_t canvasX, int16_t canvasY, u
         drawSpriteImage(img, lay(canvasX), lay(canvasY), zoom, inverted);
         return;
     }
-    const int16_t rowBytes = (img->w + 7) / 8;
-    const int16_t x0 = canvasX + img->x * zoom, y0 = canvasY + img->y * zoom;
-    for (int16_t row = 0; row < img->h; row++)
-    {
-        const uint8_t *m = img->mask + row * rowBytes, *k = img->ink + row * rowBytes;
-        // Runs of equal pixels (transparent, black or white) become one rectangle each.
-        int16_t runStart = 0;
-        int8_t runKind = -1; // -1 transparent, 0 white, 1 black
-        for (int16_t col = 0; col <= img->w; col++)
-        {
-            int8_t kind = -1;
-            if (col < img->w)
-            {
-                uint8_t bit = 0x80 >> (col & 7);
-                if (pgm_read_byte(m + col / 8) & bit)
-                    kind = (pgm_read_byte(k + col / 8) & bit) ? 1 : 0;
-            }
-            if (kind == runKind && col < img->w)
-                continue;
-            if (runKind >= 0)
-            {
-                bool black = (runKind == 1) != inverted;
-                fillRectF(x0 + runStart * zoom, y0 + row * zoom, (col - runStart) * zoom, zoom, black ? BLACK : WHITE);
-            }
-            runStart = col;
-            runKind = kind;
-        }
-    }
+    // Each run of transparent, white or black pixels (runs.h) becomes one rectangle.
+    drawRuns(img->runs, img->w, img->h, canvasX + img->x * zoom, canvasY + img->y * zoom, zoom,
+             inverted ? BLACK : WHITE, inverted ? WHITE : BLACK);
 }
 
 static const SpriteImage *nearest(const SpriteImage *const sizes[SPRITE_SCALES], uint8_t divisor, uint8_t *built)

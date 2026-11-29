@@ -70,6 +70,7 @@ void iconFace(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // a face:
 void iconBolt(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // lightning: Hur vild?
 void iconPalette(int16_t cx, int16_t cy, int16_t size, uint16_t color); // paint palette: Utseende
 void iconBug(int16_t cx, int16_t cy, int16_t size, uint16_t color);   // developer mode
+void iconBellOff(int16_t cx, int16_t cy, int16_t size, uint16_t color); // the alarm-off pill
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);

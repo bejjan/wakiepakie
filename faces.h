@@ -62,7 +62,7 @@ const Art &art(ArtId id);
 // a mask plane (what to draw) and an ink plane (black or white).
 struct ArmSprite
 {
-    const uint8_t *mask, *ink;
+    const uint8_t *runs; // runs.h; unpacked into RAM the first time it's drawn
     int16_t w, h, pivotX, pivotY, radius;
 };
 extern const ArmSprite &ARM_HOUR, &ARM_MINUTE;

@@ -90,10 +90,11 @@ The clock works fully offline (set the time over serial with `T`). With Wi-Fi it
 
 - **Setup:** TEKNIK → Wi-Fi → "Anslut med telefonen" opens an open access point `wakiepakie-setup` for 5 minutes, with a captive portal at 192.168.4.1. The on-screen QR code joins it. Pick a network and type the password. Credentials are stored on the device only (Preferences) and never printed.
 - **Sync:** NTP with Europe/Stockholm time (summer time included), written to the RTC. It connects at boot, daily at 03:00 and while the Wi-Fi or update page is open, never during the wake-up show, and turns the radio off afterwards.
+- **Weather:** while Kompis is the clock face and it isn't night, the clock also connects every 30 minutes and fetches the current temperature and weather code from [Open-Meteo](https://open-meteo.com) (no key, plain HTTP; only the chosen city's coordinates are sent). `weather.cpp` maps the code to a mood: sun, clouds, rain or snow, each with its own expression and a dithered sky drawn in code (`skies.cpp`, a port of the design's `art/weather_skies/weather_sky.py`; the PNGs there are the reference). Without Wi-Fi, or with data older than three hours, Kompis looks as usual. Serial `B` fetches now, and `B 1`..`B 4` (or the developer tools' *Väder* row) force a mood.
 
 ### Updates over Wi-Fi (OTA)
 
-The clock updates itself from this repo's GitHub releases. The partition scheme has two app slots (`min_spiffs` in `sketch.yaml`, 2 × 1.9 MB; the firmware is ~1.3 MB), so a new version is written next to the running one.
+The clock updates itself from this repo's GitHub releases. The partition scheme has two app slots (`min_spiffs` in `sketch.yaml`, 2 × 1.9 MB; the firmware is ~1.5 MB), so a new version is written next to the running one.
 
 - **The release:** `scripts/release.sh` builds the firmware, writes `manifest.json` (`version`, `url`, `size`, `sha256`) and publishes both files as release `v<FW_VERSION>` with `gh`. Bump `FW_VERSION` in `app.h` first, and commit and push.
 - **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from TEKNIK → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
@@ -122,7 +123,7 @@ The titles and the settings menus' labels use **Born2bSporty** by JapanYoshi (Bi
 
 ### Characters and the Vifta arms
 
-The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image has a transparency mask and a black/white plane, so faces cover what's under them. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
+The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image is stored run-length coded (transparent, white or black pixels, about a quarter of the size of plain bitmaps), so faces cover what's under them; the icons, battery and QR codes are packed the same way by `python3 tools/packimages.py`. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
 
 ### Host tests
 

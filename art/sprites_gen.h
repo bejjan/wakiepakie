@@ -45,13 +45,12 @@ enum LimbId : uint8_t
 const int16_t SPRITE_CANVAS = 300; // every head and hand is placed on this canvas
 const int SPRITE_SCALES = 4;     // canvas divisors 1..4
 
-// One built image: two 1-bit planes (MSB = left, rows padded to bytes), cropped;
+// One built image, cropped, as a run-length stream (runs.h: transparent, white, black);
 // x, y: where the crop sits in its (scaled) canvas.
 struct SpriteImage
 {
     int16_t x, y, w, h;
-    const uint8_t *mask; // 1 = opaque
-    const uint8_t *ink;  // 1 = black (where opaque)
+    const uint8_t *runs;
 };
 
 // [character][expression or hand][divisor - 1]; nullptr where not built (firmware.json).
@@ -63,7 +62,7 @@ extern const uint32_t EXPRESSION_LIMBS[CHARACTER_COUNT][EXPRESSION_COUNT];
 // Vifta arms: tight sprites, upright, rotated clockwise about the pivot (anchors.json).
 struct ArmImage
 {
-    const uint8_t *mask, *ink;
+    const uint8_t *runs; // runs.h; unpacked into RAM to rotate
     int16_t w, h, pivotX, pivotY, radius;
 };
 enum ArmImageId : uint8_t

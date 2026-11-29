@@ -30,6 +30,8 @@
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
 //   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
+//   B              fetch the weather now (Kompis's moods); "B n" forces a mood (0 none, 1 sun, 2 clouds,
+//                  3 rain, 4 snow), "B -1" back to the real weather
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
@@ -42,6 +44,7 @@
 #include "screens.h"
 #include "sun.h"
 #include "sprites.h"
+#include "weather.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -481,9 +484,13 @@ void runDemo(void (*demo)())
 
 const unsigned long TOUCH_LIGHT_MS = 15000;
 const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
-const unsigned long TOUCH_LIGHT_FADE_STEP_MS = 25; // fading out from 45 takes about a second
-static unsigned long touchLightUntil = 0, lastFadeStep = 0;
+// Fading out: the eye sees steps near the top much less than near the bottom, so
+// an even drop looked slow, then fast. A cubic ease-out drops quickly first and
+// lingers softly at the end.
+const unsigned long TOUCH_LIGHT_FADE_MS = 1300, TOUCH_LIGHT_FADE_STEP_MS = 15;
+static unsigned long touchLightUntil = 0, lastFadeStep = 0, fadeStartedAt = 0;
 static int touchLightLevel = 0; // the brightness now, while lit or fading (0 = off)
+static int fadeFrom = 0;        // the brightness the fade started from
 static bool touchLightFading = false;
 
 void touchLight()
@@ -530,18 +537,25 @@ static void touchLightTick()
     {
         touchLightUntil = 0;
         touchLightFading = !showActive() && touchLightLevel > 0; // fade out rather than switch off
-        lastFadeStep = millis();
+        lastFadeStep = fadeStartedAt = millis();
+        fadeFrom = touchLightLevel;
     }
     if (touchLightFading && millis() - lastFadeStep >= TOUCH_LIGHT_FADE_STEP_MS)
     {
         lastFadeStep = millis();
+        float left = 1.0f - (float)(millis() - fadeStartedAt) / TOUCH_LIGHT_FADE_MS; // 1 -> 0
+        int level = left > 0 ? (int)ceilf(fadeFrom * left * left * left) : 0;
         if (showActive())
             touchLightFading = false; // the sunrise light took over
-        else if (--touchLightLevel > 0)
-            display.frontlight.setBrightness(touchLightLevel);
+        else if (level > 0)
+        {
+            if (level != touchLightLevel)
+                display.frontlight.setBrightness(touchLightLevel = level);
+        }
         else
         {
             touchLightFading = false;
+            touchLightLevel = 0;
             display.frontlight.setState(false);
         }
     }
@@ -771,6 +785,19 @@ void handleSerial()
             if (next < SCR_SHOW)
                 goTo(next);
         }
+        else if (cmd == 'B')
+        {
+            int n;
+            if (sscanf(arg, "%d", &n) == 1 && n >= -1 && n <= WEATHER_SNOW)
+            {
+                devWeather = n;
+                redraw = true;
+            }
+            else
+                weatherRequest();
+            Serial.printf("Weather: mood %d, %d degrees%s\n", weatherMood(), weatherTemperature(),
+                          devWeather >= 0 ? " (forced)" : "");
+        }
         else if (cmd == 'Y')
         {
             float la, lo;
@@ -942,5 +969,6 @@ void loop()
     timed("screens", screensTick);
     timed("wifi", wifiTick);
     timed("ota", otaTick);
+    timed("weather", weatherTick);
     timed("light", touchLightTick);
 }

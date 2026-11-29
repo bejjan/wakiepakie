@@ -72,13 +72,6 @@ void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c)
     display.drawRect(x, y, w, h, c);
 }
 
-void gDrawBitmap(int16_t x, int16_t y, const uint8_t *bits, int16_t w, int16_t h, uint16_t c)
-{
-    if (layoutOn())
-        x = lay(x), y = lay(y);
-    display.drawBitmap(x, y, bits, w, h, c);
-}
-
 void gDrawPixel(int16_t x, int16_t y, uint16_t c)
 {
     if (layoutOn())
@@ -574,13 +567,15 @@ void drawBackButton(int16_t x, int16_t y, bool close)
 
 // ---- Icons ---------------------------------------------------------------------
 //
-// Bitmaps exported from the Figma icon components (art/icons.h), one per size
+// Bitmaps exported from the Figma icon components (art/icons.h, packed into
+// art/images_packed.h by tools/packimages.py), one per size
 // the screens use. Each icon* function draws the bitmap closest to the asked
 // size (within a few px) centred on (cx, cy), or falls back to its own shapes.
 
-#include "art/icons.h"
+#include "art/images_packed.h" // the icons, run-length (tools/packimages.py)
+#include "runs.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE, IK_BUG };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE, IK_BUG, IK_BELL_OFF };
 
 struct IconBitmap
 {
@@ -602,6 +597,8 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_PALETTE, 28, icon_palette_28},
     {IK_BUG, 36, icon_bug_36},
     {IK_BUG, 28, icon_bug_28},
+    {IK_BELL_OFF, 36, icon_bell_off_36},
+    {IK_BELL_OFF, 28, icon_bell_off_28},
     {IK_BELL, 28, icon_bell_28},
     {IK_BELL, 32, icon_bell_32},
     {IK_BELL, 36, icon_bell_36},
@@ -662,7 +659,7 @@ static bool drawIconBitmap(IconKind kind, int16_t cx, int16_t cy, int16_t size, 
             best = &b;
     if (!best)
         return false;
-    display.drawBitmap(cx - best->size / 2, cy - best->size / 2, best->bits, best->size, best->size, color);
+    drawRuns(best->bits, best->size, best->size, cx - best->size / 2, cy - best->size / 2, 1, -1, color);
     return true;
 }
 
@@ -782,6 +779,22 @@ void iconPalette(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 
 // Developer mode (the home screen's developer-tools button): a bug (icon_bug_*);
 // the drawn one is only a fallback.
+// The alarm-off bell: the bell with a slash cut out of it (the user's Icon/bell-off).
+void iconBellOff(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconBellOff(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (drawIconBitmap(IK_BELL_OFF, cx, cy, s, color))
+        return;
+    iconBell(cx, cy, s, color); // no bitmap at this size: the bell, crossed out
+    float h = s / 2.0f;
+    fillThickLine(cx - h, cy - h, cx + h, cy + h, 4, color);
+}
+
 void iconBug(int16_t cx, int16_t cy, int16_t s, uint16_t color)
 {
     if (layoutOn())

@@ -1,0 +1,181 @@
+#include "weather.h"
+
+#include "app.h"
+#include "screens.h"
+#include "wifi.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+int8_t devWeather = -1;
+
+static const unsigned long FETCH_EVERY_MS = 30UL * 60 * 1000;
+static const unsigned long RETRY_AFTER_MS = 5UL * 60 * 1000;   // after a failed attempt
+static const unsigned long STALE_AFTER_MS = 3UL * 60 * 60 * 1000; // older data isn't shown
+static const unsigned long WIFI_WAIT_MS = 40000;
+
+static bool haveData = false, isDay = true;
+static int code = -1;      // WMO weather code
+static float temperature = 0;
+static unsigned long fetchedAt = 0, nextAttempt = 0, waitingSince = 0;
+static bool waiting = false, forced = false;
+static WeatherMood shownMood = WEATHER_NONE;
+static int shownTemp = 0;
+
+// WMO codes (Open-Meteo's weather_code) to the four moods.
+static WeatherMood moodFor(int c, bool day)
+{
+    if (c < 0)
+        return WEATHER_NONE;
+    if (c <= 1)
+        return day ? WEATHER_SUN : WEATHER_NONE; // a clear night: the sparkles are the stars
+    if (c <= 48)
+        return WEATHER_CLOUDS; // partly cloudy, overcast, fog
+    if ((c >= 71 && c <= 77) || c == 85 || c == 86)
+        return WEATHER_SNOW;
+    return WEATHER_RAIN; // drizzle, rain, showers, thunder
+}
+
+WeatherMood weatherMood()
+{
+    if (devWeather >= 0)
+        return (WeatherMood)devWeather;
+    if (!haveData || millis() - fetchedAt > STALE_AFTER_MS)
+        return WEATHER_NONE;
+    return moodFor(code, isDay);
+}
+
+int weatherTemperature()
+{
+    if (devWeather >= 0 && !haveData)
+    {
+        static const int8_t SAMPLE[] = {0, 18, 9, 8, -3}; // something to look at without data
+        return SAMPLE[devWeather];
+    }
+    return (int)lroundf(temperature);
+}
+
+bool weatherTakeChange()
+{
+    WeatherMood m = weatherMood();
+    int t = weatherTemperature();
+    if (m == shownMood && (m == WEATHER_NONE || t == shownTemp))
+        return false;
+    shownMood = m;
+    shownTemp = t;
+    return true;
+}
+
+void weatherRequest()
+{
+    forced = true;
+    nextAttempt = millis();
+}
+
+#if __has_include(<HTTPClient.h>)
+#include <HTTPClient.h>
+#include <WiFiClient.h>
+
+// The number after "key": in the "current" object of Open-Meteo's answer.
+static bool readNumber(const String &json, const char *key, float *out)
+{
+    int cur = json.indexOf("\"current\":{");
+    if (cur < 0)
+        return false;
+    String k = String("\"") + key + "\":";
+    int at = json.indexOf(k, cur);
+    if (at < 0)
+        return false;
+    const char *s = json.c_str() + at + k.length();
+    char *end;
+    float v = strtof(s, &end);
+    if (end == s)
+        return false;
+    *out = v;
+    return true;
+}
+
+static void fetch()
+{
+    char url[200];
+    snprintf(url, sizeof(url),
+             "http://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
+             "&current=temperature_2m,weather_code,is_day",
+             sunLatitude, sunLongitude);
+    WiFiClient client;
+    HTTPClient http;
+    http.setTimeout(8000);
+    http.setUserAgent("wakiepakie/" FW_VERSION);
+    if (!http.begin(client, url))
+        return;
+    int status = http.GET();
+    if (status != 200)
+    {
+        Serial.printf("Weather: HTTP %d\n", status);
+        http.end();
+        return;
+    }
+    String json = http.getString();
+    http.end();
+    float t, c, d;
+    if (!readNumber(json, "temperature_2m", &t) || !readNumber(json, "weather_code", &c))
+    {
+        Serial.println("Weather: couldn't read the answer");
+        return;
+    }
+    isDay = !readNumber(json, "is_day", &d) || d != 0;
+    temperature = t;
+    code = (int)c;
+    haveData = true;
+    fetchedAt = millis();
+    Serial.printf("Weather: %.1f C, code %d%s\n", t, code, isDay ? "" : ", dark");
+}
+
+void weatherTick()
+{
+    if (waiting)
+    {
+        if (showActive())
+            waiting = false;
+        else if (wifiState() == WIFI_CONNECTED)
+        {
+            waiting = false;
+            fetch(); // before the Wi-Fi module turns the radio off again (it waits for the time server)
+            nextAttempt = millis() + (millis() - fetchedAt < 60000 ? FETCH_EVERY_MS : RETRY_AFTER_MS);
+        }
+        else if ((wifiState() == WIFI_IDLE && millis() - waitingSince > 2000) ||
+                 millis() - waitingSince > WIFI_WAIT_MS)
+        {
+            waiting = false;
+            Serial.println("Weather: no Wi-Fi");
+            nextAttempt = millis() + RETRY_AFTER_MS;
+        }
+        return;
+    }
+    if ((long)(millis() - nextAttempt) < 0 || showActive() || !wifiHasCredentials() || !setupDone)
+        return;
+    // Only while someone can see it: Kompis is the face and it isn't night.
+    bool wanted = clockFace == FACE_KOMPIS && dayPhase(nowMinuteOfDay()) != PHASE_NIGHT;
+    if (!wanted && !forced)
+        return;
+    forced = false;
+    waiting = true;
+    waitingSince = millis();
+    nextAttempt = millis() + RETRY_AFTER_MS;
+    wifiConnect(false);
+}
+
+#else
+// The simulator has no network: only the developer tools' moods.
+void weatherTick()
+{
+    (void)isDay;
+    (void)code;
+    (void)fetchedAt;
+    (void)nextAttempt;
+    (void)waitingSince;
+    (void)waiting;
+    (void)forced;
+}
+#endif

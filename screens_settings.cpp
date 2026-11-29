@@ -301,10 +301,10 @@ void drawWildCards(bool showChoice)
 void drawClockStylePage(bool full)
 {
     titleBar(tr(S_CLOCK_TITLE));
-    // Five faces (Prickar is gone, Update 33): two rows of two, Vifta centred below.
-    static const uint8_t FACES[] = {FACE_NORMAL, FACE_LED, FACE_FUN, FACE_ANALOG, FACE_VIFTA};
-    static const int16_t POS[5][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {168, 424}};
-    for (int k = 0; k < 5; k++)
+    // Six faces in a 2x3 grid, Kompis first (Update 39; Prickar is gone, Update 33).
+    static const uint8_t FACES[] = {FACE_KOMPIS, FACE_NORMAL, FACE_LED, FACE_FUN, FACE_ANALOG, FACE_VIFTA};
+    static const int16_t POS[6][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {24, 424}, {312, 424}};
+    for (int k = 0; k < 6; k++)
     {
         uint8_t f = FACES[k];
         int16_t x = POS[k][0], y = POS[k][1];
@@ -462,7 +462,7 @@ void settingsTarget(uint8_t id)
         break;
 
     case SCR_CLOCK_STYLE:
-        if (id >= T_FACE_0 && id <= T_FACE_5)
+        if (id >= T_FACE_0 && id <= T_FACE_LAST)
         {
             clockFace = id - T_FACE_0;
             saveSettings();

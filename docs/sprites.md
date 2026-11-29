@@ -95,8 +95,8 @@ dial centre is (300, 316), and the dial keeps its size with the padding.
 | I5 Snooze | sleeping | |
 | I6 Du är uppe, O7 Nu kör vi | pumped + both fists | |
 | I7 För tidigt (show), E4 | tired | E4 inverted |
-| E1 alarm avatar on / off | neutral / sleeping, ½ | bottom-centred |
-| E5 dusk / E6 dawn avatar | tired / refreshed, ½ | |
+| Kompis face (the default) | happy; laugh when tickled, tired at dusk, refreshed at dawn, 1:1 | drawn directly in `drawKompis()`, not a role |
+| G2d Kompis preview | neutral, ¼ | |
 | E2 PÅ/AV knob | neutral / sleeping, ¼ | |
 | E2c Jag kommer | cool | |
 | E3 night | sleeping | inverted |
@@ -117,7 +117,7 @@ The G2d picker's Vifta preview is a separate mask + ink bitmap from the design
 
 ## Flash
 
-The built set is about 340 KB of bitmaps (`spritegen.py` prints the total),
-replacing about 140 KB of old art. The firmware is about 1.75 MB of the 1.9 MB
+The built set is about 390 KB of bitmaps (`spritegen.py` prints the total),
+replacing about 140 KB of old art. The firmware is about 1.83 MB of the 1.97 MB
 update slot. To make room later, build fewer sizes in `firmware.json`, or
 run-length encode the planes (the masks are mostly long runs).

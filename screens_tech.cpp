@@ -825,6 +825,8 @@ static char typedSsid[33];
 static char typedPass[64];
 static uint8_t keyLayer = 0;     // 0 small letters, 1 capitals, 2 digits and symbols
 static bool connectTried = false; // "Anslut" was pressed: show how it went
+static int8_t pressedKey = -1;    // drawn inverted until a moment after the tap
+static unsigned long pressedAt = 0;
 
 enum KeyKind : uint8_t
 {
@@ -954,6 +956,8 @@ void drawWifiKeyboardPage(bool full)
             const Key &k = rows[row][col];
             int16_t w = k.halfUnits * 49 / 2 - 5;
             bool dark = k.kind == KEY_CONNECT || (k.kind == KEY_CAPS && keyLayer == 1);
+            if (row * 12 + col == pressedKey)
+                dark = !dark; // the key just tapped, inverted
             fillRoundRectF(x, y, w, 66, 10, BLACK);
             if (!dark)
                 fillRoundRectF(x + 3, y + 3, w - 6, 60, 8, WHITE);
@@ -976,6 +980,8 @@ static void keyboardTap(uint8_t id)
     const Key *k = keyFor(id);
     if (!k)
         return;
+    pressedKey = id - T_KEY_0; // shown inverted in this redraw, together with the character
+    pressedAt = millis();
     size_t len = strlen(typedPass);
     switch (k->kind)
     {
@@ -1103,6 +1109,12 @@ void techTick()
     if (screen == SCR_UPDATE && otaState() != shownOta)
         drawScreen(false); // the update moved on: checking, found, failed...
     resetTick();
+    // The tapped key goes back to normal shortly after (unless it's being held).
+    if (screen == SCR_WIFI_KEYBOARD && pressedKey >= 0 && millis() - pressedAt > 250 && !touchIsDown())
+    {
+        pressedKey = -1;
+        drawScreen(false);
+    }
     if (screen == SCR_CLOCK_SET && clockIsAuto() && nowMinuteOfDay() != shownClockMinute)
         drawScreen(false); // T9a shows the running time
     if (!wifiTakeChange() || !(isTechScreen(screen) || screen == SCR_SETUP_WIFI))
@@ -1283,6 +1295,7 @@ void techTarget(uint8_t id)
         {
             snprintf(typedSsid, sizeof(typedSsid), "%s", wifiScannedName(id - T_NET_0));
             typedPass[0] = 0;
+            pressedKey = -1;
             keyLayer = 0;
             connectTried = false;
             goTo(SCR_WIFI_KEYBOARD);

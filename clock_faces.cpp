@@ -3,13 +3,15 @@
 // preview on the "VILKEN KLOCKA?" picker.
 
 #include "screens.h"
+#include "sprites.h"
 #include "sun.h"
 
 const char *clockFaceName(uint8_t face)
 {
     // FACE_DOTS (Prickar) is retired (design Update 33): it shows as Normal.
     static const Str NAMES[FACE_COUNT] = {S_CLOCK_FACE_NORMAL, S_CLOCK_FACE_LED,    S_CLOCK_FACE_NORMAL,
-                                          S_CLOCK_FACE_FUN,    S_CLOCK_FACE_ANALOG, S_CLOCK_FACE_VIFTA};
+                                          S_CLOCK_FACE_FUN,    S_CLOCK_FACE_ANALOG, S_CLOCK_FACE_VIFTA,
+                                          S_CLOCK_FACE_KOMPIS};
     return tr(NAMES[face < FACE_COUNT ? face : 0]);
 }
 
@@ -252,16 +254,16 @@ void drawClockFace(uint8_t face, int h, int m)
     case FACE_LED:
     {
         LedGeometry g = {104, 196, 22, 3, 18, 36, 20, true};
-        ledTime(38, 150, h, m, g);
+        ledTime(38, 202, h, m, g); // centred on y 300 (Update 39)
         break;
     }
     case FACE_FUN:
-        funTime(300, 330, h, m, BigFunDigits, 8, 8, FUN_BOUNCE, 17);
+        funTime(300, 370, h, m, BigFunDigits, 8, 8, FUN_BOUNCE, 17);
         break;
     case FACE_ANALOG:
-        drawDialFace(300, 262, 156, true);
-        drawSunIcons(300, 262, 66, 40);
-        drawDialHands(300, 262, 156, h, m);
+        drawDialFace(300, 300, 156, true);
+        drawSunIcons(300, 300, 66, 40);
+        drawDialHands(300, 300, 156, h, m);
         break;
     case FACE_VIFTA:
         viftaFace(h, m);
@@ -270,7 +272,7 @@ void drawClockFace(uint8_t face, int h, int m)
     {
         char t[8];
         snprintf(t, sizeof(t), "%02d:%02d", h, m);
-        bigPrintCentered(BigClockDigits, t, 300, 332, BLACK);
+        bigPrintCentered(BigClockDigits, t, 300, 376, BLACK); // visual centre y 300
         break;
     }
     }
@@ -303,6 +305,14 @@ void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
         break;
     case FACE_VIFTA:
         drawArt(ART_VIFTA_PREVIEW, x + 82, y + 2, BLACK);
+        break;
+    case FACE_KOMPIS:
+        // The neutral head at a quarter, with four sparkles.
+        drawCharacter(EXPR_NEUTRAL, 4, cx - 37, y + 15);
+        iconSparkle(cx - 70, y + 30, 18, BLACK);
+        iconSparkle(cx + 66, y + 24, 14, BLACK);
+        iconSparkle(cx - 58, y + 86, 12, BLACK);
+        iconSparkle(cx + 72, y + 80, 18, BLACK);
         break;
     default:
         bigPrintCentered(BigBold48, "07:00", cx, y + 84, BLACK);

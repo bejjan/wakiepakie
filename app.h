@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.7.2"
+#define FW_VERSION "0.8.0"
 
 extern Inkplate display;
 
@@ -115,6 +115,7 @@ enum ClockFace : uint8_t
     FACE_FUN,  // "Rolig", outlined bouncing digits
     FACE_ANALOG,
     FACE_VIFTA, // analog, the parent's arms are the hands
+    FACE_KOMPIS, // the character in the middle, like the night screen (design Update 39); the default
     FACE_COUNT,
 };
 
@@ -266,6 +267,7 @@ enum TargetId : uint8_t
     T_TECH_RESET,
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
+    T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,
     T_DEV_PHASE,
@@ -296,7 +298,7 @@ enum TargetId : uint8_t
     T_WILD_0, // .. + 2
     T_WILD_2 = T_WILD_0 + 2,
     T_FACE_0, // .. + FACE_COUNT - 1
-    T_FACE_5 = T_FACE_0 + 5,
+    T_FACE_LAST = T_FACE_0 + 6,
     T_LANG_SV,
     T_LANG_EN,
     T_TEST_SCREEN_DEMO,

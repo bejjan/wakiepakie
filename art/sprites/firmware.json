@@ -10,7 +10,9 @@
       "cool",
       "thinking",
       "pumped",
-      "wave"
+      "wave",
+      "happy",
+      "refreshed"
     ],
     "2": [
       "neutral",
@@ -18,9 +20,7 @@
       "happy",
       "laugh",
       "shocked",
-      "excited",
-      "tired",
-      "refreshed"
+      "excited"
     ],
     "3": [
       "neutral",

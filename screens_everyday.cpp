@@ -3,6 +3,7 @@
 // time-based behaviour every screen shares.
 
 #include "screens.h"
+#include "sprites.h"
 
 ScreenId screen = SCR_CLOCK;
 unsigned long lastInteraction = 0;
@@ -21,6 +22,7 @@ int nowMinuteOfDay()
 }
 
 static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
+static unsigned long tickleUntil = 0;         // Kompis laughs for a moment after a tap
 
 int wakeMinuteOfDay()
 {
@@ -215,6 +217,13 @@ void screensTick()
         return;
     }
 
+    if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
+    {
+        tickleUntil = 0;
+        if (screen == SCR_CLOCK)
+            drawScreen(false); // back to the everyday face
+    }
+
     unsigned long inScreen = millis() - enteredAt;
     if (screen == SCR_ALARM_CONFIRM && inScreen > 2500)
         goTo(homeScreen());
@@ -315,48 +324,69 @@ static void drawTopBattery(uint16_t ink, uint16_t paper)
 
 // The avatar is the alarm button: grinning with the alarm on, asleep with it
 // off, with a speech bubble. Tapping anywhere in the bottom band sets the alarm.
-static void drawAvatarBubble()
+// The alarm pill at the bottom of every face but Vifta (Update 39): the bell and
+// the time, or a crossed-out bell and "Av". Final coordinates.
+static void drawBottomAlarmPill()
 {
-    DayPhase phase = shownClockPhase;
-    ArtId avatar = phase == PHASE_DUSK   ? ART_AVATAR_DUSK
-                   : phase == PHASE_DAWN ? ART_AVATAR_DAWN
-                   : alarmEnabled        ? ART_AVATAR_ON
-                                         : ART_AVATAR_OFF;
-    drawArt(avatar, 24, 422, BLACK);
-    // The bubble (Update 32, final coordinates): 264x80 with a 5 px outline and a
-    // tail pointing at the head.
     LayoutOff off;
-    gFillTriangle(179, 512, 179, 538, 152, 526, BLACK);
-    fillRoundRectF(174, 484, 264, 80, 20, BLACK);
-    fillRoundRectF(179, 489, 254, 70, 15, WHITE);
-    gFillTriangle(184, 518, 184, 532, 162, 526, WHITE);
-    char t[8];
-    formatTime(t, sizeof(t), alarmHour, alarmMinute);
-    if (phase == PHASE_DUSK || phase == PHASE_DAWN)
+    fillRoundRectF(199, 508, 202, 70, 35, BLACK);
+    fillRoundRectF(202, 511, 196, 64, 32, WHITE);
+    display.setFont(&FreeSansBold24pt8b);
+    if (alarmEnabled)
     {
-        // Dusk / dawn (E5, E6): "Snart läggdags!" / "God morgon!", then the alarm.
-        if (phase == PHASE_DUSK)
-            iconMoon(205, 507, 22, BLACK, WHITE);
-        else
-            iconSunEvent(205, 507, 26, true, BLACK);
-        display.setFont(&FreeSans12pt8b);
-        printLeft(tr(phase == PHASE_DUSK ? S_DUSK_BUBBLE : S_DAWN_BUBBLE), 224, 515);
-        iconBell(205, 542, 26, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        printLeft(alarmEnabled ? t : tr(S_COMMON_OFF), 226, 554);
-    }
-    else if (alarmEnabled)
-    {
-        iconBell(214, 524, 36, BLACK);
+        char t[8];
+        formatTime(t, sizeof(t), alarmHour, alarmMinute);
         display.setFont(&FreeSansBold24pt8b);
-        printLeft(t, 242, 541);
+        int16_t left = 300 - (34 + textWidth(t)) / 2; // the bell and the time, centred
+        iconBell(left + 13, 543, 32, BLACK);
+        printLeft(t, left + 34, 560);
     }
     else
     {
-        display.setFont(&FreeSans12pt8b);
-        textLines(tr(S_CLOCK_ALARM_OFF_BUBBLE), 306, 518, 24, true);
+        iconBell(262, 543, 32, BLACK);
+        fillThickLine(246, 527, 278, 559, 4, BLACK); // crossed out
+        fillThickLine(249, 524, 281, 556, 2, WHITE);
+        printLeft(tr(S_COMMON_OFF_TILE), 292, 560);
     }
-    addTarget(T_ALARM_CARD, 32, 414, 536, 166);
+    addTarget(T_ALARM_CARD, 199, 508, 202, 70);
+}
+
+// Kompis (Update 39): the night screen's layout in day colours. The time and
+// the date at the top, the character in the middle among sparkles, its face
+// following the day (refreshed at dawn, happy by day, tired at dusk).
+static void drawKompis()
+{
+    {
+        LayoutOff off;
+        char t[8];
+        formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
+        bigPrintCentered(BigBold48, t, 300, 90, BLACK);
+        char date[40];
+        snprintf(date, sizeof(date), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
+                 monthShortName(display.rtc.getMonth()));
+        capitalizeFirst(date);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(date, 300, 120, 300);
+    }
+    iconSparkle(80, 150, 30, BLACK);
+    iconSparkle(164, 242, 14, BLACK);
+    iconSparkle(524, 205, 20, BLACK);
+    iconSparkle(94, 394, 18, BLACK);
+    iconSparkle(541, 432, 30, BLACK);
+    bool tickled = tickleUntil && (long)(millis() - tickleUntil) < 0;
+    ExpressionId face = tickled                           ? EXPR_LAUGH
+                        : shownClockPhase == PHASE_DUSK   ? EXPR_TIRED
+                        : shownClockPhase == PHASE_DAWN   ? EXPR_REFRESHED
+                                                          : EXPR_HAPPY;
+    drawCharacter(face, 1, 150, 140);
+    addTarget(T_KOMPIS_AVATAR, 150, 140, 300, 300);
+    if (tickled)
+    {
+        LayoutOff off;
+        drawSpeechBox(372, 128, 196, 68, 3, 392, 220);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_KOMPIS_TICKLE), 470, 170, 180);
+    }
 }
 
 
@@ -435,18 +465,24 @@ void drawClock(bool full)
         fillDither(0, 0, 600, 600, 4);
     else if (shownClockPhase == PHASE_DAWN)
         fillDither(0, 0, 600, 600, 2);
-    // Top bar (Updates 26, 30): menu top left, date centred, battery top right.
+    // Top bar (Updates 26, 30): menu top left, the date (or Kompis's time and
+    // date) centred, battery top right (the bug in developer mode).
     drawMenuButton();
-    drawDateCentered();
     if (devMode)
         drawDevButton(BLACK, WHITE);
     else
         drawTopBattery(BLACK, WHITE);
-    drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
+    if (clockFace == FACE_KOMPIS)
+        drawKompis();
+    else
+    {
+        drawDateCentered();
+        drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
+    }
     if (clockFace == FACE_VIFTA)
         drawAlarmPill();
     else
-        drawAvatarBubble();
+        drawBottomAlarmPill();
     show(full);
 }
 
@@ -698,7 +734,12 @@ void everydayTarget(uint8_t id)
     switch (screen)
     {
     case SCR_CLOCK:
-        if (id == T_ADV_DEV_TOOLS)
+        if (id == T_KOMPIS_AVATAR)
+        {
+            tickleUntil = millis() + 3000; // laugh and "Det kittlas!" for 3 s
+            drawScreen(false);
+        }
+        else if (id == T_ADV_DEV_TOOLS)
             goTo(SCR_DEV_TOOLS);
         else if (id == T_GEAR)
             goTo(SCR_SETTINGS);

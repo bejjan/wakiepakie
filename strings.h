@@ -28,7 +28,8 @@ enum Lang : uint8_t
     X(CLOCK_FACE_FUN, "Rolig", "Fun")                                                                              \
     X(CLOCK_FACE_ANALOG, "Analog", "Analog")                                                                       \
     X(CLOCK_FACE_VIFTA, "Vifta", "Wave")                                                                           \
-    X(CLOCK_ALARM_OFF_BUBBLE, "zzz… ingen\nväckning", "zzz… no\nalarm")                                            \
+    X(CLOCK_FACE_KOMPIS, "Kompis", "Buddy")                                                                        \
+    X(KOMPIS_TICKLE, "Det kittlas!", "That tickles!")                                                              \
     X(COMMON_ON, "PÅ", "ON")                                                                                       \
     X(COMMON_OFF, "AV", "OFF")                                                                                     \
     X(COMMON_OFF_TILE, "Av", "Off")                                                                                \
@@ -115,8 +116,6 @@ enum Lang : uint8_t
     X(NIGHT_END_INFO, "Sen kommer gryningen\n%s.", "Then dawn comes\nfor %s.")                                     \
     X(NIGHT_NO_DUSK, "Ingen skymning\nföre natten.", "No dusk\nbefore the night.")                                 \
     X(NIGHT_NO_DAWN, "Ingen gryning\nefter natten.", "No dawn\nafter the night.")                                  \
-    X(DUSK_BUBBLE, "Snart läggdags!", "Bedtime soon!")                                                             \
-    X(DAWN_BUBBLE, "God morgon!", "Good morning!")                                                                 \
     X(TECH_CLOCK, "Klockan", "Clock time")                                                                         \
     X(TECH_CLOCK_MANUAL, "manuell", "manual")                                                                      \
     X(TECH_UPDATE, "Uppdatering", "Update")                                                                        \

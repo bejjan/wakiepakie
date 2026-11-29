@@ -871,7 +871,8 @@ void setup()
     language = prefs.getUChar("lang", LANG_SV);
     // One clock-face setting; it replaced a digital/analog flag ("clock": 1 = analog).
     clockFace = prefs.isKey("face") ? prefs.getUChar("face", FACE_NORMAL) % FACE_COUNT
-                                    : (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL);
+                                    : prefs.isKey("clock") ? (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL)
+                                                           : FACE_KOMPIS; // new and reset clocks: Kompis (Update 39)
     if (clockFace == FACE_DOTS)
         clockFace = FACE_NORMAL; // Prickar is retired (Update 33)
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;

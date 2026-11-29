@@ -4,7 +4,7 @@
 
 // ---- Tap targets -------------------------------------------------------------
 
-static const int MAX_TARGETS = 24;
+static const int MAX_TARGETS = 64; // the Wi-Fi keyboard alone has about 40
 static Target targets[MAX_TARGETS];
 static int targetCount = 0;
 
@@ -108,6 +108,8 @@ void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repe
     }
     if (targetCount < MAX_TARGETS)
         targets[targetCount++] = {x, y, w, h, id, repeat};
+    else
+        Serial.printf("WARN too many tap targets: %d dropped\n", id);
 }
 
 static int distanceTo(const Target &t, int x, int y)

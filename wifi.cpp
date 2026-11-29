@@ -28,11 +28,18 @@ static const int MAX_SCANNED = 16;
 static String scanned[MAX_SCANNED];
 static int scannedCount = 0;
 static bool askCity = false;
+// How far a phone has got with the setup network (shown live on T5).
+static bool phoneJoined = false, pageOpened = false;
+static int lastStations = 0;
+static unsigned long lastStationPoll = 0;
 
 void wifiAskCity(bool ask)
 {
     askCity = ask;
 }
+
+static void stopPortal();
+static void scan();
 
 static void setState(WifiState s)
 {
@@ -87,6 +94,49 @@ void wifiIp(char *out, size_t size)
 uint32_t wifiLastSync()
 {
     return lastSync;
+}
+
+WifiSetupStage wifiSetupStage()
+{
+    return pageOpened ? SETUP_PAGE_OPEN : phoneJoined ? SETUP_PHONE_JOINED : SETUP_WAITING;
+}
+
+int wifiScannedCount()
+{
+    return scannedCount;
+}
+
+const char *wifiScannedName(int i)
+{
+    return i >= 0 && i < scannedCount ? scanned[i].c_str() : "";
+}
+
+void wifiScanNow()
+{
+    if (state == WIFI_SETUP)
+    {
+        scan(); // the setup network is up: scan alongside it
+        return;
+    }
+    if (state == WIFI_CONNECTING || state == WIFI_CONNECTED)
+        return;
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
+    scan();
+    radioOff();
+    changed = true;
+}
+
+void wifiUseNetwork(const char *ssid, const char *pass)
+{
+    if (state == WIFI_SETUP)
+        stopPortal();
+    radioOff();
+    state = WIFI_IDLE;
+    store.putString("ssid", ssid);
+    store.putString("pass", pass);
+    Serial.println("Wi-Fi: network typed in on the clock"); // never the name or password
+    wifiConnect(true);
 }
 
 bool wifiTakeChange()
@@ -180,8 +230,17 @@ static const char *PAGE_STYLE =
     "input[type=text],input[type=password]{width:100%;font-size:1.1em;padding:.5em;box-sizing:border-box}"
     "button{font-size:1.2em;padding:.6em 1.2em;background:#000;color:#fff;border:0;border-radius:10px}</style>";
 
+// Serves the form. Only a real browser counts as "the page is open": iOS and
+// Android also fetch it in the background to detect the login network.
 static void handleRoot()
 {
+    String agent = server->header("User-Agent");
+    if (!pageOpened && agent.indexOf("CaptiveNetworkSupport") < 0 && agent.indexOf("wispr") < 0)
+    {
+        pageOpened = true;
+        changed = true;
+        Serial.println("Wi-Fi setup: the phone opened the page");
+    }
     if (server->hasArg("rescan"))
         scan();
     String page = "<!doctype html><html><head>";
@@ -264,6 +323,12 @@ static void handleOther()
     server->send(302, "text/plain", "");
 }
 
+// The login-network probes iOS, macOS, Android and Windows use. Answering them
+// with the form itself (200) rather than a redirect makes the phone show its
+// login sheet sooner, and that sheet then shows the form straight away.
+static const char *const PROBES[] = {"/hotspot-detect.html", "/library/test/success.html", "/generate_204",
+                                     "/gen_204", "/connecttest.txt", "/ncsi.txt", "/canonical.html"};
+
 void wifiStartSetup()
 {
     if (state == WIFI_SETUP)
@@ -276,12 +341,18 @@ void wifiStartSetup()
     dns = new DNSServer();
     dns->start(53, "*", WiFi.softAPIP());
     server = new WebServer(80);
+    static const char *HEADERS[] = {"User-Agent"};
+    server->collectHeaders(HEADERS, 1);
     server->on("/", HTTP_GET, handleRoot);
+    for (const char *probe : PROBES)
+        server->on(probe, HTTP_GET, handleRoot);
     server->on("/save", HTTP_POST, handleSave);
     server->onNotFound(handleOther);
     server->begin();
     failed = false;
     pendingConnect = false;
+    phoneJoined = pageOpened = false;
+    lastStations = 0;
     Serial.printf("Wi-Fi: setup access point up, %d networks seen\n", scannedCount);
     setState(WIFI_SETUP);
 }
@@ -355,6 +426,21 @@ void wifiTick()
     case WIFI_SETUP:
         dns->processNextRequest();
         server->handleClient();
+        if (millis() - lastStationPoll > 500)
+        {
+            lastStationPoll = millis();
+            int n = WiFi.softAPgetStationNum();
+            if (n != lastStations)
+            {
+                lastStations = n;
+                if (n > 0 && !phoneJoined)
+                {
+                    phoneJoined = true;
+                    Serial.println("Wi-Fi setup: a phone joined");
+                }
+                changed = true;
+            }
+        }
         if (pendingConnect && millis() - savedAt > 1500)
         {
             pendingConnect = false;

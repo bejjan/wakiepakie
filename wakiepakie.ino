@@ -60,6 +60,8 @@ uint8_t cityIndex = DEFAULT_CITY;
 float sunLatitude = CITIES[DEFAULT_CITY].latitude, sunLongitude = CITIES[DEFAULT_CITY].longitude;
 bool clockAuto = true;
 bool setupDone = false;
+bool devMode = false;
+int8_t devPhase = -1;
 uint8_t character = 0; // CharacterId: who wakes her ("Vem väcker?"), Dad by default
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
@@ -424,6 +426,7 @@ void saveSettings()
     prefs.putBool("clockauto", clockAuto);
     prefs.putBool("setup", setupDone);
     prefs.putUChar("char", character);
+    prefs.putBool("dev", devMode);
 }
 
 void printChipInfo()
@@ -587,7 +590,8 @@ void handleTap(uint16_t x, uint16_t y)
 
     audioPlay(CLICK_SOUND, 1, false);
     bool wholeScreen = t.w >= 500 && t.h >= 500;
-    if (!wholeScreen)
+    // On the keyboard the typed character is the feedback: no outline, so typing is quicker.
+    if (!wholeScreen && screen != SCR_WIFI_KEYBOARD)
     {
         drawPressed(t, frameIsInverted() ? WHITE : BLACK); // the outline shows on a dark screen too
         display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
@@ -881,6 +885,7 @@ void setup()
     setCity(prefs.getUChar("city", DEFAULT_CITY));
     clockAuto = prefs.getBool("clockauto", true);
     character = prefs.getUChar("char", 0) % CHARACTER_COUNT;
+    devMode = prefs.getBool("dev", false);
     // Devices set up before first-time setup existed already have an alarm saved.
     setupDone = prefs.getBool("setup", prefs.isKey("hour"));
     prefs.remove("lat"); // the old serial-set location; places come from CITIES now

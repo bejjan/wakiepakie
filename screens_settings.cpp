@@ -378,7 +378,7 @@ static ScreenId parentOf(ScreenId s)
     {
     case SCR_SETTINGS: return homeScreen();
     case SCR_LANGUAGE:
-    case SCR_TESTS: return SCR_TECH;
+    case SCR_TESTS: return SCR_DEV_TOOLS;
     default: return SCR_SETTINGS;
     }
 }

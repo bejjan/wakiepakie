@@ -50,6 +50,8 @@ bool nightWindow(int *start, int *end)
 
 DayPhase dayPhase(int m)
 {
+    if (devMode && devPhase >= 0)
+        return (DayPhase)devPhase; // forced from the developer tools
     int start, end;
     if (!nightWindow(&start, &end))
         return PHASE_DAY;
@@ -141,6 +143,10 @@ void drawScreen(bool full)
     case SCR_CHARACTER: drawCharacterPage(full); break;
     case SCR_NIGHT_START:
     case SCR_NIGHT_END: drawNightTimePage(full); break;
+    case SCR_WIFI_LIST: drawWifiListPage(full); break;
+    case SCR_WIFI_KEYBOARD: drawWifiKeyboardPage(full); break;
+    case SCR_ADVANCED: drawAdvancedPage(full); break;
+    case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
 }
@@ -282,6 +288,27 @@ static void drawMenuButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
     addTarget(T_GEAR, x, y, w, h);
 }
 
+// Developer mode: a small "DEV" tag under the menu button, so it isn't left on by
+// mistake (with the forced time of day, if one is set).
+static void drawDevBadge(uint16_t ink, uint16_t paper)
+{
+    if (!devMode)
+        return;
+    LayoutOff off;
+    char text[24];
+    static const char *const PHASES[] = {"dag", "skym", "natt", "gryn"};
+    if (devPhase >= 0)
+        snprintf(text, sizeof(text), "DEV %s", PHASES[devPhase]);
+    else
+        snprintf(text, sizeof(text), "DEV");
+    display.setFont(&FreeSans12pt8b);
+    int16_t w = textWidth(text) + 20;
+    fillRoundRectF(28, 104, w, 24, 8, ink); // between the menu button and the clock face
+    display.setTextColor(paper);
+    printCentered(text, 28 + w / 2, 123, w);
+    display.setTextColor(BLACK);
+}
+
 // The battery at the top right, centred on y 62 like the buttons (final coordinates).
 static void drawTopBattery(uint16_t ink, uint16_t paper)
 {
@@ -413,6 +440,7 @@ void drawClock(bool full)
         fillDither(0, 0, 600, 600, 2);
     // Top bar (Updates 26, 30): menu top left, date centred, battery top right.
     drawMenuButton();
+    drawDevBadge(BLACK, WHITE);
     drawDateCentered();
     drawTopBattery(BLACK, WHITE);
     drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
@@ -570,6 +598,7 @@ void drawNight(bool full)
     // top right, so a grown-up can still change things at bedtime. The moon
     // moves into the sky.
     drawMenuButton(WHITE, BLACK);
+    drawDevBadge(WHITE, BLACK);
     drawTopBattery(WHITE, BLACK);
     {
         LayoutOff off;

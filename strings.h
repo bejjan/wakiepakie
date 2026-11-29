@@ -123,6 +123,20 @@ enum Lang : uint8_t
     X(NIGHT_TITLE, "NATTLÄGE", "NIGHT MODE")                                                                       \
     X(TECH_LOCATION, "Plats", "Location")                                                                          \
     X(TECH_RESET, "Återställ", "Reset")                                                                            \
+    X(TECH_ADVANCED, "Avancerat", "Advanced")                                                                      \
+    X(ADVANCED_TITLE, "AVANCERAT", "ADVANCED")                                                                     \
+    X(DEV_MODE, "Utvecklarläge", "Developer mode")                                                                 \
+    X(DEV_TOOLS, "Utvecklarverktyg", "Developer tools")                                                            \
+    X(DEV_TITLE, "UTVECKLARE", "DEVELOPER")                                                                        \
+    X(DEV_RUN_SETUP, "Kör guiden", "Run setup")                                                                    \
+    X(DEV_PHASE, "Tid på dygnet", "Time of day")                                                                   \
+    X(DEV_PHASE_AUTO, "auto", "auto")                                                                              \
+    X(DEV_PHASE_DAY, "dag", "day")                                                                                 \
+    X(DEV_PHASE_DUSK, "skymning", "dusk")                                                                          \
+    X(DEV_PHASE_NIGHT, "natt", "night")                                                                            \
+    X(DEV_PHASE_DAWN, "gryning", "dawn")                                                                           \
+    X(DEV_START_ALARM, "Starta väckningen", "Start the alarm")                                                     \
+    X(DEV_TESTS, "Tester", "Tests")                                                                                \
     X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
     /* Location (T8), clock (T9), reset (T10) */                                                                   \
     X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \
@@ -169,6 +183,18 @@ enum Lang : uint8_t
     X(WIFI_NO_CAMERA, "Ingen kamera? Anslut till nätet \"%s\" och gå till %s", "No camera? Join the network \"%s\" and go to %s")\
     X(WIFI_WAITING, "Väntar på telefonen…", "Waiting for the phone…")                                              \
     X(WIFI_CANCEL, "Avbryt", "Cancel")                                                                             \
+    X(WIFI_PHONE_JOINED, "Telefonen är ansluten!", "Your phone is connected!")                                     \
+    X(WIFI_CLOSE_CAMERA, "Stäng kameran. Då öppnas en sida på telefonen.", "Close the camera. A page opens on your phone.")\
+    X(WIFI_NO_PAGE, "Ingen sida? Skanna den här:", "No page? Scan this:")                                          \
+    X(WIFI_PAGE_OPEN, "Fyll i ditt Wi-Fi på telefonen.", "Fill in your Wi-Fi on the phone.")                       \
+    X(WIFI_TYPE_ON_CLOCK, "Skriv in på klockan", "Type it on the clock")                                           \
+    X(WIFI_PICK_QUESTION, "Vilket är ditt Wi-Fi?", "Which is your Wi-Fi?")                                         \
+    X(WIFI_RESCAN_BUTTON, "Sök igen", "Search again")                                                              \
+    X(WIFI_NO_NETWORKS, "Hittar inga nätverk.", "No networks found.")                                              \
+    X(WIFI_PASSWORD_FOR, "Lösenord till %s", "Password for %s")                                                    \
+    X(WIFI_CONNECT_BUTTON, "Anslut", "Connect")                                                                    \
+    X(WIFI_WRONG_PASSWORD, "Kom inte in. Fel lösenord?", "Couldn't connect. Wrong password?")                      \
+    X(KEY_SPACE, "mellanslag", "space")                                                                            \
     X(WIFI_TIME_AUTO, "Tiden ställs automatiskt.", "The time is set automatically.")                               \
     X(WIFI_LAST_SYNC, "Senast: %s", "Last: %s")                                                                    \
     X(WIFI_TODAY, "i dag", "today")                                                                                \

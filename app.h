@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.7.0"
+#define FW_VERSION "0.7.1"
 
 extern Inkplate display;
 
@@ -142,7 +142,9 @@ extern uint16_t nightEndMinute;      // night ends here (or at the alarm, if tha
 extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and after the night (0 = off)
 extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
 extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
-extern bool setupDone;    // the first-time setup has been completed
+extern bool setupDone;
+extern bool devMode;     // developer mode: the developer tools and a DEV badge on the clock
+extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved    // the first-time setup has been completed
 
 // Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
 void factoryReset();
@@ -208,6 +210,10 @@ enum ScreenId : uint8_t
     SCR_CHARACTER,     // G2e: Vem väcker?
     SCR_NIGHT_START,   // T3b
     SCR_NIGHT_END,     // T3c
+    SCR_WIFI_LIST,     // T5b: pick a network to type in on the clock
+    SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
+    SCR_ADVANCED,      // System -> Avancerat: update, reset, developer mode
+    SCR_DEV_TOOLS,     // developer tools (with developer mode on)
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -245,6 +251,12 @@ enum TargetId : uint8_t
     T_TECH_TEST,
     T_WIFI_CONNECT,
     T_WIFI_CANCEL,
+    T_WIFI_TYPE,  // "Skriv in på klockan"
+    T_NET_0,      // .. + 7: the networks in the list
+    T_NET_LAST = T_NET_0 + 7,
+    T_NET_RESCAN,
+    T_KEY_0,      // .. + 47: the keys on the current keyboard page
+    T_KEY_LAST = T_KEY_0 + 47,
     T_WIFI_CHANGE,
     T_WIFI_FORGET,
     T_UPDATE_AUTO,
@@ -252,6 +264,13 @@ enum TargetId : uint8_t
     T_UPDATE_INSTALL,
     T_TECH_LOCATION,
     T_TECH_RESET,
+    T_TECH_ADVANCED,
+    T_ADV_DEV_MODE,
+    T_ADV_DEV_TOOLS,
+    T_DEV_RUN_SETUP,
+    T_DEV_PHASE,
+    T_DEV_START_ALARM,
+    T_DEV_TESTS,
     T_NIGHT_START_ROW,
     T_NIGHT_END_ROW,
     T_DUSK_ROW,

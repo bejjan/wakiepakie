@@ -73,6 +73,10 @@ void settingsTarget(uint8_t id);
 void drawTechMenu(bool full);
 void drawNightModePage(bool full);
 void drawNightTimePage(bool full); // T3b / T3c
+void drawWifiListPage(bool full);     // T5b
+void drawWifiKeyboardPage(bool full); // T5c
+void drawAdvancedPage(bool full);     // System -> Avancerat
+void drawDevToolsPage(bool full);     // developer tools
 void drawWifiOffPage(bool full);
 void drawWifiSetupPage(bool full);
 void drawWifiOnPage(bool full);

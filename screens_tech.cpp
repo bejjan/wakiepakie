@@ -5,6 +5,7 @@
 // these pieces.
 
 #include "screens.h"
+#include "qr_portal_url.h"
 #include "qr_wifi_setup.h"
 
 #include <time.h>
@@ -18,10 +19,11 @@ bool isTechScreen(ScreenId s)
 {
     return s == SCR_TECH || s == SCR_NIGHT_MODE || s == SCR_WIFI_OFF || s == SCR_WIFI_SETUP || s == SCR_WIFI_ON ||
            s == SCR_UPDATE || s == SCR_LOCATION || s == SCR_CLOCK_SET || s == SCR_RESET || s == SCR_NIGHT_START ||
-           s == SCR_NIGHT_END;
+           s == SCR_NIGHT_END || s == SCR_WIFI_LIST || s == SCR_WIFI_KEYBOARD || s == SCR_ADVANCED || s == SCR_DEV_TOOLS;
 }
 
 static void resetTick();
+static void leaveWifiSetup(bool connected);
 static void openWifi();
 
 // ---- T1: the TEKNIK menu ------------------------------------------------------------
@@ -66,7 +68,7 @@ void drawTechMenu(bool full)
 {
     titleBar(tr(S_TECH_TITLE));
 
-    char wifi[40], night[24], version[16];
+    char wifi[40], night[24];
     if (wifiHasCredentials())
         wifiSsid(wifi, sizeof(wifi));
     else
@@ -77,16 +79,13 @@ void drawTechMenu(bool full)
         snprintf(to, sizeof(to), "%02d:%02d", nightEndMinute / 60, nightEndMinute % 60);
         snprintf(night, sizeof(night), tr(S_TECH_NIGHT_VALUE), from, to); // "19:30–07:00"
     }
-    snprintf(version, sizeof(version), "v%s", FW_VERSION);
-
     techRow(0, iconWifiRow, S_TECH_WIFI, wifi, T_TECH_WIFI);
     techRow(1, iconClock, S_TECH_CLOCK, tr(clockIsAuto() ? S_TECH_CLOCK_VALUE_AUTO : S_TECH_CLOCK_MANUAL),
             T_TECH_CLOCK);
     techRow(2, iconPin, S_TECH_LOCATION, CITIES[cityIndex].name, T_TECH_LOCATION);
     techRow(3, iconGlobe, S_SETTINGS_LANGUAGE, languageName(language), T_TECH_LANGUAGE);
     techRow(4, iconMoonRow, S_TECH_NIGHT, night, T_TECH_NIGHT);
-    techRow(5, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);
-    techRow(6, iconReset, S_TECH_RESET, nullptr, T_TECH_RESET);
+    techRow(5, iconGear, S_TECH_ADVANCED, devMode ? "DEV" : nullptr, T_TECH_ADVANCED);
     show(full);
 }
 
@@ -587,35 +586,58 @@ static void iconWifiCrossed(int16_t cx, int16_t cy, int16_t s, uint16_t c) { ico
 void drawWifiSetupPage(bool full)
 {
     titleBar(tr(S_WIFI_TITLE));
-    drawPanel(24, 108, 544, 376);
-
-    // The QR code joins the phone to the clock's setup network.
-    gDrawBitmap(56, 128, qr_wifi_setup, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
-    display.setFont(&FreeSans12pt8b);
-    printCentered(WIFI_SETUP_SSID, 56 + QR_WIFI_SETUP_SIZE / 2, 330);
-
-    static const Str steps[3] = {S_WIFI_STEP1, S_WIFI_STEP2, S_WIFI_STEP3};
-    for (int i = 0; i < 3; i++)
+    drawPanel(24, 108, 544, 344);
+    WifiSetupStage stage = wifiSetupStage();
+    if (stage == SETUP_WAITING)
     {
-        int16_t y = 150 + i * 70;
-        gFillCircle(279, y, 16, BLACK);
-        char n[2] = {(char)('1' + i), 0};
-        display.setTextColor(WHITE);
+        // The QR code joins the phone to the clock's setup network.
+        gDrawBitmap(56, 128, qr_wifi_setup, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
         display.setFont(&FreeSans12pt8b);
-        printCentered(n, 279, y + 8);
-        display.setTextColor(BLACK);
+        printCentered(WIFI_SETUP_SSID, 56 + QR_WIFI_SETUP_SIZE / 2, 330);
+        static const Str steps[3] = {S_WIFI_STEP1, S_WIFI_STEP2, S_WIFI_STEP3};
+        for (int i = 0; i < 3; i++)
+        {
+            int16_t y = 150 + i * 70;
+            gFillCircle(279, y, 16, BLACK);
+            char n[2] = {(char)('1' + i), 0};
+            display.setTextColor(WHITE);
+            display.setFont(&FreeSans12pt8b);
+            printCentered(n, 279, y + 8);
+            display.setTextColor(BLACK);
+            textWrapped(tr(steps[i]), 306, y + 6, 246, 26, 2);
+        }
+        char fallback[128];
+        snprintf(fallback, sizeof(fallback), tr(S_WIFI_NO_CAMERA), WIFI_SETUP_SSID, WIFI_SETUP_IP);
         display.setFont(&FreeSans12pt8b);
-        textWrapped(tr(steps[i]), 306, y + 6, 246, 26, 2);
+        textWrapped(fallback, 44, 392, 440, 26, 2);
+        iconPhone(522, 412, 44, BLACK);
+    }
+    else
+    {
+        // The phone is on the setup network: say so (iOS doesn't), and offer a second
+        // code that opens the page in the browser if the login sheet doesn't come.
+        bool page = stage == SETUP_PAGE_OPEN;
+        iconPhone(68, 170, 54, BLACK);
+        display.setFont(&FreeSansBold24pt8b);
+        textWrapped(tr(S_WIFI_PHONE_JOINED), 104, 168, 300, 40, 2);
+        display.setFont(&FreeSans18pt8b);
+        textWrapped(tr(page ? S_WIFI_PAGE_OPEN : S_WIFI_CLOSE_CAMERA), 48, 280, 300, 34, 4);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_WIFI_NO_PAGE), 470, 236, 190);
+        gDrawBitmap(470 - QR_PORTAL_URL_SIZE / 2, 254, qr_portal_url, QR_PORTAL_URL_SIZE, QR_PORTAL_URL_SIZE, BLACK);
+        printCentered(WIFI_SETUP_IP, 470, 412, 190);
     }
 
-    char fallback[128];
-    snprintf(fallback, sizeof(fallback), tr(S_WIFI_NO_CAMERA), WIFI_SETUP_SSID, WIFI_SETUP_IP);
-    display.setFont(&FreeSans12pt8b);
-    textWrapped(fallback, 44, 392, 440, 26, 2);
-    iconPhone(522, 412, 44, BLACK);
-
-    display.setFont(&FreeSans18pt8b);
-    printLeft(tr(wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING : S_WIFI_WAITING), 24, 548);
+    Str status = wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING
+                 : stage == SETUP_WAITING        ? S_WIFI_WAITING
+                                                 : S_WIFI_PHONE_JOINED;
+    if (status != S_WIFI_PHONE_JOINED)
+    {
+        display.setFont(&FreeSans12pt8b);
+        printLeft(tr(status), 32, 484);
+    }
+    // The fallback: type the network in on the clock instead.
+    outlinedButton(24, 500, 360, 76, nullptr, tr(S_WIFI_TYPE_ON_CLOCK), T_WIFI_TYPE);
     outlinedButton(400, 500, 176, 76, nullptr, tr(S_WIFI_CANCEL), T_WIFI_CANCEL);
     show(full);
 }
@@ -797,6 +819,238 @@ void drawUpdatePage(bool full)
     show(full);
 }
 
+// ---- T5b / T5c: typing the network in on the clock (the fallback) ---------------------------
+
+static char typedSsid[33];
+static char typedPass[64];
+static uint8_t keyLayer = 0;     // 0 small letters, 1 capitals, 2 digits and symbols
+static bool connectTried = false; // "Anslut" was pressed: show how it went
+
+enum KeyKind : uint8_t
+{
+    KEY_CHAR,
+    KEY_CAPS,
+    KEY_BACK,
+    KEY_SYMBOLS,
+    KEY_SPACE,
+    KEY_CONNECT,
+};
+
+struct Key
+{
+    const char *text; // what it types (KEY_CHAR), UTF-8
+    uint8_t halfUnits; // width, in half key widths
+    KeyKind kind;
+};
+
+static const Key ROW_LOWER[4][12] = {
+    {{"q", 2}, {"w", 2}, {"e", 2}, {"r", 2}, {"t", 2}, {"y", 2}, {"u", 2}, {"i", 2}, {"o", 2}, {"p", 2}, {"å", 2}},
+    {{"a", 2}, {"s", 2}, {"d", 2}, {"f", 2}, {"g", 2}, {"h", 2}, {"j", 2}, {"k", 2}, {"l", 2}, {"ö", 2}, {"ä", 2}},
+    {{"ABC", 3, KEY_CAPS}, {"z", 2}, {"x", 2}, {"c", 2}, {"v", 2}, {"b", 2}, {"n", 2}, {"m", 2}, {"<", 3, KEY_BACK}},
+    {{"123", 4, KEY_SYMBOLS}, {" ", 10, KEY_SPACE}, {".", 2}, {"", 6, KEY_CONNECT}},
+};
+static const Key ROW_UPPER[4][12] = {
+    {{"Q", 2}, {"W", 2}, {"E", 2}, {"R", 2}, {"T", 2}, {"Y", 2}, {"U", 2}, {"I", 2}, {"O", 2}, {"P", 2}, {"Å", 2}},
+    {{"A", 2}, {"S", 2}, {"D", 2}, {"F", 2}, {"G", 2}, {"H", 2}, {"J", 2}, {"K", 2}, {"L", 2}, {"Ö", 2}, {"Ä", 2}},
+    {{"abc", 3, KEY_CAPS}, {"Z", 2}, {"X", 2}, {"C", 2}, {"V", 2}, {"B", 2}, {"N", 2}, {"M", 2}, {"<", 3, KEY_BACK}},
+    {{"123", 4, KEY_SYMBOLS}, {" ", 10, KEY_SPACE}, {".", 2}, {"", 6, KEY_CONNECT}},
+};
+static const Key ROW_SYMBOLS[4][12] = {
+    {{"1", 2}, {"2", 2}, {"3", 2}, {"4", 2}, {"5", 2}, {"6", 2}, {"7", 2}, {"8", 2}, {"9", 2}, {"0", 2}, {"-", 2}},
+    {{"!", 2}, {"@", 2}, {"#", 2}, {"$", 2}, {"%", 2}, {"&", 2}, {"*", 2}, {"(", 2}, {")", 2}, {"_", 2}, {"+", 2}},
+    {{"abc", 3, KEY_SYMBOLS}, {"=", 2}, {"/", 2}, {"?", 2}, {":", 2}, {";", 2}, {",", 2}, {"'", 2}, {"\"", 2}, {"<", 3, KEY_BACK}},
+    {{"abc", 4, KEY_SYMBOLS}, {" ", 10, KEY_SPACE}, {".", 2}, {"", 6, KEY_CONNECT}},
+};
+
+static const Key (*keyRows())[12]
+{
+    return keyLayer == 2 ? ROW_SYMBOLS : keyLayer == 1 ? ROW_UPPER : ROW_LOWER;
+}
+
+// The key a target id stands for (rows of up to 12, numbered row by row).
+static const Key *keyFor(uint8_t id)
+{
+    int k = id - T_KEY_0, row = k / 12, col = k % 12;
+    if (k < 0 || row >= 4)
+        return nullptr;
+    const Key &key = keyRows()[row][col];
+    return key.halfUnits ? &key : nullptr;
+}
+
+static void openWifiList()
+{
+    if (wifiState() == WIFI_SETUP)
+        wifiStopSetup(); // the networks it saw while setting up are kept
+    if (wifiScannedCount() == 0)
+        wifiScanNow();
+    goTo(SCR_WIFI_LIST);
+}
+
+void drawWifiListPage(bool full)
+{
+    titleBar(tr(S_WIFI_TITLE));
+    display.setFont(&FreeSans18pt8b);
+    printLeft(tr(S_WIFI_PICK_QUESTION), 24, 128);
+    int n = min(wifiScannedCount(), 6);
+    for (int k = 0; k < n; k++)
+    {
+        int16_t y = 150 + 56 * k;
+        drawPanel(24, y, 544, 48, false, 6);
+        iconWifi(56, y + 24, 28, BLACK);
+        display.setFont(&FreeSans18pt8b);
+        char name[40];
+        fitText(wifiScannedName(k), name, sizeof(name), 450);
+        printLeft(name, 84, y + 35);
+        addTarget(T_NET_0 + k, 24, y, 544, 48);
+    }
+    if (n == 0)
+    {
+        display.setFont(&FreeSans18pt8b);
+        printCentered(tr(S_WIFI_NO_NETWORKS), 300, 300);
+    }
+    outlinedButton(24, 500, 552, 76, nullptr, tr(S_WIFI_RESCAN_BUTTON), T_NET_RESCAN);
+    show(full);
+}
+
+void drawWifiKeyboardPage(bool full)
+{
+    titleBar(tr(S_WIFI_TITLE));
+    LayoutOff off; // final coordinates: the keyboard uses the whole padded width
+    char line[80];
+    snprintf(line, sizeof(line), tr(S_WIFI_PASSWORD_FOR), typedSsid);
+    char fitted[80];
+    display.setFont(&FreeSans12pt8b);
+    fitText(line, fitted, sizeof(fitted), 536);
+    printLeft(fitted, 32, 128);
+
+    // The password field, showing the end of what's typed if it gets long.
+    fillRoundRectF(32, 138, 536, 58, 12, BLACK);
+    fillRoundRectF(35, 141, 530, 52, 10, WHITE);
+    display.setFont(&FreeSans18pt8b);
+    const char *shown = typedPass;
+    while (*shown && textWidth(shown) > 500)
+    {
+        shown++;
+        while ((*shown & 0xC0) == 0x80)
+            shown++; // a whole UTF-8 character at a time
+    }
+    printLeft(shown, 46, 180);
+    fillRectF(48 + textWidth(shown), 150, 3, 36, BLACK); // the cursor
+
+    display.setFont(&FreeSans12pt8b);
+    WifiState st = wifiState();
+    if (connectTried && st == WIFI_CONNECTING)
+        printLeft(tr(S_WIFI_CONNECTING), 32, 224);
+    else if (connectTried && st == WIFI_IDLE && wifiLastAttemptFailed())
+        printLeft(tr(S_WIFI_WRONG_PASSWORD), 32, 224);
+
+    // The keys: 11 per row, 44 px wide with 5 px gaps.
+    const Key(*rows)[12] = keyRows();
+    for (int row = 0; row < 4; row++)
+    {
+        int16_t x = 33, y = 236 + 74 * row;
+        for (int col = 0; col < 12 && rows[row][col].halfUnits; col++)
+        {
+            const Key &k = rows[row][col];
+            int16_t w = k.halfUnits * 49 / 2 - 5;
+            bool dark = k.kind == KEY_CONNECT || (k.kind == KEY_CAPS && keyLayer == 1);
+            fillRoundRectF(x, y, w, 66, 10, BLACK);
+            if (!dark)
+                fillRoundRectF(x + 3, y + 3, w - 6, 60, 8, WHITE);
+            display.setTextColor(dark ? WHITE : BLACK);
+            const char *label = k.kind == KEY_CONNECT ? tr(S_WIFI_CONNECT_BUTTON)
+                                : k.kind == KEY_SPACE ? tr(S_KEY_SPACE)
+                                                      : k.text;
+            display.setFont(k.kind == KEY_CHAR || k.kind == KEY_BACK ? &FreeSans18pt8b : &FreeSans12pt8b);
+            printCentered(label, x + w / 2, y + 44, w - 4);
+            display.setTextColor(BLACK);
+            addTarget(T_KEY_0 + row * 12 + col, x, y, w, 66, k.kind == KEY_BACK);
+            x += w + 5;
+        }
+    }
+    show(full);
+}
+
+static void keyboardTap(uint8_t id)
+{
+    const Key *k = keyFor(id);
+    if (!k)
+        return;
+    size_t len = strlen(typedPass);
+    switch (k->kind)
+    {
+    case KEY_CHAR:
+    case KEY_SPACE:
+    {
+        const char *add = k->kind == KEY_SPACE ? " " : k->text;
+        if (len + strlen(add) < sizeof(typedPass))
+            strcat(typedPass, add);
+        break;
+    }
+    case KEY_BACK:
+        while (len > 0)
+        {
+            len--;
+            bool lead = (typedPass[len] & 0xC0) != 0x80;
+            typedPass[len] = 0;
+            if (lead)
+                break;
+        }
+        break;
+    case KEY_CAPS:
+        keyLayer = keyLayer == 1 ? 0 : 1;
+        break;
+    case KEY_SYMBOLS:
+        keyLayer = keyLayer == 2 ? 0 : 2;
+        break;
+    case KEY_CONNECT:
+        connectTried = true;
+        wifiUseNetwork(typedSsid, typedPass);
+        break;
+    }
+    drawScreen(false);
+}
+
+// The simulator has no wifi.cpp: without its own versions, there's nothing to list.
+__attribute__((weak)) WifiSetupStage wifiSetupStage() { return SETUP_WAITING; }
+__attribute__((weak)) int wifiScannedCount() { return 0; }
+__attribute__((weak)) const char *wifiScannedName(int) { return ""; }
+__attribute__((weak)) void wifiScanNow() {}
+__attribute__((weak)) void wifiUseNetwork(const char *, const char *) {}
+
+// ---- Avancerat and the developer tools -------------------------------------------------------
+
+void drawAdvancedPage(bool full)
+{
+    titleBar(tr(S_ADVANCED_TITLE));
+    char version[16];
+    snprintf(version, sizeof(version), "v%s", FW_VERSION);
+    techRow(0, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);
+    techRow(1, iconReset, S_TECH_RESET, nullptr, T_TECH_RESET);
+    techRowAt(102 + 70 * 2, iconGear, S_DEV_MODE, tr(devMode ? S_COMMON_ON : S_COMMON_OFF), T_ADV_DEV_MODE, false);
+    if (devMode)
+        techRow(3, iconBolt, S_DEV_TOOLS, nullptr, T_ADV_DEV_TOOLS);
+    show(full);
+}
+
+static const char *phaseName(int8_t p)
+{
+    static const Str NAMES[] = {S_DEV_PHASE_DAY, S_DEV_PHASE_DUSK, S_DEV_PHASE_NIGHT, S_DEV_PHASE_DAWN};
+    return p < 0 ? tr(S_DEV_PHASE_AUTO) : tr(NAMES[p]);
+}
+
+static void iconFaceRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconFace(cx, cy, s, c); }
+
+void drawDevToolsPage(bool full)
+{
+    titleBar(tr(S_DEV_TITLE));
+    techRow(0, iconFaceRow, S_DEV_RUN_SETUP, nullptr, T_DEV_RUN_SETUP);
+    techRowAt(102 + 70, iconMoonRow, S_DEV_PHASE, phaseName(devPhase), T_DEV_PHASE, false);
+    techRow(2, iconBell, S_DEV_START_ALARM, nullptr, T_DEV_START_ALARM);
+    techRow(3, iconSpeaker, S_DEV_TESTS, nullptr, T_DEV_TESTS);
+    show(full);
+}
+
 // ---- Navigation and taps -----------------------------------------------------------------------
 
 static void openWifi()
@@ -855,6 +1109,20 @@ void techTick()
     if (!wifiTakeChange() || !(isTechScreen(screen) || screen == SCR_SETUP_WIFI))
         return;
     WifiState st = wifiState();
+    if (screen == SCR_WIFI_KEYBOARD && connectTried && st == WIFI_CONNECTED)
+    {
+        // It worked. In first-time setup the city still has to be picked (no phone page).
+        connectTried = false;
+        if (fromSetup)
+        {
+            fromSetup = false;
+            wifiRelease();
+            goTo(SCR_SETUP_LOCATION);
+        }
+        else
+            goTo(SCR_WIFI_ON);
+        return;
+    }
     if (screen == SCR_WIFI_SETUP)
     {
         if (st == WIFI_CONNECTED)
@@ -888,6 +1156,12 @@ void techTarget(uint8_t id)
         }
         else if (screen == SCR_NIGHT_START || screen == SCR_NIGHT_END)
             goTo(SCR_NIGHT_MODE);
+        else if (screen == SCR_WIFI_KEYBOARD)
+            goTo(SCR_WIFI_LIST);
+        else if (screen == SCR_UPDATE || screen == SCR_RESET || screen == SCR_DEV_TOOLS)
+            goTo(SCR_ADVANCED);
+        else if (screen == SCR_WIFI_LIST)
+            leaveWifiSetup(false); // back to the Wi-Fi question (setup) or the Wi-Fi page
         else
             goTo(SCR_TECH);
         return;
@@ -904,17 +1178,51 @@ void techTarget(uint8_t id)
         }
         else if (id == T_TECH_LOCATION)
             goTo(SCR_LOCATION);
-        else if (id == T_TECH_RESET)
-            goTo(SCR_RESET);
+        else if (id == T_TECH_ADVANCED)
+            goTo(SCR_ADVANCED);
         else if (id == T_TECH_LANGUAGE)
             goTo(SCR_LANGUAGE);
         else if (id == T_TECH_NIGHT)
             goTo(SCR_NIGHT_MODE);
-        else if (id == T_TECH_UPDATE)
+        break;
+
+    case SCR_ADVANCED:
+        if (id == T_TECH_UPDATE)
         {
             goTo(SCR_UPDATE);
             wifiConnect(true);
         }
+        else if (id == T_TECH_RESET)
+            goTo(SCR_RESET);
+        else if (id == T_ADV_DEV_MODE)
+        {
+            devMode = !devMode;
+            if (!devMode)
+                devPhase = -1; // back to the real time of day
+            saveSettings();
+            drawScreen(false);
+        }
+        else if (id == T_ADV_DEV_TOOLS)
+            goTo(SCR_DEV_TOOLS);
+        break;
+
+    case SCR_DEV_TOOLS:
+        if (id == T_DEV_RUN_SETUP)
+        {
+            // The first-time setup as after a reset, but nothing is erased: it ends on the clock.
+            setupDone = false;
+            saveSettings();
+            goTo(SCR_SETUP_LANGUAGE);
+        }
+        else if (id == T_DEV_PHASE)
+        {
+            devPhase = devPhase >= PHASE_DAWN ? -1 : devPhase + 1; // auto, day, dusk, night, dawn
+            drawScreen(false);
+        }
+        else if (id == T_DEV_START_ALARM)
+            showStart();
+        else if (id == T_DEV_TESTS)
+            goTo(SCR_TESTS);
         break;
 
     case SCR_NIGHT_MODE:
@@ -962,6 +1270,28 @@ void techTarget(uint8_t id)
             wifiStopSetup();
             leaveWifiSetup(false);
         }
+        else if (id == T_WIFI_TYPE)
+            openWifiList(); // the fallback: type it in on the clock
+        break;
+
+    case SCR_WIFI_LIST:
+        if (id == T_NET_RESCAN)
+        {
+            wifiScanNow();
+            drawScreen(false);
+        }
+        else if (id >= T_NET_0 && id <= T_NET_LAST && id - T_NET_0 < wifiScannedCount())
+        {
+            snprintf(typedSsid, sizeof(typedSsid), "%s", wifiScannedName(id - T_NET_0));
+            typedPass[0] = 0;
+            keyLayer = 0;
+            connectTried = false;
+            goTo(SCR_WIFI_KEYBOARD);
+        }
+        break;
+
+    case SCR_WIFI_KEYBOARD:
+        keyboardTap(id);
         break;
 
     case SCR_LOCATION:
@@ -1006,7 +1336,7 @@ void techTarget(uint8_t id)
             drawScreen(false);
         }
         else if (id == T_RESET_CANCEL)
-            goTo(SCR_TECH);
+            goTo(SCR_ADVANCED);
         break;
 
     case SCR_WIFI_ON:

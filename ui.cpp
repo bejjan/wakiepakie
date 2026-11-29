@@ -578,7 +578,7 @@ void drawBackButton(int16_t x, int16_t y, bool close)
 
 #include "art/icons.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE, IK_BUG };
 
 struct IconBitmap
 {
@@ -598,6 +598,8 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_FACE, 28, icon_face_28},
     {IK_BOLT, 28, icon_bolt_28},
     {IK_PALETTE, 28, icon_palette_28},
+    {IK_BUG, 36, icon_bug_36},
+    {IK_BUG, 28, icon_bug_28},
     {IK_BELL, 28, icon_bell_28},
     {IK_BELL, 32, icon_bell_32},
     {IK_BELL, 36, icon_bell_36},
@@ -774,6 +776,32 @@ void iconPalette(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     }
     if (!drawIconBitmap(IK_PALETTE, cx, cy, s, color))
         iconClock(cx, cy, s, color);
+}
+
+// Developer mode (the home screen's developer-tools button): a bug (icon_bug_*);
+// the drawn one is only a fallback.
+void iconBug(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconBug(lay(cx), lay(cy), s, color);
+        return;
+    }
+    if (drawIconBitmap(IK_BUG, cx, cy, s, color))
+        return;
+    float u = s / 36.0f, t = max(2.0f, 3 * u);
+    // Legs (three a side) and antennae, then the body and head on top.
+    for (int i = -1; i <= 1; i++)
+    {
+        float y = cy + 4 * u + i * 8 * u;
+        fillThickLine(cx - 9 * u, y, cx - 17 * u, y + i * 4 * u + 2 * u, t, color);
+        fillThickLine(cx + 9 * u, y, cx + 17 * u, y + i * 4 * u + 2 * u, t, color);
+    }
+    fillThickLine(cx - 3 * u, cy - 11 * u, cx - 8 * u, cy - 17 * u, t, color);
+    fillThickLine(cx + 3 * u, cy - 11 * u, cx + 8 * u, cy - 17 * u, t, color);
+    display.fillCircle(cx, cy - 9 * u, 5 * u, color);
+    display.fillRoundRect(cx - 9 * u, cy - 5 * u, 18 * u, 22 * u, 9 * u, color);
 }
 
 void iconGear(int16_t cx, int16_t cy, int16_t s, uint16_t color)

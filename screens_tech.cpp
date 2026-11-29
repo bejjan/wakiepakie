@@ -1027,9 +1027,8 @@ void drawAdvancedPage(bool full)
     snprintf(version, sizeof(version), "v%s", FW_VERSION);
     techRow(0, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);
     techRow(1, iconReset, S_TECH_RESET, nullptr, T_TECH_RESET);
+    // On: a DEV button on the home screen opens the developer tools.
     techRowAt(102 + 70 * 2, iconGear, S_DEV_MODE, tr(devMode ? S_COMMON_ON : S_COMMON_OFF), T_ADV_DEV_MODE, false);
-    if (devMode)
-        techRow(3, iconBolt, S_DEV_TOOLS, nullptr, T_ADV_DEV_TOOLS);
     show(full);
 }
 
@@ -1158,8 +1157,10 @@ void techTarget(uint8_t id)
             goTo(SCR_NIGHT_MODE);
         else if (screen == SCR_WIFI_KEYBOARD)
             goTo(SCR_WIFI_LIST);
-        else if (screen == SCR_UPDATE || screen == SCR_RESET || screen == SCR_DEV_TOOLS)
+        else if (screen == SCR_UPDATE || screen == SCR_RESET)
             goTo(SCR_ADVANCED);
+        else if (screen == SCR_DEV_TOOLS)
+            goTo(homeScreen()); // they're opened from the home screen's DEV button
         else if (screen == SCR_WIFI_LIST)
             leaveWifiSetup(false); // back to the Wi-Fi question (setup) or the Wi-Fi page
         else
@@ -1202,8 +1203,6 @@ void techTarget(uint8_t id)
             saveSettings();
             drawScreen(false);
         }
-        else if (id == T_ADV_DEV_TOOLS)
-            goTo(SCR_DEV_TOOLS);
         break;
 
     case SCR_DEV_TOOLS:

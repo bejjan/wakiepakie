@@ -288,25 +288,22 @@ static void drawMenuButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
     addTarget(T_GEAR, x, y, w, h);
 }
 
-// Developer mode: a small "DEV" tag under the menu button, so it isn't left on by
-// mistake (with the forced time of day, if one is set).
-static void drawDevBadge(uint16_t ink, uint16_t paper)
+// Developer mode: a bug takes the battery's place at the top right (the battery
+// isn't needed then) and opens the developer tools, always a tap away. A forced
+// time of day shows under it.
+static void drawDevButton(uint16_t ink, uint16_t)
 {
-    if (!devMode)
-        return;
     LayoutOff off;
-    char text[24];
-    static const char *const PHASES[] = {"dag", "skym", "natt", "gryn"};
+    iconBug(540, 62, 36, ink);
     if (devPhase >= 0)
-        snprintf(text, sizeof(text), "DEV %s", PHASES[devPhase]);
-    else
-        snprintf(text, sizeof(text), "DEV");
-    display.setFont(&FreeSans12pt8b);
-    int16_t w = textWidth(text) + 20;
-    fillRoundRectF(28, 104, w, 24, 8, ink); // between the menu button and the clock face
-    display.setTextColor(paper);
-    printCentered(text, 28 + w / 2, 123, w);
-    display.setTextColor(BLACK);
+    {
+        static const char *const PHASES[] = {"dag", "skym", "natt", "gryn"};
+        display.setFont(&FreeSans12pt8b);
+        display.setTextColor(ink);
+        printCentered(PHASES[devPhase], 540, 106, 80);
+        display.setTextColor(BLACK);
+    }
+    addTarget(T_ADV_DEV_TOOLS, 500, 24, 80, 76);
 }
 
 // The battery at the top right, centred on y 62 like the buttons (final coordinates).
@@ -440,9 +437,11 @@ void drawClock(bool full)
         fillDither(0, 0, 600, 600, 2);
     // Top bar (Updates 26, 30): menu top left, date centred, battery top right.
     drawMenuButton();
-    drawDevBadge(BLACK, WHITE);
     drawDateCentered();
-    drawTopBattery(BLACK, WHITE);
+    if (devMode)
+        drawDevButton(BLACK, WHITE);
+    else
+        drawTopBattery(BLACK, WHITE);
     drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
     if (clockFace == FACE_VIFTA)
         drawAlarmPill();
@@ -598,8 +597,10 @@ void drawNight(bool full)
     // top right, so a grown-up can still change things at bedtime. The moon
     // moves into the sky.
     drawMenuButton(WHITE, BLACK);
-    drawDevBadge(WHITE, BLACK);
-    drawTopBattery(WHITE, BLACK);
+    if (devMode)
+        drawDevButton(WHITE, BLACK);
+    else
+        drawTopBattery(WHITE, BLACK);
     {
         LayoutOff off;
         iconMoon(504, 140, 56, WHITE, BLACK);
@@ -620,6 +621,7 @@ void drawNight(bool full)
     fillRoundRectF(left - 26, 514, pillW, 72, 36, WHITE);
     fillRoundRectF(left - 23, 517, pillW - 6, 66, 33, BLACK);
     iconBell(left + 14, 549, 36, WHITE);
+    display.setTextColor(WHITE); // the buttons above set it back to black
     printLeft(t, left + 44, 566);
     display.setTextColor(BLACK);
     addTarget(T_ALARM_CARD, left - 26, 514, pillW, 72);
@@ -696,7 +698,9 @@ void everydayTarget(uint8_t id)
     switch (screen)
     {
     case SCR_CLOCK:
-        if (id == T_GEAR)
+        if (id == T_ADV_DEV_TOOLS)
+            goTo(SCR_DEV_TOOLS);
+        else if (id == T_GEAR)
             goTo(SCR_SETTINGS);
         else if (id == T_ALARM_CARD)
             openSetAlarm(SCR_CLOCK);
@@ -716,7 +720,9 @@ void everydayTarget(uint8_t id)
         break;
 
     case SCR_NIGHT:
-        if (id == T_GEAR)
+        if (id == T_ADV_DEV_TOOLS)
+            goTo(SCR_DEV_TOOLS);
+        else if (id == T_GEAR)
             goTo(SCR_SETTINGS);
         else if (id == T_ALARM_CARD)
             openSetAlarm(SCR_CLOCK); // back and KLAR! return home, which is night again

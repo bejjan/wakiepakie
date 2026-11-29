@@ -69,6 +69,7 @@ void iconForward(int16_t cx, int16_t cy, int16_t size, uint16_t color); // right
 void iconFace(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // a face: Vem väcker?
 void iconBolt(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // lightning: Hur vild?
 void iconPalette(int16_t cx, int16_t cy, int16_t size, uint16_t color); // paint palette: Utseende
+void iconBug(int16_t cx, int16_t cy, int16_t size, uint16_t color);   // developer mode
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);

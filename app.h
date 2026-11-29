@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.7.1"
+#define FW_VERSION "0.7.2"
 
 extern Inkplate display;
 
@@ -143,7 +143,7 @@ extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and af
 extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
 extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
 extern bool setupDone;
-extern bool devMode;     // developer mode: the developer tools and a DEV badge on the clock
+extern bool devMode;     // developer mode: a DEV button on the home screen opens the developer tools
 extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved    // the first-time setup has been completed
 
 // Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
@@ -213,7 +213,7 @@ enum ScreenId : uint8_t
     SCR_WIFI_LIST,     // T5b: pick a network to type in on the clock
     SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
     SCR_ADVANCED,      // System -> Avancerat: update, reset, developer mode
-    SCR_DEV_TOOLS,     // developer tools (with developer mode on)
+    SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 

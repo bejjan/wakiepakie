@@ -1,0 +1,343 @@
+{
+ "about": "Kompis weather skies. Each layout: fill the whole screen with 4x4 Bayer dither at ink/16, then draw items in order. Item = [sprite, x, y] (top-left, screen px; may be partly off-screen). Sprites: RGBA, alpha 0 = leave pixel, alpha 255 = draw the pixel black or white. Exported from Figma section 10 + the \"sky · <mood>\" frames in K5-K8.",
+ "bayer": [
+  [
+   0,
+   8,
+   2,
+   10
+  ],
+  [
+   12,
+   4,
+   14,
+   6
+  ],
+  [
+   3,
+   11,
+   1,
+   9
+  ],
+  [
+   15,
+   7,
+   13,
+   5
+  ]
+ ],
+ "sprites": {
+  "ceiling": {
+   "file": "sprites/ceiling.png",
+   "size": [
+    600,
+    140
+   ]
+  },
+  "cloud L": {
+   "file": "sprites/cloud_L.png",
+   "size": [
+    145,
+    91
+   ]
+  },
+  "cloud M": {
+   "file": "sprites/cloud_M.png",
+   "size": [
+    113,
+    71
+   ]
+  },
+  "cloud S": {
+   "file": "sprites/cloud_S.png",
+   "size": [
+    92,
+    58
+   ]
+  },
+  "cloud wide": {
+   "file": "sprites/cloud_wide.png",
+   "size": [
+    168,
+    80
+   ]
+  },
+  "flake L": {
+   "file": "sprites/flake_L.png",
+   "size": [
+    22,
+    22
+   ]
+  },
+  "flake M": {
+   "file": "sprites/flake_M.png",
+   "size": [
+    20,
+    20
+   ]
+  },
+  "flake S": {
+   "file": "sprites/flake_S.png",
+   "size": [
+    18,
+    18
+   ]
+  },
+  "raindrop": {
+   "file": "sprites/raindrop.png",
+   "size": [
+    17,
+    34
+   ]
+  },
+  "snowbank": {
+   "file": "sprites/snowbank.png",
+   "size": [
+    600,
+    132
+   ]
+  },
+  "sun": {
+   "file": "sprites/sun.png",
+   "size": [
+    140,
+    140
+   ]
+  }
+ },
+ "layouts": [
+  {
+   "mood": "sun",
+   "screen": "K5 · Kompis, sol (cool)",
+   "ink": 2,
+   "items": [
+    [
+     "sun",
+     430,
+     192
+    ],
+    [
+     "cloud M",
+     38,
+     369
+    ]
+   ]
+  },
+  {
+   "mood": "clouds",
+   "screen": "K6 · Kompis, moln (neutral)",
+   "ink": 4,
+   "items": [
+    [
+     "ceiling",
+     0,
+     0
+    ],
+    [
+     "cloud M",
+     32,
+     229
+    ],
+    [
+     "cloud M",
+     454,
+     359
+    ],
+    [
+     "cloud S",
+     468,
+     260
+    ]
+   ]
+  },
+  {
+   "mood": "rain",
+   "screen": "K7 · Kompis, regn (side-eye)",
+   "ink": 6,
+   "items": [
+    [
+     "ceiling",
+     0,
+     0
+    ],
+    [
+     "raindrop",
+     48,
+     173
+    ],
+    [
+     "raindrop",
+     98,
+     185
+    ],
+    [
+     "raindrop",
+     44,
+     231
+    ],
+    [
+     "raindrop",
+     106,
+     277
+    ],
+    [
+     "raindrop",
+     52,
+     325
+    ],
+    [
+     "raindrop",
+     100,
+     371
+    ],
+    [
+     "raindrop",
+     48,
+     419
+    ],
+    [
+     "raindrop",
+     528,
+     195
+    ],
+    [
+     "raindrop",
+     482,
+     235
+    ],
+    [
+     "raindrop",
+     536,
+     281
+    ],
+    [
+     "raindrop",
+     478,
+     329
+    ],
+    [
+     "raindrop",
+     532,
+     375
+    ],
+    [
+     "raindrop",
+     484,
+     423
+    ],
+    [
+     "raindrop",
+     188,
+     457
+    ],
+    [
+     "raindrop",
+     248,
+     469
+    ],
+    [
+     "raindrop",
+     328,
+     465
+    ],
+    [
+     "raindrop",
+     398,
+     455
+    ]
+   ]
+  },
+  {
+   "mood": "snow",
+   "screen": "K8 · Kompis, snö (star eyes)",
+   "ink": 6,
+   "items": [
+    [
+     "ceiling",
+     0,
+     0
+    ],
+    [
+     "snowbank",
+     0,
+     468
+    ],
+    [
+     "flake M",
+     46,
+     172
+    ],
+    [
+     "flake S",
+     109,
+     187
+    ],
+    [
+     "flake L",
+     39,
+     239
+    ],
+    [
+     "flake S",
+     105,
+     291
+    ],
+    [
+     "flake M",
+     52,
+     346
+    ],
+    [
+     "flake S",
+     111,
+     401
+    ],
+    [
+     "flake L",
+     535,
+     195
+    ],
+    [
+     "flake S",
+     485,
+     249
+    ],
+    [
+     "flake M",
+     540,
+     302
+    ],
+    [
+     "flake S",
+     479,
+     359
+    ],
+    [
+     "flake L",
+     531,
+     409
+    ],
+    [
+     "flake S",
+     191,
+     447
+    ],
+    [
+     "flake M",
+     400,
+     442
+    ],
+    [
+     "flake S",
+     21,
+     205
+    ],
+    [
+     "flake S",
+     565,
+     253
+    ]
+   ]
+  }
+ ]
+}

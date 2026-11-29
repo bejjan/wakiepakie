@@ -18,6 +18,8 @@ picked under Inställningar → Vem väcker?
 | `art/sprites/firmware.json` | What goes into flash: which heads and hands at which size, mirrored hands, which arms are the hour and minute hand. |
 | `tools/spritegen.py` | The generator (Python 3 + Pillow). |
 | `tools/imageruns.py` | The run-length image format, shared with `tools/packimages.py` (icons, battery, QR codes, Vifta preview → `art/images_packed.h`). |
+| `art/weather_sprites/layouts.json`, `sprites/*.png` | The Kompis weather skies (design Update 41): the weather sprites and the layouts that place them, per mood. `preview/` holds the design's renders. |
+| `tools/skygen.py` | Builds `art/weather_skies_gen.h` from those (only the sprites a layout uses); stops on an unknown mood or sprite. `--preview DIR` renders every layout. |
 | `art/sprites_gen.h`, `art/sprites_data.h` | **Generated**, don't edit: enums, tables and image data. |
 | `runs.h` / `runs.cpp` | Drawing (and unpacking) run-length images. |
 | `sprites.h` / `sprites.cpp` | Drawing: `drawCharacter`, `drawHand`, `drawSpriteImage`. |
@@ -124,5 +126,5 @@ The G2d picker's Vifta preview is a separate mask + ink bitmap from the design
 
 The built set is about 111 KB of runs, against 448 KB as two planes
 (`spritegen.py` prints both). With the icons, battery, QR codes and Vifta
-preview packed the same way (23.5 KB → 12.6 KB), the firmware is about 1.54 MB
+preview packed the same way (23.5 KB → 12.6 KB) and the weather sprites (3.1 KB), the firmware is about 1.54 MB
 of the 1.97 MB update slot. The fonts are plain GFX / big-font bitmaps.

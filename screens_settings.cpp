@@ -93,7 +93,7 @@ void drawSettingsMenu(bool full)
         snprintf(alarm, sizeof(alarm), "%02d:%02d", alarmHour, alarmMinute);
     else
         snprintf(alarm, sizeof(alarm), "%s", tr(S_COMMON_OFF_TILE));
-    snprintf(vol, sizeof(vol), tr(S_SETTINGS_VOLUME_VALUE), audioGetVolume());
+    snprintf(vol, sizeof(vol), "%s", volumeName(audioGetVolume()));
     tuneName(tuneIndex, tune, sizeof(tune));
 
     const int16_t L = 24, R = 308;
@@ -105,7 +105,7 @@ void drawSettingsMenu(bool full)
     tile(R, 226, iconNote, S_SETTINGS_TUNE, tune, T_TILE_TUNE);
     tile(L, 342, iconWildTile, S_SETTINGS_WILD, wildName(wildLevel), T_TILE_WILD);
     tile(R, 342, iconPalette, S_SETTINGS_CLOCK, clockFaceName(clockFace), T_TILE_CLOCK);
-    tile(L, 458, iconSun, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SUNRISE);
+    tile(L, 458, iconShake, S_SETTINGS_SHAKE, tr(shakeSnooze ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SHAKE);
     tile(R, 458, iconGear, S_SETTINGS_TECH, nullptr, T_TILE_TECH); // Teknik: opens the technical settings
     show(full);
 }
@@ -148,39 +148,30 @@ void drawCharacterCards(bool showChoice)
 
 // ---- G2a: how loud -----------------------------------------------------------------
 
-static const int16_t VOLUME_FACE_X[5] = {82, 168, 262, 372, 494};
+const char *volumeName(uint8_t v)
+{
+    static const Str names[] = {S_VOLUME_OFF, S_VOLUME_LOW, S_VOLUME_NORMAL};
+    return tr(names[min(v, VOLUME_NORMAL)]);
+}
 
+// Three cards like G2c's: Av (asleep, silent), Låg (whisper), Normal (SHOUT!).
 void drawVolumePage(bool full)
 {
     titleBar(tr(S_VOLUME_TITLE));
     question(S_VOLUME_QUESTION);
-    drawPanel(24, 146, 544, 300);
-    display.setFont(&FreeSans12pt8b);
-    printLeft(tr(S_VOLUME_LOW), 44, 186);
-    display.setFont(&FreeSans18pt8b);
-    printLeft(tr(S_VOLUME_HIGH), 548 - textWidth(tr(S_VOLUME_HIGH)), 194);
-
+    static const Str subs[3] = {S_VOLUME_OFF_SUB, S_VOLUME_LOW_SUB, S_VOLUME_NORMAL_SUB};
     uint8_t v = audioGetVolume();
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < 3; i++)
     {
-        int16_t cx = VOLUME_FACE_X[i];
-        bool selected = v == i + 1;
-        const Art &a = art((ArtId)(ART_VOL1 + i));
-        if (selected)
-            drawBurst(cx, 356 - a.h / 2, a.w / 2 + 34, a.h / 2 + 30, WHITE, BLACK);
-        drawArt((ArtId)(ART_VOL1 + i), cx - a.w / 2, 356 - a.h, BLACK);
-        // Number below the face.
-        char n[2] = {(char)('1' + i), 0};
-        if (selected)
-            gFillCircle(cx, 396, 19, BLACK);
-        else
-            for (int k = 0; k < 3; k++)
-                gDrawCircle(cx, 396, 19 - k, BLACK);
+        int16_t x = 24 + 188 * i, y = 150, w = 172, h = 320;
+        drawPanel(x, y, w, h, v == i);
+        const Art &a = art((ArtId)(ART_VOL_OFF + i));
+        drawArt((ArtId)(ART_VOL_OFF + i), x + (w - a.w) / 2, y + 28, BLACK);
+        display.setFont(&FreeSansBold18pt8b); // bold 24 doesn't fit "Normal"
+        printCentered(volumeName(i), x + w / 2, y + 236, w - 24);
         display.setFont(&FreeSans12pt8b);
-        display.setTextColor(selected ? WHITE : BLACK);
-        printCentered(n, cx, 404);
-        display.setTextColor(BLACK);
-        addTarget(T_VOLUME_1 + i, cx - 46, 196, 92, 226);
+        printCentered(tr(subs[i]), x + w / 2, y + 278, w - 20);
+        addTarget(T_VOLUME_0 + i, x, y, w, h);
     }
     actionButton(150, 500, 300, 80, iconSpeaker, tr(S_VOLUME_TEST), T_VOLUME_TEST);
     show(full);
@@ -377,6 +368,7 @@ static ScreenId parentOf(ScreenId s)
     switch (s)
     {
     case SCR_SETTINGS: return homeScreen();
+    case SCR_THEREMIN: return thereminParent();
     case SCR_LANGUAGE:
     case SCR_TESTS: return SCR_DEV_TOOLS;
     default: return SCR_SETTINGS;
@@ -397,9 +389,9 @@ void settingsTarget(uint8_t id)
             openSetAlarm(SCR_SETTINGS);
         else if (id == T_TILE_CHARACTER)
             goTo(SCR_CHARACTER);
-        else if (id == T_TILE_SUNRISE)
+        else if (id == T_TILE_SHAKE)
         {
-            sunriseLight = !sunriseLight;
+            shakeSnooze = !shakeSnooze;
             saveSettings();
             drawScreen(false);
         }
@@ -416,9 +408,9 @@ void settingsTarget(uint8_t id)
         break;
 
     case SCR_VOLUME:
-        if (id >= T_VOLUME_1 && id <= T_VOLUME_5)
+        if (id >= T_VOLUME_0 && id <= T_VOLUME_2)
         {
-            audioSetVolume(id - T_VOLUME_1 + 1);
+            audioSetVolume(id - T_VOLUME_0);
             saveSettings();
             drawScreen(false);
             audioPlay(previewSteps, previewStepCount, false);

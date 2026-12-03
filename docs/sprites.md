@@ -17,7 +17,7 @@ picked under Inställningar → Vem väcker?
 | `art/sprites/vifta_arms/*.png`, `anchors.json` | The arm sprites (tight and 401×401 centred) with their pivots and radii. |
 | `art/sprites/firmware.json` | What goes into flash: which heads and hands at which size, mirrored hands, which arms are the hour and minute hand. |
 | `tools/spritegen.py` | The generator (Python 3 + Pillow). |
-| `tools/imageruns.py` | The run-length image format, shared with `tools/packimages.py` (icons, battery, QR codes, Vifta preview → `art/images_packed.h`). |
+| `tools/imageruns.py` | The run-length image format, shared with `tools/packimages.py` (icons, battery, Vifta preview → `art/images_packed.h`). |
 | `art/weather_sprites/layouts.json`, `sprites/*.png` | The Kompis weather skies (design Update 41): the weather sprites and the layouts that place them, per mood. `preview/` holds the design's renders. |
 | `tools/skygen.py` | Builds `art/weather_skies_gen.h` from those (only the sprites a layout uses); stops on an unknown mood or sprite. `--preview DIR` renders every layout. |
 | `art/sprites_gen.h`, `art/sprites_data.h` | **Generated**, don't edit: enums, tables and image data. |
@@ -109,7 +109,7 @@ dial centre is (300, 316), and the dial keeps its size with the padding.
 | E2c Jag kommer | cool | |
 | E3 night | sleeping | inverted |
 | Vifta hub on / off | neutral / sleeping, ½ | centred at (300, 312) |
-| G2a volume 1–5 | tired ¼, neutral ⅓, happy ⅓, laugh ½, shocked ½ | |
+| G2a volume Av / Låg / Normal | sleeping, neutral, laugh, ½ | |
 | G2c / O6 Lugn, Busig, VILD! | happy, laugh, shocked, ½ | |
 | T2 language cards | happy / excited, ½ | |
 | O1 languages | wave + hand + the same hand mirrored | Missing asset: both hands up; the mirror stands in. |
@@ -124,7 +124,7 @@ The G2d picker's Vifta preview is a separate mask + ink bitmap from the design
 
 ## Flash
 
-The built set is about 111 KB of runs, against 448 KB as two planes
-(`spritegen.py` prints both). With the icons, battery, QR codes and Vifta
-preview packed the same way (23.5 KB → 12.6 KB) and the weather sprites (3.1 KB), the firmware is about 1.54 MB
+The built set is about 107 KB of runs, against 440 KB as two planes
+(`spritegen.py` prints both). With the icons, battery and Vifta
+preview packed the same way (17.7 KB → 8.7 KB) and the weather sprites (3.1 KB), the firmware is about 1.51 MB
 of the 1.97 MB update slot. The fonts are plain GFX / big-font bitmaps.

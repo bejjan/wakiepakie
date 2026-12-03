@@ -72,6 +72,8 @@ void iconPalette(int16_t cx, int16_t cy, int16_t size, uint16_t color); // paint
 void iconBug(int16_t cx, int16_t cy, int16_t size, uint16_t color);   // developer mode
 void iconBellOff(int16_t cx, int16_t cy, int16_t size, uint16_t color); // the alarm-off pill
 void iconBell(int16_t cx, int16_t cy, int16_t size, uint16_t color);
+void iconShake(int16_t cx, int16_t cy, int16_t size, uint16_t color); // shake to snooze
+void iconHand(int16_t cx, int16_t cy, int16_t size, uint16_t color);  // wave for light
 void iconNote(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSpeaker(int16_t cx, int16_t cy, int16_t size, uint16_t color);
 void iconSparkle(int16_t cx, int16_t cy, int16_t size, uint16_t color);

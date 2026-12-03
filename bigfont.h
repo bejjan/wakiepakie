@@ -29,6 +29,8 @@ extern const BigFont BigClockDigits; // FreeSans Bold 112 pt, "0".."9" and ":" -
 extern const BigFont BigFunDigits;   // FreeSans Bold 104 pt, digits - the Rolig (outlined) clock face
 extern const BigFont BigCardDigits;  // FreeSans Bold 72 pt, digits - the set-alarm and night-start cards
 extern const BigFont BigBold48;      // FreeSans Bold 48 pt, Latin-1 - the night clock and other 2x text
+extern const BigFont BigNoteLetters; // FreeSans Bold 77 pt, "A".."G" - the theremin's note (Update 46)
+extern const BigFont BigBold12;      // FreeSans Bold 12 pt, Latin-1 - value pills in bold (the theremin's volume)
 extern const BigFont BigBold16;      // FreeSans Bold 16 pt, "-" and digits - the Kompis temperature chip
 
 // Width of the text's ink, and its left edge relative to the cursor.

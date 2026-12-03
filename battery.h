@@ -23,3 +23,9 @@ BatteryIcon batteryIcon();
 void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon icon, uint16_t ink, uint16_t paper);
 // For the serial status: percent, millivolts, average milliamps (+ = charging).
 void batteryPrintStatus();
+// Measuring the drain on battery (developer, serial "Q batt"): from loop().
+void batteryDrainTick();
+void batteryDrainPrint(bool clear);
+// The gauge's average current at the last drain sample (every 2 s): negative
+// on battery, 0 before the first reading or without a cell.
+int batteryLastMa();

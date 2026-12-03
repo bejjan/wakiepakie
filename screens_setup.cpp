@@ -1,5 +1,6 @@
 // First-time setup (design O1-O7, with O1b), on first boot and after a factory reset:
-// language, who wakes her (O1b), Wi-Fi (skippable), location, the clock (only without Wi-Fi), the
+// language, who wakes her (O1b), Wi-Fi (skippable; the network is picked and its password
+// typed on the clock, T5b/T5c), location, the clock (only without Wi-Fi), the
 // first alarm, how wild, then "NU KÖR VI!" and the clock. Back on steps 2-6 goes to the
 // previous step. Most pieces are System's, E2's and G2c's, drawn here with progress
 // dots instead of the usual title bar.
@@ -8,12 +9,6 @@
 #include "sprites.h"
 
 static const unsigned long DONE_MS = 3000; // O7 stays this long
-static bool cityFromPhone = false;         // Wi-Fi set up from O2: O3 and O4 were skipped
-
-void setupCityFromPhone()
-{
-    cityFromPhone = true;
-}
 
 bool isSetupScreen(ScreenId s)
 {
@@ -37,6 +32,11 @@ static void progressDots(int step)
     }
 }
 
+void setupProgressDots(int step)
+{
+    progressDots(step);
+}
+
 // Title with a back button (steps 2-5) and the dots.
 static void setupTitle(Str title, int step)
 {
@@ -58,7 +58,7 @@ static ScreenId previousStep(ScreenId s)
     case SCR_SETUP_CLOCK: return SCR_SETUP_LOCATION;
     case SCR_SETUP_WILD: return SCR_SETUP_ALARM;
     case SCR_SETUP_ALARM:
-        return cityFromPhone ? SCR_SETUP_WIFI : wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_CLOCK;
+        return wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_CLOCK;
     default: return SCR_SETUP_LANGUAGE;
     }
 }
@@ -141,7 +141,7 @@ void drawSetupPage(bool full)
         drawCharacterCards(false);
         break;
 
-    case SCR_SETUP_WIFI: // O2: "Ska vi använda Wi-Fi?" - yes with the phone, or no thanks
+    case SCR_SETUP_WIFI: // O2: "Ska vi använda Wi-Fi?" - yes (pick the network here), or no thanks
     {
         setupTitle(S_WIFI_TITLE, 2);
         drawArt(ART_HEAD_THINKING, 4, 298, BLACK);
@@ -253,12 +253,9 @@ void setupTarget(uint8_t id)
 
     case SCR_SETUP_WIFI:
         if (id == T_WIFI_CONNECT)
-            openWifiSetupFromSetup(); // T5 with the city on the phone page, then O5 once connected
+            openWifiListFromSetup(); // the network list and the keyboard, then O3 once connected
         else if (id == T_SETUP_SKIP)
-        {
-            cityFromPhone = false;
             goToStep(SCR_SETUP_LOCATION);
-        }
         break;
 
     case SCR_SETUP_LOCATION:

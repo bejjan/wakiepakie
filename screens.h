@@ -80,6 +80,11 @@ void drawWifiListPage(bool full);     // T5b
 void drawWifiKeyboardPage(bool full); // T5c
 void drawAdvancedPage(bool full);     // System -> Avancerat
 void drawLightPage(bool full);        // System -> Ljus
+// Kompis v2 (kompis2.cpp): the clock face, or the night screen, in eight grays with a
+// black-and-white band on top that updates by itself each minute.
+void kompis2Draw(bool full, bool nightScreen, bool tickled);
+bool kompis2GrayOnPanel(); // show() then makes the next screen a full refresh...
+void kompis2Left();        // ...and says so
 void drawThereminPage(bool full);     // theremin.cpp
 void openTheremin(ScreenId from);     // the theremin screen; back goes to `from`
 ScreenId thereminParent();

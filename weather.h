@@ -18,7 +18,26 @@ enum WeatherMood : uint8_t
     WEATHER_SNOW,
 };
 
+// The weather in more detail, for Kompis v2's scenery (design Update 49).
+enum WeatherCond : uint8_t
+{
+    COND_NONE, // no data
+    COND_SUNNY,
+    COND_PARTLY,
+    COND_CLOUDY,
+    COND_FOG,
+    COND_RAIN,
+    COND_SNOW,
+    COND_THUNDER,
+    COND_WIND, // dry and windy (10 m wind of 30 km/h or more)
+    COND_COUNT
+};
+
 void weatherTick(); // from loop()
+
+// The condition now (forced by devWeather if set), and whether there's a temperature.
+WeatherCond weatherCondition();
+bool weatherHasData();
 
 // The mood to show now, and the temperature in whole degrees (valid unless NONE).
 WeatherMood weatherMood();
@@ -27,7 +46,7 @@ int weatherTemperature();
 // Set when the mood or the temperature has changed since the last call.
 bool weatherTakeChange();
 
-// Developer tools: force a mood (-1 = the real weather). Not saved.
+// Developer tools: force a condition (a WeatherCond, -1 = the real weather). Not saved.
 extern int8_t devWeather;
 // Fetch now (serial and developer tools), if there's Wi-Fi.
 void weatherRequest();

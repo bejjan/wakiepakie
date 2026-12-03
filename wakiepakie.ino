@@ -30,8 +30,8 @@
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
 //   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
-//   B              fetch the weather now (Kompis's moods); "B n" forces a mood (0 none, 1 sun, 2 clouds,
-//                  3 rain, 4 snow), "B -1" back to the real weather
+//   B              fetch the weather now (Kompis's scenery); "B n" forces a condition (0 none, 1 sun,
+//                  2 partly, 3 cloudy, 4 fog, 5 rain, 6 snow, 7 thunder, 8 wind), "B -1" back to the real weather
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Q batt [clear] the drain measured on battery (and the sleep stats); clear starts over
 //   Q sleep [auto|never|always]  light sleep: on battery only (default), never, or on USB too
@@ -178,6 +178,12 @@ bool frameIsInverted()
 void show(bool full)
 {
     screenUpdates++;
+    // Leaving Kompis v2's gray frame: a full refresh, or its grays would stay behind.
+    if (kompis2GrayOnPanel())
+    {
+        full = true;
+        kompis2Left();
+    }
     // At night the screens she opens are white on black; going between light
     // and dark is always a full refresh (a partial one leaves heavy ghosting).
     bool inverted = invertedAtNight(screen);
@@ -867,14 +873,15 @@ void handleSerial()
         else if (cmd == 'B')
         {
             int n;
-            if (sscanf(arg, "%d", &n) == 1 && n >= -1 && n <= WEATHER_SNOW)
+            if (sscanf(arg, "%d", &n) == 1 && n >= -1 && n < COND_COUNT)
             {
                 devWeather = n;
                 redraw = true;
             }
             else
                 weatherRequest();
-            Serial.printf("Weather: mood %d, %d degrees%s\n", weatherMood(), weatherTemperature(),
+            Serial.printf("Weather: condition %d (mood %d), %d degrees%s\n", weatherCondition(), weatherMood(),
+                          weatherTemperature(),
                           devWeather >= 0 ? " (forced)" : "");
         }
         else if (cmd == 'Y')

@@ -1016,8 +1016,9 @@ static const char *phaseName(int8_t p)
 
 static const char *weatherName(int8_t w)
 {
-    static const Str NAMES[] = {S_DEV_WEATHER_NONE, S_DEV_WEATHER_SUN, S_DEV_WEATHER_CLOUDS, S_DEV_WEATHER_RAIN,
-                                S_DEV_WEATHER_SNOW};
+    static const Str NAMES[COND_COUNT] = {S_DEV_WEATHER_NONE,  S_DEV_WEATHER_SUN,  S_DEV_WEATHER_PARTLY,
+                                          S_DEV_WEATHER_CLOUDS, S_DEV_WEATHER_FOG,  S_DEV_WEATHER_RAIN,
+                                          S_DEV_WEATHER_SNOW,   S_DEV_WEATHER_THUNDER, S_DEV_WEATHER_WIND};
     return w < 0 ? tr(S_DEV_PHASE_AUTO) : tr(NAMES[w]);
 }
 
@@ -1201,7 +1202,7 @@ void techTarget(uint8_t id)
             openTheremin(screen);
         else if (id == T_DEV_WEATHER)
         {
-            devWeather = devWeather >= WEATHER_SNOW ? -1 : devWeather + 1; // auto, none, sun, clouds, rain, snow
+            devWeather = devWeather >= COND_COUNT - 1 ? -1 : devWeather + 1; // auto, then each WeatherCond
             drawScreen(false);
         }
         break;

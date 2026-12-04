@@ -1550,13 +1550,13 @@ const uint8_t TERRAIN_ROLES[4][8] = { // Day, Dawn, Dusk, Night: light role -> g
     {0, 1, 2, 3, 4, 5, 6, 7},
     {0, 1, 2, 3, 3, 4, 5, 6},
     {0, 0, 1, 2, 3, 4, 5, 6},
-    {0, 0, 1, 1, 2, 2, 3, 4},
+    {0, 1, 2, 3, 3, 4, 5, 6},
 };
 const uint8_t CLOUD_ROLES[4][8] = {
     {0, 1, 2, 3, 4, 5, 6, 7},
     {0, 0, 1, 2, 3, 4, 5, 6},
     {0, 0, 0, 1, 2, 3, 4, 5},
-    {0, 0, 0, 0, 0, 1, 2, 3},
+    {0, 0, 1, 2, 3, 4, 5, 6},
 };
 // The band (rows 0-230): gray index i -> a 3x3 cell with BAND_INK[i] black dots, in the
 // order BAND_T[y % 3][x % 3] (a dot where BAND_T < BAND_INK[i]).

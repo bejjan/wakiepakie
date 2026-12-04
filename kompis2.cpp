@@ -296,14 +296,18 @@ void composeScenery(Light light, WeatherCond cond, uint8_t moon)
                   : light == LIGHT_NIGHT ? L_SKY_NIGHT
                   : overcast(cond)       ? L_SKY_OVERCAST
                                          : L_SKY_DAY;
-    nativeLayer(sky, 0, 0);
+    // The night sky a step darker than drawn (more contrast against the land; the user asked).
+    static const uint8_t SKY_NIGHT[8] = {0, 0, 1, 2, 3, 4, 5, 6};
+    nativeLayer(sky, 0, 0, light == LIGHT_NIGHT ? SKY_NIGHT : nullptr);
 
     // Sun, moon and stars (scenes.json positions, in native px).
     if (light == LIGHT_NIGHT)
     {
-        if (!overcast(cond))
+        if (!overcast(cond)) // behind clouds: no stars and no moon
+        {
             nativeLayer(L_WEATHER_STARS, 0, 0);
-        nativeLayer(MOONS[moon], 146, 77);
+            nativeLayer(MOONS[moon], 146, 77);
+        }
     }
     else if (light == LIGHT_DAWN)
         nativeLayer(L_CELESTIAL_SUN_DISC, 74, 110);
@@ -513,10 +517,13 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     const Layer *U = UI[uiNight ? 1 : 0];
     uiLayer(U[U_CHROME_WEATHER], 30, 453);
     uiLayer(U[weatherIcon(cond, light)], 30 + 12, 453 + 27);
-    if (hasTemp)
     {
+        // No reading yet: "--°" in the temperature's place, about as wide as two digits.
         char t[8];
-        snprintf(t, sizeof(t), "%d\xC2\xB0", weatherTemperature());
+        if (hasTemp)
+            snprintf(t, sizeof(t), "%d\xC2\xB0", weatherTemperature());
+        else
+            snprintf(t, sizeof(t), "--\xC2\xB0");
         textInBox(FONT_TEMP, t, 30 + 62, 453 + 9, 80, 87, ui.ink, ui.ink);
     }
     uiLayer(U[U_CHROME_ALARM], 189, 453);
@@ -524,15 +531,19 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     textInBox(FONT_ALARM, key.alarm, 189 + 76, 453 + 20, 163, 63, ui.ink, ui.ink);
     uiLayer(U[U_CHROME_MENU], 456, 453);
     uiLayer(U[U_ICON_MENU], 456 + 33, 453 + 30);
-    int b = batteryUi(batteryIcon());
-    if (b >= 0)
-        uiLayer(U[b], 474, 36);
     if (devMode)
     {
-        // The developer tools' bug, top left (white on black, as on the night screen).
-        fillRoundRectF(28, 24, 80, 76, 16, 0);
-        iconBug(68, 62, 36, 7);
-        addTarget(T_ADV_DEV_TOOLS, 28, 24, 80, 76);
+        // Developer mode: the bug in the battery's place, a black plate the battery's size
+        // with the bug in white; it opens the developer tools.
+        fillRoundRectF(474, 36, 96, 45, 12, 0);
+        iconBug(474 + 48, 36 + 22, 34, 7);
+        addTarget(T_ADV_DEV_TOOLS, 474 - 8, 36 - 12, 96 + 16, 45 + 24); // a little more to aim at
+    }
+    else
+    {
+        int b = batteryUi(batteryIcon());
+        if (b >= 0)
+            uiLayer(U[b], 474, 36);
     }
 
     // The date and the time, white with a black outline and a shadow.
@@ -591,6 +602,6 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     shownKey = key;
     extern unsigned long screenUpdates; // tap handling looks at it to tell that the tap redrew
     screenUpdates++;
-    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d)\n", gray ? "gray refresh" : "band update",
-                  light, cond, expr);
+    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d%s)\n", gray ? "gray refresh" : "band update",
+                  light, cond, expr, devMode ? ", developer mode" : "");
 }

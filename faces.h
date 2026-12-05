@@ -34,6 +34,14 @@ enum ArtId : uint8_t
     ART_LANG_EN,
     ART_KNOB_ON,
     ART_KNOB_OFF,
+    // Idle clock: the avatar that opens the alarm settings.
+    ART_AVATAR_ON,
+    ART_AVATAR_OFF,
+    // The Vifta clock face.
+    ART_VIFTA_HEAD_ON,
+    ART_VIFTA_HEAD_OFF,
+    ART_VIFTA_HEAD_MINI,
+    ART_VIFTA_PREVIEW,
     ART_COUNT,
 };
 
@@ -46,6 +54,19 @@ struct Art
 const Art &art(ArtId id);
 bool haveArt();
 
+// The Vifta clock's arms: drawn pointing up, rotated around a pivot. Each has
+// a mask plane (what to draw) and an ink plane (black or white).
+struct ArmSprite
+{
+    const uint8_t *mask, *ink; // null when art/ is missing
+    int16_t w, h, pivotX, pivotY, radius;
+};
+extern const ArmSprite ARM_HOUR, ARM_MINUTE;
+
 // Draws ink pixels only (paper is left as it is), at 1x or 2x.
 void drawArt(ArtId id, int16_t x, int16_t y, uint16_t ink);
+// Like drawArt, but the inside of the figure is painted with paper, so what's
+// underneath doesn't show through (the Vifta head over the arms). "Inside" is
+// everything that can't be reached from the image's edge without crossing ink.
+void drawArtOpaque(ArtId id, int16_t x, int16_t y, uint16_t ink, uint16_t paper);
 void drawArt2x(ArtId id, int16_t x, int16_t y, uint16_t ink);

@@ -6,12 +6,14 @@
 #include "strings.h"
 #include "text.h"
 #include "faces.h"
+#include "bigfont.h"
+#include "battery.h"
 #include "ui.h"
 #include "wifi.h"
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.4.1"
+#define FW_VERSION "0.5.0"
 
 extern Inkplate display;
 
@@ -78,6 +80,11 @@ const uint8_t VOLUME_MIN = 1;
 const uint8_t VOLUME_MAX = 5;
 
 void audioBegin();
+void audioRawTone(uint8_t wiper, uint16_t ms); // calibration: one raw pitch setting
+void buzzerSetWiper(uint8_t value);              // framedump.cpp: the buzzer's own digipot, 0-127
+uint8_t pitchSetting(uint16_t hz);               // the digipot setting for a frequency (measured curve)
+int buzzerReadWiper();                           // framedump.cpp: read the setting back, -1 on error
+void audioPrintPitchStats();                     // serial: how pitch writes are going
 void audioSetVolume(uint8_t level); // VOLUME_MIN..VOLUME_MAX
 uint8_t audioGetVolume();
 
@@ -96,10 +103,16 @@ int buildMelody(Step *out, int max, const uint8_t (*notes)[2], int count, uint16
 
 // ---- App state (wakiepakie.ino) ----------------------------------------------
 
-enum ClockStyle : uint8_t
+// The idle clock's face (picker: Settings -> Klocka).
+enum ClockFace : uint8_t
 {
-    CLOCK_DIGITAL,
-    CLOCK_ANALOG,
+    FACE_NORMAL,
+    FACE_LED,
+    FACE_DOTS, // "Prickar", 5x7 dot matrix
+    FACE_FUN,  // "Rolig", outlined bouncing digits
+    FACE_ANALOG,
+    FACE_VIFTA, // analog, the parent's arms are the hands
+    FACE_COUNT,
 };
 
 // "Hur vild?": how far the wake-up show escalates.
@@ -112,7 +125,7 @@ enum WildLevel : uint8_t
 
 extern uint8_t alarmHour, alarmMinute;
 extern bool alarmEnabled;
-extern uint8_t clockStyle;
+extern uint8_t clockFace;
 extern uint16_t nightStartMinute; // minute of the day night mode starts (default 19:30)
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
@@ -127,7 +140,7 @@ extern int previewStepCount;
 // (wakiepakie.ino); the wake-up show's sunrise light takes over while it runs.
 void touchLight();
 
-void saveSettings(); // alarm, volume, clock style, wild level, sunrise light, night start, OTA at night
+void saveSettings(); // alarm, volume, clock face, wild level, sunrise light, night start, OTA at night
 void setLanguage(uint8_t lang);
 int tuneCount();
 const char *tuneText(int i);
@@ -210,8 +223,8 @@ enum TargetId : uint8_t
     T_TUNE_PLAY,
     T_WILD_0, // .. + 2
     T_WILD_2 = T_WILD_0 + 2,
-    T_CLOCK_DIGITAL,
-    T_CLOCK_ANALOG,
+    T_FACE_0, // .. + FACE_COUNT - 1
+    T_FACE_5 = T_FACE_0 + 5,
     T_LANG_SV,
     T_LANG_EN,
     T_TEST_SCREEN_DEMO,
@@ -231,7 +244,12 @@ ScreenId homeScreen();                    // the clock, or the night screen at n
 
 
 // Analog dial (also drawn small on the clock-style page).
-void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers, int sunHour);
+void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers);
+void drawDialFace(int16_t cx, int16_t cy, int16_t r, bool numbers);
+void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute);
+
+// Where sunrise and sunset are computed for (the sun icons on the analog faces).
+extern float sunLatitude, sunLongitude;
 
 // The wake-up show (show.cpp).
 void showStart();

@@ -92,9 +92,12 @@ void goTo(ScreenId s, bool full)
     // Night is drawn white on black: switching to or from it gets a full refresh.
     bool dark = s == SCR_NIGHT || s == SCR_TOO_EARLY;
     bool wasDark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    // Coming back to the idle clock from another screen: a full refresh, so the
+    // face is clean of traces from the screens before (partial updates leave some).
+    bool backToClock = s == SCR_CLOCK && screen != SCR_CLOCK;
     screen = s;
     enteredAt = lastInteraction = millis(); // a new screen restarts the idle timer
-    drawScreen(full || dark != wasDark);
+    drawScreen(full || dark != wasDark || backToClock);
 }
 
 void onTarget(uint8_t id)
@@ -124,6 +127,10 @@ void screensTick()
     lastPoll = millis();
 
     int m = nowMinuteOfDay();
+
+    // Battery: redraw the clock only when the icon changes.
+    if (batteryPoll() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
+        drawScreen(false);
 
     // The alarm.
     if (alarmEnabled && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
@@ -192,32 +199,61 @@ static void drawGearButton()
     addTarget(T_GEAR, 496, 20, 84, 84);
 }
 
-static void drawAlarmCard(int16_t y, int16_t h)
+// The avatar is the alarm button: grinning with the alarm on, asleep with it
+// off, with a speech bubble. Tapping anywhere in the bottom band sets the alarm.
+static void drawAvatarBubble()
 {
-    display.fillRoundRect(24, y, 552, h, 18, BLACK);
-    display.fillRoundRect(28, y + 4, 544, h - 8, 15, WHITE);
-    iconBell(78, y + h / 2, 38, BLACK);
-    char t[8], label[40];
-    formatTime(t, sizeof(t), alarmHour, alarmMinute);
-    snprintf(label, sizeof(label), tr(S_CLOCK_ALARM_BUTTON), t);
-    display.setFont(&FreeSans18pt8b);
-    printLeft(label, 114, y + h / 2 + 12);
-    drawPill(466, y + (h - 66) / 2, 94, 66, tr(alarmEnabled ? S_COMMON_ON : S_COMMON_OFF), alarmEnabled);
-    addTarget(T_ALARM_CARD, 24, y, 552, h);
+    drawArt(alarmEnabled ? ART_AVATAR_ON : ART_AVATAR_OFF, 24, 422, BLACK);
+    // Bubble (96 px tall) with a tail pointing at the head.
+    display.fillTriangle(186, 494, 186, 538, 148, 516, BLACK);
+    display.fillRoundRect(180, 476, 396, 96, 16, BLACK);
+    display.fillRoundRect(185, 481, 386, 86, 12, WHITE);
+    display.fillTriangle(188, 502, 188, 530, 160, 516, WHITE);
+    if (alarmEnabled)
+    {
+        char t[8];
+        formatTime(t, sizeof(t), alarmHour, alarmMinute);
+        iconBell(226, 524, 46, BLACK);
+        bigPrint(BigBold48, t, 262, 555, BLACK);
+    }
+    else
+    {
+        display.setFont(&FreeSansBold24pt8b);
+        textLines(tr(S_CLOCK_ALARM_OFF_BUBBLE), 200, 516, 36, false);
+    }
+    addTarget(T_ALARM_CARD, 0, 420, 600, 180);
 }
 
-void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers, int sunHour)
+// Vifta keeps the alarm in a pill under the dial (the head opens it too).
+static void drawAlarmPill()
+{
+    display.fillRoundRect(202, 528, 196, 56, 28, BLACK);
+    display.fillRoundRect(207, 533, 186, 46, 23, WHITE);
+    display.setFont(&FreeSansBold24pt8b);
+    if (alarmEnabled)
+    {
+        char t[8];
+        formatTime(t, sizeof(t), alarmHour, alarmMinute);
+        iconBell(242, 556, 32, BLACK);
+        printLeft(t, 264, 572);
+    }
+    else
+        printCentered(tr(S_COMMON_OFF), 300, 572);
+    addTarget(T_ALARM_CARD, 202, 528, 196, 56);
+}
+
+// The dial without its hands: ticks and (optionally) numerals. No outer ring
+// (design Update 9), so the face feels less cramped.
+void drawDialFace(int16_t cx, int16_t cy, int16_t r, bool numbers)
 {
     float k = r / 170.0f;
-    for (int i = 0; i < max(2, (int)(4 * k)); i++)
-        display.drawCircle(cx, cy, r - i, BLACK);
     for (int i = 0; i < 60; i++)
     {
         bool hourTick = i % 5 == 0;
         if (!numbers && !hourTick)
             continue;
         float a = (i * 6 - 90) * DEG_TO_RAD;
-        float r0 = r - (hourTick ? 18 : 10) * k, r1 = r - 5 * k;
+        float r0 = r - (hourTick ? 18 : 10) * k, r1 = r - 2 * k;
         fillThickLine(cx + r0 * cosf(a), cy + r0 * sinf(a), cx + r1 * cosf(a), cy + r1 * sinf(a),
                       (hourTick ? 5 : 2) * max(k, 0.6f), BLACK);
     }
@@ -227,17 +263,16 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
         for (int n = 1; n <= 12; n++)
         {
             float a = (n * 30 - 90) * DEG_TO_RAD;
-            float x = cx + 118 * k * cosf(a), y = cy + 118 * k * sinf(a);
-            if (n == sunHour)
-                iconSun(x, y, 46, BLACK);
-            else
-            {
-                char num[3];
-                snprintf(num, sizeof(num), "%d", n);
-                printCentered(num, x, y + 12);
-            }
+            char num[3];
+            snprintf(num, sizeof(num), "%d", n);
+            printCentered(num, cx + 118 * k * cosf(a), cy + 118 * k * sinf(a) + 12);
         }
     }
+}
+
+void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute)
+{
+    float k = r / 170.0f;
     float ha = ((hour % 12 + minute / 60.0f) * 30 - 90) * DEG_TO_RAD, ma = (minute * 6 - 90) * DEG_TO_RAD;
     fillThickLine(cx - 14 * k * cosf(ha), cy - 14 * k * sinf(ha), cx + 90 * k * cosf(ha), cy + 90 * k * sinf(ha),
                   13 * k, BLACK);
@@ -247,93 +282,43 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
     display.fillCircle(cx, cy, 3 * k, WHITE);
 }
 
+void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers)
+{
+    drawDialFace(cx, cy, r, numbers);
+    drawDialHands(cx, cy, r, hour, minute);
+}
+
 // ---- E1 / E1b: clock -----------------------------------------------------------
 
 void drawClock(bool full)
 {
     display.rtc.getRtcData();
-    int h = display.rtc.getHour(), m = display.rtc.getMinute();
     drawDate(28, 72, BLACK);
     drawGearButton();
-
-    if (clockStyle == CLOCK_ANALOG)
-    {
-        int sun = alarmEnabled ? (alarmHour % 12 == 0 ? 12 : alarmHour % 12) : 0;
-        drawDial(300, 290, 170, h, m, true, sun);
-        drawAlarmCard(480, 96);
-    }
+    drawBatteryIcon(426, 47, batteryIcon(), BLACK, WHITE);
+    drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
+    if (clockFace == FACE_VIFTA)
+        drawAlarmPill();
     else
-    {
-        char t[8];
-        formatTime(t, sizeof(t), h, m);
-        display.setFont(&FreeSansBold24pt8b);
-        display.setTextSize(4);
-        printCentered(t, 300, 262);
-        display.setTextSize(1);
-
-        // The sleeping head and what it says.
-        drawArt(ART_HEAD_ASLEEP_160, 24, 296, BLACK);
-        drawSpeechBox(192, 328, 384, 98, 4, 180, 446);
-        char bubble[48];
-        int now = h * 60 + m, wake = wakeMinuteOfDay();
-        if (!alarmEnabled)
-            snprintf(bubble, sizeof(bubble), "%s", tr(S_ALARM_OFF_HINT));
-        else if (now >= wake && now < 10 * 60)
-            snprintf(bubble, sizeof(bubble), "%s", tr(S_CLOCK_BUBBLE_BREAKFAST));
-        else
-            snprintf(bubble, sizeof(bubble), tr(S_CLOCK_BUBBLE), alarmHour);
-        // One line if it fits, else wrapped onto two at the last space that fits.
-        display.setFont(&FreeSans18pt8b);
-        if (textWidth(bubble) <= 350)
-            printLeft(bubble, 214, 388);
-        else
-        {
-            char first[48];
-            int cut = -1, sentenceCut = -1;
-            for (int i = 0; bubble[i]; i++)
-                if (bubble[i] == ' ')
-                {
-                    snprintf(first, sizeof(first), "%.*s", i, bubble);
-                    if (textWidth(first) <= 350)
-                    {
-                        cut = i;
-                        if (i > 0 && (bubble[i - 1] == '.' || bubble[i - 1] == '!'))
-                            sentenceCut = i; // prefer breaking after a sentence
-                    }
-                }
-            if (sentenceCut >= 0)
-                cut = sentenceCut;
-            char second[48];
-            if (cut < 0)
-                cut = strlen(bubble);
-            snprintf(first, sizeof(first), "%.*s", cut, bubble);
-            snprintf(second, sizeof(second), "%s", bubble[cut] ? bubble + cut + 1 : "");
-            fitText(second, second, sizeof(second), 350);
-            printLeft(first, 214, 370);
-            printLeft(second, 214, 406);
-        }
-
-        drawAlarmCard(470, 106);
-    }
+        drawAvatarBubble();
     show(full);
 }
 
 // ---- E2: set alarm -------------------------------------------------------------
 
-void drawNumberCard(int16_t x, int value)
+void drawNumberCard(int16_t x, int16_t y, int16_t h, int value)
 {
-    const int16_t y = 152, w = 236, h = 290;
+    const int16_t w = 236, inset = 20, bar = 60;
     drawPanel(x, y, w, h);
-    display.fillRoundRect(x + 18, y + 18, w - 36, 58, 12, BLACK);
-    iconChevron(x + w / 2, y + 47, 50, true, WHITE);
-    display.fillRoundRect(x + 18, y + h - 76, w - 36, 58, 12, BLACK);
-    iconChevron(x + w / 2, y + h - 47, 50, false, WHITE);
+    display.fillRoundRect(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
+    iconChevron(x + w / 2, y + 16 + bar / 2, 50, true, WHITE);
+    display.fillRoundRect(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
+    iconChevron(x + w / 2, y + h - 20 - bar / 2, 50, false, WHITE);
     char v[4];
     snprintf(v, sizeof(v), "%02d", value);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(3);
-    printCentered(v, x + w / 2, y + h / 2 + 52);
-    display.setTextSize(1);
+    // Centred between the bars.
+    int16_t mid = y + (16 + bar + h - 20 - bar) / 2;
+    bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
 }
 
 void drawSetAlarm(bool full)
@@ -341,20 +326,15 @@ void drawSetAlarm(bool full)
     drawStripes(0, 0, 600, 600, 26, 2, BLACK);
     titleBar(tr(S_ALARM_TITLE));
 
-    const char *question = tr(alarmEnabled ? S_ALARM_QUESTION : S_ALARM_OFF_HINT);
-    display.setFont(&FreeSans12pt8b);
-    int16_t qw = textWidth(question) + 26;
-    drawSpeechBox(24, 104, qw, 38, 2);
-    printLeft(question, 37, 131);
-
-    drawNumberCard(24, alarmHour);
-    drawNumberCard(340, alarmMinute);
-    display.fillRoundRect(288, 262, 26, 26, 7, BLACK);
-    display.fillRoundRect(288, 322, 26, 26, 7, BLACK);
-    addTarget(T_HOUR_UP, 24, 152, 236, 120, true);
-    addTarget(T_HOUR_DOWN, 24, 322, 236, 120, true);
-    addTarget(T_MIN_UP, 340, 152, 236, 120, true);
-    addTarget(T_MIN_DOWN, 340, 322, 236, 120, true);
+    // Number cards, taller now that the subtitle is gone (design Update 8).
+    drawNumberCard(24, 112, 330, alarmHour);
+    drawNumberCard(340, 112, 330, alarmMinute);
+    display.fillRoundRect(288, 242, 26, 26, 7, BLACK);
+    display.fillRoundRect(288, 302, 26, 26, 7, BLACK);
+    addTarget(T_HOUR_UP, 24, 112, 236, 150, true);
+    addTarget(T_HOUR_DOWN, 24, 292, 236, 150, true);
+    addTarget(T_MIN_UP, 340, 112, 236, 150, true);
+    addTarget(T_MIN_DOWN, 340, 292, 236, 150, true);
 
     // PÅ / AV switch; the knob is the parent's face, awake or asleep.
     display.fillRoundRect(32, 478, 270, 100, 50, BLACK); // shadow
@@ -437,13 +417,12 @@ void drawNight(bool full)
     display.rtc.getRtcData();
     char t[8];
     formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
+    bigPrintCentered(BigBold48, t, 300, 88, WHITE);
     display.setTextColor(WHITE);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextSize(2);
-    printCentered(t, 300, 88);
-    display.setTextSize(1);
 
     iconMoon(500, 78, 60, WHITE, BLACK);
+    if (batteryIcon() == BATTERY_LOW)
+        drawBatteryIcon(28, 47, BATTERY_LOW, WHITE, BLACK); // at night only when it needs charging
     iconSparkle(80, 150, 30, WHITE);
     iconSparkle(524, 205, 20, WHITE);
     iconSparkle(94, 394, 18, WHITE);

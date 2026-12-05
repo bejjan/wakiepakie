@@ -469,3 +469,33 @@ void iconDownload(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     fillThickLine(cx - s * 0.42f, cy + s * 0.40f, cx + s * 0.42f, cy + s * 0.40f, t, color);
     fillThickLine(cx + s * 0.42f, cy + s * 0.40f, cx + s * 0.42f, cy + s * 0.10f, t, color);
 }
+
+void iconSunEvent(int16_t cx, int16_t cy, int16_t size, bool rise, uint16_t color)
+{
+    // Drawn on a 64-unit grid with 5-unit round strokes (design Update 9).
+    const float k = size / 64.0f, x0 = cx - size / 2.0f, y0 = cy - size / 2.0f, t = max(2.0f, 5 * k);
+    auto line = [&](float ax, float ay, float bx, float by) {
+        fillThickLine(x0 + ax * k, y0 + ay * k, x0 + bx * k, y0 + by * k, t, color);
+    };
+    line(6, 50, 58, 50); // horizon
+    for (int d = 0; d < 180; d += 15) // half sun, radius 15 around (32, 50)
+    {
+        float a0 = d * DEG_TO_RAD, a1 = (d + 15) * DEG_TO_RAD;
+        line(32 - 15 * cosf(a0), 50 - 15 * sinf(a0), 32 - 15 * cosf(a1), 50 - 15 * sinf(a1));
+    }
+    line(9, 34, 14, 37); // rays
+    line(55, 34, 50, 37);
+    line(20, 24, 23, 29);
+    line(44, 24, 41, 29);
+    line(32, 4, 32, 22); // arrow
+    if (rise)
+    {
+        line(25, 11, 32, 4);
+        line(32, 4, 39, 11);
+    }
+    else
+    {
+        line(25, 15, 32, 22);
+        line(32, 22, 39, 15);
+    }
+}

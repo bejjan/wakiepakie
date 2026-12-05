@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Buzzer range in midi notes: D5 (587 Hz) .. F7 (2794 Hz).
-static const int MIDI_LO = 74;
-static const int MIDI_HI = 101;
+// Buzzer range in midi notes: D#5 (622 Hz, played ~14 cents sharp at 627) .. F#7 (2960 Hz).
+static const int MIDI_LO = 75;
+static const int MIDI_HI = 102;
 static const int MAX_NOTES = 256;
 
 uint16_t midiToHz(int midi)

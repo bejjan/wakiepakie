@@ -18,7 +18,7 @@
 //   I              chip, memory and storage info
 //   E              switch language (Swedish / English)
 //   G n            go to screen n (see ScreenId in app.h); "G" alone: next screen
-//   K              switch clock face (digital / analog)
+//   K              next clock face (Normal, LED, Prickar, Rolig, Analog, Vifta)
 //   W x y [ms]     pretend the screen was tapped at x,y (held for ms, for testing holds)
 //   F              edge calibration: nested frames to see how much the case hides
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
@@ -29,6 +29,8 @@
 //   M              sound (music) demo
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
+//   Y lat lon      location for sunrise/sunset (default Stockholm 59.33 18.07); "Y" alone shows today's times
+//   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
@@ -38,6 +40,7 @@
 
 #include "app.h"
 #include "screens.h"
+#include "sun.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -48,8 +51,9 @@ Preferences prefs;
 uint8_t alarmHour = 7;
 uint8_t alarmMinute = 0;
 bool alarmEnabled = true;
-uint8_t clockStyle = CLOCK_DIGITAL;
+uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
+float sunLatitude = DEFAULT_LATITUDE, sunLongitude = DEFAULT_LONGITUDE;
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
@@ -157,6 +161,7 @@ void setTouchCorrection(const TouchCurve &x, const TouchCurve &y)
     prefs.putBytes("touchx", &touchX, sizeof(touchX));
     prefs.putBytes("touchy", &touchY, sizeof(touchY));
     printTouchCorrection();
+    batteryPrintStatus();
     Serial.printf("Updates: manifest %s%s\n", otaManifestUrl(), otaPendingConfirm() ? " (this version not confirmed yet)" : "");
 }
 
@@ -334,7 +339,7 @@ void saveSettings()
     prefs.putUChar("min", alarmMinute);
     prefs.putBool("on", alarmEnabled);
     prefs.putUChar("vol", audioGetVolume());
-    prefs.putUChar("clock", clockStyle);
+    prefs.putUChar("face", clockFace);
     prefs.putUChar("wild", wildLevel);
     prefs.putBool("sun", sunriseLight);
     prefs.putUShort("night", nightStartMinute);
@@ -360,6 +365,7 @@ void printChipInfo()
                   wifiHasCredentials() ? "saved" : "not set", ip[0] ? ", IP " : "", ip,
                   (unsigned long)wifiLastSync());
     printTouchCorrection();
+    batteryPrintStatus();
     Serial.printf("Updates: manifest %s%s\n", otaManifestUrl(), otaPendingConfirm() ? " (this version not confirmed yet)" : "");
 }
 
@@ -376,7 +382,7 @@ void printStatus()
     Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  Tune %s  %s  %s  %s  sunrise %s  screen %d%s\n",
                   display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
                   alarmEnabled ? "ON" : "OFF", audioGetVolume(), name, languageName(language),
-                  clockStyle == CLOCK_ANALOG ? "analog" : "digital", WILD[wildLevel % 3], sunriseLight ? "on" : "off",
+                  clockFaceName(clockFace), WILD[wildLevel % 3], sunriseLight ? "on" : "off",
                   screen, showActive() ? "  SHOW" : "");
 }
 
@@ -620,7 +626,7 @@ void handleSerial()
         }
         else if (cmd == 'K' && everyday)
         {
-            clockStyle = clockStyle == CLOCK_ANALOG ? CLOCK_DIGITAL : CLOCK_ANALOG;
+            clockFace = (clockFace + 1) % FACE_COUNT;
             saveSettings();
             redraw = true;
         }
@@ -631,10 +637,56 @@ void handleSerial()
             if (next < SCR_SHOW)
                 goTo(next);
         }
+        else if (cmd == 'Y')
+        {
+            float la, lo;
+            if (sscanf(arg, "%f %f", &la, &lo) == 2 && la > -66 && la < 90 && lo > -180 && lo < 180)
+            {
+                sunLatitude = la, sunLongitude = lo;
+                prefs.putFloat("lat", la);
+                prefs.putFloat("lon", lo);
+                redraw = everyday;
+            }
+            display.rtc.getRtcData();
+            SunTimes s = sunTimes(display.rtc.getYear(), display.rtc.getMonth(), display.rtc.getDay(), sunLatitude,
+                                  sunLongitude);
+            Serial.printf("Location %.2f, %.2f: sunrise %s%02d:%02d, sunset %s%02d:%02d\n", sunLatitude, sunLongitude,
+                          s.hasRise ? "" : "(none) ", s.riseMinute / 60, s.riseMinute % 60, s.hasSet ? "" : "(none) ",
+                          s.setMinute / 60, s.setMinute % 60);
+        }
         else if (cmd == 'O' && everyday)
             otaRequest(strcasecmp(arg, "install") == 0);
         else if (cmd == 'U')
             otaSetManifestUrl(arg);
+        else if (cmd == 'Q' && strncasecmp(arg, "stats", 5) == 0)
+        {
+            audioPrintPitchStats();
+            continue;
+        }
+        else if (cmd == 'Q' && everyday)
+        {
+            int ms = 500;
+            if ((arg[0] == 'f' || arg[0] == 'F') && sscanf(arg + 1, "%d %d", &h, &ms) >= 1)
+            {
+                // The library's own pitch function, for comparison: "Q f880 500".
+                audioStop();
+                delay(20);
+                display.i2cLock();
+                display.buzzer.beepOn(h);
+                display.i2cUnlock();
+                delay(ms);
+                display.i2cLock();
+                display.buzzer.beepOff();
+                display.i2cUnlock();
+                Serial.printf("CAL f%d done\n", h);
+            }
+            else if (sscanf(arg, "%d %d", &h, &ms) >= 1)
+            {
+                audioRawTone(h, ms);
+                Serial.printf("CAL %d done\n", h);
+            }
+            continue;
+        }
         else if (cmd == 'Z')
         {
             dumpFrame();
@@ -680,11 +732,15 @@ void setup()
     alarmMinute = prefs.getUChar("min", 0);
     alarmEnabled = prefs.getBool("on", true);
     language = prefs.getUChar("lang", LANG_SV);
-    clockStyle = prefs.getUChar("clock", CLOCK_DIGITAL);
+    // One clock-face setting; it replaced a digital/analog flag ("clock": 1 = analog).
+    clockFace = prefs.isKey("face") ? prefs.getUChar("face", FACE_NORMAL) % FACE_COUNT
+                                    : (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL);
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
     otaAtNight = prefs.getBool("otanight", false);
+    sunLatitude = prefs.getFloat("lat", DEFAULT_LATITUDE);
+    sunLongitude = prefs.getFloat("lon", DEFAULT_LONGITUDE);
     if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
         prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY))
         touchX = touchY = TOUCH_IDENTITY;
@@ -704,6 +760,7 @@ void setup()
     if (!display.rtc.isSet())
         setRtcFromBuildTime();
 
+    batteryBegin();
     wifiBegin();
     otaBegin();
 

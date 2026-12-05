@@ -59,21 +59,13 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
     }
     icon(x + 32, y + 41, 28, ink);
 
-    if (value)
+    if (value) // tiles without a value (Teknik) just open their page
     {
         display.setFont(&FreeSans12pt8b);
         char v[32];
         fitText(value, v, sizeof(v), 124);
         int16_t pw = min(150, textWidth(v) + 28);
         drawPill(x + TILE_W - 16 - pw, y + 30, pw, 34, v, !dark);
-    }
-    else
-    {
-        // No value: a ">" says the tile opens a page of its own.
-        display.setFont(&FreeSansBold24pt8b);
-        display.setTextColor(ink);
-        printLeft(">", x + TILE_W - 44, y + 58);
-        display.setTextColor(BLACK);
     }
 
     display.setFont(&FreeSans18pt8b);
@@ -104,10 +96,9 @@ void drawSettingsMenu(bool full)
     tile(L, 226, iconVolumeTile, S_SETTINGS_VOLUME, vol, T_TILE_VOLUME);
     tile(R, 226, iconNote, S_SETTINGS_TUNE, tune, T_TILE_TUNE);
     tile(L, 342, iconWildTile, S_SETTINGS_WILD, wildName(wildLevel), T_TILE_WILD);
-    tile(R, 342, iconClock, S_SETTINGS_CLOCK, tr(clockStyle == CLOCK_ANALOG ? S_CLOCK_ANALOG : S_CLOCK_DIGITAL),
-         T_TILE_CLOCK);
+    tile(R, 342, iconClock, S_SETTINGS_CLOCK, clockFaceName(clockFace), T_TILE_CLOCK);
     tile(L, 458, iconSun, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SUNRISE);
-    tile(R, 458, iconGear, S_SETTINGS_TECH, nullptr, T_TILE_TECH, true); // TEKNIK: black, opens the technical settings
+    tile(R, 458, iconGear, S_SETTINGS_TECH, nullptr, T_TILE_TECH); // Teknik: opens the technical settings
     show(full);
 }
 
@@ -255,27 +246,21 @@ void drawWildPage(bool full)
     show(full);
 }
 
-// ---- G2d: which clock -------------------------------------------------------------
+// ---- G2d: which clock face ---------------------------------------------------------
 
 void drawClockStylePage(bool full)
 {
     titleBar(tr(S_CLOCK_TITLE));
-    bool analog = clockStyle == CLOCK_ANALOG;
-
-    drawPanel(24, 130, 264, 400, !analog);
-    display.setFont(&FreeSans18pt8b);
-    display.setTextSize(2);
-    printCentered("07:00", 156, 318, 230);
-    display.setTextSize(1);
-    display.setFont(&FreeSansBold24pt8b);
-    printCentered(tr(S_CLOCK_DIGITAL), 156, 488);
-    addTarget(T_CLOCK_DIGITAL, 24, 130, 264, 400);
-
-    drawPanel(312, 130, 264, 400, analog);
-    drawDial(444, 275, 96, 7, 0, false, 0);
-    display.setFont(&FreeSansBold24pt8b);
-    printCentered(tr(S_CLOCK_ANALOG), 444, 488);
-    addTarget(T_CLOCK_ANALOG, 312, 130, 264, 400);
+    static const int16_t POS[FACE_COUNT][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {24, 424}, {312, 424}};
+    for (int f = 0; f < FACE_COUNT; f++)
+    {
+        int16_t x = POS[f][0], y = POS[f][1];
+        drawPanel(x, y, 264, 140, clockFace == f);
+        drawClockFacePreview(f, x, y);
+        display.setFont(&FreeSans18pt8b);
+        printCentered(clockFaceName(f), x + 132, y + 127, 240);
+        addTarget(T_FACE_0 + f, x, y, 264, 140);
+    }
     show(full);
 }
 
@@ -414,9 +399,9 @@ void settingsTarget(uint8_t id)
         break;
 
     case SCR_CLOCK_STYLE:
-        if (id == T_CLOCK_DIGITAL || id == T_CLOCK_ANALOG)
+        if (id >= T_FACE_0 && id <= T_FACE_5)
         {
-            clockStyle = id == T_CLOCK_ANALOG ? CLOCK_ANALOG : CLOCK_DIGITAL;
+            clockFace = id - T_FACE_0;
             saveSettings();
             drawScreen(false);
         }

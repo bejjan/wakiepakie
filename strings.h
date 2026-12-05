@@ -23,15 +23,17 @@ enum Lang : uint8_t
 
 #define WAKIE_STRINGS(X)                                                                                                    \
     /* Clock (E1) */                                                                                               \
-    X(CLOCK_ALARM_BUTTON, "Väckning %s", "Wake-up %s")                                                             \
-    X(CLOCK_BUBBLE, "zzz… vi ses kl. %d!", "zzz… see you at %d!")                                                  \
-    X(CLOCK_BUBBLE_BREAKFAST, "ät frukost nu!", "eat your breakfast!")                                             \
+    X(CLOCK_FACE_NORMAL, "Normal", "Normal")                                                                       \
+    X(CLOCK_FACE_LED, "LED", "LED")                                                                                \
+    X(CLOCK_FACE_DOTS, "Prickar", "Dot matrix")                                                                    \
+    X(CLOCK_FACE_FUN, "Rolig", "Fun")                                                                              \
+    X(CLOCK_FACE_ANALOG, "Analog", "Analog")                                                                       \
+    X(CLOCK_FACE_VIFTA, "Vifta", "Wave")                                                                           \
+    X(CLOCK_ALARM_OFF_BUBBLE, "zzz… ingen\nväckning", "zzz… no\nalarm")                                            \
     X(COMMON_ON, "PÅ", "ON")                                                                                       \
     X(COMMON_OFF, "AV", "OFF")                                                                                     \
     /* Set alarm (E2) */                                                                                           \
     X(ALARM_TITLE, "VÄCKNING!", "WAKE-UP!")                                                                        \
-    X(ALARM_QUESTION, "När ska jag väcka dig?", "When should I wake you?")                                         \
-    X(ALARM_OFF_HINT, "Ingen väckning. Sov på!", "No alarm. Sleep in!")                                            \
     X(ALARM_DONE_BUTTON, "KLAR!", "DONE!")                                                                         \
     X(ALARM_CONFIRM_SHOUT, "%s? JAG KOMMER!", "%s? I'LL BE THERE!")                                                \
     /* Night (E3, E4) */                                                                                           \
@@ -61,8 +63,6 @@ enum Lang : uint8_t
     X(SETTINGS_WILD_SILLY, "Busig", "Silly")                                                                       \
     X(SETTINGS_WILD_WILD, "VILD!", "WILD!")                                                                        \
     X(SETTINGS_CLOCK, "Klocka", "Clock")                                                                           \
-    X(CLOCK_DIGITAL, "Digital", "Digital")                                                                         \
-    X(CLOCK_ANALOG, "Analog", "Analog")                                                                            \
     X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
@@ -90,7 +90,7 @@ enum Lang : uint8_t
     /* Settings split: hers vs TEKNIK */                                                                           \
     X(SETTINGS_ALARM_TIME, "Väckningstid", "Wake-up time")                                                         \
     X(SETTINGS_ALARM_ONOFF, "Väckning", "Alarm")                                                                   \
-    X(SETTINGS_TECH, "TEKNIK", "TECH")                                                                             \
+    X(SETTINGS_TECH, "Teknik", "Tech")                                                                             \
     X(TECH_TITLE, "TEKNIK", "TECH")                                                                                \
     X(TECH_WIFI, "Wi-Fi", "Wi-Fi")                                                                                 \
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
@@ -155,7 +155,7 @@ enum Lang : uint8_t
     X(VOLUME_OF, "Volym %d/%d", "Volume %d/%d")                                                                    \
     X(TAP_TO_STOP, "Tryck för att stoppa", "Tap to stop")                                                          \
     X(SND_RANGE, "Omfång", "Range")                                                                                \
-    X(SND_RANGE_1, "Två oktaver, D5 till D7", "Two octaves, D5 to D7")                                             \
+    X(SND_RANGE_1, "Två oktaver, E5 till E7", "Two octaves, E5 to E7")                                             \
     X(SND_SLIDE, "Glidning", "Slide")                                                                              \
     X(SND_SLIDE_1, "Lägsta till högsta", "Lowest to highest")                                                      \
     X(SND_SIREN, "Siren", "Siren")                                                                                 \

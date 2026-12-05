@@ -124,4 +124,5 @@ cc -O2 -w ~/Documents/Arduino/libraries/InkplateLibrary/extras/fontconvert/fontc
 mkdir -p build
 c++ -std=c++17 -I. test/rtttl_test.cpp rtttl.cpp tunes.cpp -o build/rtttl_test && build/rtttl_test
 c++ -std=c++17 -I. test/text_test.cpp text.cpp -o build/text_test && build/text_test
+c++ -std=c++17 -I. test/sun_test.cpp sun.cpp -o build/sun_test && build/sun_test
 ```

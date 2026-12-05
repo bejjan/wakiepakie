@@ -162,6 +162,10 @@ enum Lang : uint8_t
     X(DEV_WEATHER_CLOUDS, "moln", "clouds")                                                                        \
     X(DEV_WEATHER_RAIN, "regn", "rain")                                                                            \
     X(DEV_WEATHER_SNOW, "snö", "snow")                                                                             \
+    X(DEV_WEATHER_PARTLY, "halvklart", "partly")                                                                   \
+    X(DEV_WEATHER_FOG, "dimma", "fog")                                                                             \
+    X(DEV_WEATHER_THUNDER, "åska", "thunder")                                                                      \
+    X(DEV_WEATHER_WIND, "blåsigt", "wind")                                                                         \
     X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
     /* Location (T8), clock (T9), reset (T10) */                                                                   \
     X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \

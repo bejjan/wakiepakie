@@ -259,7 +259,7 @@ void screensTick()
         return;
     }
 
-    if (weatherTakeChange() && screen == SCR_CLOCK && clockFace == FACE_KOMPIS)
+    if (weatherTakeChange() && (screen == SCR_CLOCK || screen == SCR_NIGHT) && clockFace == FACE_KOMPIS)
         drawScreen(clockWeather(dayPhase(m)) != shownWeather);
 
     if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
@@ -570,6 +570,14 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 
 void drawClock(bool full)
 {
+    if (clockFace == FACE_KOMPIS)
+    {
+        // Kompis v2: the scenery face, in grays (design Update 49).
+        shownClockPhase = dayPhase(nowMinuteOfDay());
+        shownWeather = clockWeather(shownClockPhase);
+        kompis2Draw(full, false, tickleUntil && (long)(millis() - tickleUntil) < 0);
+        return;
+    }
     display.rtc.getRtcData();
     // Dusk and dawn (Update 31): the face over a dithered sky, 25 % / 12.5 %.
     shownClockPhase = dayPhase(nowMinuteOfDay());
@@ -734,6 +742,11 @@ void drawAlarmConfirm(bool full)
 
 void drawNight(bool full)
 {
+    if (clockFace == FACE_KOMPIS)
+    {
+        kompis2Draw(full, true, false); // Kompis v2's night scene
+        return;
+    }
     fillScreenF(BLACK);
     display.rtc.getRtcData();
     char t[8];

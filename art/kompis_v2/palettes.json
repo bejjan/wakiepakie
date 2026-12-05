@@ -1,0 +1,160 @@
+{
+ "palette": [
+  0,
+  36,
+  73,
+  109,
+  146,
+  182,
+  219,
+  255
+ ],
+ "lighting_roles_note": "Terrain/* and Atmosphere/* layers store ROLE indices 0-7 (exported in Day mode, where role k = gray k). Map role -> gray index with the table for the scene's lighting mode.",
+ "terrain": {
+  "Day": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "Dawn": [
+   0,
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6
+  ],
+  "Dusk": [
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "Night": [
+   0,
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ "cloud": {
+  "Day": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "Dawn": [
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "Dusk": [
+   0,
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "Night": [
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ "fixed_layers": "Sky/*, Celestial/*, Moon/*, Weather/*, Frame/* store gray indices directly (not lighting-dependent).",
+ "ui_modes": {
+  "Day": {
+   "ink": 0,
+   "surface": 219,
+   "outline": 0,
+   "highlight": 255,
+   "shadow": 73,
+   "inset": 182,
+   "menuSurface": 73,
+   "menuInk": 255,
+   "clockInk": 255,
+   "clockOutline": 0,
+   "clockShadow": 36,
+   "inactive": 109
+  },
+  "Night": {
+   "ink": 255,
+   "surface": 73,
+   "outline": 219,
+   "highlight": 146,
+   "shadow": 0,
+   "inset": 36,
+   "menuSurface": 73,
+   "menuInk": 255,
+   "clockInk": 255,
+   "clockOutline": 0,
+   "clockShadow": 0,
+   "inactive": 146
+  }
+ },
+ "band": {
+  "rows": "0-230",
+  "rule": "after composing in 8 grays, rows 0-230 are converted: gray index i -> 3x3 cell with INK[i] black dots in the order T (aligned to x%3, y%3)",
+  "T": [
+   [
+    0,
+    5,
+    2
+   ],
+   [
+    6,
+    8,
+    4
+   ],
+   [
+    3,
+    1,
+    7
+   ]
+  ],
+  "INK": {
+   "0": 9,
+   "1": 8,
+   "2": 6,
+   "3": 5,
+   "4": 4,
+   "5": 3,
+   "6": 1,
+   "7": 0
+  }
+ },
+ "sky_night_contrast": "firmware: the night sky's grays 36/73/109 are drawn one step darker (kompis2.cpp SKY_NIGHT)"
+}

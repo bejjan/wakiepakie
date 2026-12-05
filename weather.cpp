@@ -17,52 +17,82 @@ static const unsigned long WIFI_WAIT_MS = 40000;
 
 static bool haveData = false, isDay = true;
 static int code = -1;      // WMO weather code
-static float temperature = 0;
+static float temperature = 0, wind = 0; // wind in km/h
 static unsigned long fetchedAt = 0, nextAttempt = 0, waitingSince = 0;
 static bool waiting = false, forced = false;
-static WeatherMood shownMood = WEATHER_NONE;
+static WeatherCond shownCond = COND_NONE;
 static int shownTemp = 0;
 
-// WMO codes (Open-Meteo's weather_code) to the four moods.
-static WeatherMood moodFor(int c, bool day)
+static const float WINDY_KMH = 30;
+
+// WMO codes (Open-Meteo's weather_code) and the wind to a condition.
+static WeatherCond condFor(int c, float windKmh)
 {
     if (c < 0)
-        return WEATHER_NONE;
-    if (c <= 1)
-        return day ? WEATHER_SUN : WEATHER_NONE; // a clear night: the sparkles are the stars
-    if (c <= 48)
-        return WEATHER_CLOUDS; // partly cloudy, overcast, fog
+        return COND_NONE;
+    if (c >= 95)
+        return COND_THUNDER;
     if ((c >= 71 && c <= 77) || c == 85 || c == 86)
-        return WEATHER_SNOW;
-    return WEATHER_RAIN; // drizzle, rain, showers, thunder
+        return COND_SNOW;
+    if (c >= 51)
+        return COND_RAIN; // drizzle, rain, showers
+    if (c == 45 || c == 48)
+        return COND_FOG;
+    if (windKmh >= WINDY_KMH)
+        return COND_WIND;
+    return c <= 1 ? COND_SUNNY : c == 2 ? COND_PARTLY : COND_CLOUDY;
 }
 
-WeatherMood weatherMood()
+bool weatherHasData()
+{
+    return devWeather > COND_NONE || (haveData && millis() - fetchedAt <= STALE_AFTER_MS);
+}
+
+WeatherCond weatherCondition()
 {
     if (devWeather >= 0)
-        return (WeatherMood)devWeather;
-    if (!haveData || millis() - fetchedAt > STALE_AFTER_MS)
-        return WEATHER_NONE;
-    return moodFor(code, isDay);
+        return (WeatherCond)devWeather;
+    if (!weatherHasData())
+        return COND_NONE;
+    return condFor(code, wind);
+}
+
+// The four moods of the first Kompis face (Update 40), from the condition.
+WeatherMood weatherMood()
+{
+    switch (weatherCondition())
+    {
+    case COND_SUNNY:
+    case COND_PARTLY:
+        return devWeather < 0 && !isDay ? WEATHER_NONE : WEATHER_SUN; // a clear night: the sparkles are the stars
+    case COND_CLOUDY:
+    case COND_FOG:
+    case COND_WIND: return WEATHER_CLOUDS;
+    case COND_RAIN:
+    case COND_THUNDER: return WEATHER_RAIN;
+    case COND_SNOW: return WEATHER_SNOW;
+    default: return WEATHER_NONE;
+    }
 }
 
 int weatherTemperature()
 {
     if (devWeather >= 0 && !haveData)
     {
-        static const int8_t SAMPLE[] = {0, 18, 9, 8, -3}; // something to look at without data
-        return SAMPLE[devWeather];
+        // Something to look at without data, by condition.
+        static const int8_t SAMPLE[COND_COUNT] = {0, 18, 14, 9, 4, 8, -3, 16, 6};
+        return SAMPLE[devWeather % COND_COUNT];
     }
     return (int)lroundf(temperature);
 }
 
 bool weatherTakeChange()
 {
-    WeatherMood m = weatherMood();
+    WeatherCond c = weatherCondition();
     int t = weatherTemperature();
-    if (m == shownMood && (m == WEATHER_NONE || t == shownTemp))
+    if (c == shownCond && (c == COND_NONE || t == shownTemp))
         return false;
-    shownMood = m;
+    shownCond = c;
     shownTemp = t;
     return true;
 }
@@ -101,7 +131,7 @@ static void fetch()
     char url[200];
     snprintf(url, sizeof(url),
              "http://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
-             "&current=temperature_2m,weather_code,is_day",
+             "&current=temperature_2m,weather_code,is_day,wind_speed_10m",
              sunLatitude, sunLongitude);
     WiFiClient client;
     HTTPClient http;
@@ -125,11 +155,13 @@ static void fetch()
         return;
     }
     isDay = !readNumber(json, "is_day", &d) || d != 0;
+    float w;
+    wind = readNumber(json, "wind_speed_10m", &w) ? w : 0;
     temperature = t;
     code = (int)c;
     haveData = true;
     fetchedAt = millis();
-    Serial.printf("Weather: %.1f C, code %d%s\n", t, code, isDay ? "" : ", dark");
+    Serial.printf("Weather: %.1f C, code %d, wind %.0f km/h%s\n", t, code, wind, isDay ? "" : ", dark");
 }
 
 void weatherTick()

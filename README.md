@@ -39,12 +39,12 @@ Everything she might want to fiddle with is a chunky toy-box tile, and most choi
 | <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as five faces"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
 | The toy-box menu | *How loud should I shout?* From whisper to SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
 
-The grown-up stuff sits behind a two-second hold on the black TEKNIK tile: language, when night mode starts, Wi-Fi (set up from your phone with a QR code, in progress) and, one day, updates over the air.
+The technical stuff lives behind the black TEKNIK tile: language, when night mode starts, Wi-Fi (set up from your phone with a QR code; the clock then sets its own time) and updates over the air, which it can install by itself at night.
 
 | | |
 |:---:|:---:|
 | <img src="docs/screenshots/tech-menu.png" width="260" alt="TEKNIK menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi setup with QR code"> |
-| TEKNIK, for grown-ups | Wi-Fi setup: scan, pick your network, done |
+| TEKNIK: the technical settings | Wi-Fi setup: scan, pick your network, done |
 
 The screenshots come from the design; the firmware draws the same layouts with a few simplifications (for example, the tiles aren't tilted).
 
@@ -75,7 +75,7 @@ Board FQBN: `Inkplate_Boards:esp32:Inkplate4TEMPERA`
 The UI follows the Figma design ("wakiepakie UI"): the clock (digital or analog) with a sleeping head, a toy-box alarm screen, night screens, her everyday settings, the grown-ups' TEKNIK settings, and the wake-up show starring an illustrated parent.
 
 - `screens_everyday.cpp`: clock, set alarm, night and "too early", plus the screen dispatcher and night timing.
-- `screens_settings.cpp`: her settings (alarm time, alarm on/off, volume, tune, how wild, clock, sunrise light). Holding the black TEKNIK tile for 2 s opens the grown-ups gate.
+- `screens_settings.cpp`: her settings (alarm time, alarm on/off, volume, tune, how wild, clock, sunrise light) and the black TEKNIK tile, which opens the technical settings.
 - `screens_tech.cpp`: TEKNIK: Wi-Fi, language, night mode start, clock source, updates, and tests (demos, touch and edge calibration).
 - `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives, snooze, "you're up" with a streak). It runs until she's up; any snooze resets the streak.
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
@@ -91,9 +91,16 @@ The clock works fully offline (set the time over serial with `T`). With Wi-Fi it
 - **Setup:** TEKNIK → Wi-Fi → "Anslut med telefonen" opens an open access point `wakiepakie-setup` for 5 minutes, with a captive portal at 192.168.4.1. The on-screen QR code joins it. Pick a network and type the password. Credentials are stored on the device only (Preferences) and never printed.
 - **Sync:** NTP with Europe/Stockholm time (summer time included), written to the RTC. It connects at boot, daily at 03:00 and while the Wi-Fi or update page is open, never during the wake-up show, and turns the radio off afterwards.
 
-### Updates (OTA): planned, not built
+### Updates over Wi-Fi (OTA)
 
-The update page shows `FW_VERSION` (in `app.h`). The plan: switch the partition scheme to one with two app slots (`min_spiffs`, 2 × 1.9 MB; the firmware is ~1.1 MB with Wi-Fi), fetch a version manifest (version, URL, sha256) next to a GitHub release `.bin` over HTTPS, install with `Update`, verify, reboot, and mark the new image valid after a good boot so a bad one rolls back. With "automatically at night" on, check at 03:00, never during the show or within an hour of the alarm.
+The clock updates itself from this repo's GitHub releases. The partition scheme has two app slots (`min_spiffs` in `sketch.yaml`, 2 × 1.9 MB; the firmware is ~1.3 MB), so a new version is written next to the running one.
+
+- **The release:** `scripts/release.sh` builds the firmware, writes `manifest.json` (`version`, `url`, `size`, `sha256`) and publishes both files as release `v<FW_VERSION>` with `gh`. Bump `FW_VERSION` in `app.h` first, and commit and push.
+- **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from TEKNIK → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
+- **Rollback:** a new version confirms itself after a minute of running. If it crashes or restarts before then, the bootloader goes back to the previous version.
+- **Testing:** `scripts/release.sh --prerelease` publishes a release that the default "latest" check skips. Point a clock at it over serial with `U https://github.com/bejjan/wakiepakie/releases/download/v<version>/manifest.json`, then send `O install` or use the update page. `U` alone switches back.
+
+The checksum proves the download is intact, not who made it. Signing releases would be the next step if that matters.
 
 ### Debugging screens
 

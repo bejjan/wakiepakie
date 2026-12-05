@@ -83,10 +83,7 @@ enum Lang : uint8_t
     X(CLOCK_TITLE, "VILKEN KLOCKA?", "WHICH CLOCK?")                                                               \
     X(LANGUAGE_TITLE_BIG, "SPRÅK!", "LANGUAGE!")                                                                   \
     X(LANGUAGE_TITLE_SMALL, "/ LANGUAGE", "/ SPRÅK")                                                               \
-    /* Grown-ups gate and tests (G1) */                                                                            \
-    X(GATE_TITLE, "Bara för vuxna", "Grown-ups only")                                                              \
-    X(GATE_HOLD, "Håll kvar…", "Keep holding…")                                                                    \
-    X(GATE_CANCEL, "Släpp för att avbryta", "Let go to cancel")                                                    \
+    /* Tests */                                                                                                    \
     X(TESTS_TITLE, "TESTER", "TESTS")                                                                              \
     X(TESTS_TOUCH, "Pektest", "Touch test")                                                                        \
     X(TESTS_EDGE, "Kanttest", "Edge test")                                                                         \
@@ -94,9 +91,7 @@ enum Lang : uint8_t
     X(SETTINGS_ALARM_TIME, "Väckningstid", "Wake-up time")                                                         \
     X(SETTINGS_ALARM_ONOFF, "Väckning", "Alarm")                                                                   \
     X(SETTINGS_TECH, "TEKNIK", "TECH")                                                                             \
-    X(SETTINGS_TECH_HINT, "håll 2 s", "hold 2 s")                                                                  \
     X(TECH_TITLE, "TEKNIK", "TECH")                                                                                \
-    X(TECH_FOR_ADULTS, "För vuxna", "For grown-ups")                                                               \
     X(TECH_WIFI, "Wi-Fi", "Wi-Fi")                                                                                 \
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
     X(TECH_NIGHT_VALUE, "från %s", "from %s")                                                                      \
@@ -139,10 +134,17 @@ enum Lang : uint8_t
     /* Update (T7): OTA is designed, not built yet */                                                              \
     X(UPDATE_TITLE, "UPPDATERING", "UPDATE")                                                                       \
     X(UPDATE_CURRENT, "Du har %s", "You have %s")                                                                  \
-    X(UPDATE_COMING, "Uppdateringar via Wi-Fi kommer snart.", "Updates over Wi-Fi are coming soon.")               \
+    X(UPDATE_AVAILABLE, "Ny version finns!", "New version available!")                                             \
+    X(UPDATE_UP_TO_DATE, "Du har senaste versionen", "You're up to date")                                          \
+    X(UPDATE_VERSIONS, "Du har %s · ny: %s", "You have %s · new: %s")                                              \
+    X(UPDATE_CHECKING, "Söker…", "Checking…")                                                                      \
+    X(UPDATE_INSTALLING, "Installerar… %d %%", "Installing… %d %%")                                                \
+    X(UPDATE_DONT_UNPLUG, "Dra inte ur sladden", "Don't unplug")                                                   \
+    X(UPDATE_RESTARTING, "Klart! Startar om…", "Done! Restarting…")                                                \
+    X(UPDATE_FAILED, "Det gick inte", "That didn't work")                                                          \
     X(UPDATE_AUTO_NIGHT, "Uppdatera automatiskt på natten", "Update automatically at night")                       \
     X(UPDATE_CHECK, "Sök efter uppdatering", "Check for update")                                                   \
-    X(UPDATE_NOT_YET, "Inte klart än: kommer snart!", "Not ready yet: coming soon!")                               \
+    X(UPDATE_INSTALL, "Installera %s", "Install %s")                                                               \
     /* Screen demo */                                                                                              \
     X(DEMO_1BIT_TITLE, "1-bit: delvis uppdatering + rastrerat grått", "1-bit: partial updates + dithered greys")   \
     X(DEMO_1BIT_FPS, "%.1f fps  (%lu ms/bild)", "%.1f fps  (%lu ms/frame)")                                        \

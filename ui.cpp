@@ -13,10 +13,10 @@ void clearTargets()
     targetCount = 0;
 }
 
-void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat, bool hold)
+void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat)
 {
     if (targetCount < MAX_TARGETS)
-        targets[targetCount++] = {x, y, w, h, id, repeat, hold};
+        targets[targetCount++] = {x, y, w, h, id, repeat};
 }
 
 static int distanceTo(const Target &t, int x, int y)

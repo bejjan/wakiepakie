@@ -27,6 +27,8 @@
 //   X              stop the show / stop a demo
 //   D              screen demo
 //   M              sound (music) demo
+//   O              check for an update now; "O install" also installs it
+//   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
@@ -155,6 +157,7 @@ void setTouchCorrection(const TouchCurve &x, const TouchCurve &y)
     prefs.putBytes("touchx", &touchX, sizeof(touchX));
     prefs.putBytes("touchy", &touchY, sizeof(touchY));
     printTouchCorrection();
+    Serial.printf("Updates: manifest %s%s\n", otaManifestUrl(), otaPendingConfirm() ? " (this version not confirmed yet)" : "");
 }
 
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
@@ -357,6 +360,7 @@ void printChipInfo()
                   wifiHasCredentials() ? "saved" : "not set", ip[0] ? ", IP " : "", ip,
                   (unsigned long)wifiLastSync());
     printTouchCorrection();
+    Serial.printf("Updates: manifest %s%s\n", otaManifestUrl(), otaPendingConfirm() ? " (this version not confirmed yet)" : "");
 }
 
 void printStatus()
@@ -384,6 +388,35 @@ void runDemo(void (*demo)())
     drawScreen(true);
 }
 
+// ---- Touch light --------------------------------------------------------------
+
+const unsigned long TOUCH_LIGHT_MS = 15000;
+const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
+static unsigned long touchLightUntil = 0;
+
+void touchLight()
+{
+    if (showActive())
+        return; // the sunrise light is in charge
+    bool dark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    display.frontlight.setState(true);
+    display.frontlight.setBrightness(dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY);
+    touchLightUntil = millis() + TOUCH_LIGHT_MS;
+}
+
+static void touchLightTick()
+{
+    if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
+    {
+        touchLightUntil = 0;
+        if (!showActive())
+            display.frontlight.setState(false);
+    }
+    // Keep it on while a finger rests on the screen.
+    if (touchLightUntil && touchIsDown())
+        touchLightUntil = millis() + TOUCH_LIGHT_MS;
+}
+
 // ---- Input -------------------------------------------------------------------
 //
 // Every tap answers at once: a click and an outline around the tapped target
@@ -403,6 +436,7 @@ static bool longPressDone = false;
 void handleTap(uint16_t x, uint16_t y)
 {
     lastInteraction = touchedAt = millis();
+    touchLight();
     longPressDone = false;
     heldId = T_NONE;
     heldRepeats = false;
@@ -422,11 +456,6 @@ void handleTap(uint16_t x, uint16_t y)
     Target t = *found; // the list is rebuilt by the next draw
 
     audioPlay(CLICK_SOUND, 1, false);
-    if (t.hold)
-    {
-        gateStart();
-        return;
-    }
     bool wholeScreen = t.w >= 500 && t.h >= 500;
     if (!wholeScreen)
     {
@@ -456,11 +485,6 @@ void handleTouch()
     }
 
     bool down = touchIsDown();
-    if (screen == SCR_GATE)
-    {
-        gateTick(down);
-        return;
-    }
     if (!down)
     {
         heldId = T_NONE;
@@ -607,6 +631,10 @@ void handleSerial()
             if (next < SCR_SHOW)
                 goTo(next);
         }
+        else if (cmd == 'O' && everyday)
+            otaRequest(strcasecmp(arg, "install") == 0);
+        else if (cmd == 'U')
+            otaSetManifestUrl(arg);
         else if (cmd == 'Z')
         {
             dumpFrame();
@@ -628,7 +656,7 @@ void handleSerial()
             runDemo(runSoundDemo);
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | W x y [ms] | F | H | J | R | X | D | M | S");
+                           "G [n] | K | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
         if (redraw)
             drawScreen(false);
         printStatus();
@@ -677,6 +705,7 @@ void setup()
         setRtcFromBuildTime();
 
     wifiBegin();
+    otaBegin();
 
     Serial.printf("wakiepakie %s started\n", FW_VERSION);
     printStatus();
@@ -694,4 +723,6 @@ void loop()
     handleTouch();
     screensTick();
     wifiTick();
+    otaTick();
+    touchLightTick();
 }

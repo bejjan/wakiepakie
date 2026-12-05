@@ -1,6 +1,5 @@
-// TEKNIK, the grown-ups' settings behind a 2 s hold (T0 gate, in
-// screens_settings.cpp): the menu (T1), night mode (T3), Wi-Fi (T4-T6) and
-// updates (T7). The language page (T2) and the tests live in
+// TEKNIK, the technical settings behind the black tile in her menu: the
+// menu (T1), night mode (T3), Wi-Fi (T4-T6) and updates (T7). The language page (T2) and the tests live in
 // screens_settings.cpp.
 
 #include "screens.h"
@@ -8,7 +7,8 @@
 
 #include <time.h>
 
-static bool updateNotYet = false; // "Sök efter uppdatering" was tapped: OTA isn't built yet
+static OtaState shownOta = OTA_IDLE; // the update state the page last showed
+static int shownProgress = -1;
 
 bool isTechScreen(ScreenId s)
 {
@@ -41,11 +41,6 @@ static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), St
 void drawTechMenu(bool full)
 {
     titleBar(tr(S_TECH_TITLE));
-    display.setFont(&FreeSans12pt8b);
-    const char *adults = tr(S_TECH_FOR_ADULTS);
-    int16_t w = textWidth(adults) + 24;
-    drawSpeechBox(522 - w, 44, w, 36, 2);
-    printLeft(adults, 534 - w, 69);
 
     char wifi[40], night[24], night2[32], version[16];
     if (wifiHasCredentials())
@@ -270,34 +265,96 @@ void drawWifiOnPage(bool full)
     show(full);
 }
 
-// ---- T7: updates (designed; OTA itself isn't built yet) ----------------------------------------
+// ---- T7: updates over Wi-Fi (ota.cpp) -------------------------------------------------------
+
+// While installing, redraw the progress bar every 10 %.
+static void updateProgress(int percent)
+{
+    if (screen == SCR_UPDATE && (percent / 10 != shownProgress / 10 || percent == 100))
+        drawScreen(false);
+}
 
 void drawUpdatePage(bool full)
 {
     titleBar(tr(S_UPDATE_TITLE));
     drawPanel(24, 110, 544, 240);
     iconDownload(80, 170, 54, BLACK);
-    char line[48];
-    snprintf(line, sizeof(line), tr(S_UPDATE_CURRENT), FW_VERSION);
-    display.setFont(&FreeSansBold24pt8b);
-    printLeft(line, 132, 176);
-    display.setFont(&FreeSans12pt8b);
-    textWrapped(tr(S_UPDATE_COMING), 132, 214, 410, 26, 2);
-    if (updateNotYet)
+
+    OtaState st = otaState();
+    shownOta = st;
+    shownProgress = otaProgress();
+    char heading[64], sub[96];
+    snprintf(sub, sizeof(sub), tr(S_UPDATE_CURRENT), FW_VERSION);
+    switch (st)
     {
+    case OTA_WAITING_WIFI:
+    case OTA_CHECKING:
+        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_CHECKING));
+        break;
+    case OTA_UP_TO_DATE:
+        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_UP_TO_DATE));
+        break;
+    case OTA_AVAILABLE:
+    case OTA_INSTALLING:
+        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_AVAILABLE));
+        snprintf(sub, sizeof(sub), tr(S_UPDATE_VERSIONS), FW_VERSION, otaNewVersion());
+        break;
+    case OTA_RESTARTING:
+        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_RESTARTING));
+        snprintf(sub, sizeof(sub), tr(S_UPDATE_VERSIONS), FW_VERSION, otaNewVersion());
+        break;
+    case OTA_FAILED:
+        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_FAILED));
+        snprintf(sub, sizeof(sub), "%s", otaError());
+        break;
+    default:
+        snprintf(heading, sizeof(heading), tr(S_UPDATE_CURRENT), FW_VERSION);
+        sub[0] = 0;
+        break;
+    }
+    display.setFont(&FreeSansBold24pt8b);
+    if (textWidth(heading) > 410)
         display.setFont(&FreeSans18pt8b);
-        printLeft(tr(S_UPDATE_NOT_YET), 48, 316);
+    printLeft(heading, 132, 176);
+    display.setFont(&FreeSans12pt8b);
+    textWrapped(sub, 132, 214, 410, 26, 2);
+
+    if (st == OTA_INSTALLING || st == OTA_RESTARTING)
+    {
+        // Progress bar.
+        int pct = st == OTA_RESTARTING ? 100 : otaProgress();
+        display.fillRoundRect(44, 238, 504, 40, 20, BLACK);
+        display.fillRoundRect(48, 242, 496, 32, 16, WHITE);
+        if (pct > 0)
+            display.fillRoundRect(48, 242, max(32, 496 * pct / 100), 32, 16, BLACK);
+        char line[40];
+        snprintf(line, sizeof(line), tr(S_UPDATE_INSTALLING), pct);
+        display.setFont(&FreeSans12pt8b);
+        printLeft(line, 44, 312);
+        const char *unplug = tr(S_UPDATE_DONT_UNPLUG);
+        printLeft(unplug, 548 - textWidth(unplug), 312);
     }
 
     drawPanel(24, 384, 544, 66, false, 6);
     iconMoon(60, 417, 30, BLACK, WHITE);
     display.setFont(&FreeSans12pt8b);
     printLeft(tr(S_UPDATE_AUTO_NIGHT), 92, 425);
-    display.setFont(&FreeSans12pt8b);
     drawPill(478, 399, 76, 36, tr(otaAtNight ? S_COMMON_ON : S_COMMON_OFF), otaAtNight);
     addTarget(T_UPDATE_AUTO, 24, 384, 544, 66);
 
-    outlinedButton(24, 490, 552, 82, iconDownload, tr(S_UPDATE_CHECK), T_UPDATE_CHECK);
+    // The main button: check, or install what the check found. Hidden while busy.
+    bool busy = st == OTA_WAITING_WIFI || st == OTA_CHECKING || st == OTA_INSTALLING || st == OTA_RESTARTING;
+    if (!busy)
+    {
+        if (st == OTA_AVAILABLE)
+        {
+            char label[40];
+            snprintf(label, sizeof(label), tr(S_UPDATE_INSTALL), otaNewVersion());
+            outlinedButton(24, 490, 552, 82, iconDownload, label, T_UPDATE_INSTALL);
+        }
+        else
+            outlinedButton(24, 490, 552, 82, iconDownload, tr(S_UPDATE_CHECK), T_UPDATE_CHECK);
+    }
     show(full);
 }
 
@@ -322,6 +379,8 @@ static void openSetup()
 
 void techTick()
 {
+    if (screen == SCR_UPDATE && otaState() != shownOta)
+        drawScreen(false); // the update moved on: checking, found, failed...
     if (!wifiTakeChange() || !isTechScreen(screen))
         return;
     WifiState st = wifiState();
@@ -366,7 +425,6 @@ void techTarget(uint8_t id)
             goTo(SCR_NIGHT_MODE);
         else if (id == T_TECH_UPDATE)
         {
-            updateNotYet = false;
             goTo(SCR_UPDATE);
             wifiConnect(true);
         }
@@ -425,7 +483,14 @@ void techTarget(uint8_t id)
         }
         else if (id == T_UPDATE_CHECK)
         {
-            updateNotYet = true;
+            otaOnProgress = updateProgress;
+            otaRequest(false);
+            drawScreen(false);
+        }
+        else if (id == T_UPDATE_INSTALL)
+        {
+            otaOnProgress = updateProgress;
+            otaInstall(); // blocks while downloading; the bar redraws as it goes
             drawScreen(false);
         }
         break;

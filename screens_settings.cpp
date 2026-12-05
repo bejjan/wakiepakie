@@ -1,7 +1,7 @@
 // Her everyday settings: the toy-box menu (G2) and its pick-a-face pages
-// (G2a-G2d). Holding the black TEKNIK tile opens the grown-ups gate (T0) to
-// the TEKNIK menu (screens_tech.cpp), which also leads to the language page
-// (T2) and the tests here.
+// (G2a-G2d). The black TEKNIK tile opens the technical settings
+// (screens_tech.cpp), which also lead to the language page (T2) and the tests
+// here.
 
 #include "screens.h"
 
@@ -48,7 +48,7 @@ static const char *wildName(uint8_t w)
 static const int16_t TILE_W = 260, TILE_H = 100;
 
 static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label,
-                 const char *value, uint8_t id, bool dark = false, bool hold = false)
+                 const char *value, uint8_t id, bool dark = false)
 {
     uint16_t ink = dark ? WHITE : BLACK;
     drawPanel(x, y, TILE_W, TILE_H, false, 8, dark ? BLACK : WHITE);
@@ -59,11 +59,22 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
     }
     icon(x + 32, y + 41, 28, ink);
 
-    display.setFont(&FreeSans12pt8b);
-    char v[32];
-    fitText(value, v, sizeof(v), 124);
-    int16_t pw = min(150, textWidth(v) + 28);
-    drawPill(x + TILE_W - 16 - pw, y + 30, pw, 34, v, !dark);
+    if (value)
+    {
+        display.setFont(&FreeSans12pt8b);
+        char v[32];
+        fitText(value, v, sizeof(v), 124);
+        int16_t pw = min(150, textWidth(v) + 28);
+        drawPill(x + TILE_W - 16 - pw, y + 30, pw, 34, v, !dark);
+    }
+    else
+    {
+        // No value: a ">" says the tile opens a page of its own.
+        display.setFont(&FreeSansBold24pt8b);
+        display.setTextColor(ink);
+        printLeft(">", x + TILE_W - 44, y + 58);
+        display.setTextColor(BLACK);
+    }
 
     display.setFont(&FreeSans18pt8b);
     char l[32];
@@ -71,7 +82,7 @@ static void tile(int16_t x, int16_t y, void (*icon)(int16_t, int16_t, int16_t, u
     display.setTextColor(ink);
     printLeft(l, x + 16, y + 89);
     display.setTextColor(BLACK);
-    addTarget(id, x, y, TILE_W, TILE_H, false, hold);
+    addTarget(id, x, y, TILE_W, TILE_H);
 }
 
 static void iconVolumeTile(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSpeaker(cx, cy, s, c); }
@@ -96,8 +107,7 @@ void drawSettingsMenu(bool full)
     tile(R, 342, iconClock, S_SETTINGS_CLOCK, tr(clockStyle == CLOCK_ANALOG ? S_CLOCK_ANALOG : S_CLOCK_DIGITAL),
          T_TILE_CLOCK);
     tile(L, 458, iconSun, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_TILE_SUNRISE);
-    // TEKNIK: black, and it needs a 2 s hold (the gate), so a quick tap does nothing.
-    tile(R, 458, iconGear, S_SETTINGS_TECH, tr(S_SETTINGS_TECH_HINT), T_TILE_TECH, true, true);
+    tile(R, 458, iconGear, S_SETTINGS_TECH, nullptr, T_TILE_TECH, true); // TEKNIK: black, opens the technical settings
     show(full);
 }
 
@@ -299,63 +309,7 @@ void drawLanguagePage(bool full)
     show(full);
 }
 
-// ---- G1: the grown-ups gate --------------------------------------------------------
-
-static const int GATE_STEPS = 5;
-static const unsigned long GATE_STEP_MS = 400; // 5 steps = 2 s
-static unsigned long gateBegin = 0;
-static int gateShown = 0;
-
-void gateStart()
-{
-    gateBegin = millis();
-    gateShown = 0;
-    goTo(SCR_GATE);
-}
-
-void gateTick(bool touching)
-{
-    if (screen != SCR_GATE)
-        return;
-    if (!touching)
-    {
-        goTo(SCR_SETTINGS); // let go: cancelled
-        return;
-    }
-    int step = min((unsigned long)GATE_STEPS, (millis() - gateBegin) / GATE_STEP_MS);
-    if (step >= GATE_STEPS)
-        goTo(SCR_TECH);
-    else if (step != gateShown)
-    {
-        gateShown = step;
-        drawScreen(false);
-    }
-}
-
-void drawGate(bool full)
-{
-    display.setFont(&FreeSansBold24pt8b);
-    printCentered(tr(S_GATE_TITLE), 300, 88);
-    // Progress ring: solid for the part held so far, dashed for the rest.
-    const int16_t cx = 300, cy = 290, r = 140;
-    float done = (gateShown + 1) * 360.0f / GATE_STEPS;
-    for (float a = 0; a < 360; a += 6)
-    {
-        float a0 = (a - 90) * DEG_TO_RAD, a1 = (a + 6 - 90) * DEG_TO_RAD;
-        if (a < done)
-            fillThickLine(cx + r * cosf(a0), cy + r * sinf(a0), cx + r * cosf(a1), cy + r * sinf(a1), 22, BLACK);
-        else if ((int)(a / 6) % 2 == 0)
-            fillThickLine(cx + r * cosf(a0), cy + r * sinf(a0), cx + r * cosf(a1), cy + r * sinf(a1), 4, BLACK);
-    }
-    iconGear(cx, cy, 130, BLACK);
-    display.setFont(&FreeSansBold24pt8b);
-    printCentered(tr(S_GATE_HOLD), 300, 505);
-    display.setFont(&FreeSans18pt8b);
-    printCentered(tr(S_GATE_CANCEL), 300, 548);
-    show(full);
-}
-
-// ---- Tests (behind the gate) --------------------------------------------------------
+// ---- Tests (under TEKNIK) ------------------------------------------------------------
 
 static void testPanel(int16_t x, int16_t y, Str label, uint8_t id)
 {
@@ -418,6 +372,8 @@ void settingsTarget(uint8_t id)
             goTo(SCR_WILD);
         else if (id == T_TILE_CLOCK)
             goTo(SCR_CLOCK_STYLE);
+        else if (id == T_TILE_TECH)
+            goTo(SCR_TECH);
         break;
 
     case SCR_VOLUME:

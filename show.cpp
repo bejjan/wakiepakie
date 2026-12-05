@@ -345,7 +345,7 @@ void drawShow(bool full)
     case PH_SHOUT:
         if (inverted)
         {
-            display.fillScreen(BLACK);
+            fillScreenF(BLACK);
             drawArt2x(ART_FACE_GRIMACE, 0, 0, WHITE);
             showBurst(tr(S_SHOW_WAKE), 300, 548, 280, 44, BLACK, WHITE);
         }
@@ -368,17 +368,17 @@ void drawShow(bool full)
         for (int i = 0; i < HITS_NEEDED; i++)
         {
             int16_t x = 50 + i * 40;
-            display.fillCircle(x, 136, 12, BLACK);
+            gFillCircle(x, 136, 12, BLACK);
             if (i >= hits)
-                display.fillCircle(x, 136, 9, WHITE);
+                gFillCircle(x, 136, 9, WHITE);
         }
         // The target ring around the hand.
         drawDashedCircle(492, 400, 104, 6, BLACK);
         addTarget(T_SHOW_RING, 388, 296, 208, 208);
         if (snoozes < MAX_SNOOZES)
         {
-            display.fillRoundRect(24, 500, 190, 84, 16, BLACK);
-            display.fillRoundRect(28, 504, 182, 76, 13, WHITE);
+            fillRoundRectF(24, 500, 190, 84, 16, BLACK);
+            fillRoundRectF(28, 504, 182, 76, 13, WHITE);
             iconZzz(48, 540, 26, BLACK);
             display.setFont(&FreeSans18pt8b);
             printLeft(tr(S_SHOW_SNOOZE_BUTTON), 104, 555);
@@ -392,7 +392,7 @@ void drawShow(bool full)
         cornerBox(tr(S_SHOW_SNOOZING));
         iconZzz(466, 190, 44, BLACK);
         int mins = snoozeShown = snoozeMinutesLeft();
-        display.fillRoundRect(390, 506, 186, 76, 20, BLACK);
+        fillRoundRectF(390, 506, 186, 76, 20, BLACK);
         iconBell(432, 544, 36, WHITE);
         snprintf(buf, sizeof(buf), "%d:00", mins);
         display.setFont(&FreeSansBold24pt8b);

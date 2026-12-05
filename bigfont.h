@@ -29,6 +29,7 @@ extern const BigFont BigClockDigits; // FreeSans Bold 112 pt, "0".."9" and ":" -
 extern const BigFont BigFunDigits;   // FreeSans Bold 104 pt, digits - the Rolig (outlined) clock face
 extern const BigFont BigCardDigits;  // FreeSans Bold 72 pt, digits - the set-alarm and night-start cards
 extern const BigFont BigBold48;      // FreeSans Bold 48 pt, Latin-1 - the night clock and other 2x text
+extern const BigFont BigBold16;      // FreeSans Bold 16 pt, "-" and digits - the Kompis temperature chip
 
 // Width of the text's ink, and its left edge relative to the cursor.
 int16_t bigTextWidth(const BigFont &font, const char *utf8, int16_t *left = nullptr);

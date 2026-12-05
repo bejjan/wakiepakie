@@ -3,12 +3,16 @@
 // preview on the "VILKEN KLOCKA?" picker.
 
 #include "screens.h"
+#include "runs.h"
+#include "sprites.h"
 #include "sun.h"
 
 const char *clockFaceName(uint8_t face)
 {
-    static const Str NAMES[FACE_COUNT] = {S_CLOCK_FACE_NORMAL, S_CLOCK_FACE_LED,    S_CLOCK_FACE_DOTS,
-                                          S_CLOCK_FACE_FUN,    S_CLOCK_FACE_ANALOG, S_CLOCK_FACE_VIFTA};
+    // FACE_DOTS (Prickar) is retired (design Update 33): it shows as Normal.
+    static const Str NAMES[FACE_COUNT] = {S_CLOCK_FACE_NORMAL, S_CLOCK_FACE_LED,    S_CLOCK_FACE_NORMAL,
+                                          S_CLOCK_FACE_FUN,    S_CLOCK_FACE_ANALOG, S_CLOCK_FACE_VIFTA,
+                                          S_CLOCK_FACE_KOMPIS};
     return tr(NAMES[face < FACE_COUNT ? face : 0]);
 }
 
@@ -22,7 +26,7 @@ static void digitsOf(int h, int m, int d[4])
 static void fillPolygon(const float (*p)[2], int n, uint16_t color)
 {
     for (int i = 1; i + 1 < n; i++)
-        display.fillTriangle(p[0][0], p[0][1], p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], color);
+        gFillTriangle(p[0][0], p[0][1], p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], color);
 }
 
 // Faint dashed outline (dash 3, gap 5): unlit LED segments.
@@ -35,7 +39,7 @@ static void dashPolygon(const float (*p)[2], int n, uint16_t color)
         int len = (int)sqrtf((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
         for (int k = 0; k < len; k++, step++)
             if (step % 8 < 3)
-                display.drawPixel(x0 + (x1 - x0) * k / len, y0 + (y1 - y0) * k / len, color);
+                gDrawPixel(x0 + (x1 - x0) * k / len, y0 + (y1 - y0) * k / len, color);
     }
 }
 
@@ -78,6 +82,12 @@ static void ledSegment(int seg, float x, float y, const LedGeometry &g, bool lit
 
 static void ledTime(float x, float y, int h, int m, const LedGeometry &g)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        ledTime(lay(lroundf(x)), lay(lroundf(y)), h, m, g);
+        return;
+    }
     int d[4];
     digitsOf(h, m, d);
     for (int i = 0; i < 4; i++)
@@ -89,56 +99,9 @@ static void ledTime(float x, float y, int h, int m, const LedGeometry &g)
         {
             // Colon: two squares at 30% and 66% of the height.
             float cx = x + g.colonW / 2;
-            display.fillRect(cx - g.square / 2, y + g.h * 0.30f - g.square / 2, g.square, g.square, BLACK);
-            display.fillRect(cx - g.square / 2, y + g.h * 0.66f - g.square / 2, g.square, g.square, BLACK);
+            fillRectF(cx - g.square / 2, y + g.h * 0.30f - g.square / 2, g.square, g.square, BLACK);
+            fillRectF(cx - g.square / 2, y + g.h * 0.66f - g.square / 2, g.square, g.square, BLACK);
             x += g.colonW + g.spacing;
-        }
-    }
-}
-
-// ---- Prickar (5x7 dot matrix) ---------------------------------------------------------------
-
-static const uint8_t DOT_DIGITS[10][7] = {
-    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
-    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}, {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},
-    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}, {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},
-    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}, {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},
-    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}, {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},
-};
-
-static void dotColumn(float x, float y, uint8_t rowsLit, float pitch, float rLit, float rUnlit)
-{
-    for (int r = 0; r < 7; r++)
-    {
-        float cx = x + pitch / 2, cy = y + r * pitch + pitch / 2;
-        if (rowsLit & (1 << r))
-            display.fillCircle(cx, cy, rLit, BLACK);
-        else if (rUnlit >= 1)
-            display.fillCircle(cx, cy, rUnlit, BLACK);
-        else if (rUnlit > 0)
-            display.drawPixel(cx, cy, BLACK);
-    }
-}
-
-static void dotTime(float x, float y, int h, int m, float pitch, float rLit, float rUnlit, float charGap)
-{
-    int d[4];
-    digitsOf(h, m, d);
-    for (int i = 0; i < 4; i++)
-    {
-        for (int col = 0; col < 5; col++)
-        {
-            uint8_t rows = 0;
-            for (int r = 0; r < 7; r++)
-                if (DOT_DIGITS[d[i]][r] & (0x10 >> col))
-                    rows |= 1 << r;
-            dotColumn(x + col * pitch, y, rows, pitch, rLit, rUnlit);
-        }
-        x += 5 * pitch + charGap;
-        if (i == 1)
-        {
-            dotColumn(x, y, (1 << 2) | (1 << 4), pitch, rLit, rUnlit); // colon: rows 2 and 4
-            x += pitch + charGap;
         }
     }
 }
@@ -177,8 +140,8 @@ static void funTime(int16_t cx, int16_t baseline, int h, int m, const BigFont &f
         x += adv[i];
         if (i == 1)
         {
-            display.fillCircle(x + colonW / 2, baseline - capH * 0.62f, colonR, BLACK);
-            display.fillCircle(x + colonW / 2, baseline - capH * 0.18f, colonR, BLACK);
+            gFillCircle(x + colonW / 2, baseline - capH * 0.62f, colonR, BLACK);
+            gFillCircle(x + colonW / 2, baseline - capH * 0.18f, colonR, BLACK);
             x += colonW;
         }
     }
@@ -187,7 +150,7 @@ static void funTime(int16_t cx, int16_t baseline, int h, int m, const BigFont &f
 // ---- Sunrise and sunset ------------------------------------------------------------
 
 // Today's sun times for the set location, recomputed when the date or location changes.
-static SunTimes todaysSun()
+SunTimes todaysSun()
 {
     static SunTimes cached;
     static int key = -1;
@@ -222,13 +185,45 @@ static void drawSunIcons(int16_t cx, int16_t cy, int16_t radius, int16_t size)
 
 static inline bool bitAt(const uint8_t *p, int w, int x, int y)
 {
-    return pgm_read_byte(p + y * ((w + 7) / 8) + x / 8) & (0x80 >> (x & 7));
+    return p[y * ((w + 7) / 8) + x / 8] & (0x80 >> (x & 7));
+}
+
+// The arms are rotated pixel by pixel, so they're unpacked from their runs into
+// RAM once (about 1.2 KB each) and kept.
+static bool armPlanes(const ArmSprite &a, const uint8_t **mask, const uint8_t **ink)
+{
+    static const uint8_t *keys[4];
+    static uint8_t *planes[4];
+    int slot = 0;
+    while (slot < 4 && keys[slot] && keys[slot] != a.runs)
+        slot++;
+    if (slot == 4)
+        return false;
+    size_t bytes = (size_t)(a.w + 7) / 8 * a.h;
+    if (!keys[slot])
+    {
+        planes[slot] = (uint8_t *)malloc(2 * bytes);
+        if (!planes[slot])
+            return false;
+        unpackRuns(a.runs, a.w, a.h, planes[slot], planes[slot] + bytes);
+        keys[slot] = a.runs;
+    }
+    *mask = planes[slot];
+    *ink = planes[slot] + bytes;
+    return true;
 }
 
 // An upright sprite rotated clockwise by deg around its pivot, placed with the pivot at (cx, cy).
 static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
 {
-    if (!a.mask)
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawArm(a, lay(cx), lay(cy), deg);
+        return;
+    }
+    const uint8_t *mask = nullptr, *ink = nullptr;
+    if (!a.runs || !armPlanes(a, &mask, &ink))
     {
         // Without art/: a plain thick hand.
         float r = (a.h - (a.h - a.pivotY)) * 0.75f, rad = (deg - 90) * DEG_TO_RAD;
@@ -241,15 +236,18 @@ static void drawArm(const ArmSprite &a, int cx, int cy, float deg)
         {
             const int sx = lroundf(c * dx + s * dy) + a.pivotX; // inverse rotation into sprite space
             const int sy = lroundf(-s * dx + c * dy) + a.pivotY;
-            if (sx < 0 || sy < 0 || sx >= a.w || sy >= a.h || !bitAt(a.mask, a.w, sx, sy))
+            if (sx < 0 || sy < 0 || sx >= a.w || sy >= a.h || !bitAt(mask, a.w, sx, sy))
                 continue;
-            display.drawPixel(cx + dx, cy + dy, bitAt(a.ink, a.w, sx, sy) ? BLACK : WHITE);
+            gDrawPixel(cx + dx, cy + dy, bitAt(ink, a.w, sx, sy) ? BLACK : WHITE);
         }
 }
 
 static void viftaFace(int h, int m)
 {
-    const int16_t cx = 300, cy = 316, r = 196; // no outer ring (design Update 9)
+    // The dial keeps its size with the padding: only its centre moves (design
+    // Update 24 measured it this way: ticks at radius 172-193, numerals at 155).
+    LayoutOff off;
+    const int16_t cx = lay(300), cy = lay(316), r = 196; // no outer ring (design Update 9)
     for (int i = 0; i < 60; i++)
     {
         bool hourTick = i % 5 == 0;
@@ -263,14 +261,14 @@ static void viftaFace(int h, int m)
         float a = (n * 30 - 90) * DEG_TO_RAD;
         char num[3];
         snprintf(num, sizeof(num), "%d", n);
-        printCentered(num, cx + 160 * cosf(a), cy + 160 * sinf(a) + 17);
+        printCentered(num, cx + 155 * cosf(a), cy + 155 * sinf(a) + 17);
     }
     drawSunIcons(cx, cy, 112, 44); // under the arms
     drawArm(ARM_HOUR, cx, cy, (h % 12 + m / 60.0f) * 30);
     drawArm(ARM_MINUTE, cx, cy, m * 6.0f);
     ArtId head = alarmEnabled ? ART_VIFTA_HEAD_ON : ART_VIFTA_HEAD_OFF;
-    drawArtOpaque(head, 254, 256, BLACK, WHITE); // on top of the sleeves
-    addTarget(T_ALARM_CARD, 254, 256, 93, 112); // tap the head: set the alarm
+    drawArtOpaque(head, cx - 46, cy - 60, BLACK, WHITE); // on top of the arms' roots
+    addTarget(T_ALARM_CARD, cx - 46, cy - 60, 93, 112);   // tap the head: set the alarm
 }
 
 // ---- Drawing --------------------------------------------------------------------------------
@@ -283,19 +281,16 @@ void drawClockFace(uint8_t face, int h, int m)
     case FACE_LED:
     {
         LedGeometry g = {104, 196, 22, 3, 18, 36, 20, true};
-        ledTime(38, 150, h, m, g);
+        ledTime(38, 202, h, m, g); // centred on y 300 (Update 39)
         break;
     }
-    case FACE_DOTS:
-        dotTime(24, 160, h, m, 24, 10, 1.6f, 12);
-        break;
     case FACE_FUN:
-        funTime(300, 330, h, m, BigFunDigits, 8, 8, FUN_BOUNCE, 17);
+        funTime(300, 370, h, m, BigFunDigits, 8, 8, FUN_BOUNCE, 17);
         break;
     case FACE_ANALOG:
-        drawDialFace(300, 262, 156, true);
-        drawSunIcons(300, 262, 66, 40);
-        drawDialHands(300, 262, 156, h, m);
+        drawDialFace(300, 300, 156, true);
+        drawSunIcons(300, 300, 66, 40);
+        drawDialHands(300, 300, 156, h, m);
         break;
     case FACE_VIFTA:
         viftaFace(h, m);
@@ -304,7 +299,7 @@ void drawClockFace(uint8_t face, int h, int m)
     {
         char t[8];
         snprintf(t, sizeof(t), "%02d:%02d", h, m);
-        bigPrintCentered(BigClockDigits, t, 300, 332, BLACK);
+        bigPrintCentered(BigClockDigits, t, 300, 376, BLACK); // visual centre y 300
         break;
     }
     }
@@ -313,6 +308,12 @@ void drawClockFace(uint8_t face, int h, int m)
 // Preview inside a picker card at (x, y), 264 wide; the name goes below it.
 void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        drawClockFacePreview(face, lay(x), lay(y));
+        return;
+    }
     static const int16_t FUN_BOUNCE[4] = {0, -5, 4, -2};
     int16_t cx = x + 132;
     switch (face)
@@ -323,9 +324,6 @@ void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
         ledTime(cx - 117, y + 16, 7, 0, g);
         break;
     }
-    case FACE_DOTS:
-        dotTime(cx - 103, y + 18, 7, 0, 9, 4, 0, 4);
-        break;
     case FACE_FUN:
         funTime(cx, y + 82, 7, 0, BigBold48, 3, 3, FUN_BOUNCE, 6);
         break;
@@ -334,6 +332,14 @@ void drawClockFacePreview(uint8_t face, int16_t x, int16_t y)
         break;
     case FACE_VIFTA:
         drawArt(ART_VIFTA_PREVIEW, x + 82, y + 2, BLACK);
+        break;
+    case FACE_KOMPIS:
+        // The neutral head at a quarter, with four sparkles.
+        drawCharacter(EXPR_NEUTRAL, 4, cx - 37, y + 15);
+        iconSparkle(cx - 70, y + 30, 18, BLACK);
+        iconSparkle(cx + 66, y + 24, 14, BLACK);
+        iconSparkle(cx - 58, y + 86, 12, BLACK);
+        iconSparkle(cx + 72, y + 80, 18, BLACK);
         break;
     default:
         bigPrintCentered(BigBold48, "07:00", cx, y + 84, BLACK);

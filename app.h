@@ -13,7 +13,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.5.0"
+#define FW_VERSION "0.9.0"
 
 extern Inkplate display;
 
@@ -21,13 +21,16 @@ extern Inkplate display;
 extern const GFXfont FreeSansBold24pt8b;
 extern const GFXfont FreeSans18pt8b;
 extern const GFXfont FreeSans12pt8b;
+extern const GFXfont PixelTitle; // Born2bSporty 4x: the outlined screen titles
+extern const GFXfont PixelLabel; // Born2bSporty 3x: the labels in the settings and System menus
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
 // The case's frame covers the outermost pixels of the 600x600 panel, so keep
 // everything at least this far from every edge. Measure it with the serial
 // 'F' command (edge calibration screen).
-const int16_t SAFE_MARGIN = 24;
+const int16_t SAFE_MARGIN = 32;   // padding at every edge (design Update 24; was 24)
+const int16_t LAYOUT_MARGIN = 24; // the margin the screens' coordinates were written for (see lay())
 const int16_t SAFE_MIN = SAFE_MARGIN;       // first usable pixel (x or y)
 const int16_t SAFE_MAX = 600 - SAFE_MARGIN; // first pixel past the usable area
 const int16_t SAFE_WIDTH = SAFE_MAX - SAFE_MIN;
@@ -108,10 +111,11 @@ enum ClockFace : uint8_t
 {
     FACE_NORMAL,
     FACE_LED,
-    FACE_DOTS, // "Prickar", 5x7 dot matrix
+    FACE_DOTS, // retired ("Prickar", Update 33): kept so saved numbers still mean the same; shown as Normal
     FACE_FUN,  // "Rolig", outlined bouncing digits
     FACE_ANALOG,
     FACE_VIFTA, // analog, the parent's arms are the hands
+    FACE_KOMPIS, // the character in the middle, like the night screen (design Update 39); the default
     FACE_COUNT,
 };
 
@@ -126,7 +130,25 @@ enum WildLevel : uint8_t
 extern uint8_t alarmHour, alarmMinute;
 extern bool alarmEnabled;
 extern uint8_t clockFace;
-extern uint16_t nightStartMinute; // minute of the day night mode starts (default 19:30)
+extern uint16_t nightStartMinute; // "Egen tid": minute of the day night mode starts (default 19:30)
+
+// Night mode: follow the sun (default: sunset to sunrise at the chosen place),
+// or a fixed start time that ends at the alarm.
+enum NightMode : uint8_t
+{
+    NIGHT_SUN_RETIRED, // "Följ solen" is gone (design Update 31); kept so the enum doesn't renumber
+    NIGHT_CUSTOM,
+};
+extern uint16_t nightEndMinute;      // night ends here (or at the alarm, if that comes first)
+extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and after the night (0 = off)
+extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
+extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
+extern bool setupDone;
+extern bool devMode;     // developer mode: a DEV button on the home screen opens the developer tools
+extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved    // the first-time setup has been completed
+
+// Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
+void factoryReset();
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
@@ -169,12 +191,30 @@ enum ScreenId : uint8_t
     SCR_CLOCK_STYLE,   // G2d
     SCR_TECH,          // T1: grown-up menu
     SCR_LANGUAGE,      // T2
-    SCR_NIGHT_MODE,    // T3
+    SCR_NIGHT_MODE,    // T3: the timeline and four rows
     SCR_WIFI_OFF,      // T4
     SCR_WIFI_SETUP,    // T5
     SCR_WIFI_ON,       // T6
     SCR_UPDATE,        // T7
-    SCR_TESTS,         // demos and calibration
+    SCR_TESTS,         // demos and calibration (serial only now)
+    SCR_LOCATION,      // T8
+    SCR_CLOCK_SET,     // T9 / T9a
+    SCR_RESET,         // T10
+    SCR_SETUP_LANGUAGE, // O1..O7: first-time setup
+    SCR_SETUP_CHARACTER, // O1b: Vem väcker?
+    SCR_SETUP_WIFI,
+    SCR_SETUP_LOCATION,
+    SCR_SETUP_CLOCK,
+    SCR_SETUP_ALARM,
+    SCR_SETUP_WILD,    // O6: Hur vild?
+    SCR_SETUP_DONE,
+    SCR_CHARACTER,     // G2e: Vem väcker?
+    SCR_NIGHT_START,   // T3b
+    SCR_NIGHT_END,     // T3c
+    SCR_WIFI_LIST,     // T5b: pick a network to type in on the clock
+    SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
+    SCR_ADVANCED,      // System -> Avancerat: update, reset, developer mode
+    SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -201,6 +241,9 @@ enum TargetId : uint8_t
     T_TILE_ALARM_TIME,
     T_TILE_ALARM_ONOFF,
     T_TILE_TECH,
+    T_TILE_CHARACTER,
+    T_CHAR_0, // .. + CHARACTER_COUNT - 1
+    T_CHAR_LAST = T_CHAR_0 + 7,
     T_TECH_WIFI,
     T_TECH_LANGUAGE,
     T_TECH_NIGHT,
@@ -209,11 +252,43 @@ enum TargetId : uint8_t
     T_TECH_TEST,
     T_WIFI_CONNECT,
     T_WIFI_CANCEL,
+    T_WIFI_TYPE,  // "Skriv in på klockan"
+    T_NET_0,      // .. + 7: the networks in the list
+    T_NET_LAST = T_NET_0 + 7,
+    T_NET_RESCAN,
+    T_KEY_0,      // .. + 47: the keys on the current keyboard page
+    T_KEY_LAST = T_KEY_0 + 47,
     T_WIFI_CHANGE,
     T_WIFI_FORGET,
     T_UPDATE_AUTO,
     T_UPDATE_CHECK,
     T_UPDATE_INSTALL,
+    T_TECH_LOCATION,
+    T_TECH_RESET,
+    T_TECH_ADVANCED,
+    T_ADV_DEV_MODE,
+    T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
+    T_ADV_DEV_TOOLS,
+    T_DEV_RUN_SETUP,
+    T_DEV_PHASE,
+    T_DEV_START_ALARM,
+    T_DEV_TESTS,
+    T_DEV_WEATHER,
+    T_NIGHT_START_ROW,
+    T_NIGHT_END_ROW,
+    T_DUSK_ROW,
+    T_DAWN_ROW,
+    T_CITY_0, // .. + 6
+    T_CITY_6 = T_CITY_0 + 6,
+    T_CLOCK_AUTO,
+    T_SET_UP_0, // ..+4: day, month, year, hour, minute up
+    T_SET_UP_4 = T_SET_UP_0 + 4,
+    T_SET_DOWN_0,
+    T_SET_DOWN_4 = T_SET_DOWN_0 + 4,
+    T_RESET_HOLD,
+    T_RESET_CANCEL,
+    T_SETUP_SKIP,
+    T_SETUP_NEXT,
     T_VOLUME_1, // .. T_VOLUME_1 + 4
     T_VOLUME_5 = T_VOLUME_1 + 4,
     T_VOLUME_TEST,
@@ -224,7 +299,7 @@ enum TargetId : uint8_t
     T_WILD_0, // .. + 2
     T_WILD_2 = T_WILD_0 + 2,
     T_FACE_0, // .. + FACE_COUNT - 1
-    T_FACE_5 = T_FACE_0 + 5,
+    T_FACE_LAST = T_FACE_0 + 6,
     T_LANG_SV,
     T_LANG_EN,
     T_TEST_SCREEN_DEMO,
@@ -248,8 +323,41 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 void drawDialFace(int16_t cx, int16_t cy, int16_t r, bool numbers);
 void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute);
 
-// Where sunrise and sunset are computed for (the sun icons on the analog faces).
+// Where sunrise and sunset are computed for (from cityIndex, or a serial override).
 extern float sunLatitude, sunLongitude;
+void setCity(uint8_t index);
+// Padding (design Update 24): the screens are laid out for content from 24 to
+// 576 px; the drawing helpers (ui.cpp, printLeft/printCentered, drawArt,
+// bigPrint, addTarget...) move it into SAFE_MARGIN..600-SAFE_MARGIN as they
+// draw. Positions scale about the centre; text, icons, bitmaps and small
+// shapes keep their size; big shapes (100 px or more) shrink with the layout.
+// Anything at 0 or 600 (full-bleed backgrounds, the show) stays where it is.
+int16_t lay(int16_t v);                  // a position
+int16_t layLen(int16_t v, int16_t len);  // a length starting at position v
+int16_t layR(int16_t r);                 // a radius
+bool layoutOn();                         // false inside a helper that already moved its shape
+// GFX shapes that move with the padding, for screens that draw them directly.
+void gFillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
+void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
+void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c);
+void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c);
+void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c);
+void gDrawPixel(int16_t x, int16_t y, uint16_t c);
+void gDrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c);
+struct LayoutOff                         // draw as is, for the lifetime of this object
+{
+    LayoutOff();
+    ~LayoutOff();
+};
+
+// Fast filled shapes (ui.cpp): same pixels as display.fillRect / fillRoundRect /
+// fillScreen, written into the frame buffer a byte at a time.
+void fillRectF(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color);
+void fillRoundRectF(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t color);
+void fillScreenF(uint16_t color);
+// A 4x4 Bayer dither (ink where the matrix value < level: 4 = 25 %, 2 = 12.5 %).
+void fillDither(int16_t x, int16_t y, int16_t w, int16_t h, uint8_t level);
+uint8_t dayOfWeek(int y, int m, int d); // 0 = Sunday
 
 // The wake-up show (show.cpp).
 void showStart();

@@ -1,0 +1,58 @@
+{
+  "_about": "What tools/spritegen.py builds into the firmware from manifest.json and anchors.json. Heads and hands are listed per scale divisor (1 = the 300 px canvas, 2 = 150 px, 3 = 100 px, 4 = 75 px); only these go into flash. Smaller sizes use nearest-neighbour sampling (\"downscale\": \"box\" for a box filter). Every character in the manifest gets the same list. See docs/sprites.md.",
+  "heads": {
+    "1": [
+      "neutral",
+      "laugh",
+      "shocked",
+      "sleeping",
+      "tired",
+      "cool",
+      "thinking",
+      "pumped",
+      "wave",
+      "happy",
+      "refreshed",
+      "suspicious",
+      "excited"
+    ],
+    "2": [
+      "neutral",
+      "sleeping",
+      "happy",
+      "laugh",
+      "shocked",
+      "excited"
+    ],
+    "3": [
+      "neutral",
+      "happy"
+    ],
+    "4": [
+      "neutral",
+      "sleeping",
+      "tired"
+    ]
+  },
+  "limbs": {
+    "1": [
+      "pumped_left",
+      "pumped_right",
+      "wave_right",
+      "wave_left"
+    ]
+  },
+  "mirrored_limbs": {
+    "_about": "Hands made by mirroring another hand across the canvas (no new drawing): wave_left holds up the second hand on O1.",
+    "wave_left": "wave_right"
+  },
+  "arms": {
+    "_about": "The Vifta arm set: which anchors.json sprite is the hour and the minute hand; extra sprites are built too, for experimenting.",
+    "hour": "hour_point",
+    "minute": "minute_point",
+    "extra": [
+      "hour_fist"
+    ]
+  },
+  "downscale": "nearest"
+}

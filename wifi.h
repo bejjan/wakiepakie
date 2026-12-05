@@ -43,11 +43,30 @@ void wifiConnect(bool keepUp);
 // The Wi-Fi pages call this as they close: the radio may go off again.
 void wifiRelease();
 void wifiStartSetup();
+// First-time setup: the phone page also asks which city (design Update 15).
+// Set before wifiStartSetup(); TEKNIK's "Byt nätverk" leaves it off.
+void wifiAskCity(bool ask);
 void wifiStopSetup();
 void wifiForget();
 
 // Set by the Wi-Fi module when something the screens show has changed.
 bool wifiTakeChange();
+
+// How far the phone has got on the setup network (T5 shows it live).
+enum WifiSetupStage : uint8_t
+{
+    SETUP_WAITING,      // no phone yet
+    SETUP_PHONE_JOINED, // a phone joined the setup network
+    SETUP_PAGE_OPEN,    // the phone's browser opened the form
+};
+WifiSetupStage wifiSetupStage();
+
+// Typing the network on the clock instead (the fallback): the networks it can
+// see, a fresh scan (a few seconds), and connecting with what was typed.
+int wifiScannedCount();
+const char *wifiScannedName(int i);
+void wifiScanNow();
+void wifiUseNetwork(const char *ssid, const char *pass);
 
 static const char *const WIFI_SETUP_SSID = "wakiepakie-setup";
 static const char *const WIFI_SETUP_IP = "192.168.4.1";

@@ -1,0 +1,444 @@
+[
+  {
+    "character": "dad",
+    "expression": "neutral",
+    "head": "dad/heads/neutral.png",
+    "original_pose": "dad/original_poses/neutral.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "happy",
+    "head": "dad/heads/happy.png",
+    "original_pose": "dad/original_poses/happy.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "laugh",
+    "head": "dad/heads/laugh.png",
+    "original_pose": "dad/original_poses/laugh.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "excited",
+    "head": "dad/heads/excited.png",
+    "original_pose": "dad/original_poses/excited.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "surprised",
+    "head": "dad/heads/surprised.png",
+    "original_pose": "dad/original_poses/surprised.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "shocked",
+    "head": "dad/heads/shocked.png",
+    "original_pose": "dad/original_poses/shocked.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "suspicious",
+    "head": "dad/heads/suspicious.png",
+    "original_pose": "dad/original_poses/suspicious.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "angry",
+    "head": "dad/heads/angry.png",
+    "original_pose": "dad/original_poses/angry.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "determined",
+    "head": "dad/heads/determined.png",
+    "original_pose": "dad/original_poses/determined.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "thinking",
+    "head": "dad/heads/thinking.png",
+    "original_pose": "dad/original_poses/thinking.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "idea",
+    "head": "dad/heads/idea.png",
+    "original_pose": "dad/original_poses/idea.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "cool",
+    "head": "dad/heads/cool.png",
+    "original_pose": "dad/original_poses/cool.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "sleeping",
+    "head": "dad/heads/sleeping.png",
+    "original_pose": "dad/original_poses/sleeping.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "waking_up",
+    "head": "dad/heads/waking_up.png",
+    "original_pose": "dad/original_poses/waking_up.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "tired",
+    "head": "dad/heads/tired.png",
+    "original_pose": "dad/original_poses/tired.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "refreshed",
+    "head": "dad/heads/refreshed.png",
+    "original_pose": "dad/original_poses/refreshed.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "pumped",
+    "head": "dad/heads/pumped.png",
+    "original_pose": "dad/original_poses/pumped.png",
+    "limbs": [
+      "dad/limbs/pumped_left.png",
+      "dad/limbs/pumped_right.png"
+    ],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "dad",
+    "expression": "wave",
+    "head": "dad/heads/wave.png",
+    "original_pose": "dad/original_poses/wave.png",
+    "limbs": [
+      "dad/limbs/wave_right.png"
+    ],
+    "size": [
+      300,
+      300
+    ],
+    "note": "Alternate source head used where the wave hand occludes the original."
+  },
+  {
+    "character": "moa",
+    "expression": "neutral",
+    "head": "moa/heads/neutral.png",
+    "original_pose": "moa/original_poses/neutral.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "happy",
+    "head": "moa/heads/happy.png",
+    "original_pose": "moa/original_poses/happy.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "surprised",
+    "head": "moa/heads/surprised.png",
+    "original_pose": "moa/original_poses/surprised.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "excited",
+    "head": "moa/heads/excited.png",
+    "original_pose": "moa/original_poses/excited.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "laugh",
+    "head": "moa/heads/laugh.png",
+    "original_pose": "moa/original_poses/laugh.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "shocked",
+    "head": "moa/heads/shocked.png",
+    "original_pose": "moa/original_poses/shocked.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "suspicious",
+    "head": "moa/heads/suspicious.png",
+    "original_pose": "moa/original_poses/suspicious.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "angry",
+    "head": "moa/heads/angry.png",
+    "original_pose": "moa/original_poses/angry.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "determined",
+    "head": "moa/heads/determined.png",
+    "original_pose": "moa/original_poses/determined.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "thinking",
+    "head": "moa/heads/thinking.png",
+    "original_pose": "moa/original_poses/thinking.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "idea",
+    "head": "moa/heads/idea.png",
+    "original_pose": "moa/original_poses/idea.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "cool",
+    "head": "moa/heads/cool.png",
+    "original_pose": "moa/original_poses/cool.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "sleeping",
+    "head": "moa/heads/sleeping.png",
+    "original_pose": "moa/original_poses/sleeping.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "waking_up",
+    "head": "moa/heads/waking_up.png",
+    "original_pose": "moa/original_poses/waking_up.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "tired",
+    "head": "moa/heads/tired.png",
+    "original_pose": "moa/original_poses/tired.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "refreshed",
+    "head": "moa/heads/refreshed.png",
+    "original_pose": "moa/original_poses/refreshed.png",
+    "limbs": [],
+    "size": [
+      300,
+      300
+    ],
+    "note": ""
+  },
+  {
+    "character": "moa",
+    "expression": "pumped",
+    "head": "moa/heads/pumped.png",
+    "original_pose": "moa/original_poses/pumped.png",
+    "limbs": [
+      "moa/limbs/pumped_left.png",
+      "moa/limbs/pumped_right.png"
+    ],
+    "size": [
+      300,
+      300
+    ],
+    "note": "Hair behind fists reconstructed from another source pose."
+  },
+  {
+    "character": "moa",
+    "expression": "wave",
+    "head": "moa/heads/wave.png",
+    "original_pose": "moa/original_poses/wave.png",
+    "limbs": [
+      "moa/limbs/wave_right.png"
+    ],
+    "size": [
+      300,
+      300
+    ],
+    "note": "Alternate source head used where the wave hand occludes the original."
+  }
+]

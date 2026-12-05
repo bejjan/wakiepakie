@@ -3,6 +3,8 @@
 // time-based behaviour every screen shares.
 
 #include "screens.h"
+#include "sprites.h"
+#include "weather.h"
 
 ScreenId screen = SCR_CLOCK;
 unsigned long lastInteraction = 0;
@@ -20,21 +22,78 @@ int nowMinuteOfDay()
     return display.rtc.getHour() * 60 + display.rtc.getMinute();
 }
 
+static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
+static unsigned long tickleUntil = 0;         // Kompis laughs for a moment after a tap
+static WeatherMood shownWeather = WEATHER_NONE; // the weather sky the clock was last drawn with
+
+// Kompis follows the weather in the daytime only (Update 40): dusk, dawn and night win.
+static WeatherMood clockWeather(DayPhase phase)
+{
+    return clockFace == FACE_KOMPIS && phase == PHASE_DAY ? weatherMood() : WEATHER_NONE;
+}
+
 int wakeMinuteOfDay()
 {
-    return alarmEnabled ? alarmHour * 60 + alarmMinute : DEFAULT_WAKE_MINUTE;
+    int start, end;
+    nightWindow(&start, &end);
+    return end;
 }
+
+// m within [from, to) on a 24-hour circle.
+static bool inSpan(int m, int from, int to)
+{
+    from = (from % 1440 + 1440) % 1440, to = (to % 1440 + 1440) % 1440;
+    return from <= to ? (m >= from && m < to) : (m >= from || m < to);
+}
+
+// Night (design Update 31): from "Natten börjar" to "Natten slutar", or until
+// the alarm if that rings first.
+bool nightWindow(int *start, int *end)
+{
+    *start = nightStartMinute;
+    *end = nightEndMinute;
+    int alarm = alarmHour * 60 + alarmMinute;
+    if (alarmEnabled && inSpan(alarm, *start, *end) && alarm != *start)
+        *end = alarm;
+    return *start != *end;
+}
+
+DayPhase dayPhase(int m)
+{
+    if (devMode && devPhase >= 0)
+        return (DayPhase)devPhase; // forced from the developer tools
+    int start, end;
+    if (!nightWindow(&start, &end))
+        return PHASE_DAY;
+    if (inSpan(m, start, end))
+        return PHASE_NIGHT;
+    if (duskMinutes && inSpan(m, start - duskMinutes, start))
+        return PHASE_DUSK;
+    if (dawnMinutes && inSpan(m, end, end + dawnMinutes))
+        return PHASE_DAWN;
+    return PHASE_DAY;
+}
+
+bool invertedAtNight(ScreenId s)
+{
+    // Never during first-time setup, the Wi-Fi pages it opens included.
+    if (!setupDone || s == SCR_NIGHT || s == SCR_TOO_EARLY || s == SCR_SHOW || isSetupScreen(s))
+        return false;
+    return isNight(nowMinuteOfDay());
+}
+
+// A build without framedump.cpp's version (an older simulator) just doesn't invert.
+__attribute__((weak)) void invertFrame() {}
 
 bool isNight(int m)
 {
-    int start = nightStartMinute, wake = wakeMinuteOfDay();
-    if (start == wake)
-        return false;
-    return start > wake ? (m >= start || m < wake) : (m >= start && m < wake);
+    return dayPhase(m) == PHASE_NIGHT;
 }
 
 ScreenId homeScreen()
 {
+    if (!setupDone)
+        return SCR_SETUP_LANGUAGE; // first boot, or after a factory reset
     if (nightOverrideUntil && (long)(millis() - nightOverrideUntil) < 0)
         return SCR_CLOCK;
     nightOverrideUntil = 0;
@@ -51,8 +110,11 @@ void everydayLongPress()
 
 // ---- Dispatcher --------------------------------------------------------------
 
+unsigned long drawStartedAt = 0;
+
 void drawScreen(bool full)
 {
+    drawStartedAt = millis();
     clearTargets();
     display.clearDisplay();
     display.setTextSize(1);
@@ -77,6 +139,24 @@ void drawScreen(bool full)
     case SCR_WIFI_ON: drawWifiOnPage(full); break;
     case SCR_UPDATE: drawUpdatePage(full); break;
     case SCR_TESTS: drawTests(full); break;
+    case SCR_LOCATION: drawLocationPage(full); break;
+    case SCR_CLOCK_SET: drawClockSetPage(full); break;
+    case SCR_RESET: drawResetPage(full); break;
+    case SCR_SETUP_LANGUAGE:
+    case SCR_SETUP_CHARACTER:
+    case SCR_SETUP_WIFI:
+    case SCR_SETUP_LOCATION:
+    case SCR_SETUP_CLOCK:
+    case SCR_SETUP_ALARM:
+    case SCR_SETUP_WILD:
+    case SCR_SETUP_DONE: drawSetupPage(full); break;
+    case SCR_CHARACTER: drawCharacterPage(full); break;
+    case SCR_NIGHT_START:
+    case SCR_NIGHT_END: drawNightTimePage(full); break;
+    case SCR_WIFI_LIST: drawWifiListPage(full); break;
+    case SCR_WIFI_KEYBOARD: drawWifiKeyboardPage(full); break;
+    case SCR_ADVANCED: drawAdvancedPage(full); break;
+    case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
 }
@@ -89,21 +169,25 @@ void goTo(ScreenId s, bool full)
     bool wifiPage = s == SCR_WIFI_ON || s == SCR_WIFI_SETUP || s == SCR_UPDATE;
     if ((screen == SCR_WIFI_ON || screen == SCR_UPDATE) && !wifiPage)
         wifiRelease();
-    // Night is drawn white on black: switching to or from it gets a full refresh.
-    bool dark = s == SCR_NIGHT || s == SCR_TOO_EARLY;
-    bool wasDark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    // Switching between light and dark screens gets a full refresh: show() sees to that.
     // Coming back to the idle clock from another screen: a full refresh, so the
     // face is clean of traces from the screens before (partial updates leave some).
-    bool backToClock = s == SCR_CLOCK && screen != SCR_CLOCK;
+    // The night screen too: at night the screens before it are dark as well,
+    // so nothing else would force the full refresh. Not from E4 "För tidigt!",
+    // which flips back to the night screen every time she taps.
+    bool backToClock = (s == SCR_CLOCK || s == SCR_NIGHT) && screen != SCR_CLOCK && screen != SCR_NIGHT &&
+                       screen != SCR_TOO_EARLY;
     screen = s;
     enteredAt = lastInteraction = millis(); // a new screen restarts the idle timer
-    drawScreen(full || dark != wasDark || backToClock);
+    drawScreen(full || backToClock);
 }
 
 void onTarget(uint8_t id)
 {
     if (screen == SCR_SHOW)
         showTarget(id);
+    else if (isSetupScreen(screen))
+        setupTarget(id);
     else if (isTechScreen(screen))
         techTarget(id);
     else if (screen <= SCR_TOO_EARLY)
@@ -120,6 +204,7 @@ void screensTick()
         return;
     }
     techTick();
+    setupTick();
 
     static unsigned long lastPoll = 0;
     if (millis() - lastPoll < 500)
@@ -133,11 +218,21 @@ void screensTick()
         drawScreen(false);
 
     // The alarm.
-    if (alarmEnabled && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
+    if (alarmEnabled && setupDone && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
     {
         lastFiredMinute = m;
         showStart();
         return;
+    }
+
+    if (weatherTakeChange() && screen == SCR_CLOCK && clockFace == FACE_KOMPIS)
+        drawScreen(clockWeather(dayPhase(m)) != shownWeather);
+
+    if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
+    {
+        tickleUntil = 0;
+        if (screen == SCR_CLOCK)
+            drawScreen(false); // back to the everyday face
     }
 
     unsigned long inScreen = millis() - enteredAt;
@@ -146,7 +241,7 @@ void screensTick()
     else if (screen == SCR_TOO_EARLY && inScreen > 10000)
         goTo(SCR_NIGHT);
     else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY && screen != SCR_WIFI_SETUP &&
-             millis() - lastInteraction > 120000)
+             !isSetupScreen(screen) && millis() - lastInteraction > 120000)
         goTo(homeScreen()); // two idle minutes on any other screen: back home
 
     if (m != lastMinute)
@@ -167,8 +262,14 @@ void screensTick()
             if (home != screen)
                 goTo(home, true);
             else
-                drawScreen(screen == SCR_NIGHT && newHour); // hourly clean-up at night: the flash is dark anyway
+                // A full refresh when dusk or dawn starts or ends (the whole sky changes),
+                // and an hourly clean-up of the ghosting unless someone is using the clock.
+                drawScreen((screen == SCR_CLOCK && (dayPhase(m) != shownClockPhase ||
+                                                    clockWeather(dayPhase(m)) != shownWeather)) ||
+                           (newHour && millis() - lastInteraction > 20000));
         }
+        else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
+            drawScreen(false); // night began or ended on another screen: flip it (show() makes it a full refresh)
     }
 }
 
@@ -179,56 +280,198 @@ static void formatTime(char *buf, size_t size, int h, int m)
     snprintf(buf, size, "%02d:%02d", h, m);
 }
 
-static void drawDate(int16_t x, int16_t baseline, uint16_t color)
+// The date centred in the top bar (Updates 26, 30: final coordinates, centred on y 62),
+// in the smaller size if it would get wider than 380 px.
+static void drawDateCentered()
 {
     char buf[40];
     snprintf(buf, sizeof(buf), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
              monthShortName(display.rtc.getMonth()));
     capitalizeFirst(buf);
+    LayoutOff off;
     display.setFont(&FreeSans18pt8b);
-    display.setTextColor(color);
-    printLeft(buf, x, baseline);
-    display.setTextColor(BLACK);
+    int16_t baseline = 74; // centred on y 62
+    if (textWidth(buf) > 380)
+        display.setFont(&FreeSans12pt8b), baseline = 70;
+    printCentered(buf, 300, baseline, 376);
 }
 
-static void drawGearButton()
+// The settings button (a hamburger), top right; white on black at night.
+// The settings button (a hamburger) in the top-left corner, the same size and
+// place as every back / close button (Updates 26, 29, 30: final coordinates).
+static void drawMenuButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
 {
-    display.fillRoundRect(496, 20, 84, 84, 16, BLACK);
-    display.fillRoundRect(500, 24, 76, 76, 13, WHITE);
-    iconGear(538, 62, 46, BLACK);
-    addTarget(T_GEAR, 496, 20, 84, 84);
+    LayoutOff off;
+    const int16_t x = 28, y = 24, w = 80, h = 76;
+    fillRoundRectF(x, y, w, h, 16, ink);
+    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 13, paper);
+    iconMenu(x + w / 2, y + h / 2, 30, ink);
+    addTarget(T_GEAR, x, y, w, h);
+}
+
+// Developer mode: a bug takes the battery's place at the top right (the battery
+// isn't needed then) and opens the developer tools, always a tap away. A forced
+// time of day shows under it.
+static void drawDevButton(uint16_t ink, uint16_t)
+{
+    LayoutOff off;
+    iconBug(540, 62, 36, ink);
+    if (devPhase >= 0)
+    {
+        static const char *const PHASES[] = {"dag", "skym", "natt", "gryn"};
+        display.setFont(&FreeSans12pt8b);
+        display.setTextColor(ink);
+        printCentered(PHASES[devPhase], 540, 106, 80);
+        display.setTextColor(BLACK);
+    }
+    addTarget(T_ADV_DEV_TOOLS, 500, 24, 80, 76);
+}
+
+// The battery at the top right, centred on y 62 like the buttons (final coordinates).
+static void drawTopBattery(uint16_t ink, uint16_t paper)
+{
+    LayoutOff off;
+    drawBatteryIcon(512, 47, batteryIcon(), ink, paper);
 }
 
 // The avatar is the alarm button: grinning with the alarm on, asleep with it
 // off, with a speech bubble. Tapping anywhere in the bottom band sets the alarm.
-static void drawAvatarBubble()
+// The alarm pill at the bottom of every face but Vifta (Update 39): the bell and
+// the time, or a crossed-out bell and "Av". Final coordinates.
+static void drawBottomAlarmPill()
 {
-    drawArt(alarmEnabled ? ART_AVATAR_ON : ART_AVATAR_OFF, 24, 422, BLACK);
-    // Bubble (96 px tall) with a tail pointing at the head.
-    display.fillTriangle(186, 494, 186, 538, 148, 516, BLACK);
-    display.fillRoundRect(180, 476, 396, 96, 16, BLACK);
-    display.fillRoundRect(185, 481, 386, 86, 12, WHITE);
-    display.fillTriangle(188, 502, 188, 530, 160, 516, WHITE);
+    LayoutOff off;
+    fillRoundRectF(199, 508, 202, 70, 35, BLACK);
+    fillRoundRectF(202, 511, 196, 64, 32, WHITE);
+    display.setFont(&FreeSansBold24pt8b);
     if (alarmEnabled)
     {
         char t[8];
         formatTime(t, sizeof(t), alarmHour, alarmMinute);
-        iconBell(226, 524, 46, BLACK);
-        bigPrint(BigBold48, t, 262, 555, BLACK);
+        int16_t left = 300 - (34 + textWidth(t)) / 2; // the bell and the time, centred
+        iconBell(left + 13, 543, 32, BLACK);
+        printLeft(t, left + 34, 560);
     }
     else
     {
-        display.setFont(&FreeSansBold24pt8b);
-        textLines(tr(S_CLOCK_ALARM_OFF_BUBBLE), 200, 516, 36, false);
+        int16_t left = 300 - (40 + textWidth(tr(S_COMMON_OFF_TILE))) / 2; // the bell and "Av", centred
+        iconBellOff(left + 18, 543, 36, BLACK);
+        printLeft(tr(S_COMMON_OFF_TILE), left + 40, 560);
     }
-    addTarget(T_ALARM_CARD, 0, 420, 600, 180);
+    addTarget(T_ALARM_CARD, 199, 508, 202, 70);
 }
+
+// A filled weather icon in a box of size s (Update 40's chip): sun, cloud,
+// cloud with rain, cloud with snow. Final coordinates.
+static void iconWeather(WeatherMood m, int16_t cx, int16_t cy, int16_t s, uint16_t c)
+{
+    if (m == WEATHER_SUN)
+    {
+        int16_t r = s * 22 / 100;
+        display.fillCircle(cx, cy, r, c);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * (float)M_PI / 4, r0 = r + s * 0.08f, r1 = s * 0.48f;
+            fillThickLine(cx + r0 * cosf(a), cy + r0 * sinf(a), cx + r1 * cosf(a), cy + r1 * sinf(a), 3, c);
+        }
+        return;
+    }
+    // The cloud: three puffs on a flat bottom, raised when rain or snow falls from it.
+    int16_t cy0 = m == WEATHER_CLOUDS ? cy + s / 10 : cy - s / 8;
+    int16_t u = s / 2; // half the box
+    display.fillCircle(cx - u * 45 / 100, cy0 + u * 5 / 100, u * 38 / 100, c);
+    display.fillCircle(cx + u * 2 / 100, cy0 - u * 20 / 100, u * 52 / 100, c);
+    display.fillCircle(cx + u * 52 / 100, cy0 + u * 8 / 100, u * 35 / 100, c);
+    fillRoundRectF(cx - u * 80 / 100, cy0, u * 167 / 100, u * 43 / 100, u * 20 / 100, c);
+    int16_t below = cy0 + u * 43 / 100 + 4;
+    for (int i = 0; i < 3; i++)
+    {
+        int16_t x = cx - u * 45 / 100 + i * u * 45 / 100;
+        if (m == WEATHER_RAIN)
+            fillThickLine(x + 2, below, x - 2, below + 7, 3, c);
+        else if (m == WEATHER_SNOW)
+            display.fillCircle(x, below + 3 + (i % 2) * 2, 3, c);
+    }
+}
+
+// The temperature chip (Update 40): the weather icon and the degrees, top right
+// under the battery. Display only for now (the W1 weather hub isn't designed).
+static void drawWeatherChip(WeatherMood m, int temp)
+{
+    LayoutOff off;
+    const int16_t x = 444, y = 150, w = 124, h = 52, icon = 36, gap = 6;
+    fillRoundRectF(x, y, w, h, 26, BLACK);
+    fillRoundRectF(x + 3, y + 3, w - 6, h - 6, 23, WHITE);
+    // The degrees in 16 pt bold, with the degree sign drawn as a ring.
+    char t[8];
+    snprintf(t, sizeof(t), "%d", temp);
+    int16_t inkLeft = 0, textW = bigTextWidth(BigBold16, t, &inkLeft);
+    const int16_t ring = 5, cap = 22;
+    int16_t total = icon + gap + textW + 3 + 2 * ring;
+    int16_t left = x + (w - total) / 2, baseline = y + h / 2 + cap / 2;
+    iconWeather(m, left + icon / 2, y + h / 2, icon, BLACK);
+    int16_t textX = left + icon + gap;
+    bigPrint(BigBold16, t, textX - inkLeft, baseline, BLACK);
+    int16_t rx = textX + textW + 3 + ring, ry = baseline - cap + ring;
+    display.fillCircle(rx, ry, ring, BLACK);
+    display.fillCircle(rx, ry, ring - 2, WHITE);
+}
+
+// Kompis (Update 39): the night screen's layout in day colours. The time and
+// the date at the top, the character in the middle among sparkles, its face
+// following the day (refreshed at dawn, happy by day, tired at dusk). In the
+// daytime it follows the weather too (Update 40): cool in the sun, neutral
+// under clouds, side-eyeing the rain, star-eyed in the snow, on a weather sky.
+static void drawKompis()
+{
+    {
+        LayoutOff off;
+        char t[8];
+        formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
+        bigPrintCentered(BigBold48, t, 300, 90, BLACK);
+        char date[40];
+        snprintf(date, sizeof(date), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
+                 monthShortName(display.rtc.getMonth()));
+        capitalizeFirst(date);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(date, 300, 120, 300);
+    }
+    if (shownWeather == WEATHER_NONE) // no sparkles on the weather skies
+    {
+        iconSparkle(80, 150, 30, BLACK);
+        iconSparkle(164, 242, 14, BLACK);
+        iconSparkle(524, 205, 20, BLACK);
+        iconSparkle(94, 394, 18, BLACK);
+        iconSparkle(541, 432, 30, BLACK);
+    }
+    bool tickled = tickleUntil && (long)(millis() - tickleUntil) < 0;
+    ExpressionId face = tickled                            ? EXPR_LAUGH
+                        : shownClockPhase == PHASE_DUSK    ? EXPR_TIRED
+                        : shownClockPhase == PHASE_DAWN    ? EXPR_REFRESHED
+                        : shownWeather == WEATHER_SUN      ? EXPR_COOL
+                        : shownWeather == WEATHER_CLOUDS   ? EXPR_NEUTRAL
+                        : shownWeather == WEATHER_RAIN     ? EXPR_SUSPICIOUS
+                        : shownWeather == WEATHER_SNOW     ? EXPR_EXCITED
+                                                           : EXPR_HAPPY;
+    drawCharacter(face, 1, 150, 140);
+    addTarget(T_KOMPIS_AVATAR, 150, 140, 300, 300);
+    if (shownWeather != WEATHER_NONE)
+        drawWeatherChip(shownWeather, weatherTemperature());
+    if (tickled)
+    {
+        LayoutOff off;
+        drawSpeechBox(372, 128, 196, 68, 3, 392, 220);
+        display.setFont(&FreeSans12pt8b);
+        printCentered(tr(S_KOMPIS_TICKLE), 470, 170, 180);
+    }
+}
+
 
 // Vifta keeps the alarm in a pill under the dial (the head opens it too).
 static void drawAlarmPill()
 {
-    display.fillRoundRect(202, 528, 196, 56, 28, BLACK);
-    display.fillRoundRect(207, 533, 186, 46, 23, WHITE);
+    fillRoundRectF(202, 528, 196, 56, 28, BLACK);
+    fillRoundRectF(207, 533, 186, 46, 23, WHITE);
     display.setFont(&FreeSansBold24pt8b);
     if (alarmEnabled)
     {
@@ -278,8 +521,8 @@ void drawDialHands(int16_t cx, int16_t cy, int16_t r, int hour, int minute)
                   13 * k, BLACK);
     fillThickLine(cx - 18 * k * cosf(ma), cy - 18 * k * sinf(ma), cx + 138 * k * cosf(ma), cy + 138 * k * sinf(ma),
                   7 * k, BLACK);
-    display.fillCircle(cx, cy, 10 * k, BLACK);
-    display.fillCircle(cx, cy, 3 * k, WHITE);
+    gFillCircle(cx, cy, 10 * k, BLACK);
+    gFillCircle(cx, cy, 3 * k, WHITE);
 }
 
 void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numbers)
@@ -293,14 +536,33 @@ void drawDial(int16_t cx, int16_t cy, int16_t r, int hour, int minute, bool numb
 void drawClock(bool full)
 {
     display.rtc.getRtcData();
-    drawDate(28, 72, BLACK);
-    drawGearButton();
-    drawBatteryIcon(426, 47, batteryIcon(), BLACK, WHITE);
-    drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
+    // Dusk and dawn (Update 31): the face over a dithered sky, 25 % / 12.5 %.
+    shownClockPhase = dayPhase(nowMinuteOfDay());
+    if (shownClockPhase == PHASE_DUSK)
+        fillDither(0, 0, 600, 600, 4);
+    else if (shownClockPhase == PHASE_DAWN)
+        fillDither(0, 0, 600, 600, 2);
+    // Kompis's weather skies (Update 40): white clouds, sun, rain or snow on a dithered sky.
+    shownWeather = clockWeather(shownClockPhase);
+    drawWeatherSky(shownWeather);
+    // Top bar (Updates 26, 30): menu top left, the date (or Kompis's time and
+    // date) centred, battery top right (the bug in developer mode).
+    drawMenuButton();
+    if (devMode)
+        drawDevButton(BLACK, WHITE);
+    else
+        drawTopBattery(BLACK, WHITE);
+    if (clockFace == FACE_KOMPIS)
+        drawKompis();
+    else
+    {
+        drawDateCentered();
+        drawClockFace(clockFace, display.rtc.getHour(), display.rtc.getMinute());
+    }
     if (clockFace == FACE_VIFTA)
         drawAlarmPill();
     else
-        drawAvatarBubble();
+        drawBottomAlarmPill();
     show(full);
 }
 
@@ -310,67 +572,91 @@ void drawNumberCard(int16_t x, int16_t y, int16_t h, int value)
 {
     const int16_t w = 236, inset = 20, bar = 60;
     drawPanel(x, y, w, h);
-    display.fillRoundRect(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
+    fillRoundRectF(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
     iconChevron(x + w / 2, y + 16 + bar / 2, 50, true, WHITE);
-    display.fillRoundRect(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
+    fillRoundRectF(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
     iconChevron(x + w / 2, y + h - 20 - bar / 2, 50, false, WHITE);
     char v[4];
     snprintf(v, sizeof(v), "%02d", value);
-    // Centred between the bars.
+    // Centred between the bars; a shorter card (T3b) gets the smaller digits.
     int16_t mid = y + (16 + bar + h - 20 - bar) / 2;
-    bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
+    if (h >= 290)
+        bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
+    else
+        bigPrintCentered(BigBold48, v, x + w / 2, mid + 34, BLACK);
 }
 
-void drawSetAlarm(bool full)
+void drawAlarmEditor()
 {
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_ALARM_TITLE));
-
     // Number cards, taller now that the subtitle is gone (design Update 8).
     drawNumberCard(24, 112, 330, alarmHour);
     drawNumberCard(340, 112, 330, alarmMinute);
-    display.fillRoundRect(288, 242, 26, 26, 7, BLACK);
-    display.fillRoundRect(288, 302, 26, 26, 7, BLACK);
+    fillRoundRectF(288, 242, 26, 26, 7, BLACK);
+    fillRoundRectF(288, 302, 26, 26, 7, BLACK);
     addTarget(T_HOUR_UP, 24, 112, 236, 150, true);
     addTarget(T_HOUR_DOWN, 24, 292, 236, 150, true);
     addTarget(T_MIN_UP, 340, 112, 236, 150, true);
     addTarget(T_MIN_DOWN, 340, 292, 236, 150, true);
 
     // PÅ / AV switch; the knob is the parent's face, awake or asleep.
-    display.fillRoundRect(32, 478, 270, 100, 50, BLACK); // shadow
-    display.fillRoundRect(24, 470, 270, 100, 50, BLACK);
+    fillRoundRectF(32, 478, 270, 100, 50, BLACK); // shadow
+    fillRoundRectF(24, 470, 270, 100, 50, BLACK);
     display.setFont(&FreeSansBold24pt8b);
     if (alarmEnabled)
     {
         display.setTextColor(WHITE);
         printLeft(tr(S_COMMON_ON), 54, 537);
         display.setTextColor(BLACK);
-        display.fillCircle(244, 520, 43, WHITE);
+        gFillCircle(244, 520, 43, WHITE);
         drawArt(ART_KNOB_ON, 200, 476, BLACK);
     }
     else
     {
-        display.fillRoundRect(29, 475, 260, 90, 45, WHITE);
+        fillRoundRectF(29, 475, 260, 90, 45, WHITE);
         printLeft(tr(S_COMMON_OFF), 190, 537);
-        display.fillCircle(74, 520, 46, BLACK);
-        display.fillCircle(74, 520, 43, WHITE);
+        gFillCircle(74, 520, 46, BLACK);
+        gFillCircle(74, 520, 43, WHITE);
         drawArt(ART_KNOB_OFF, 30, 476, BLACK);
     }
     addTarget(T_ALARM_SWITCH, 24, 470, 270, 100);
+}
 
+bool alarmEditTarget(uint8_t id)
+{
+    if (id == T_HOUR_UP || id == T_HOUR_DOWN)
+        alarmHour = (alarmHour + (id == T_HOUR_UP ? 1 : 23)) % 24;
+    else if (id == T_MIN_UP || id == T_MIN_DOWN)
+        alarmMinute = (alarmMinute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
+    else if (id == T_ALARM_SWITCH)
+        alarmEnabled = !alarmEnabled;
+    else
+        return false;
+    saveSettings();
+    drawScreen(false);
+    return true;
+}
+
+void drawSetAlarm(bool full)
+{
+    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
+    titleBar(tr(S_ALARM_TITLE));
+    drawAlarmEditor();
     drawDoneButton(T_ALARM_DONE);
     show(full);
 }
 
-void drawDoneButton(uint8_t id)
+void drawDoneButton(uint8_t id, Str label)
 {
-    display.fillRoundRect(324, 478, 260, 100, 18, BLACK); // shadow
-    display.fillRoundRect(316, 470, 260, 100, 18, BLACK);
-    display.drawRoundRect(318, 472, 256, 96, 16, WHITE);
-    iconCheck(370, 520, 44, WHITE);
+    fillRoundRectF(324, 478, 260, 100, 18, BLACK); // shadow
+    fillRoundRectF(316, 470, 260, 100, 18, BLACK);
+    gDrawRoundRect(318, 472, 256, 96, 16, WHITE);
     display.setFont(&FreeSansBold24pt8b);
+    const char *text = tr(label);
+    // Check and label centred together (KLAR! fits as before; NÄSTA / NEXT too).
+    int16_t total = 54 + textWidth(text), left = 446 - total / 2;
+    iconCheck(left + 22, 520, 44, WHITE);
     display.setTextColor(WHITE);
-    printLeft(tr(S_ALARM_DONE_BUTTON), 402, 537);
+    printLeft(text, left + 54, 537);
     display.setTextColor(BLACK);
     addTarget(id, 316, 470, 260, 100);
 }
@@ -400,7 +686,7 @@ static void burstText(const char *text, int16_t cx, int16_t cy, int16_t rx, int1
 
 void drawAlarmConfirm(bool full)
 {
-    drawArt2x(ART_FACE_THUMBSUP, 0, 0, BLACK);
+    drawArt2x(ART_FACE_COOL, 0, 0, BLACK); // "JAG KOMMER!": cool
     char t[8], line[48];
     formatTime(t, sizeof(t), alarmHour, alarmMinute);
     snprintf(line, sizeof(line), tr(S_ALARM_CONFIRM_SHOUT), t);
@@ -413,74 +699,109 @@ void drawAlarmConfirm(bool full)
 
 void drawNight(bool full)
 {
-    display.fillScreen(BLACK);
+    fillScreenF(BLACK);
     display.rtc.getRtcData();
     char t[8];
     formatTime(t, sizeof(t), display.rtc.getHour(), display.rtc.getMinute());
-    bigPrintCentered(BigBold48, t, 300, 88, WHITE);
+    {
+        LayoutOff off;
+        bigPrintCentered(BigBold48, t, 300, 96, WHITE); // centred on y 62, like the buttons
+    }
     display.setTextColor(WHITE);
 
-    iconMoon(500, 78, 60, WHITE, BLACK);
-    if (batteryIcon() == BATTERY_LOW)
-        drawBatteryIcon(28, 47, BATTERY_LOW, WHITE, BLACK); // at night only when it needs charging
+    // The same top bar as the day clock (Updates 29, 30): menu top left, battery
+    // top right, so a grown-up can still change things at bedtime. The moon
+    // moves into the sky.
+    drawMenuButton(WHITE, BLACK);
+    if (devMode)
+        drawDevButton(WHITE, BLACK);
+    else
+        drawTopBattery(WHITE, BLACK);
+    {
+        LayoutOff off;
+        iconMoon(504, 140, 56, WHITE, BLACK);
+    }
     iconSparkle(80, 150, 30, WHITE);
     iconSparkle(524, 205, 20, WHITE);
     iconSparkle(94, 394, 18, WHITE);
     iconSparkle(541, 432, 30, WHITE);
     drawArt(ART_HEAD_ASLEEP_300, 150, 130, WHITE);
 
-    iconBell(230, 553, 36, WHITE);
+    // The alarm, as an outlined button that opens set-alarm (E2).
     if (alarmEnabled)
         formatTime(t, sizeof(t), alarmHour, alarmMinute);
     else
         snprintf(t, sizeof(t), "%s", tr(S_COMMON_OFF));
     display.setFont(&FreeSansBold24pt8b);
-    printLeft(t, 262, 569);
+    int16_t inner = 44 + textWidth(t), left = 300 - inner / 2, pillW = inner + 52;
+    fillRoundRectF(left - 26, 514, pillW, 72, 36, WHITE);
+    fillRoundRectF(left - 23, 517, pillW - 6, 66, 33, BLACK);
+    iconBell(left + 14, 549, 36, WHITE);
+    display.setTextColor(WHITE); // the buttons above set it back to black
+    printLeft(t, left + 44, 566);
     display.setTextColor(BLACK);
+    addTarget(T_ALARM_CARD, left - 26, 514, pillW, 72);
 
-    addTarget(T_ANYWHERE, 0, 0, 600, 600);
+    addTarget(T_ANYWHERE, 0, 0, 600, 600); // after the buttons: they win where they overlap
     show(full);
 }
 
 // ---- E4: too early -----------------------------------------------------------------
 
+// Time until the alarm, rounded up to whole minutes ("9 tim 26 min").
+static void formatTimeLeft(char *out, size_t size)
+{
+    display.rtc.getRtcData();
+    long now = display.rtc.getHour() * 3600L + display.rtc.getMinute() * 60L + display.rtc.getSecond();
+    long left = ((alarmHour * 60L + alarmMinute) * 60L - now + 86400L) % 86400L;
+    int minutes = (int)((left + 59) / 60);
+    if (minutes == 0)
+        minutes = 1440;
+    int h = minutes / 60, m = minutes % 60;
+    if (h && m)
+        snprintf(out, size, tr(S_TIME_LEFT_HM), h, m);
+    else if (h)
+        snprintf(out, size, tr(S_TIME_LEFT_H), h);
+    else
+        snprintf(out, size, tr(S_TIME_LEFT_M), m);
+}
+
+// A filled ellipse, row by row (GFX has none).
+static void fillEllipse(int16_t cx, int16_t cy, int16_t rx, int16_t ry, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        fillEllipse(lay(cx), lay(cy), layR(rx), layR(ry), color);
+        return;
+    }
+    for (int16_t dy = -ry; dy <= ry; dy++)
+    {
+        float f = 1.0f - (float)dy * dy / ((float)ry * ry);
+        int16_t dx = (int16_t)lroundf(rx * sqrtf(f > 0 ? f : 0));
+        gDrawFastHLine(cx - dx, cy + dy, 2 * dx + 1, color);
+    }
+}
+
 void drawTooEarly(bool full)
 {
-    display.fillScreen(BLACK);
-    drawArt(ART_HEAD_SCRUNCH_300, 0, 120, WHITE);
+    fillScreenF(BLACK);
+    drawArt(ART_HEAD_SCRUNCH_300, 0, 200, WHITE);
 
-    // Speech bubble on the right, pointing at the head.
-    display.fillRoundRect(305, 105, 280, 185, 70, WHITE);
-    display.fillTriangle(340, 270, 395, 282, 322, 305, WHITE);
+    // Round speech bubble (296,100)-(592,430), its tail pointing at the face.
+    fillEllipse(444, 252, 148, 150, WHITE);
+    gFillTriangle(336, 340, 392, 386, 318, 424, WHITE);
+
+    // "För tidigt! Tillbaka i säng!", then how long until the alarm.
     display.setFont(&FreeSans18pt8b);
-    textLines(tr(S_NIGHT_TOO_EARLY), 445, 188, 40, true);
-
-    // Moon, 8 dots, sun: the dots fill as the night passes.
-    int start = nightStartMinute, wake = wakeMinuteOfDay(), now = nowMinuteOfDay();
-    int length = (wake - start + 1440) % 1440, passed = (now - start + 1440) % 1440;
-    int filled = length ? constrain(passed * 8 / length, 0, 8) : 8;
-    iconMoon(48, 512, 50, WHITE, BLACK);
-    for (int i = 0; i < 8; i++)
+    textLines(tr(S_NIGHT_TOO_EARLY), 444, 192, 36, true);
+    if (alarmEnabled)
     {
-        int16_t x = 122 + i * 52;
-        if (i < filled)
-            display.fillCircle(x, 512, 19, WHITE);
-        else
-            for (int k = 0; k < 3; k++)
-                display.drawCircle(x, 512, 19 - k, WHITE);
+        char left[32], line[64];
+        formatTimeLeft(left, sizeof(left));
+        snprintf(line, sizeof(line), tr(S_NIGHT_TIME_LEFT), left);
+        textLines(line, 444, 282, 34, true);
     }
-    iconSun(548, 512, 52, WHITE);
-
-    int left = 8 - filled;
-    char line[48];
-    if (left == 1)
-        snprintf(line, sizeof(line), "%s", tr(S_NIGHT_DOTS_LEFT_ONE));
-    else
-        snprintf(line, sizeof(line), tr(S_NIGHT_DOTS_LEFT), left);
-    display.setTextColor(WHITE);
-    display.setFont(&FreeSans18pt8b);
-    printCentered(line, 300, 575);
-    display.setTextColor(BLACK);
 
     addTarget(T_ANYWHERE, 0, 0, 600, 600);
     show(full);
@@ -493,7 +814,14 @@ void everydayTarget(uint8_t id)
     switch (screen)
     {
     case SCR_CLOCK:
-        if (id == T_GEAR)
+        if (id == T_KOMPIS_AVATAR)
+        {
+            tickleUntil = millis() + 3000; // laugh and "Det kittlas!" for 3 s
+            drawScreen(false);
+        }
+        else if (id == T_ADV_DEV_TOOLS)
+            goTo(SCR_DEV_TOOLS);
+        else if (id == T_GEAR)
             goTo(SCR_SETTINGS);
         else if (id == T_ALARM_CARD)
             openSetAlarm(SCR_CLOCK);
@@ -502,24 +830,8 @@ void everydayTarget(uint8_t id)
     case SCR_SET_ALARM:
         if (id == T_BACK)
             goTo(alarmReturn == SCR_CLOCK ? homeScreen() : alarmReturn);
-        else if (id == T_HOUR_UP || id == T_HOUR_DOWN)
-        {
-            alarmHour = (alarmHour + (id == T_HOUR_UP ? 1 : 23)) % 24;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_MIN_UP || id == T_MIN_DOWN)
-        {
-            alarmMinute = (alarmMinute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
-            saveSettings();
-            drawScreen(false);
-        }
-        else if (id == T_ALARM_SWITCH)
-        {
-            alarmEnabled = !alarmEnabled;
-            saveSettings();
-            drawScreen(false);
-        }
+        else if (alarmEditTarget(id))
+            break;
         else if (id == T_ALARM_DONE)
             goTo(alarmEnabled ? SCR_ALARM_CONFIRM : homeScreen());
         break;
@@ -529,8 +841,14 @@ void everydayTarget(uint8_t id)
         break;
 
     case SCR_NIGHT:
-        // A tap at night says it's too early (the touch light comes on by itself).
-        goTo(SCR_TOO_EARLY);
+        if (id == T_ADV_DEV_TOOLS)
+            goTo(SCR_DEV_TOOLS);
+        else if (id == T_GEAR)
+            goTo(SCR_SETTINGS);
+        else if (id == T_ALARM_CARD)
+            openSetAlarm(SCR_CLOCK); // back and KLAR! return home, which is night again
+        else
+            goTo(SCR_TOO_EARLY); // anywhere else: it's too early (the touch light comes on by itself)
         break;
 
     case SCR_TOO_EARLY:

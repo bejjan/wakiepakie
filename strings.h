@@ -25,21 +25,24 @@ enum Lang : uint8_t
     /* Clock (E1) */                                                                                               \
     X(CLOCK_FACE_NORMAL, "Normal", "Normal")                                                                       \
     X(CLOCK_FACE_LED, "LED", "LED")                                                                                \
-    X(CLOCK_FACE_DOTS, "Prickar", "Dot matrix")                                                                    \
     X(CLOCK_FACE_FUN, "Rolig", "Fun")                                                                              \
     X(CLOCK_FACE_ANALOG, "Analog", "Analog")                                                                       \
     X(CLOCK_FACE_VIFTA, "Vifta", "Wave")                                                                           \
-    X(CLOCK_ALARM_OFF_BUBBLE, "zzz… ingen\nväckning", "zzz… no\nalarm")                                            \
+    X(CLOCK_FACE_KOMPIS, "Kompis", "Buddy")                                                                        \
+    X(KOMPIS_TICKLE, "Det kittlas!", "That tickles!")                                                              \
     X(COMMON_ON, "PÅ", "ON")                                                                                       \
     X(COMMON_OFF, "AV", "OFF")                                                                                     \
+    X(COMMON_OFF_TILE, "Av", "Off")                                                                                \
     /* Set alarm (E2) */                                                                                           \
     X(ALARM_TITLE, "VÄCKNING!", "WAKE-UP!")                                                                        \
     X(ALARM_DONE_BUTTON, "KLAR!", "DONE!")                                                                         \
     X(ALARM_CONFIRM_SHOUT, "%s? JAG KOMMER!", "%s? I'LL BE THERE!")                                                \
     /* Night (E3, E4) */                                                                                           \
     X(NIGHT_TOO_EARLY, "För tidigt!\nTillbaka i säng!", "Too early!\nBack to bed!")                                \
-    X(NIGHT_DOTS_LEFT, "%d prickar kvar till solen", "%d more dots until the sun")                                 \
-    X(NIGHT_DOTS_LEFT_ONE, "1 prick kvar till solen", "1 more dot until the sun")                                  \
+    X(NIGHT_TIME_LEFT, "Väckning om\n%s", "Wake-up in\n%s")                                                        \
+    X(TIME_LEFT_HM, "%d tim %d min", "%d h %d min")                                                                \
+    X(TIME_LEFT_H, "%d tim", "%d h")                                                                               \
+    X(TIME_LEFT_M, "%d min", "%d min")                                                                             \
     /* Wake-up show (I1-I6) */                                                                                     \
     X(SHOW_PSST, "psst…\nklockan är %s!", "psst…\nit's %s o'clock!")                                               \
     X(SHOW_SHOUT, "GOD MORRRGON!!!", "GOOD MORNIIIING!!")                                                          \
@@ -62,7 +65,7 @@ enum Lang : uint8_t
     X(SETTINGS_WILD_CALM, "Lugn", "Calm")                                                                          \
     X(SETTINGS_WILD_SILLY, "Busig", "Silly")                                                                       \
     X(SETTINGS_WILD_WILD, "VILD!", "WILD!")                                                                        \
-    X(SETTINGS_CLOCK, "Klocka", "Clock")                                                                           \
+    X(SETTINGS_CLOCK, "Utseende", "Appearance")                                                                    \
     X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
@@ -76,8 +79,8 @@ enum Lang : uint8_t
     X(TUNE_TITLE, "VILKEN LÅT?", "WHICH TUNE?")                                                                    \
     X(TUNE_PLAY, "Spela!", "Play!")                                                                                \
     X(WILD_TITLE, "HUR VILD?", "HOW WILD?")                                                                        \
-    X(WILD_QUESTION, "Hur galen ska morgonen bli?", "How crazy should the morning get?")                           \
-    X(WILD_CALM_SUB, "inga blixtar", "no flashes")                                                                 \
+    X(WILD_QUESTION, "Hur galen ska väckningen bli?", "How crazy should the wake-up get?")                         \
+    X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \
     X(CLOCK_TITLE, "VILKEN KLOCKA?", "WHICH CLOCK?")                                                               \
@@ -87,23 +90,89 @@ enum Lang : uint8_t
     X(TESTS_TITLE, "TESTER", "TESTS")                                                                              \
     X(TESTS_TOUCH, "Pektest", "Touch test")                                                                        \
     X(TESTS_EDGE, "Kanttest", "Edge test")                                                                         \
-    /* Settings split: hers vs TEKNIK */                                                                           \
+    /* Settings split: hers vs SYSTEM */                                                                           \
     X(SETTINGS_ALARM_TIME, "Väckningstid", "Wake-up time")                                                         \
-    X(SETTINGS_ALARM_ONOFF, "Väckning", "Alarm")                                                                   \
-    X(SETTINGS_TECH, "Teknik", "Tech")                                                                             \
-    X(TECH_TITLE, "TEKNIK", "TECH")                                                                                \
+    X(SETTINGS_TECH, "System", "System")                                                                           \
+    X(SETTINGS_CHARACTER, "Vem väcker?", "Who wakes you?")                                                         \
+    X(CHARACTER_TITLE, "VEM VÄCKER?", "WHO WAKES?")                                                                \
+    X(CHARACTER_QUESTION, "Vem ska väcka dig på morgonen?", "Who should wake you up?")                             \
+    X(CHARACTER_DAD, "Johan", "Johan")                                                                             \
+    X(CHARACTER_MOA, "Moa", "Moa")                                                                                 \
+    X(TECH_TITLE, "SYSTEM", "SYSTEM")                                                                              \
     X(TECH_WIFI, "Wi-Fi", "Wi-Fi")                                                                                 \
     X(TECH_NIGHT, "Nattläge", "Night mode")                                                                        \
-    X(TECH_NIGHT_VALUE, "från %s", "from %s")                                                                      \
+    X(TECH_NIGHT_VALUE, "%s–%s", "%s–%s")                                                                          \
+    X(NIGHT_START, "Natten börjar", "Night starts")                                                                \
+    X(NIGHT_END, "Natten slutar", "Night ends")                                                                    \
+    X(NIGHT_DUSK, "Skymning", "Dusk")                                                                              \
+    X(NIGHT_DAWN, "Gryning", "Dawn")                                                                               \
+    X(NIGHT_DUSK_VALUE, "%s före", "%s before")                                                                    \
+    X(NIGHT_DAWN_VALUE, "%s efter", "%s after")                                                                    \
+    X(NIGHT_DURATION_OFF, "Av", "Off")                                                                             \
+    X(NIGHT_DURATION_30, "30 min", "30 min")                                                                       \
+    X(NIGHT_DURATION_60, "1 tim", "1 hr")                                                                          \
+    X(NIGHT_DURATION_120, "2 tim", "2 hrs")                                                                        \
+    X(NIGHT_START_INFO, "Skymningen börjar\n%s innan.", "Dusk starts\n%s before.")                                 \
+    X(NIGHT_END_INFO, "Sen kommer gryningen\n%s.", "Then dawn comes\nfor %s.")                                     \
+    X(NIGHT_NO_DUSK, "Ingen skymning\nföre natten.", "No dusk\nbefore the night.")                                 \
+    X(NIGHT_NO_DAWN, "Ingen gryning\nefter natten.", "No dawn\nafter the night.")                                  \
     X(TECH_CLOCK, "Klockan", "Clock time")                                                                         \
-    X(TECH_CLOCK_VALUE, "via Wi-Fi", "via Wi-Fi")                                                                  \
     X(TECH_CLOCK_MANUAL, "manuell", "manual")                                                                      \
     X(TECH_UPDATE, "Uppdatering", "Update")                                                                        \
-    X(TECH_TEST, "Test", "Test")                                                                                   \
-    X(TECH_TEST_VALUE, "skärm · ljud", "screen · sound")                                                           \
     X(NIGHT_TITLE, "NATTLÄGE", "NIGHT MODE")                                                                       \
-    X(NIGHT_QUESTION, "Skärmen blir mörk och tyst från:", "The screen goes dark and quiet from:")                  \
-    X(NIGHT_MORNING_HINT, "Morgon = när\nväckningen ringer", "Morning = when\nthe alarm rings")                    \
+    X(TECH_LOCATION, "Plats", "Location")                                                                          \
+    X(TECH_RESET, "Återställ", "Reset")                                                                            \
+    X(TECH_ADVANCED, "Avancerat", "Advanced")                                                                      \
+    X(ADVANCED_TITLE, "AVANCERAT", "ADVANCED")                                                                     \
+    X(DEV_MODE, "Utvecklarläge", "Developer mode")                                                                 \
+    X(DEV_TOOLS, "Utvecklarverktyg", "Developer tools")                                                            \
+    X(DEV_TITLE, "UTVECKLARE", "DEVELOPER")                                                                        \
+    X(DEV_RUN_SETUP, "Kör guiden", "Run setup")                                                                    \
+    X(DEV_PHASE, "Tid på dygnet", "Time of day")                                                                   \
+    X(DEV_PHASE_AUTO, "auto", "auto")                                                                              \
+    X(DEV_PHASE_DAY, "dag", "day")                                                                                 \
+    X(DEV_PHASE_DUSK, "skymning", "dusk")                                                                          \
+    X(DEV_PHASE_NIGHT, "natt", "night")                                                                            \
+    X(DEV_PHASE_DAWN, "gryning", "dawn")                                                                           \
+    X(DEV_START_ALARM, "Starta väckningen", "Start the alarm")                                                     \
+    X(DEV_TESTS, "Tester", "Tests")                                                                                \
+    X(DEV_WEATHER, "Väder", "Weather")                                                                             \
+    X(DEV_WEATHER_NONE, "inget", "none")                                                                           \
+    X(DEV_WEATHER_SUN, "sol", "sun")                                                                               \
+    X(DEV_WEATHER_CLOUDS, "moln", "clouds")                                                                        \
+    X(DEV_WEATHER_RAIN, "regn", "rain")                                                                            \
+    X(DEV_WEATHER_SNOW, "snö", "snow")                                                                             \
+    X(TECH_CLOCK_VALUE_AUTO, "automatiskt", "automatic")                                                           \
+    /* Location (T8), clock (T9), reset (T10) */                                                                   \
+    X(LOCATION_TITLE, "PLATS", "LOCATION")                                                                         \
+    X(LOCATION_TIMEZONE, "Tidszon: Sverige (CET/CEST, sommartid automatiskt)", "Time zone: Sweden (CET/CEST, automatic summer time)")\
+    X(LOCATION_TIMEZONE_SHORT, "Tidszon: Sverige", "Time zone: Sweden")                                            \
+    X(CLOCKSET_TITLE, "KLOCKAN", "CLOCK")                                                                          \
+    X(CLOCKSET_AUTO_WIFI, "Automatiskt via Wi-Fi", "Automatic via Wi-Fi")                                          \
+    X(CLOCKSET_NO_WIFI, "Inget Wi-Fi", "No Wi-Fi")                                                                 \
+    X(CLOCKSET_SYNCED, "Ställd via Wi-Fi %s", "Set via Wi-Fi %s")                                                  \
+    X(CLOCKSET_NOT_SYNCED, "Väntar på Wi-Fi…", "Waiting for Wi-Fi…")                                               \
+    X(CLOCKSET_COL_DAY, "Dag", "Day")                                                                              \
+    X(CLOCKSET_COL_MONTH, "Mån", "Mon")                                                                            \
+    X(CLOCKSET_COL_YEAR, "År", "Year")                                                                             \
+    X(CLOCKSET_COL_HOUR, "Tim", "Hr")                                                                              \
+    X(CLOCKSET_COL_MINUTE, "Min", "Min")                                                                           \
+    X(RESET_TITLE, "ÅTERSTÄLL", "RESET")                                                                           \
+    X(RESET_WARNING_TITLE, "Allt raderas!", "Everything will be erased!")                                          \
+    X(RESET_WARNING, "Väckning, inställningar, Wi-Fi och dina stjärnor försvinner. Klockan startar om som ny och visar första-gången-guiden.", "Alarm, settings, Wi-Fi and your stars will be erased. The clock restarts as new and shows the first-time setup.")\
+    X(RESET_HOLD, "Håll inne i 3 sekunder", "Hold for 3 seconds")                                                  \
+    X(RESET_CANCEL, "Avbryt", "Cancel")                                                                            \
+    /* First-time setup (O1-O6) */                                                                                 \
+    X(SETUP_WIFI_QUESTION, "Ska vi använda Wi-Fi?", "Shall we use Wi-Fi?")                                         \
+    X(SETUP_WIFI_WHY, "Då ställer jag klockan och hittar\nvar du bor, helt själv!", "Then I set the clock and find\nwhere you live, all by myself!")\
+    X(SETUP_WIFI_YES, "JA!", "YES!")                                                                               \
+    X(SETUP_WIFI_YES_SUB, "med telefonen", "with your phone")                                                      \
+    X(SETUP_WIFI_NO, "NEJ TACK", "NO THANKS")                                                                      \
+    X(SETUP_WIFI_NO_SUB, "utan Wi-Fi", "without Wi-Fi")                                                            \
+    X(SETUP_WHERE, "VAR BOR DU?", "YOUR TOWN?")                                                            \
+    X(SETUP_WIFI_SKIPPED_HINT, "Med Wi-Fi hoppas\nden här över.", "Skipped when\nWi-Fi is set up.")                \
+    X(SETUP_NEXT, "NÄSTA", "NEXT")                                                                                 \
+    X(SETUP_DONE, "NU KÖR VI!", "LET'S GO!")                                                                       \
     /* Wi-Fi (T4-T6) and the setup portal */                                                                       \
     X(WIFI_TITLE, "WI-FI", "WI-FI")                                                                                \
     X(WIFI_NOT_CONNECTED, "Inte ansluten", "Not connected")                                                        \
@@ -119,6 +188,18 @@ enum Lang : uint8_t
     X(WIFI_NO_CAMERA, "Ingen kamera? Anslut till nätet \"%s\" och gå till %s", "No camera? Join the network \"%s\" and go to %s")\
     X(WIFI_WAITING, "Väntar på telefonen…", "Waiting for the phone…")                                              \
     X(WIFI_CANCEL, "Avbryt", "Cancel")                                                                             \
+    X(WIFI_PHONE_JOINED, "Telefonen är ansluten!", "Your phone is connected!")                                     \
+    X(WIFI_CLOSE_CAMERA, "Stäng kameran. Då öppnas en sida på telefonen.", "Close the camera. A page opens on your phone.")\
+    X(WIFI_NO_PAGE, "Ingen sida? Skanna den här:", "No page? Scan this:")                                          \
+    X(WIFI_PAGE_OPEN, "Fyll i ditt Wi-Fi på telefonen.", "Fill in your Wi-Fi on the phone.")                       \
+    X(WIFI_TYPE_ON_CLOCK, "Skriv in på klockan", "Type it on the clock")                                           \
+    X(WIFI_PICK_QUESTION, "Vilket är ditt Wi-Fi?", "Which is your Wi-Fi?")                                         \
+    X(WIFI_RESCAN_BUTTON, "Sök igen", "Search again")                                                              \
+    X(WIFI_NO_NETWORKS, "Hittar inga nätverk.", "No networks found.")                                              \
+    X(WIFI_PASSWORD_FOR, "Lösenord till %s", "Password for %s")                                                    \
+    X(WIFI_CONNECT_BUTTON, "Anslut", "Connect")                                                                    \
+    X(WIFI_WRONG_PASSWORD, "Kom inte in. Fel lösenord?", "Couldn't connect. Wrong password?")                      \
+    X(KEY_SPACE, "mellanslag", "space")                                                                            \
     X(WIFI_TIME_AUTO, "Tiden ställs automatiskt.", "The time is set automatically.")                               \
     X(WIFI_LAST_SYNC, "Senast: %s", "Last: %s")                                                                    \
     X(WIFI_TODAY, "i dag", "today")                                                                                \
@@ -129,6 +210,8 @@ enum Lang : uint8_t
     X(PORTAL_OTHER, "Annat nätverk (namn):", "Other network (name):")                                              \
     X(PORTAL_PASSWORD, "Lösenord:", "Password:")                                                                   \
     X(PORTAL_SAVE, "Spara", "Save")                                                                                \
+    X(PORTAL_WHERE, "Var bor du?", "Where do you live?")                                                           \
+    X(PORTAL_WHERE_HINT, "Så vet klockan när solen går upp och ner.", "So the clock knows when the sun rises and sets.")\
     X(PORTAL_RESCAN, "Sök igen", "Scan again")                                                                     \
     X(PORTAL_SAVED, "Klart! Klockan ansluter nu. Du kan stänga sidan.", "Done! The clock is connecting now. You can close this page.")\
     /* Update (T7): OTA is designed, not built yet */                                                              \

@@ -29,7 +29,9 @@
 //   M              sound (music) demo
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
-//   Y lat lon      location for sunrise/sunset (default Stockholm 59.33 18.07); "Y" alone shows today's times
+//   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
+//   B              fetch the weather now (Kompis's moods); "B n" forces a mood (0 none, 1 sun, 2 clouds,
+//                  3 rain, 4 snow), "B -1" back to the real weather
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
@@ -41,6 +43,8 @@
 #include "app.h"
 #include "screens.h"
 #include "sun.h"
+#include "sprites.h"
+#include "weather.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -53,7 +57,15 @@ uint8_t alarmMinute = 0;
 bool alarmEnabled = true;
 uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
-float sunLatitude = DEFAULT_LATITUDE, sunLongitude = DEFAULT_LONGITUDE;
+uint16_t nightEndMinute = DEFAULT_WAKE_MINUTE;
+uint8_t duskMinutes = 60, dawnMinutes = 60;
+uint8_t cityIndex = DEFAULT_CITY;
+float sunLatitude = CITIES[DEFAULT_CITY].latitude, sunLongitude = CITIES[DEFAULT_CITY].longitude;
+bool clockAuto = true;
+bool setupDone = false;
+bool devMode = false;
+int8_t devPhase = -1;
+uint8_t character = 0; // CharacterId: who wakes her ("Vem väcker?"), Dad by default
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
@@ -75,6 +87,12 @@ const Step MISS_SOUND[] = {{640, 45}};
 
 void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        printCentered(text, lay(centerX), lay(baselineY), maxWidth);
+        return;
+    }
     char latin1[128];
     utf8ToLatin1(text, latin1, sizeof(latin1));
     int16_t x1, y1;
@@ -88,6 +106,12 @@ void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t
 
 void printLeft(const char *text, int16_t x, int16_t baselineY)
 {
+    if (layoutOn())
+    {
+        LayoutOff off;
+        printLeft(text, lay(x), lay(baselineY));
+        return;
+    }
     char latin1[128];
     utf8ToLatin1(text, latin1, sizeof(latin1));
     display.setCursor(x, baselineY);
@@ -129,13 +153,33 @@ void fitText(const char *text, char *out, size_t size, int16_t maxWidth)
 
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
 
+static bool shownInverted = false, shownDark = false;
+
+bool frameIsInverted()
+{
+    return shownInverted;
+}
+
 void show(bool full)
 {
     screenUpdates++;
+    // At night the screens she opens are white on black; going between light
+    // and dark is always a full refresh (a partial one leaves heavy ghosting).
+    bool inverted = invertedAtNight(screen);
+    if (inverted)
+        invertFrame();
+    bool dark = inverted || screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    if (dark != shownDark)
+        full = true;
+    shownInverted = inverted, shownDark = dark;
+    extern unsigned long drawStartedAt;
+    unsigned long drawn = millis();
     if (full)
         display.display();
     else
         display.partialUpdate(false, false);
+    if (drawn - drawStartedAt > 250) // drawing should take a fraction of the update
+        Serial.printf("[%lu] slow draw: %lu ms (screen %d)\n", millis(), drawn - drawStartedAt, screen);
 }
 
 // ---- Touch -------------------------------------------------------------------
@@ -333,6 +377,40 @@ void setLanguage(uint8_t lang)
     Serial.printf("Language: %s\n", languageName(language));
 }
 
+void setCity(uint8_t index)
+{
+    cityIndex = index < CITY_COUNT ? index : DEFAULT_CITY;
+    sunLatitude = CITIES[cityIndex].latitude;
+    sunLongitude = CITIES[cityIndex].longitude;
+}
+
+// T10: forget everything (alarm, settings, Wi-Fi, streak, update state) and
+// start over with first-time setup. The touch calibration stays: it belongs to
+// this screen, not to the person using it.
+void factoryReset()
+{
+    audioStop();
+    TouchCurve x = touchX, y = touchY;
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak"};
+    for (const char *ns : NAMESPACES)
+    {
+        Preferences p;
+        if (p.begin(ns, false))
+        {
+            p.clear();
+            p.end();
+        }
+    }
+    prefs.clear();
+    prefs.putBytes("touchx", &x, sizeof(x));
+    prefs.putBytes("touchy", &y, sizeof(y));
+    prefs.end();
+    Serial.println("Factory reset: restarting into setup");
+    Serial.flush();
+    delay(100);
+    ESP.restart();
+}
+
 void saveSettings()
 {
     prefs.putUChar("hour", alarmHour);
@@ -344,6 +422,14 @@ void saveSettings()
     prefs.putBool("sun", sunriseLight);
     prefs.putUShort("night", nightStartMinute);
     prefs.putBool("otanight", otaAtNight);
+    prefs.putUShort("nightend", nightEndMinute);
+    prefs.putUChar("dusk", duskMinutes);
+    prefs.putUChar("dawn", dawnMinutes);
+    prefs.putUChar("city", cityIndex);
+    prefs.putBool("clockauto", clockAuto);
+    prefs.putBool("setup", setupDone);
+    prefs.putUChar("char", character);
+    prefs.putBool("dev", devMode);
 }
 
 void printChipInfo()
@@ -357,7 +443,7 @@ void printChipInfo()
                   (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
     Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
                   (unsigned long)ESP.getFreePsram() / 1024);
-    Serial.printf("Firmware %s; face art: %s\n", FW_VERSION, haveArt() ? "yes (art/)" : "no, placeholders");
+    Serial.printf("Firmware %s; character: %s\n", FW_VERSION, CHARACTER_KEYS[character % CHARACTER_COUNT]);
     static const char *const WIFI[] = {"off", "setup", "connecting", "connected"};
     char ip[24];
     wifiIp(ip, sizeof(ip));
@@ -398,25 +484,80 @@ void runDemo(void (*demo)())
 
 const unsigned long TOUCH_LIGHT_MS = 15000;
 const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
-static unsigned long touchLightUntil = 0;
+// Fading out: the eye sees steps near the top much less than near the bottom, so
+// an even drop looked slow, then fast. A cubic ease-out drops quickly first and
+// lingers softly at the end.
+const unsigned long TOUCH_LIGHT_FADE_MS = 1300, TOUCH_LIGHT_FADE_STEP_MS = 15;
+static unsigned long touchLightUntil = 0, lastFadeStep = 0, fadeStartedAt = 0;
+static int touchLightLevel = 0; // the brightness now, while lit or fading (0 = off)
+static int fadeFrom = 0;        // the brightness the fade started from
+static bool touchLightFading = false;
 
 void touchLight()
 {
     if (showActive())
         return; // the sunrise light is in charge
     bool dark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
+    int target = dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY;
+    touchLightFading = false;
     display.frontlight.setState(true);
-    display.frontlight.setBrightness(dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY);
+    if (touchLightLevel < target)
+    {
+        // A very quick fade in (about 80 ms) from wherever it is, so the tap still answers at once.
+        for (int step = 1; step <= 8; step++)
+        {
+            display.frontlight.setBrightness(touchLightLevel + (target - touchLightLevel) * step / 8);
+            delay(10);
+        }
+    }
+    touchLightLevel = target;
+    display.frontlight.setBrightness(touchLightLevel);
     touchLightUntil = millis() + TOUCH_LIGHT_MS;
 }
 
 static void touchLightTick()
 {
+    // First-time setup: the light stays on the whole way through (the phone
+    // pages included), at day brightness; after "NU KÖR VI!" the usual 15 s.
+    static bool setupLight = false;
+    if (!setupDone && !showActive())
+    {
+        if (!setupLight)
+        {
+            display.frontlight.setState(true);
+            display.frontlight.setBrightness(TOUCH_LIGHT_DAY);
+            setupLight = true;
+        }
+        touchLightUntil = millis() + TOUCH_LIGHT_MS;
+        touchLightLevel = TOUCH_LIGHT_DAY;
+        return;
+    }
+    setupLight = false;
     if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
     {
         touchLightUntil = 0;
-        if (!showActive())
+        touchLightFading = !showActive() && touchLightLevel > 0; // fade out rather than switch off
+        lastFadeStep = fadeStartedAt = millis();
+        fadeFrom = touchLightLevel;
+    }
+    if (touchLightFading && millis() - lastFadeStep >= TOUCH_LIGHT_FADE_STEP_MS)
+    {
+        lastFadeStep = millis();
+        float left = 1.0f - (float)(millis() - fadeStartedAt) / TOUCH_LIGHT_FADE_MS; // 1 -> 0
+        int level = left > 0 ? (int)ceilf(fadeFrom * left * left * left) : 0;
+        if (showActive())
+            touchLightFading = false; // the sunrise light took over
+        else if (level > 0)
+        {
+            if (level != touchLightLevel)
+                display.frontlight.setBrightness(touchLightLevel = level);
+        }
+        else
+        {
+            touchLightFading = false;
+            touchLightLevel = 0;
             display.frontlight.setState(false);
+        }
     }
     // Keep it on while a finger rests on the screen.
     if (touchLightUntil && touchIsDown())
@@ -436,7 +577,7 @@ const unsigned long REPEAT_DELAY_MS = 600, REPEAT_EVERY_MS = 250, LONG_PRESS_MS 
 
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
-static unsigned long touchedAt = 0, lastRepeat = 0;
+static unsigned long touchedAt = 0, lastRepeat = 0, repeatFrom = 0;
 static bool longPressDone = false;
 
 void handleTap(uint16_t x, uint16_t y)
@@ -463,19 +604,24 @@ void handleTap(uint16_t x, uint16_t y)
 
     audioPlay(CLICK_SOUND, 1, false);
     bool wholeScreen = t.w >= 500 && t.h >= 500;
-    if (!wholeScreen)
+    // On the keyboard the typed character is the feedback: no outline, so typing is quicker.
+    if (!wholeScreen && screen != SCR_WIFI_KEYBOARD)
     {
-        drawPressed(t, BLACK);
+        drawPressed(t, frameIsInverted() ? WHITE : BLACK); // the outline shows on a dark screen too
         display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
     }
     heldId = t.id;
     heldRepeats = t.repeat;
-    lastRepeat = millis();
 
     unsigned long updatesBefore = screenUpdates;
     onTarget(t.id);
     if (screenUpdates == updatesBefore && screen != SCR_SHOW)
         drawScreen(false); // the action didn't redraw: take the outline away
+    // Holding repeats only once the finger has stayed down this long after the
+    // screen answered: while it redraws (about half a second) no touch reports
+    // are read, and the first one afterwards can still say "touching" even
+    // though the finger has lifted - which made one tap count twice.
+    lastRepeat = repeatFrom = millis();
 }
 
 void handleTouch()
@@ -486,7 +632,7 @@ void handleTouch()
     {
         uint16_t x, y;
         correctTouch(rx, ry, &x, &y);
-        Serial.printf("Touch X=%d Y=%d (raw %d,%d)\n", x, y, rx, ry);
+        Serial.printf("[%lu] Touch X=%d Y=%d (raw %d,%d)\n", millis(), x, y, rx, ry);
         handleTap(x, y);
     }
 
@@ -502,12 +648,12 @@ void handleTouch()
         longPressDone = true;
         everydayLongPress();
     }
-    if (heldRepeats && heldId != T_NONE && now - touchedAt > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
+    if (heldRepeats && heldId != T_NONE && now - repeatFrom > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
     {
-        lastRepeat = now;
         lastInteraction = now;
         audioPlay(CLICK_SOUND, 1, false);
         onTarget(heldId);
+        lastRepeat = millis(); // from the end of the redraw, for the same reason as above
     }
 }
 
@@ -627,6 +773,8 @@ void handleSerial()
         else if (cmd == 'K' && everyday)
         {
             clockFace = (clockFace + 1) % FACE_COUNT;
+            if (clockFace == FACE_DOTS)
+                clockFace++; // retired
             saveSettings();
             redraw = true;
         }
@@ -637,14 +785,25 @@ void handleSerial()
             if (next < SCR_SHOW)
                 goTo(next);
         }
+        else if (cmd == 'B')
+        {
+            int n;
+            if (sscanf(arg, "%d", &n) == 1 && n >= -1 && n <= WEATHER_SNOW)
+            {
+                devWeather = n;
+                redraw = true;
+            }
+            else
+                weatherRequest();
+            Serial.printf("Weather: mood %d, %d degrees%s\n", weatherMood(), weatherTemperature(),
+                          devWeather >= 0 ? " (forced)" : "");
+        }
         else if (cmd == 'Y')
         {
             float la, lo;
             if (sscanf(arg, "%f %f", &la, &lo) == 2 && la > -66 && la < 90 && lo > -180 && lo < 180)
             {
-                sunLatitude = la, sunLongitude = lo;
-                prefs.putFloat("lat", la);
-                prefs.putFloat("lon", lo);
+                sunLatitude = la, sunLongitude = lo; // debug only: not saved, the city comes back at boot
                 redraw = everyday;
             }
             display.rtc.getRtcData();
@@ -721,7 +880,12 @@ void setup()
 {
     Serial.begin(115200);
     display.begin();
-    display.setFullUpdateThreshold(20); // full refresh every 20 partial updates to clear ghosting
+    display.setTextWrap(false); // a too-long line is cut off, not wrapped onto the screen below
+    // No automatic full refresh after N partial updates: it struck at random,
+    // often mid-tap, blinking the screen and blocking touches for a second. The
+    // clean-ups happen when going home and once an hour on the idle clock
+    // (screensTick) instead.
+    display.setFullUpdateThreshold(0);
     display.frontlight.setState(false);
 
     if (!display.touchscreen.init(true))
@@ -734,13 +898,26 @@ void setup()
     language = prefs.getUChar("lang", LANG_SV);
     // One clock-face setting; it replaced a digital/analog flag ("clock": 1 = analog).
     clockFace = prefs.isKey("face") ? prefs.getUChar("face", FACE_NORMAL) % FACE_COUNT
-                                    : (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL);
+                                    : prefs.isKey("clock") ? (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL)
+                                                           : FACE_KOMPIS; // new and reset clocks: Kompis (Update 39)
+    if (clockFace == FACE_DOTS)
+        clockFace = FACE_NORMAL; // Prickar is retired (Update 33)
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
     otaAtNight = prefs.getBool("otanight", false);
-    sunLatitude = prefs.getFloat("lat", DEFAULT_LATITUDE);
-    sunLongitude = prefs.getFloat("lon", DEFAULT_LONGITUDE);
+    nightEndMinute = prefs.getUShort("nightend", DEFAULT_WAKE_MINUTE) % 1440;
+    duskMinutes = prefs.getUChar("dusk", 60);
+    dawnMinutes = prefs.getUChar("dawn", 60);
+    prefs.remove("nightmode"); // "Följ solen" is gone (Update 31)
+    setCity(prefs.getUChar("city", DEFAULT_CITY));
+    clockAuto = prefs.getBool("clockauto", true);
+    character = prefs.getUChar("char", 0) % CHARACTER_COUNT;
+    devMode = prefs.getBool("dev", false);
+    // Devices set up before first-time setup existed already have an alarm saved.
+    setupDone = prefs.getBool("setup", prefs.isKey("hour"));
+    prefs.remove("lat"); // the old serial-set location; places come from CITIES now
+    prefs.remove("lon");
     if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
         prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY))
         touchX = touchY = TOUCH_IDENTITY;
@@ -774,12 +951,24 @@ void setup()
     goTo(screen, true);
 }
 
+// Reports any part of the loop that keeps the clock from reading the touch
+// screen for a while (taps then wait or get lost).
+static void timed(const char *what, void (*step)())
+{
+    unsigned long t0 = millis();
+    step();
+    unsigned long took = millis() - t0;
+    if (took > 400)
+        Serial.printf("[%lu] busy %lu ms in %s (screen %d)\n", millis(), took, what, screen);
+}
+
 void loop()
 {
-    handleSerial();
-    handleTouch();
-    screensTick();
-    wifiTick();
-    otaTick();
-    touchLightTick();
+    timed("serial", handleSerial);
+    timed("touch", handleTouch);
+    timed("screens", screensTick);
+    timed("wifi", wifiTick);
+    timed("ota", otaTick);
+    timed("weather", weatherTick);
+    timed("light", touchLightTick);
 }

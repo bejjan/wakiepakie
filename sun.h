@@ -10,6 +10,7 @@
 struct SunTimes
 {
     bool hasRise, hasSet; // false in polar night or midnight sun
+    bool alwaysUp;        // midnight sun (no rise/set, the sun is up); polar night if neither and !alwaysUp
     int riseMinute;       // local minute of the day, 0-1439
     int setMinute;
 };
@@ -20,5 +21,12 @@ SunTimes sunTimes(int year, int month, int day, double latitude, double longitud
 // (60 in winter, 120 in summer).
 int swedishUtcOffset(int year, int month, int day, int utcMinute);
 
-// Default location: Stockholm.
-static const double DEFAULT_LATITUDE = 59.33, DEFAULT_LONGITUDE = 18.07;
+// The places to choose from (design T8). The time zone is Sweden's for all.
+struct City
+{
+    const char *name;
+    float latitude, longitude;
+};
+extern const City CITIES[];
+extern const int CITY_COUNT;
+static const int DEFAULT_CITY = 0; // Stockholm

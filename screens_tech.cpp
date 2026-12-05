@@ -301,6 +301,7 @@ static struct
     int day, month, year, hour, minute;
 } edit;
 static int shownClockMinute = -1;
+static bool shownScanning = false; // the network list was drawn while still looking
 
 static int daysInMonth(int year, int month)
 {
@@ -848,10 +849,12 @@ static const Key *keyFor(uint8_t id)
 // Wi-Fi is set up on the clock itself (T5b, T5c): pick a network the clock can see,
 // type its password. (There used to be a phone setup too, through a QR code and the
 // clock's own access point; it was removed, Update 45.)
+// The list shows straight away; if nothing's been found yet it says it's looking, and the
+// scan (started here, or already on O2 or T4) fills it in when it's done.
 static void openWifiList()
 {
     if (wifiScannedCount() == 0)
-        wifiScanNow();
+        wifiScanStart();
     goTo(SCR_WIFI_LIST);
 }
 
@@ -874,12 +877,24 @@ void drawWifiListPage(bool full)
         printLeft(name, 84, y + 35);
         addTarget(T_NET_0 + k, 24, y, 544, 48);
     }
+    bool looking = wifiScanning();
     if (n == 0)
     {
+        if (looking)
+            iconWifi(300, 262, 72, BLACK);
         display.setFont(&FreeSans18pt8b);
-        printCentered(tr(S_WIFI_NO_NETWORKS), 300, 300);
+        printCentered(tr(looking ? S_WIFI_LOOKING : S_WIFI_NO_NETWORKS), 300, looking ? 340 : 300);
     }
-    outlinedButton(24, 500, 552, 76, nullptr, tr(S_WIFI_RESCAN_BUTTON), T_NET_RESCAN);
+    if (looking) // the button says what's happening, and does nothing until the scan is done
+    {
+        fillRoundRectF(24, 500, 552, 76, 18, BLACK); // outlinedButton's look, with no target
+        fillRoundRectF(28, 504, 544, 68, 15, WHITE);
+        display.setFont(&FreeSans18pt8b);
+        printCentered(tr(S_WIFI_LOOKING_BUTTON), 300, 550);
+    }
+    else
+        outlinedButton(24, 500, 552, 76, nullptr, tr(S_WIFI_RESCAN_BUTTON), T_NET_RESCAN);
+    shownScanning = looking;
     show(full);
 }
 
@@ -991,7 +1006,8 @@ static void keyboardTap(uint8_t id)
 // The simulator has no wifi.cpp: without its own versions, there's nothing to list.
 __attribute__((weak)) int wifiScannedCount() { return 0; }
 __attribute__((weak)) const char *wifiScannedName(int) { return ""; }
-__attribute__((weak)) void wifiScanNow() {}
+__attribute__((weak)) void wifiScanStart() {}
+__attribute__((weak)) bool wifiScanning() { return false; }
 __attribute__((weak)) void wifiUseNetwork(const char *, const char *) {}
 
 // ---- Avancerat and the developer tools -------------------------------------------------------
@@ -1047,7 +1063,11 @@ static void openWifi()
         wifiConnect(true); // live status while the page is open
     }
     else
+    {
         goTo(SCR_WIFI_OFF);
+        if (wifiScannedCount() == 0)
+            wifiScanStart(); // in the background, so "connect" finds the list ready
+    }
 }
 
 // First-time setup's Wi-Fi (O2 "JA!"): pick the network and type its password on
@@ -1086,6 +1106,8 @@ void techTick()
     }
     if (screen == SCR_CLOCK_SET && clockIsAuto() && nowMinuteOfDay() != shownClockMinute)
         drawScreen(false); // T9a shows the running time
+    if (screen == SCR_WIFI_LIST && shownScanning && !wifiScanning())
+        drawScreen(false); // the scan is done: the networks it found
     if (!wifiTakeChange() || !(isTechScreen(screen) || screen == SCR_SETUP_WIFI))
         return;
     WifiState st = wifiState();
@@ -1186,6 +1208,7 @@ void techTarget(uint8_t id)
             // The first-time setup as after a reset, but nothing is erased: it ends on the clock.
             setupDone = false;
             saveSettings();
+            setupRehearse(); // with the Wi-Fi step, even though a network is saved
             goTo(SCR_SETUP_LANGUAGE);
         }
         else if (id == T_DEV_PHASE)
@@ -1249,8 +1272,8 @@ void techTarget(uint8_t id)
     case SCR_WIFI_LIST:
         if (id == T_NET_RESCAN)
         {
-            wifiScanNow();
-            drawScreen(false);
+            wifiScanStart();
+            drawScreen(false); // "looking", until the scan is done
         }
         else if (id >= T_NET_0 && id <= T_NET_LAST && id - T_NET_0 < wifiScannedCount())
         {

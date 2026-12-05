@@ -209,6 +209,8 @@ enum Lang : uint8_t
     X(WIFI_PICK_QUESTION, "Vilket är ditt Wi-Fi?", "Which is your Wi-Fi?")                                         \
     X(WIFI_RESCAN_BUTTON, "Sök igen", "Search again")                                                              \
     X(WIFI_NO_NETWORKS, "Hittar inga nätverk.", "No networks found.")                                              \
+    X(WIFI_LOOKING, "Letar efter nätverk…", "Looking for networks…")                                               \
+    X(WIFI_LOOKING_BUTTON, "Letar…", "Looking…")                                                                   \
     X(WIFI_PASSWORD_FOR, "Lösenord till %s", "Password for %s")                                                    \
     X(WIFI_CONNECT_BUTTON, "Anslut", "Connect")                                                                    \
     X(WIFI_WRONG_PASSWORD, "Kom inte in. Fel lösenord?", "Couldn't connect. Wrong password?")                      \

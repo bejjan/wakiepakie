@@ -41,9 +41,11 @@ void wifiForget();
 // Set by the Wi-Fi module when something the screens show has changed.
 bool wifiTakeChange();
 
-// Setting it up: the networks the clock can see, a fresh scan (a few seconds),
-// and connecting with what was typed.
+// Setting it up: the networks the clock can see (strongest first), a fresh scan that
+// runs in the background (2-4 s; wifiScanning() until it's done), and connecting with
+// what was typed.
 int wifiScannedCount();
 const char *wifiScannedName(int i);
-void wifiScanNow();
+void wifiScanStart();
+bool wifiScanning();
 void wifiUseNetwork(const char *ssid, const char *pass);

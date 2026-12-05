@@ -113,6 +113,7 @@ void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int
 
 // First-time setup, O1-O7 (screens_setup.cpp)
 bool isSetupScreen(ScreenId s);
+void setupRehearse(); // the developer tools' replay: show every step, Wi-Fi too
 void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
 void setupTick();

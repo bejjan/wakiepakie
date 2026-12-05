@@ -9,7 +9,7 @@
 //   T HH:MM[:SS]   set the clock
 //   A HH:MM        set the alarm (and switch it on)
 //   A on | A off   switch the alarm on or off
-//   V n            set the volume (1-5)
+//   V n            set the volume (0 off, 1 low, 2 normal)
 //   L              list the alarm tunes
 //   N n            choose alarm tune n
 //   P <rtttl>      play an RTTTL ringtone once (paste one in)
@@ -33,6 +33,13 @@
 //   B              fetch the weather now (Kompis's moods); "B n" forces a mood (0 none, 1 sun, 2 clouds,
 //                  3 rain, 4 snow), "B -1" back to the real weather
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
+//   Q batt [clear] the drain measured on battery (and the sleep stats); clear starts over
+//   Q sleep [auto|never|always]  light sleep: on battery only (default), never, or on USB too
+//   Q prox [s] [normal|wide|high|max]  stream the proximity sensor's readings for s seconds (default 20)
+//   Q autolight    the auto light's room reading and front light level
+//   Q shake        pretend the clock was shaken (shake to snooze)
+//   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
+//   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
@@ -45,6 +52,11 @@
 #include "sun.h"
 #include "sprites.h"
 #include "weather.h"
+#include "power.h"
+#include "proximity.h"
+#include "shake.h"
+#include "autolight.h"
+#include "wave.h"
 #include <Preferences.h>
 
 Inkplate display(INKPLATE_1BIT);
@@ -69,6 +81,9 @@ uint8_t character = 0; // CharacterId: who wakes her ("Vem väcker?"), Dad by de
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
+bool shakeSnooze = true;
+bool autoLight = true;
+bool waveLight = true;
 
 const int TUNE_STEPS = 520;
 Step alarmSteps[TUNE_STEPS];
@@ -215,12 +230,20 @@ void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
     *y = (uint16_t)constrain(lroundf(applyCurve(touchY, rawY)), 0, 599);
 }
 
+// Time spent in each loop() step, for "Q sleep" (see timed()).
+static const char *stepNames[8];
+static uint64_t stepUs[8];
+
 static bool fingerDown = false;
 static unsigned long simulatedUntil = 0; // serial "W x y ms" holds
 
 static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 {
-    if (!display.touchscreen.available())
+    // A touch that woke the clock from light sleep came in while the pin
+    // belonged to the RTC domain, so the driver's interrupt flag missed it.
+    if (powerTouchOff())
+        return TOUCH_NONE;
+    if (!display.touchscreen.available() && !powerTakeTouchWake())
         return TOUCH_NONE;
     uint16_t xs[2], ys[2];
     uint8_t n = display.touchscreen.getData(xs, ys);
@@ -416,10 +439,13 @@ void saveSettings()
     prefs.putUChar("hour", alarmHour);
     prefs.putUChar("min", alarmMinute);
     prefs.putBool("on", alarmEnabled);
-    prefs.putUChar("vol", audioGetVolume());
+    prefs.putUChar("volume", audioGetVolume());
     prefs.putUChar("face", clockFace);
     prefs.putUChar("wild", wildLevel);
     prefs.putBool("sun", sunriseLight);
+    prefs.putBool("shake", shakeSnooze);
+    prefs.putBool("autolight", autoLight);
+    prefs.putBool("wave", waveLight);
     prefs.putUShort("night", nightStartMinute);
     prefs.putBool("otanight", otaAtNight);
     prefs.putUShort("nightend", nightEndMinute);
@@ -465,10 +491,10 @@ void printStatus()
              monthName(display.rtc.getMonth()));
     capitalizeFirst(date);
     Serial.printf("%s %d  ", date, display.rtc.getYear());
-    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %d  Tune %s  %s  %s  %s  sunrise %s  screen %d%s\n",
+    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %s  Tune %s  %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
                   display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
-                  alarmEnabled ? "ON" : "OFF", audioGetVolume(), name, languageName(language),
-                  clockFaceName(clockFace), WILD[wildLevel % 3], sunriseLight ? "on" : "off",
+                  alarmEnabled ? "ON" : "OFF", volumeName(audioGetVolume()), name, languageName(language),
+                  clockFaceName(clockFace), WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeSnooze ? "on" : "off",
                   screen, showActive() ? "  SHOW" : "");
 }
 
@@ -488,12 +514,22 @@ const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in 
 // an even drop looked slow, then fast. A cubic ease-out drops quickly first and
 // lingers softly at the end.
 const unsigned long TOUCH_LIGHT_FADE_MS = 1300, TOUCH_LIGHT_FADE_STEP_MS = 15;
+const unsigned long AUTO_LIGHT_STEP_MS = 80; // the auto light changes slowly: 0 to 22 in under two seconds
 static unsigned long touchLightUntil = 0, lastFadeStep = 0, fadeStartedAt = 0;
 static int touchLightLevel = 0; // the brightness now, while lit or fading (0 = off)
 static int fadeFrom = 0;        // the brightness the fade started from
 static bool touchLightFading = false;
+static unsigned long touchLightFadeMs = TOUCH_LIGHT_FADE_MS; // a tap's fade, or a wave's quicker one
 
 void touchLight()
+{
+    touchLightFor(TOUCH_LIGHT_MS);
+}
+
+// The light on at once (or kept on) for at least ms, then the fade. A tap
+// gives it the usual 15 s, a wave by the side sensor a few seconds after the
+// hand has gone (wave.cpp).
+void touchLightFor(unsigned long ms, unsigned long fadeMs)
 {
     if (showActive())
         return; // the sunrise light is in charge
@@ -510,9 +546,14 @@ void touchLight()
             delay(10);
         }
     }
-    touchLightLevel = target;
+    touchLightLevel = max(touchLightLevel, target);
     display.frontlight.setBrightness(touchLightLevel);
-    touchLightUntil = millis() + TOUCH_LIGHT_MS;
+    unsigned long until = millis() + ms;
+    if (!touchLightUntil || (long)(until - touchLightUntil) > 0)
+    {
+        touchLightUntil = until;
+        touchLightFadeMs = fadeMs; // whoever keeps it on longest decides how it fades
+    }
 }
 
 static void touchLightTick()
@@ -533,21 +574,30 @@ static void touchLightTick()
         return;
     }
     setupLight = false;
+    if (showActive() || thereminActive())
+    {
+        // The sunrise light (or the theremin) is in charge; it switches the light
+        // off when it ends, and the auto light (below) comes back from there.
+        touchLightUntil = 0;
+        touchLightFading = false;
+        touchLightLevel = 0;
+        return;
+    }
+    // Auto light (on USB): the level the light rests at, and fades back to.
+    int base = autoLightLevel();
     if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
     {
         touchLightUntil = 0;
-        touchLightFading = !showActive() && touchLightLevel > 0; // fade out rather than switch off
+        touchLightFading = touchLightLevel > base; // fade out rather than switch off
         lastFadeStep = fadeStartedAt = millis();
         fadeFrom = touchLightLevel;
     }
     if (touchLightFading && millis() - lastFadeStep >= TOUCH_LIGHT_FADE_STEP_MS)
     {
         lastFadeStep = millis();
-        float left = 1.0f - (float)(millis() - fadeStartedAt) / TOUCH_LIGHT_FADE_MS; // 1 -> 0
-        int level = left > 0 ? (int)ceilf(fadeFrom * left * left * left) : 0;
-        if (showActive())
-            touchLightFading = false; // the sunrise light took over
-        else if (level > 0)
+        float left = 1.0f - (float)(millis() - fadeStartedAt) / touchLightFadeMs; // 1 -> 0
+        int level = left > 0 ? base + (int)ceilf((fadeFrom - base) * left * left * left) : base;
+        if (level > base)
         {
             if (level != touchLightLevel)
                 display.frontlight.setBrightness(touchLightLevel = level);
@@ -555,9 +605,27 @@ static void touchLightTick()
         else
         {
             touchLightFading = false;
-            touchLightLevel = 0;
-            display.frontlight.setState(false);
+            touchLightLevel = base;
+            if (base > 0)
+                display.frontlight.setBrightness(base);
+            else
+                display.frontlight.setState(false);
         }
+    }
+    else if (!touchLightUntil && !touchLightFading && touchLightLevel != base &&
+             millis() - lastFadeStep >= AUTO_LIGHT_STEP_MS)
+    {
+        // Resting: follow the auto light, a step at a time (the room changed,
+        // it went on or off battery, or the show just ended).
+        lastFadeStep = millis();
+        touchLightLevel += touchLightLevel < base ? 1 : -1;
+        if (touchLightLevel > 0)
+        {
+            display.frontlight.setState(true);
+            display.frontlight.setBrightness(touchLightLevel);
+        }
+        else
+            display.frontlight.setState(false);
     }
     // Keep it on while a finger rests on the screen.
     if (touchLightUntil && touchIsDown())
@@ -568,7 +636,8 @@ static void touchLightTick()
 //
 // Every tap answers at once: a click and an outline around the tapped target
 // (a fast partial update), then the action's own redraw. A tap that misses
-// every target gets a low "bonk". The wake-up show handles its own taps.
+// every target gets a low "bonk". The wake-up show handles its own taps, apart
+// from its snooze button, which answers like the rest.
 
 // How far outside a target a tap still counts for it, for the scatter that
 // remains after the touch correction; the closer target wins.
@@ -591,7 +660,15 @@ void handleTap(uint16_t x, uint16_t y)
     const Target *found = targetAt(x, y, TAP_SLOP);
     if (screen == SCR_SHOW)
     {
-        showTarget(found ? found->id : T_NONE); // one sound at a time: the show's tune keeps playing
+        // The show's taps are part of the show (its tune keeps playing), except its
+        // one button, snooze: that answers like every other button.
+        if (found && found->id == T_SHOW_SNOOZE)
+        {
+            audioPlay(CLICK_SOUND, 1, false);
+            drawPressed(*found, BLACK);
+            display.partialUpdate(false, true); // keep the panel powered: the snooze screen follows
+        }
+        showTarget(found ? found->id : T_NONE);
         return;
     }
     if (!found)
@@ -664,6 +741,8 @@ void handleSerial()
     static char line[640]; // room for a pasted RTTTL tune
     static uint16_t len = 0;
 
+    if (Serial.available())
+        powerStayAwake(); // someone is typing: no naps that would eat the next line
     while (Serial.available())
     {
         char c = Serial.read();
@@ -817,6 +896,97 @@ void handleSerial()
             otaRequest(strcasecmp(arg, "install") == 0);
         else if (cmd == 'U')
             otaSetManifestUrl(arg);
+        else if (cmd == 'Q' && strncasecmp(arg, "batt", 4) == 0)
+        {
+            batteryDrainPrint(strstr(arg, "clear") != nullptr);
+            powerPrint();
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "autolight", 9) == 0)
+        {
+            autoLightPrint();
+            wavePrint();
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "light", 5) == 0)
+        {
+            // Measuring: the ambient light with the front light at 0, 10, 30 and 63 (does it leak in?).
+            static const int LEVELS[] = {0, 10, 30, 63};
+            for (int level : LEVELS)
+            {
+                display.frontlight.setState(level > 0);
+                display.frontlight.setBrightness(level);
+                delay(300);
+                int a = lightRead();
+                delay(150);
+                int b = lightRead();
+                Serial.printf("light: front light %d -> ambient %d, %d\n", level, a, b);
+            }
+            display.frontlight.setState(false);
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
+        {
+            shakeSimulate(); // as if it had been shaken
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "theremin", 8) == 0)
+        {
+            // "Q theremin [normal|wide|high|max] [smooth]" opens it; "Q theremin off" leaves it.
+            char preset[8] = "", glide[8] = "";
+            sscanf(arg + 8, "%7s %7s", preset, glide);
+            if (!strcasecmp(preset, "off"))
+            {
+                if (screen == SCR_THEREMIN)
+                {
+                    goTo(homeScreen());
+                    thereminTick();
+                }
+                continue;
+            }
+            thereminConfigure(preset, !strcasecmp(glide, "smooth"));
+            if (screen == SCR_THEREMIN)
+            {
+                goTo(homeScreen()); // so it starts again with the new settings
+                thereminTick();     // (it stops once it sees the screen was left)
+            }
+            openTheremin(homeScreen());
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "prox", 4) == 0)
+        {
+            int n = 20;
+            char preset[8] = "";
+            sscanf(arg + 4, "%d %7s", &n, preset);
+            proxStream(n * 1000UL, preset);
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "sleep", 5) == 0)
+        {
+            // "Q sleep" stats; "Q sleep auto|never|always" (always: on USB too, for testing).
+            const char *m = arg + 5;
+            while (*m == ' ')
+                m++;
+            if (!strncasecmp(m, "test", 4))
+            {
+                powerTest(strstr(m, "start") != nullptr, strstr(m, "fast") != nullptr);
+                continue;
+            }
+            if (!strcasecmp(m, "auto"))
+                powerSetMode(SLEEP_AUTO);
+            else if (!strcasecmp(m, "never"))
+                powerSetMode(SLEEP_NEVER);
+            else if (!strcasecmp(m, "always"))
+                powerSetMode(SLEEP_ALWAYS);
+            powerPrint();
+            for (int i = 0; i < 8 && stepNames[i]; i++)
+            {
+                Serial.printf("  %s %.0f ms", stepNames[i], stepUs[i] / 1000.0);
+                stepUs[i] = 0;
+            }
+            Serial.println();
+            continue;
+        }
         else if (cmd == 'Q' && strncasecmp(arg, "stats", 5) == 0)
         {
             audioPrintPitchStats();
@@ -866,7 +1036,7 @@ void handleSerial()
         else if (cmd == 'M' && everyday)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
-            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 1-5 | L | N n | P rtttl | C [rtttl] | I | E | "
+            Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
                            "G [n] | K | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
         if (redraw)
             drawScreen(false);
@@ -904,6 +1074,9 @@ void setup()
         clockFace = FACE_NORMAL; // Prickar is retired (Update 33)
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
+    shakeSnooze = prefs.getBool("shake", true);
+    autoLight = prefs.getBool("autolight", true);
+    waveLight = prefs.getBool("wave", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;
     otaAtNight = prefs.getBool("otanight", false);
     nightEndMinute = prefs.getUShort("nightend", DEFAULT_WAKE_MINUTE) % 1440;
@@ -923,7 +1096,11 @@ void setup()
         touchX = touchY = TOUCH_IDENTITY;
 
     audioBegin();
-    audioSetVolume(prefs.getUChar("vol", VOLUME_MAX));
+    // "volume" is off / low / normal; before that, "vol" was 1..5 (4 and 5 were loud).
+    if (prefs.isKey("volume"))
+        audioSetVolume(prefs.getUChar("volume", VOLUME_NORMAL));
+    else
+        audioSetVolume(prefs.getUChar("vol", 5) >= 4 ? VOLUME_NORMAL : VOLUME_LOW);
 
     customTune = prefs.getString("custom", "");
     tuneIndex = prefs.getUChar("tune", 0);
@@ -955,11 +1132,34 @@ void setup()
 // screen for a while (taps then wait or get lost).
 static void timed(const char *what, void (*step)())
 {
+    static int n = 0;
+    int i = 0;
+    while (i < n && stepNames[i] != what)
+        i++;
+    if (i == n && n < 8)
+        stepNames[n++] = what;
+    unsigned long us = micros();
     unsigned long t0 = millis();
     step();
+    if (i < 8)
+        stepUs[i] += micros() - us;
     unsigned long took = millis() - t0;
     if (took > 400)
         Serial.printf("[%lu] busy %lu ms in %s (screen %d)\n", millis(), took, what, screen);
+}
+
+// Nothing going on that needs the processor between the once-a-second checks:
+// the clock or night screen, untouched for a few seconds, no light, sound,
+// show or Wi-Fi. Other screens stay awake; they go home after two idle minutes.
+static bool idleForSleep()
+{
+    if (!setupDone || (screen != SCR_CLOCK && screen != SCR_NIGHT))
+        return false;
+    if (showActive() || audioBusy() || touchIsDown() || millis() - lastInteraction < 5000)
+        return false;
+    if (touchLightUntil || touchLightFading || touchLightLevel > 0)
+        return false;
+    return wifiState() == WIFI_IDLE;
 }
 
 void loop()
@@ -970,5 +1170,9 @@ void loop()
     timed("wifi", wifiTick);
     timed("ota", otaTick);
     timed("weather", weatherTick);
+    timed("battery", batteryDrainTick);
+    timed("wave", waveTick);
+    timed("autolight", autoLightTick);
     timed("light", touchLightTick);
+    powerSleepIfIdle(idleForSleep());
 }

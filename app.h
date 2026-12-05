@@ -18,6 +18,7 @@
 extern Inkplate display;
 
 // Fonts live in fonts.cpp so each one is compiled once.
+extern const GFXfont FreeSansBold18pt8b;
 extern const GFXfont FreeSansBold24pt8b;
 extern const GFXfont FreeSans18pt8b;
 extern const GFXfont FreeSans12pt8b;
@@ -79,16 +80,19 @@ bool demoShouldStop();
 
 // ---- Audio (audio.cpp) -----------------------------------------------------
 
-const uint8_t VOLUME_MIN = 1;
-const uint8_t VOLUME_MAX = 5;
+// The "Volym" setting: off (silent), low (the tone pulsed: quieter, a little buzzy)
+// or normal (the tone as it is). See audio.cpp.
+const uint8_t VOLUME_OFF = 0, VOLUME_LOW = 1, VOLUME_NORMAL = 2;
+const char *volumeName(uint8_t v); // "Av", "Låg", "Normal"
 
 void audioBegin();
 void audioRawTone(uint8_t wiper, uint16_t ms); // calibration: one raw pitch setting
+void audioHoldTone(uint16_t hz);                 // the theremin: hold a pitch until the next call (0 = silent)
 void buzzerSetWiper(uint8_t value);              // framedump.cpp: the buzzer's own digipot, 0-127
 uint8_t pitchSetting(uint16_t hz);               // the digipot setting for a frequency (measured curve)
 int buzzerReadWiper();                           // framedump.cpp: read the setting back, -1 on error
 void audioPrintPitchStats();                     // serial: how pitch writes are going
-void audioSetVolume(uint8_t level); // VOLUME_MIN..VOLUME_MAX
+void audioSetVolume(uint8_t level); // VOLUME_OFF..VOLUME_NORMAL
 uint8_t audioGetVolume();
 
 // Play a sequence in the background. The steps must stay valid while playing.
@@ -152,6 +156,11 @@ void factoryReset();
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
+extern bool shakeSnooze; // shaking the clock snoozes the alarm (shake.cpp)
+extern bool autoLight;   // on USB, the front light follows the room (autolight.cpp)
+extern bool waveLight;   // a hand by the side sensor turns the light on (wave.cpp)
+void touchLightFor(unsigned long ms, unsigned long fadeMs = 1300); // the light on at once for at least ms, then a fade
+bool thereminActive();   // theremin.cpp: the theremin screen has the side sensor
 extern uint8_t tuneIndex;
 extern Step alarmSteps[];
 extern int alarmStepCount;
@@ -193,7 +202,6 @@ enum ScreenId : uint8_t
     SCR_LANGUAGE,      // T2
     SCR_NIGHT_MODE,    // T3: the timeline and four rows
     SCR_WIFI_OFF,      // T4
-    SCR_WIFI_SETUP,    // T5
     SCR_WIFI_ON,       // T6
     SCR_UPDATE,        // T7
     SCR_TESTS,         // demos and calibration (serial only now)
@@ -215,6 +223,8 @@ enum ScreenId : uint8_t
     SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
     SCR_ADVANCED,      // System -> Avancerat: update, reset, developer mode
     SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
+    SCR_LIGHT,         // System -> Ljus: sunrise light, auto light
+    SCR_THEREMIN,      // the theremin: the proximity sensor plays the buzzer
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -237,7 +247,7 @@ enum TargetId : uint8_t
     T_TILE_WILD,
     T_TILE_CLOCK,
     T_TILE_LANGUAGE,
-    T_TILE_SUNRISE,
+    T_TILE_SHAKE,
     T_TILE_ALARM_TIME,
     T_TILE_ALARM_ONOFF,
     T_TILE_TECH,
@@ -247,12 +257,14 @@ enum TargetId : uint8_t
     T_TECH_WIFI,
     T_TECH_LANGUAGE,
     T_TECH_NIGHT,
+    T_TECH_LIGHT,
+    T_LIGHT_SUNRISE,
+    T_LIGHT_AUTO,
+    T_LIGHT_WAVE,
     T_TECH_CLOCK,
     T_TECH_UPDATE,
     T_TECH_TEST,
     T_WIFI_CONNECT,
-    T_WIFI_CANCEL,
-    T_WIFI_TYPE,  // "Skriv in på klockan"
     T_NET_0,      // .. + 7: the networks in the list
     T_NET_LAST = T_NET_0 + 7,
     T_NET_RESCAN,
@@ -274,6 +286,7 @@ enum TargetId : uint8_t
     T_DEV_START_ALARM,
     T_DEV_TESTS,
     T_DEV_WEATHER,
+    T_DEV_THEREMIN,
     T_NIGHT_START_ROW,
     T_NIGHT_END_ROW,
     T_DUSK_ROW,
@@ -289,8 +302,8 @@ enum TargetId : uint8_t
     T_RESET_CANCEL,
     T_SETUP_SKIP,
     T_SETUP_NEXT,
-    T_VOLUME_1, // .. T_VOLUME_1 + 4
-    T_VOLUME_5 = T_VOLUME_1 + 4,
+    T_VOLUME_0, // .. T_VOLUME_0 + 2: off, low, normal
+    T_VOLUME_2 = T_VOLUME_0 + 2,
     T_VOLUME_TEST,
     T_TUNE_ROW_0, // .. + 3
     T_TUNE_ROW_3 = T_TUNE_ROW_0 + 3,
@@ -375,4 +388,5 @@ void dumpFrame();
 void runScreenDemo(); // screen_demo.cpp
 void runEdgeTest();   // screen_demo.cpp
 void runTouchTest();  // touch_test.cpp
+void thereminConfigure(const char *preset, bool smooth); // serial: sensitivity preset, glide
 void runSoundDemo();  // sound_demo.cpp

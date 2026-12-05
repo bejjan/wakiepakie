@@ -21,7 +21,7 @@ static void showSection(int n, int total, const char *title, const char *line1, 
     printCentered(line2, 300, 375);
     display.setFont(&FreeSans12pt8b);
     char vol[40];
-    snprintf(vol, sizeof(vol), tr(S_VOLUME_OF), audioGetVolume(), VOLUME_MAX);
+    snprintf(vol, sizeof(vol), "%s %s", tr(S_SETTINGS_VOLUME), volumeName(audioGetVolume()));
     printCentered(vol, 300, 510);
     printCentered(tr(S_TAP_TO_STOP), 300, SAFE_MAX - 10);
     display.partialUpdate(false, false);
@@ -106,12 +106,12 @@ void runSoundDemo()
         return;
 
     // 7. Volume: the same phrase at every volume level.
-    for (uint8_t v = VOLUME_MIN; v <= VOLUME_MAX; v++)
+    for (uint8_t v = VOLUME_LOW; v <= VOLUME_NORMAL; v++)
     {
         audioSetVolume(v);
         char line[40];
-        snprintf(line, sizeof(line), tr(S_SND_LEVEL), v, VOLUME_MAX);
-        showSection(7, TOTAL, tr(S_SETTINGS_VOLUME), line, tr(v == VOLUME_MAX ? S_SND_ALWAYS_ON : S_SND_PULSED));
+        snprintf(line, sizeof(line), "%s %s", tr(S_SETTINGS_VOLUME), volumeName(v));
+        showSection(7, TOTAL, tr(S_SETTINGS_VOLUME), line, tr(v == VOLUME_NORMAL ? S_SND_ALWAYS_ON : S_SND_PULSED));
         static const uint8_t phrase[][2] = {{86, 1}, {90, 1}, {93, 1}, {98, 2}, {0, 2}};
         n = buildMelody(buf, 400, phrase, 5, 180, 20);
         if (!audioPlayAndWait(buf, n))

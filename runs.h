@@ -1,5 +1,5 @@
 // Run-length images: the character sprites, the Vifta arms, the icons, the
-// battery, the QR codes and the Vifta preview are stored this way (about a
+// battery, the Vifta preview and the weather skies are stored this way (about a
 // quarter of their size as bitmaps). The format is described in
 // tools/imageruns.py, which writes it (through spritegen.py and packimages.py).
 //
@@ -19,7 +19,7 @@ void drawRuns(const uint8_t *runs, int16_t w, int16_t h, int16_t x, int16_t y, u
 // by pixel. Each plane needs (w + 7) / 8 * h bytes.
 void unpackRuns(const uint8_t *runs, int16_t w, int16_t h, uint8_t *mask, uint8_t *ink);
 
-// Draws a one-colour image (icons, battery, QR codes) at (x, y), in layout
+// Draws a one-colour image (icons, battery) at (x, y), in layout
 // coordinates like the rest of the UI (the position moves with the padding,
 // the pixels keep their size): its black pixels in colour c.
 void drawRunsBitmap(const uint8_t *runs, int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c);

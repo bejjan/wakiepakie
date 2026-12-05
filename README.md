@@ -2,7 +2,7 @@
 
 **An alarm clock that wakes my 7-year-old with… me. Loudly.**
 
-<p align="center"><img src="docs/screenshots/hero.png" alt="Three screens from the wake-up show: a cartoon face shouting GOD MORRRGON, holding up a hand for a high five, and giving a thumbs-up" width="900"></p>
+<p align="center"><img src="docs/screenshots/hero.png" alt="Three screens from the wake-up show: a cartoon face shouting GOD MORRRGON, holding up a hand for a high five, and cheering with both fists" width="900"></p>
 
 wakiepakie is a home-made alarm clock for one very specific 7-year-old. Instead of a beep, she gets a pixel-art cartoon of me that whispers, shouts, pulls faces and demands high fives until she's out of bed.
 
@@ -16,19 +16,19 @@ When the alarm goes off, the frontlight fades up like a sunrise and the show sta
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/show-1-psst.png" width="260" alt="Psst screen"> | <img src="docs/screenshots/show-2-shout.png" width="260" alt="Shout screen"> | <img src="docs/screenshots/show-3-vaakna.png" width="260" alt="Inverted grimace screen"> |
+| <img src="docs/screenshots/show-1-psst.png" width="260" alt="Psst screen"> | <img src="docs/screenshots/show-2-shout.png" width="260" alt="Shout screen"> | <img src="docs/screenshots/show-3-vaakna.png" width="260" alt="Inverted shocked face screen"> |
 | **Psst…** a gentle start | **GOD MORRRGON!!!** | **VAAAKNA!!!** The whole screen flashes on the beat |
-| <img src="docs/screenshots/show-4-high-five.png" width="260" alt="High five screen"> | <img src="docs/screenshots/show-5-snooze.png" width="260" alt="Snooze screen"> | <img src="docs/screenshots/show-6-youre-up.png" width="260" alt="Thumbs-up reward screen"> |
-| **GE MIG FEM!** Three high fives to stop it | **Snooze:** five more minutes, but it breaks the streak | **DU ÄR UPPE!** Thumbs up, plus mornings in a row |
+| <img src="docs/screenshots/show-4-high-five.png" width="260" alt="High five screen"> | <img src="docs/screenshots/show-5-snooze.png" width="260" alt="Snooze screen"> | <img src="docs/screenshots/show-6-youre-up.png" width="260" alt="Cheering reward screen"> |
+| **GE MIG 3 HIGH FIVES!** Three high fives on the bobbing hand stop it | **Snooze:** five more minutes, from the button in the corner | **DU ÄR UPPE!** Fists up, then back to a sunrise clock |
 
-How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything).
+How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything). Too sleepy for buttons? Shaking the clock snoozes it too.
 
 ## The rest of the day
 
 | | | | |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/clock-digital.png" width="190" alt="Digital clock"> | <img src="docs/screenshots/clock-analog.png" width="190" alt="Analog clock"> | <img src="docs/screenshots/night.png" width="190" alt="Night screen"> | <img src="docs/screenshots/too-early.png" width="190" alt="Too early screen"> |
-| Digital clock, with me dozing in the corner | Or analog: when the short hand points at the sun, she can get up | Night mode: dark and quiet | Tap too early and I send her back to bed |
+| <img src="docs/screenshots/clock-digital.png" width="190" alt="Kompis clock face with a sunny sky"> | <img src="docs/screenshots/clock-analog.png" width="190" alt="Analog clock with arms as the hands"> | <img src="docs/screenshots/night.png" width="190" alt="Night screen"> | <img src="docs/screenshots/too-early.png" width="190" alt="Too early screen"> |
+| Kompis, the everyday face: my mood (and the sky) follows the weather | Or analog, with my arms as the hands | Night mode: dark and quiet | Tap too early and I send her back to bed, with the time left |
 
 ## Settings she can change herself
 
@@ -36,15 +36,15 @@ Everything she might want to fiddle with is a chunky toy-box tile, and most choi
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as five faces"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
-| The toy-box menu | *How loud should I shout?* From whisper to SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
+| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
+| The toy-box menu | *How loud should I shout?* Off, a whisper, or SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
 
-The technical stuff lives behind the black TEKNIK tile: language, when night mode starts, Wi-Fi (set up from your phone with a QR code; the clock then sets its own time) and updates over the air, which it can install by itself at night.
+The technical stuff lives behind the System tile: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, the lamp (a slow sunrise when the alarm goes off, a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on), updates over the air (which it can install by itself at night) and a factory reset.
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/tech-menu.png" width="260" alt="TEKNIK menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi setup with QR code"> |
-| TEKNIK: the technical settings | Wi-Fi setup: scan, pick your network, done |
+| <img src="docs/screenshots/tech-menu.png" width="260" alt="System menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi network list"> |
+| System: the technical settings | Wi-Fi: pick your network, type the password on the clock |
 
 The screenshots come from the design; the firmware draws the same layouts with a few simplifications (for example, the tiles aren't tilted).
 
@@ -72,23 +72,24 @@ Board FQBN: `Inkplate_Boards:esp32:Inkplate4TEMPERA`
 
 ### Screens
 
-The UI follows the Figma design ("wakiepakie UI"): the clock (digital or analog) with a sleeping head, a toy-box alarm screen, night screens, her everyday settings, the grown-ups' TEKNIK settings, and the wake-up show starring an illustrated parent.
+The UI follows the Figma design ("wakiepakie UI"): the clock (digital or analog) with a sleeping head, a toy-box alarm screen, night screens, her everyday settings, the grown-ups' System settings, and the wake-up show starring an illustrated parent.
 
 - `screens_everyday.cpp`: clock, set alarm, night and "too early", plus the screen dispatcher and night timing.
-- `screens_settings.cpp`: her settings (alarm time, alarm on/off, volume, tune, how wild, clock, sunrise light) and the black TEKNIK tile, which opens the technical settings.
-- `screens_tech.cpp`: TEKNIK: Wi-Fi, language, night mode start, clock source, updates, and tests (demos, touch and edge calibration).
-- `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives, snooze, "you're up" with a streak). It runs until she's up; any snooze resets the streak.
+- `screens_settings.cpp`: her settings (alarm time, alarm on/off, volume, tune, how wild, clock, shake to snooze) and the black System tile, which opens the technical settings.
+- `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
+- `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. Its bubbles and bursts are sized to their text (bold 24 pt, else bold 18 pt, on two lines if need be).
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
+- `theremin.cpp`: the theremin in the developer tools: a hand by the side sensor plays the buzzer (closer is higher, an eight-note pentatonic scale), and tilting the clock sets the volume.
 - `ui.cpp`: the design's drawing language (outlined titles, panels, stripes, bursts, icons) and the tap targets.
 - `faces.cpp`: the face bitmaps from `art/`, or drawn placeholders when `art/` is missing.
 
-Night mode starts at a time set under TEKNIK (default 19:30) and ends at the alarm (07:00 if it's off). A 2 s press on the night screen shows the normal clock for 3 minutes, so a grown-up can set the alarm at bedtime.
+Night mode runs from "Natten börjar" to "Natten slutar", set under System → Nattläge (default 19:30–07:00), or until the alarm if that rings first. A 2 s press on the night screen shows the normal clock for 3 minutes, so a grown-up can set the alarm at bedtime.
 
 ### Wi-Fi and the clock
 
 The clock works fully offline (set the time over serial with `T`). With Wi-Fi it sets its own time:
 
-- **Setup:** TEKNIK → Wi-Fi → "Anslut med telefonen" opens an open access point `wakiepakie-setup` for 5 minutes, with a captive portal at 192.168.4.1. The on-screen QR code joins it. Pick a network and type the password. Credentials are stored on the device only (Preferences) and never printed.
+- **Setup:** on the clock itself, in first-time setup ("JA!" on the Wi-Fi question) or under System → Wi-Fi → "Välj nätverk": a list of the networks it can see (strongest first), then the password on an on-screen keyboard with å, ä and ö. No phone or app is needed. (There used to be a phone setup through a QR code and the clock's own access point; it was removed because scanning the codes was unreliable.) Credentials are stored on the device only (Preferences) and never printed.
 - **Sync:** NTP with Europe/Stockholm time (summer time included), written to the RTC. It connects at boot, daily at 03:00 and while the Wi-Fi or update page is open, never during the wake-up show, and turns the radio off afterwards.
 - **Weather:** while Kompis is the clock face and it isn't night, the clock also connects every 30 minutes and fetches the current temperature and weather code from [Open-Meteo](https://open-meteo.com) (no key, plain HTTP; only the chosen city's coordinates are sent). `weather.cpp` maps the code to a mood: sun, clouds, rain or snow, each with its own expression and a dithered sky with the design's weather sprites on it (clouds, sun, rain, flakes). The layouts are made in Figma and exported to `art/weather_sprites/` (`layouts.json` + `sprites/`); `python3 tools/skygen.py` turns them into `art/weather_skies_gen.h`, and `skies.cpp` draws them. A mood with several layouts shows one per day. Without Wi-Fi, or with data older than three hours, Kompis looks as usual. Serial `B` fetches now, and `B 1`..`B 4` (or the developer tools' *Väder* row) force a mood.
 
@@ -97,11 +98,23 @@ The clock works fully offline (set the time over serial with `T`). With Wi-Fi it
 The clock updates itself from this repo's GitHub releases. The partition scheme has two app slots (`min_spiffs` in `sketch.yaml`, 2 × 1.9 MB; the firmware is ~1.5 MB), so a new version is written next to the running one.
 
 - **The release:** `scripts/release.sh` builds the firmware, writes `manifest.json` (`version`, `url`, `size`, `sha256`) and publishes both files as release `v<FW_VERSION>` with `gh`. Bump `FW_VERSION` in `app.h` first, and commit and push.
-- **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from TEKNIK → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
+- **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from System → Avancerat → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
 - **Rollback:** a new version confirms itself after a minute of running. If it crashes or restarts before then, the bootloader goes back to the previous version.
 - **Testing:** `scripts/release.sh --prerelease` publishes a release that the default "latest" check skips. Point a clock at it over serial with `U https://github.com/bejjan/wakiepakie/releases/download/v<version>/manifest.json`, then send `O install` or use the update page. `U` alone switches back.
 
 The checksum proves the download is intact, not who made it. Signing releases would be the next step if that matters.
+
+### Battery and sensors
+
+The clock runs about 8–9 days on its 1200 mAh battery (measured: 6 mA on average, from 68 mA before it learned to sleep).
+
+- `power.cpp`: light sleep on battery. On the clock and night screens, with nothing going on, the processor naps until just after the next minute turns; a touch or the WAKE button (GPIO36), a hand by the side sensor (GPIO34), or serial input wakes it at once. On USB it never sleeps. About 3.5 mA of the rest is the touch controller, which has to stay on to notice a tap.
+- `battery.cpp`: the battery icon, and a drain log for measuring: serial `Q batt clear`, run it unplugged, then `Q batt`. `Q sleep` shows how much it slept; `Q sleep test start` runs a self-timed comparison (touch on and off) on battery.
+- `shake.cpp`: shake to snooze. While the alarm is calling her, a task samples the LSM6DS3 accelerometer fifty times a second; four jolts past 0.8 g within 1.5 s count as a shake. Serial `Q shake` pretends one.
+- `proximity.cpp`: the APDS9960 on the side of the clock (proximity and ambient light). Its interrupt reaches the ESP32 through the I/O expander, on GPIO34.
+- `wave.cpp`: wave for light: a hand by the side sensor turns the front light on at once; it stays on while the hand is there, then 2 s and a quick fade. At night the sleeping face wakes up meanwhile.
+- `autolight.cpp`: auto light, on USB only: the front light follows the room (a glow in the dark, the most in a dim room, off in daylight). Serial `Q autolight` shows the reading.
+- `tools/proxview.py`: a live view of the side sensor in a browser (`python3 tools/proxview.py`, needs pyserial), with the sensitivity presets and a button that starts the theremin.
 
 ### Debugging screens
 
@@ -119,11 +132,13 @@ cc -O2 -w ~/Documents/Arduino/libraries/InkplateLibrary/extras/fontconvert/fontc
 /tmp/fontconvert ~/Library/Fonts/FreeSans.otf 18 32 255 > fonts/FreeSans18pt8b.h
 ```
 
+Fonts too big for the GFX format (the clock digits, the theremin's note letters) are "big fonts": `tools/bigfontconvert.c` (build instructions at its top) writes them to `fonts/Big*.h`, drawn with `bigfont.h`.
+
 The titles and the settings menus' labels use **Born2bSporty** by JapanYoshi (BitFontMaker2, Creative Commons NonCommercial), converted at whole-number multiples of its pixel grid by `tools/pixelfontconvert.py` into `fonts/pixel/`.
 
 ### Characters and the Vifta arms
 
-The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image is stored run-length coded (transparent, white or black pixels, about a quarter of the size of plain bitmaps), so faces cover what's under them; the icons, battery and QR codes are packed the same way by `python3 tools/packimages.py`. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
+The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image is stored run-length coded (transparent, white or black pixels, about a quarter of the size of plain bitmaps), so faces cover what's under them; the icons and the battery are packed the same way by `python3 tools/packimages.py`. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
 
 ### Host tests
 

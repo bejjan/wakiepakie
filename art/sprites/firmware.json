@@ -24,14 +24,9 @@
       "shocked",
       "excited"
     ],
-    "3": [
-      "neutral",
-      "happy"
-    ],
     "4": [
       "neutral",
-      "sleeping",
-      "tired"
+      "sleeping"
     ]
   },
   "limbs": {

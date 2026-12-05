@@ -575,7 +575,7 @@ void drawBackButton(int16_t x, int16_t y, bool close)
 #include "art/images_packed.h" // the icons, run-length (tools/packimages.py)
 #include "runs.h"
 
-enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE, IK_BUG, IK_BELL_OFF };
+enum IconKind : uint8_t { IK_BELL, IK_SPEAKER, IK_NOTE, IK_SPARKLE, IK_CLOCK, IK_GLOBE, IK_SUN, IK_MOON, IK_CHECK, IK_UP, IK_DOWN, IK_ZZZ, IK_WIFI, IK_WIFI_OFF, IK_PHONE, IK_DOWNLOAD, IK_GEAR, IK_SUNRISE, IK_SUNSET, IK_MENU, IK_RESET, IK_PIN, IK_CLOSE, IK_FORWARD, IK_FACE, IK_BOLT, IK_PALETTE, IK_BUG, IK_BELL_OFF, IK_SHAKE, IK_HAND };
 
 struct IconBitmap
 {
@@ -597,6 +597,10 @@ static const IconBitmap ICON_BITMAPS[] = {
     {IK_PALETTE, 28, icon_palette_28},
     {IK_BUG, 36, icon_bug_36},
     {IK_BUG, 28, icon_bug_28},
+    {IK_SHAKE, 28, icon_shake_28}, // Update 46
+    {IK_SHAKE, 30, icon_shake_30},
+    {IK_HAND, 28, icon_hand_28},
+    {IK_HAND, 30, icon_hand_30},
     {IK_BELL_OFF, 36, icon_bell_off_36},
     {IK_BELL_OFF, 28, icon_bell_off_28},
     {IK_BELL, 28, icon_bell_28},
@@ -861,6 +865,31 @@ void iconBell(int16_t cx, int16_t cy, int16_t s, uint16_t color)
     fillRoundRectF(cx - s * 0.45f, cy + s * 0.15f, s * 0.9f, s * 0.10f, 2, color);
     display.fillCircle(cx, cy + s * 0.34f, s * 0.09f, color);
     display.fillCircle(cx, cy - s * 0.45f, s * 0.06f, color);
+}
+
+// Wave for light: an open palm (Icon/hand, design Update 46; 28 and 30 px).
+void iconHand(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconHand(lay(cx), lay(cy), s, color);
+        return;
+    }
+    drawIconBitmap(IK_HAND, cx, cy, s, color);
+}
+
+// Shake to snooze: a tilted bell between two motion arcs (Icon/shake, design
+// Update 46; 28 and 30 px).
+void iconShake(int16_t cx, int16_t cy, int16_t s, uint16_t color)
+{
+    if (layoutOn())
+    {
+        LayoutOff off;
+        iconShake(lay(cx), lay(cy), s, color);
+        return;
+    }
+    drawIconBitmap(IK_SHAKE, cx, cy, s, color);
 }
 
 void iconNote(int16_t cx, int16_t cy, int16_t s, uint16_t color)

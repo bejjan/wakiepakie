@@ -3,6 +3,7 @@
 // time-based behaviour every screen shares.
 
 #include "screens.h"
+#include "wave.h"
 #include "sprites.h"
 #include "weather.h"
 
@@ -58,15 +59,48 @@ bool nightWindow(int *start, int *end)
     return *start != *end;
 }
 
+// Set when the wake-up show ends: she's up, so the night is over for now.
+static unsigned long wokeAt = 0;
+
+void wokeUp()
+{
+    wokeAt = millis();
+    if (!wokeAt)
+        wokeAt = 1;
+}
+
+void forgetWokeUp()
+{
+    wokeAt = 0;
+}
+
+// After the show, the clock goes to the morning (dawn, or day if dawn is off)
+// for the dawn's length (an hour if it has none), even if it's still night by
+// the clock: a test alarm in the evening, or a night that ends later than the
+// alarm. Then the night comes back if it's still on.
+static bool justWokeUp()
+{
+    unsigned long span = (dawnMinutes ? dawnMinutes : 60) * 60000UL;
+    if (wokeAt && millis() - wokeAt < span)
+        return true;
+    wokeAt = 0;
+    return false;
+}
+
+static DayPhase nightPhase()
+{
+    return justWokeUp() ? (dawnMinutes ? PHASE_DAWN : PHASE_DAY) : PHASE_NIGHT;
+}
+
 DayPhase dayPhase(int m)
 {
     if (devMode && devPhase >= 0)
-        return (DayPhase)devPhase; // forced from the developer tools
+        return devPhase == PHASE_NIGHT ? nightPhase() : (DayPhase)devPhase; // forced from the developer tools
     int start, end;
     if (!nightWindow(&start, &end))
         return PHASE_DAY;
     if (inSpan(m, start, end))
-        return PHASE_NIGHT;
+        return nightPhase();
     if (duskMinutes && inSpan(m, start - duskMinutes, start))
         return PHASE_DUSK;
     if (dawnMinutes && inSpan(m, end, end + dawnMinutes))
@@ -135,7 +169,6 @@ void drawScreen(bool full)
     case SCR_LANGUAGE: drawLanguagePage(full); break;
     case SCR_NIGHT_MODE: drawNightModePage(full); break;
     case SCR_WIFI_OFF: drawWifiOffPage(full); break;
-    case SCR_WIFI_SETUP: drawWifiSetupPage(full); break;
     case SCR_WIFI_ON: drawWifiOnPage(full); break;
     case SCR_UPDATE: drawUpdatePage(full); break;
     case SCR_TESTS: drawTests(full); break;
@@ -156,6 +189,8 @@ void drawScreen(bool full)
     case SCR_WIFI_LIST: drawWifiListPage(full); break;
     case SCR_WIFI_KEYBOARD: drawWifiKeyboardPage(full); break;
     case SCR_ADVANCED: drawAdvancedPage(full); break;
+    case SCR_LIGHT: drawLightPage(full); break;
+    case SCR_THEREMIN: drawThereminPage(full); break;
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
@@ -163,10 +198,8 @@ void drawScreen(bool full)
 
 void goTo(ScreenId s, bool full)
 {
-    // Leaving the Wi-Fi pages: stop the setup portal, and let the radio go off again.
-    if (screen == SCR_WIFI_SETUP && s != SCR_WIFI_SETUP && s != SCR_WIFI_ON && wifiState() == WIFI_SETUP)
-        wifiStopSetup();
-    bool wifiPage = s == SCR_WIFI_ON || s == SCR_WIFI_SETUP || s == SCR_UPDATE;
+    // Leaving the Wi-Fi pages: let the radio go off again.
+    bool wifiPage = s == SCR_WIFI_ON || s == SCR_UPDATE;
     if ((screen == SCR_WIFI_ON || screen == SCR_UPDATE) && !wifiPage)
         wifiRelease();
     // Switching between light and dark screens gets a full refresh: show() sees to that.
@@ -198,6 +231,7 @@ void onTarget(uint8_t id)
 
 void screensTick()
 {
+    thereminTick();
     if (showActive())
     {
         showTick();
@@ -240,9 +274,10 @@ void screensTick()
         goTo(homeScreen());
     else if (screen == SCR_TOO_EARLY && inScreen > 10000)
         goTo(SCR_NIGHT);
-    else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY && screen != SCR_WIFI_SETUP &&
-             !isSetupScreen(screen) && millis() - lastInteraction > 120000)
-        goTo(homeScreen()); // two idle minutes on any other screen: back home
+    else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY &&
+             !isSetupScreen(screen) && setupDone && millis() - lastInteraction > 120000)
+        goTo(homeScreen()); // two idle minutes on any other screen: back home (not during setup,
+                            // whose Wi-Fi list and keyboard would lose their way back to it)
 
     if (m != lastMinute)
     {
@@ -725,7 +760,9 @@ void drawNight(bool full)
     iconSparkle(524, 205, 20, WHITE);
     iconSparkle(94, 394, 18, WHITE);
     iconSparkle(541, 432, 30, WHITE);
-    drawArt(ART_HEAD_ASLEEP_300, 150, 130, WHITE);
+    // Asleep - unless someone just waved by the side sensor and the light came
+    // up: then she's woken, bleary-eyed.
+    drawArt(waveAwake() ? ART_HEAD_SCRUNCH_300 : ART_HEAD_ASLEEP_300, 150, 130, WHITE);
 
     // The alarm, as an outlined button that opens set-alarm (E2).
     if (alarmEnabled)

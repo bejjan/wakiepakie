@@ -13,12 +13,12 @@
 
 static OtaState shownOta = OTA_IDLE; // the update state the page last showed
 static int shownProgress = -1;
-// Wi-Fi setup started from first-time setup (O2): it returns there, not to T4/T6.
+// The network list opened from first-time setup (O2): it returns there, not to T4/T6.
 static bool fromSetup = false;
 
 bool isTechScreen(ScreenId s)
 {
-    return s == SCR_TECH || s == SCR_NIGHT_MODE || s == SCR_WIFI_OFF || s == SCR_WIFI_SETUP || s == SCR_WIFI_ON ||
+    return s == SCR_TECH || s == SCR_LIGHT || s == SCR_NIGHT_MODE || s == SCR_WIFI_OFF || s == SCR_WIFI_ON ||
            s == SCR_UPDATE || s == SCR_LOCATION || s == SCR_CLOCK_SET || s == SCR_RESET || s == SCR_NIGHT_START ||
            s == SCR_NIGHT_END || s == SCR_WIFI_LIST || s == SCR_WIFI_KEYBOARD || s == SCR_ADVANCED || s == SCR_DEV_TOOLS;
 }
@@ -31,6 +31,8 @@ static void openWifi();
 
 static void iconWifiRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconWifi(cx, cy, s, c); }
 static void iconMoonRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconMoon(cx, cy, s, c, WHITE); }
+static void iconSunRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSun(cx, cy, s, c); }
+static void iconWaveRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconHand(cx, cy, s, c); }
 
 // One menu row; value nullptr: no pill.
 // One row at y (design coordinates); chevron: it opens another page.
@@ -86,7 +88,8 @@ void drawTechMenu(bool full)
     techRow(2, iconPin, S_TECH_LOCATION, CITIES[cityIndex].name, T_TECH_LOCATION);
     techRow(3, iconGlobe, S_SETTINGS_LANGUAGE, languageName(language), T_TECH_LANGUAGE);
     techRow(4, iconMoonRow, S_TECH_NIGHT, night, T_TECH_NIGHT);
-    techRow(5, iconGear, S_TECH_ADVANCED, devMode ? "DEV" : nullptr, T_TECH_ADVANCED);
+    techRow(5, iconSunRow, S_TECH_LIGHT, nullptr, T_TECH_LIGHT);
+    techRow(6, iconGear, S_TECH_ADVANCED, devMode ? "DEV" : nullptr, T_TECH_ADVANCED);
     show(full);
 }
 
@@ -117,6 +120,27 @@ static uint8_t nextDuration(uint8_t minutes)
 
 static void sunsetSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, false, c); }
 static void sunriseSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, true, c); }
+
+// ---- System -> Ljus: the sunrise light and the auto light ---------------------------
+
+void drawLightPage(bool full)
+{
+    titleBar(tr(S_LIGHT_TITLE));
+    // T11 (design Update 46): each switch with its explanation right under it.
+    // Rows at 108 / 258 / 408 in final coordinates (102 / 257 / 411 here), the
+    // text from 70 px below the row's top.
+    techRowAt(102, sunriseSmall, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_SUNRISE,
+              false);
+    techRowAt(257, iconSunRow, S_LIGHT_AUTO, tr(autoLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_AUTO, false);
+    techRowAt(411, iconWaveRow, S_LIGHT_WAVE, tr(waveLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_WAVE, false);
+    LayoutOff off;
+    display.setFont(&FreeSans12pt8b);
+    const Str HELP[] = {S_LIGHT_SUNRISE_HELP, S_LIGHT_AUTO_HELP, S_LIGHT_WAVE_HELP};
+    const int16_t ROW_Y[] = {108, 258, 408};
+    for (int i = 0; i < 3; i++)
+        textWrapped(tr(HELP[i]), 44, ROW_Y[i] + 70 + 17, 512, 28, 2); // + the font's ascent: a baseline
+    show(full);
+}
 
 // The timeline card: noon to noon, night black, dusk and dawn dithered.
 static void drawNightTimeline()
@@ -535,7 +559,7 @@ static void statusPanel(bool crossed, const char *title)
     printLeft(title, 164, 190);
 }
 
-// T4's status panel and "connect with your phone" button (also O2).
+// T4's status panel and its "pick a network" button (the list and keyboard, T5b/T5c).
 void drawWifiOffBody()
 {
     Str title = wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING
@@ -547,11 +571,11 @@ void drawWifiOffBody()
 
     fillRoundRectF(24, 384, 552, 96, 18, BLACK);
     display.setFont(&FreeSansBold24pt8b);
-    const char *label = tr(S_WIFI_CONNECT_PHONE);
+    const char *label = tr(S_WIFI_CONNECT_PICK);
     if (52 + textWidth(label) > 500)
         display.setFont(&FreeSans18pt8b);
     int16_t total = 52 + textWidth(label), left = 300 - total / 2;
-    iconPhone(left + 16, 432, 44, WHITE);
+    iconWifi(left + 16, 432, 40, WHITE);
     display.setTextColor(WHITE);
     printLeft(label, left + 52, 448);
     display.setTextColor(BLACK);
@@ -567,7 +591,7 @@ void drawWifiOffPage(bool full)
     show(full);
 }
 
-// ---- T5: setup with the phone --------------------------------------------------------------
+// ---- Buttons ---------------------------------------------------------------------------------
 
 void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
                            const char *label, uint8_t id)
@@ -583,65 +607,6 @@ void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int
 }
 
 static void iconWifiCrossed(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconWifi(cx, cy, s, c, true); }
-
-void drawWifiSetupPage(bool full)
-{
-    titleBar(tr(S_WIFI_TITLE));
-    drawPanel(24, 108, 544, 344);
-    WifiSetupStage stage = wifiSetupStage();
-    if (stage == SETUP_WAITING)
-    {
-        // The QR code joins the phone to the clock's setup network.
-        drawRunsBitmap(qr_wifi_setup, 56, 128, QR_WIFI_SETUP_SIZE, QR_WIFI_SETUP_SIZE, BLACK);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(WIFI_SETUP_SSID, 56 + QR_WIFI_SETUP_SIZE / 2, 330);
-        static const Str steps[3] = {S_WIFI_STEP1, S_WIFI_STEP2, S_WIFI_STEP3};
-        for (int i = 0; i < 3; i++)
-        {
-            int16_t y = 150 + i * 70;
-            gFillCircle(279, y, 16, BLACK);
-            char n[2] = {(char)('1' + i), 0};
-            display.setTextColor(WHITE);
-            display.setFont(&FreeSans12pt8b);
-            printCentered(n, 279, y + 8);
-            display.setTextColor(BLACK);
-            textWrapped(tr(steps[i]), 306, y + 6, 246, 26, 2);
-        }
-        char fallback[128];
-        snprintf(fallback, sizeof(fallback), tr(S_WIFI_NO_CAMERA), WIFI_SETUP_SSID, WIFI_SETUP_IP);
-        display.setFont(&FreeSans12pt8b);
-        textWrapped(fallback, 44, 392, 440, 26, 2);
-        iconPhone(522, 412, 44, BLACK);
-    }
-    else
-    {
-        // The phone is on the setup network: say so (iOS doesn't), and offer a second
-        // code that opens the page in the browser if the login sheet doesn't come.
-        bool page = stage == SETUP_PAGE_OPEN;
-        iconPhone(68, 170, 54, BLACK);
-        display.setFont(&FreeSansBold24pt8b);
-        textWrapped(tr(S_WIFI_PHONE_JOINED), 104, 168, 300, 40, 2);
-        display.setFont(&FreeSans18pt8b);
-        textWrapped(tr(page ? S_WIFI_PAGE_OPEN : S_WIFI_CLOSE_CAMERA), 48, 280, 300, 34, 4);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_WIFI_NO_PAGE), 470, 236, 190);
-        drawRunsBitmap(qr_portal_url, 470 - QR_PORTAL_URL_SIZE / 2, 254, QR_PORTAL_URL_SIZE, QR_PORTAL_URL_SIZE, BLACK);
-        printCentered(WIFI_SETUP_IP, 470, 412, 190);
-    }
-
-    Str status = wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING
-                 : stage == SETUP_WAITING        ? S_WIFI_WAITING
-                                                 : S_WIFI_PHONE_JOINED;
-    if (status != S_WIFI_PHONE_JOINED)
-    {
-        display.setFont(&FreeSans12pt8b);
-        printLeft(tr(status), 32, 484);
-    }
-    // The fallback: type the network in on the clock instead.
-    outlinedButton(24, 500, 360, 76, nullptr, tr(S_WIFI_TYPE_ON_CLOCK), T_WIFI_TYPE);
-    outlinedButton(400, 500, 176, 76, nullptr, tr(S_WIFI_CANCEL), T_WIFI_CANCEL);
-    show(full);
-}
 
 // ---- T6: Wi-Fi, connected -------------------------------------------------------------------
 
@@ -713,7 +678,7 @@ void drawWifiOnPage(bool full)
     snprintf(line, sizeof(line), tr(S_WIFI_LAST_SYNC), when);
     printLeft(line, 164, 302);
 
-    outlinedButton(24, 384, 266, 82, iconPhone, tr(S_WIFI_CHANGE), T_WIFI_CHANGE);
+    outlinedButton(24, 384, 266, 82, iconWifiRow, tr(S_WIFI_CHANGE), T_WIFI_CHANGE);
     outlinedButton(310, 384, 266, 82, iconWifiCrossed, tr(S_WIFI_FORGET), T_WIFI_FORGET);
 
     char ip[24];
@@ -880,10 +845,11 @@ static const Key *keyFor(uint8_t id)
     return key.halfUnits ? &key : nullptr;
 }
 
+// Wi-Fi is set up on the clock itself (T5b, T5c): pick a network the clock can see,
+// type its password. (There used to be a phone setup too, through a QR code and the
+// clock's own access point; it was removed, Update 45.)
 static void openWifiList()
 {
-    if (wifiState() == WIFI_SETUP)
-        wifiStopSetup(); // the networks it saw while setting up are kept
     if (wifiScannedCount() == 0)
         wifiScanNow();
     goTo(SCR_WIFI_LIST);
@@ -892,6 +858,8 @@ static void openWifiList()
 void drawWifiListPage(bool full)
 {
     titleBar(tr(S_WIFI_TITLE));
+    if (fromSetup)
+        setupProgressDots(2); // still in first-time setup: its Wi-Fi step, as on O2
     display.setFont(&FreeSans18pt8b);
     printLeft(tr(S_WIFI_PICK_QUESTION), 24, 128);
     int n = min(wifiScannedCount(), 6);
@@ -918,6 +886,8 @@ void drawWifiListPage(bool full)
 void drawWifiKeyboardPage(bool full)
 {
     titleBar(tr(S_WIFI_TITLE));
+    if (fromSetup)
+        setupProgressDots(2);
     LayoutOff off; // final coordinates: the keyboard uses the whole padded width
     char line[80];
     snprintf(line, sizeof(line), tr(S_WIFI_PASSWORD_FOR), typedSsid);
@@ -1019,7 +989,6 @@ static void keyboardTap(uint8_t id)
 }
 
 // The simulator has no wifi.cpp: without its own versions, there's nothing to list.
-__attribute__((weak)) WifiSetupStage wifiSetupStage() { return SETUP_WAITING; }
 __attribute__((weak)) int wifiScannedCount() { return 0; }
 __attribute__((weak)) const char *wifiScannedName(int) { return ""; }
 __attribute__((weak)) void wifiScanNow() {}
@@ -1063,6 +1032,7 @@ void drawDevToolsPage(bool full)
     techRow(3, iconSpeaker, S_DEV_TESTS, nullptr, T_DEV_TESTS);
     // Kompis's weather moods (Update 40), without waiting for the weather.
     techRowAt(102 + 70 * 4, iconSun, S_DEV_WEATHER, weatherName(devWeather), T_DEV_WEATHER, false);
+    techRow(5, iconNote, S_DEV_THEREMIN, nullptr, T_DEV_THEREMIN);
     show(full);
 }
 
@@ -1079,34 +1049,22 @@ static void openWifi()
         goTo(SCR_WIFI_OFF);
 }
 
-static void openSetup()
-{
-    wifiStartSetup(); // scans for networks first (a few seconds)
-    goTo(SCR_WIFI_SETUP);
-}
-
-void openWifiSetupFromSetup()
+// First-time setup's Wi-Fi (O2 "JA!"): pick the network and type its password on
+// the clock (T5b, T5c), no phone. Connected, it goes on to the city (O3); back
+// goes to the Wi-Fi question.
+void openWifiListFromSetup()
 {
     fromSetup = true;
-    wifiAskCity(true); // the phone page asks for the city too
-    openSetup();
+    openWifiList();
 }
 
-// The simulator has no wifi.cpp; without its own, the phone page just doesn't ask.
-__attribute__((weak)) void wifiAskCity(bool) {}
-
-// Leaving the phone setup (T5): back to where it was opened from.
+// Leaving the network list: back to where it was opened from.
 static void leaveWifiSetup(bool connected)
 {
-    wifiAskCity(false);
     if (fromSetup)
     {
         fromSetup = false;
-        // Connected: the city came from the phone and the time comes over Wi-Fi,
-        // so O3 and O4 are skipped. Not connected: back to the Wi-Fi question.
-        if (connected)
-            setupCityFromPhone();
-        goTo(connected ? SCR_SETUP_ALARM : SCR_SETUP_WIFI);
+        goTo(connected ? SCR_SETUP_LOCATION : SCR_SETUP_WIFI);
     }
     else if (connected)
         goTo(SCR_WIFI_ON);
@@ -1144,21 +1102,7 @@ void techTick()
             goTo(SCR_WIFI_ON);
         return;
     }
-    if (screen == SCR_WIFI_SETUP)
-    {
-        if (st == WIFI_CONNECTED)
-            leaveWifiSetup(true);
-        else if (st == WIFI_IDLE)
-        {
-            if (fromSetup)
-                leaveWifiSetup(wifiHasCredentials() && !wifiLastAttemptFailed());
-            else
-                goTo(wifiHasCredentials() && !wifiLastAttemptFailed() ? SCR_WIFI_ON : SCR_WIFI_OFF);
-        }
-        else
-            drawScreen(false);
-    }
-    else if (screen == SCR_WIFI_OFF && st == WIFI_CONNECTED)
+    if (screen == SCR_WIFI_OFF && st == WIFI_CONNECTED)
         goTo(SCR_WIFI_ON);
     else
         drawScreen(false);
@@ -1170,11 +1114,6 @@ void techTarget(uint8_t id)
     {
         if (screen == SCR_TECH)
             goTo(SCR_SETTINGS);
-        else if (screen == SCR_WIFI_SETUP)
-        {
-            wifiStopSetup();
-            leaveWifiSetup(false);
-        }
         else if (screen == SCR_NIGHT_START || screen == SCR_NIGHT_END)
             goTo(SCR_NIGHT_MODE);
         else if (screen == SCR_WIFI_KEYBOARD)
@@ -1207,6 +1146,19 @@ void techTarget(uint8_t id)
             goTo(SCR_LANGUAGE);
         else if (id == T_TECH_NIGHT)
             goTo(SCR_NIGHT_MODE);
+        else if (id == T_TECH_LIGHT)
+            goTo(SCR_LIGHT);
+        break;
+
+    case SCR_LIGHT:
+        if (id == T_LIGHT_SUNRISE)
+            sunriseLight = !sunriseLight;
+        else if (id == T_LIGHT_AUTO)
+            autoLight = !autoLight;
+        else if (id == T_LIGHT_WAVE)
+            waveLight = !waveLight;
+        saveSettings();
+        drawScreen(false);
         break;
 
     case SCR_ADVANCED:
@@ -1238,12 +1190,15 @@ void techTarget(uint8_t id)
         else if (id == T_DEV_PHASE)
         {
             devPhase = devPhase >= PHASE_DAWN ? -1 : devPhase + 1; // auto, day, dusk, night, dawn
+            forgetWokeUp(); // so a forced night shows as night
             drawScreen(false);
         }
         else if (id == T_DEV_START_ALARM)
             showStart();
         else if (id == T_DEV_TESTS)
             goTo(SCR_TESTS);
+        else if (id == T_DEV_THEREMIN)
+            openTheremin(screen);
         else if (id == T_DEV_WEATHER)
         {
             devWeather = devWeather >= WEATHER_SNOW ? -1 : devWeather + 1; // auto, none, sun, clouds, rain, snow
@@ -1287,17 +1242,7 @@ void techTarget(uint8_t id)
 
     case SCR_WIFI_OFF:
         if (id == T_WIFI_CONNECT)
-            openSetup();
-        break;
-
-    case SCR_WIFI_SETUP:
-        if (id == T_WIFI_CANCEL)
-        {
-            wifiStopSetup();
-            leaveWifiSetup(false);
-        }
-        else if (id == T_WIFI_TYPE)
-            openWifiList(); // the fallback: type it in on the clock
+            openWifiList();
         break;
 
     case SCR_WIFI_LIST:
@@ -1368,7 +1313,7 @@ void techTarget(uint8_t id)
 
     case SCR_WIFI_ON:
         if (id == T_WIFI_CHANGE)
-            openSetup();
+            openWifiList();
         else if (id == T_WIFI_FORGET)
         {
             wifiForget();

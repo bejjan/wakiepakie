@@ -24,11 +24,9 @@ enum ArtId : uint8_t
     ART_HEAD_ASLEEP_160,
     ART_HEAD_THINKING, // O2 "Ska vi använda Wi-Fi?": thinking
     // Small faces.
-    ART_VOL1,
-    ART_VOL2,
-    ART_VOL3,
-    ART_VOL4,
-    ART_VOL5,
+    ART_VOL_OFF, // G2a: off, low, normal
+    ART_VOL_LOW,
+    ART_VOL_NORMAL,
     ART_WILD_LUGN,
     ART_WILD_BUSIG,
     ART_WILD_VILD,

@@ -12,9 +12,13 @@
 //   top). The library's straight-line formula is wrong, and above ~1200 Hz it
 //   gives negative settings that the driver silently ignores.
 //
-// There is no hardware volume control, so "volume" here is done by switching
-// the tone on and off in a short cycle (CHOP_PERIOD_MS): the shorter the
-// on-time, the quieter it sounds - and the buzzier.
+// There is no hardware volume control, so "low" volume is done by switching
+// the tone on and off in a short cycle (CHOP_PERIOD_MS), on half the time.
+// Every switch-on restarts the pitch chip at its middle setting until the
+// pitch is written again, so each pulse starts with a short blip at the wrong
+// pitch: with shorter on-times (there used to be five levels) that blip
+// became most of the sound. Half on is as quiet as it gets while staying a
+// tune. Off plays nothing at all.
 //
 // A FreeRTOS task owns the buzzer and plays Step sequences, so the rest of the
 // app never blocks on sound.
@@ -22,8 +26,8 @@
 #include "app.h"
 
 static const uint8_t CHOP_PERIOD_MS = 6;
-// On-time per period for volume levels 1..5 (level 5 = continuous).
-static const uint8_t CHOP_ON_MS[VOLUME_MAX + 1] = {0, 1, 2, 3, 4, 6};
+// On-time per period for off, low and normal (normal = continuous).
+static const uint8_t CHOP_ON_MS[VOLUME_NORMAL + 1] = {0, 3, 6};
 
 static portMUX_TYPE audioMux = portMUX_INITIALIZER_UNLOCKED;
 static const Step *pendingSeq = nullptr;
@@ -31,7 +35,7 @@ static int pendingLen = 0;
 static bool pendingLoop = false;
 static volatile uint32_t pendingGen = 0;
 static volatile bool playing = false;
-static volatile uint8_t volume = VOLUME_MAX;
+static volatile uint8_t volume = VOLUME_NORMAL;
 
 static bool enabled = false;
 static uint16_t currentHz = 0;
@@ -157,12 +161,14 @@ static void audioTask(void *)
                     continue;
                 }
             }
-            setTone(seq[idx].hz);
+            setTone(volume == VOLUME_OFF ? 0 : seq[idx].hz); // off: the steps still take their time
             stepEnd = now + seq[idx].ms;
         }
 
-        if (currentHz == 0)
+        if (currentHz == 0 || volume == VOLUME_OFF)
         {
+            if (currentHz)
+                setTone(0); // turned off in the middle of a note
             vTaskDelay(1);
             continue;
         }
@@ -200,6 +206,38 @@ void audioRawTone(uint8_t wiper, uint16_t ms)
     display.i2cUnlock();
 }
 
+// The theremin: hold one pitch until the next call (0 = silent), bypassing the
+// audio task the way audioRawTone() does. Call audioStop() first.
+void audioHoldTone(uint16_t hz)
+{
+    static bool on = false;
+    display.i2cLock();
+    if (!hz)
+    {
+        if (on)
+            display.expander1.digitalWrite(BUZZ_EN, HIGH);
+        on = false;
+    }
+    else
+    {
+        if (!on)
+        {
+            display.expander1.digitalWrite(BUZZ_EN, LOW); // also powers the pitch chip
+            delayMicroseconds(200);
+            on = true;
+        }
+        uint8_t want = pitchSetting(hz);
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            buzzerSetWiper(want);
+            if (buzzerReadWiper() == want)
+                break;
+            delayMicroseconds(300);
+        }
+    }
+    display.i2cUnlock();
+}
+
 void audioBegin()
 {
     display.buzzer.init(); // starts the library's pitch-chip driver, used via buzzerSetWiper()
@@ -212,7 +250,7 @@ void audioBegin()
 
 void audioSetVolume(uint8_t level)
 {
-    volume = constrain(level, VOLUME_MIN, VOLUME_MAX);
+    volume = min(level, VOLUME_NORMAL);
 }
 
 uint8_t audioGetVolume()

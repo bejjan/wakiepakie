@@ -25,6 +25,9 @@ enum DayPhase : uint8_t
     PHASE_DAWN,
 };
 DayPhase dayPhase(int minuteOfDay);
+// The wake-up show ended: night counts as morning for a while (see dayPhase).
+void wokeUp();
+void forgetWokeUp();
 // Night mode on every screen (design Update 13): at night, the screens she can
 // open are drawn white on black (the frame is inverted in show()). Not the
 // night screens themselves, the wake-up show or first-time setup.
@@ -76,9 +79,13 @@ void drawNightTimePage(bool full); // T3b / T3c
 void drawWifiListPage(bool full);     // T5b
 void drawWifiKeyboardPage(bool full); // T5c
 void drawAdvancedPage(bool full);     // System -> Avancerat
+void drawLightPage(bool full);        // System -> Ljus
+void drawThereminPage(bool full);     // theremin.cpp
+void openTheremin(ScreenId from);     // the theremin screen; back goes to `from`
+ScreenId thereminParent();
+void thereminTick();                  // from screensTick: redraws, and stops when the screen is left
 void drawDevToolsPage(bool full);     // developer tools
 void drawWifiOffPage(bool full);
-void drawWifiSetupPage(bool full);
 void drawWifiOnPage(bool full);
 void drawUpdatePage(bool full);
 void drawLocationPage(bool full);
@@ -88,8 +95,8 @@ void techTarget(uint8_t id);
 bool isTechScreen(ScreenId s);
 void techTick(); // follows Wi-Fi state changes on the Wi-Fi pages
 // Pieces first-time setup shares with TEKNIK.
-void drawWifiOffBody();               // T4's status panel and phone button
-void openWifiSetupFromSetup();        // T5, returning to O3 (connected) or O2
+void drawWifiOffBody();               // T4's status panel and "pick a network" button
+void openWifiListFromSetup();         // T5b/T5c, returning to O3 (connected) or O2
 void drawCityRows(int16_t y0, int16_t pitch, int16_t h); // T8's city list
 void clockEditBegin();                // the T9 columns start from the RTC
 bool clockEditTarget(uint8_t id);     // a column's up/down; false if not one
@@ -104,7 +111,7 @@ bool isSetupScreen(ScreenId s);
 void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
 void setupTick();
-void setupCityFromPhone(); // the phone page set the city: O5's back goes to O2
+void setupProgressDots(int step); // the dots at the top right (O2 = step 2), for T5b/T5c in setup
 
 // Today's sunrise and sunset at the chosen place (clock_faces.cpp, cached per day).
 SunTimes todaysSun();

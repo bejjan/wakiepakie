@@ -44,22 +44,27 @@ enum Lang : uint8_t
     X(TIME_LEFT_H, "%d tim", "%d h")                                                                               \
     X(TIME_LEFT_M, "%d min", "%d min")                                                                             \
     /* Wake-up show (I1-I6) */                                                                                     \
-    X(SHOW_PSST, "psst…\nklockan är %s!", "psst…\nit's %s o'clock!")                                               \
+    X(SHOW_PSST, "psst… klockan är %s!", "psst… it's %s o'clock!")                                                 \
     X(SHOW_SHOUT, "GOD MORRRGON!!!", "GOOD MORNIIIING!!")                                                          \
     X(SHOW_SHOUT_ALT, "UPP OCH HOPPA, SÖMNTUTA!", "RISE AND SHINE, SLEEPYHEAD!")                                                         \
     X(SHOW_WAKE, "VAAAKNA!!!", "WAAAKE UUUP!!")                                                                    \
     X(SHOW_UP, "UPP! UPP! UPP!", "UP! UP! UP!")                                                                    \
     X(SHOW_BOING, "BOING!", "BOING!")                                                                              \
-    X(SHOW_HIGHFIVE, "GE MIG FEM!", "HIGH FIVE ME!")                                                               \
-    X(SHOW_SNOOZE_BUTTON, "5 till", "5 more")                                                                      \
+    X(SHOW_HIGHFIVE, "GE MIG 3 HIGH FIVES!", "GIVE ME 3 HIGH FIVES!")                                              \
+    X(SHOW_TWO_MORE, "TVÅ TILL!", "TWO MORE!")                                                                     \
+    X(SHOW_ONE_MORE, "EN TILL!", "ONE MORE!")                                                                      \
+    X(SHOW_SNOOZE_BUTTON, "Snooza", "Snooze")                                                                      \
+    X(SHOW_SNOOZE_MORE, "fem minuter till", "five more minutes")                                                   \
+    /* The theremin (a toy, from the developer tools) */                                                         \
+    X(THEREMIN_TITLE, "THEREMIN", "THEREMIN")                                                                      \
+    X(THEREMIN_HINT, "Vifta med handen vid sensorn på sidan av klockan",                                           \
+      "Wave your hand by the sensor on the side of the clock")                                                     \
+    X(DEV_THEREMIN, "Theremin", "Theremin")                                                                        \
     X(SHOW_SNOOZING, "OK… fem minuter till…", "OK… five more minutes…")                                            \
     X(SHOW_DONE, "DU ÄR UPPE!", "YOU'RE UP!")                                                                      \
-    X(SHOW_STREAK, "%d morgnar i rad!", "%d mornings in a row!")                                                   \
-    X(SHOW_STREAK_ONE, "1 morgon i rad!", "1 morning in a row!")                                                   \
     /* Settings (G2) */                                                                                            \
     X(SETTINGS_MENU_TITLE, "INSTÄLLNINGAR!", "SETTINGS!")                                                          \
     X(SETTINGS_VOLUME, "Volym", "Volume")                                                                          \
-    X(SETTINGS_VOLUME_VALUE, "%d av 5", "%d of 5")                                                                 \
     X(SETTINGS_TUNE, "Melodi", "Tune")                                                                             \
     X(SETTINGS_WILD, "Hur vild?", "How wild?")                                                                     \
     X(SETTINGS_WILD_CALM, "Lugn", "Calm")                                                                          \
@@ -68,13 +73,18 @@ enum Lang : uint8_t
     X(SETTINGS_CLOCK, "Utseende", "Appearance")                                                                    \
     X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
+    X(SETTINGS_SHAKE, "Skaka = zzz", "Shake = zzz")                                                                   \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
     X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Settings pages (G2a-G2e) */                                                                                 \
     X(VOLUME_TITLE, "HUR HÖGT?", "HOW LOUD?")                                                                      \
     X(VOLUME_QUESTION, "Hur högt ska jag skrika?", "How loud should I shout?")                                     \
-    X(VOLUME_LOW, "viska", "whisper")                                                                              \
-    X(VOLUME_HIGH, "SKRIK!", "SHOUT!")                                                                             \
+    X(VOLUME_OFF, "Av", "Off")                                                                                     \
+    X(VOLUME_LOW, "Låg", "Low")                                                                                    \
+    X(VOLUME_NORMAL, "Normal", "Normal")                                                                           \
+    X(VOLUME_OFF_SUB, "tyst", "silent")                                                                            \
+    X(VOLUME_LOW_SUB, "viska", "whisper")                                                                          \
+    X(VOLUME_NORMAL_SUB, "SKRIK!", "SHOUT!")                                                                       \
     X(VOLUME_TEST, "Testa!", "Test!")                                                                              \
     X(TUNE_TITLE, "VILKEN LÅT?", "WHICH TUNE?")                                                                    \
     X(TUNE_PLAY, "Spela!", "Play!")                                                                                \
@@ -123,6 +133,16 @@ enum Lang : uint8_t
     X(TECH_LOCATION, "Plats", "Location")                                                                          \
     X(TECH_RESET, "Återställ", "Reset")                                                                            \
     X(TECH_ADVANCED, "Avancerat", "Advanced")                                                                      \
+    X(TECH_LIGHT, "Ljus", "Light")                                                                                 \
+    X(LIGHT_TITLE, "LJUS", "LIGHT")                                                                                \
+    X(LIGHT_AUTO, "Auto-ljus", "Auto light")                                                                       \
+    X(LIGHT_WAVE, "Vinka = ljus", "Wave for light")                                                                \
+    X(LIGHT_WAVE_HELP, "Vinka vid sensorn på sidan av klockan så tänds lampan.",                                    \
+      "Wave by the sensor on the side of the clock and the light comes on.")                                       \
+    X(LIGHT_SUNRISE_HELP, "Lampan tänds sakta när väckarklockan ringer.",                                          \
+      "The light slowly comes on when the alarm goes off.")                                                        \
+    X(LIGHT_AUTO_HELP, "När klockan laddas följer lampan rummet: ett svagt sken i mörkret, av i dagsljus.",       \
+      "While it's charging, the light follows the room: a soft glow in the dark, off in daylight.")               \
     X(ADVANCED_TITLE, "AVANCERAT", "ADVANCED")                                                                     \
     X(DEV_MODE, "Utvecklarläge", "Developer mode")                                                                 \
     X(DEV_TOOLS, "Utvecklarverktyg", "Developer tools")                                                            \
@@ -166,7 +186,7 @@ enum Lang : uint8_t
     X(SETUP_WIFI_QUESTION, "Ska vi använda Wi-Fi?", "Shall we use Wi-Fi?")                                         \
     X(SETUP_WIFI_WHY, "Då ställer jag klockan och hittar\nvar du bor, helt själv!", "Then I set the clock and find\nwhere you live, all by myself!")\
     X(SETUP_WIFI_YES, "JA!", "YES!")                                                                               \
-    X(SETUP_WIFI_YES_SUB, "med telefonen", "with your phone")                                                      \
+    X(SETUP_WIFI_YES_SUB, "välj nätverk", "pick your network")                                                     \
     X(SETUP_WIFI_NO, "NEJ TACK", "NO THANKS")                                                                      \
     X(SETUP_WIFI_NO_SUB, "utan Wi-Fi", "without Wi-Fi")                                                            \
     X(SETUP_WHERE, "VAR BOR DU?", "YOUR TOWN?")                                                            \
@@ -180,19 +200,8 @@ enum Lang : uint8_t
     X(WIFI_CONNECTING, "Ansluter…", "Connecting…")                                                                 \
     X(WIFI_FAILED, "Kunde inte ansluta", "Couldn't connect")                                                       \
     X(WIFI_WHY, "Anslut till Wi-Fi så ställer klockan tiden själv och kan uppdateras i framtiden.", "Connect to Wi-Fi and the clock sets its own time and can be updated in the future.")\
-    X(WIFI_CONNECT_PHONE, "Anslut med telefonen", "Connect with your phone")                                       \
+    X(WIFI_CONNECT_PICK, "Välj nätverk", "Pick a network")                                                         \
     X(WIFI_OFFLINE_OK, "Inget Wi-Fi? Klockan fungerar ändå.", "No Wi-Fi? The clock still works.")                  \
-    X(WIFI_STEP1, "Skanna koden med telefonen", "Scan the code with your phone")                                   \
-    X(WIFI_STEP2, "Välj ditt Wi-Fi och skriv lösenordet", "Pick your Wi-Fi and type the password")                 \
-    X(WIFI_STEP3, "Klart! Klockan ansluter själv", "Done! The clock connects by itself")                           \
-    X(WIFI_NO_CAMERA, "Ingen kamera? Anslut till nätet \"%s\" och gå till %s", "No camera? Join the network \"%s\" and go to %s")\
-    X(WIFI_WAITING, "Väntar på telefonen…", "Waiting for the phone…")                                              \
-    X(WIFI_CANCEL, "Avbryt", "Cancel")                                                                             \
-    X(WIFI_PHONE_JOINED, "Telefonen är ansluten!", "Your phone is connected!")                                     \
-    X(WIFI_CLOSE_CAMERA, "Stäng kameran. Då öppnas en sida på telefonen.", "Close the camera. A page opens on your phone.")\
-    X(WIFI_NO_PAGE, "Ingen sida? Skanna den här:", "No page? Scan this:")                                          \
-    X(WIFI_PAGE_OPEN, "Fyll i ditt Wi-Fi på telefonen.", "Fill in your Wi-Fi on the phone.")                       \
-    X(WIFI_TYPE_ON_CLOCK, "Skriv in på klockan", "Type it on the clock")                                           \
     X(WIFI_PICK_QUESTION, "Vilket är ditt Wi-Fi?", "Which is your Wi-Fi?")                                         \
     X(WIFI_RESCAN_BUTTON, "Sök igen", "Search again")                                                              \
     X(WIFI_NO_NETWORKS, "Hittar inga nätverk.", "No networks found.")                                              \
@@ -207,13 +216,6 @@ enum Lang : uint8_t
     X(WIFI_NEVER, "aldrig", "never")                                                                               \
     X(WIFI_CHANGE, "Byt nätverk", "Change network")                                                                \
     X(WIFI_FORGET, "Glöm", "Forget")                                                                               \
-    X(PORTAL_OTHER, "Annat nätverk (namn):", "Other network (name):")                                              \
-    X(PORTAL_PASSWORD, "Lösenord:", "Password:")                                                                   \
-    X(PORTAL_SAVE, "Spara", "Save")                                                                                \
-    X(PORTAL_WHERE, "Var bor du?", "Where do you live?")                                                           \
-    X(PORTAL_WHERE_HINT, "Så vet klockan när solen går upp och ner.", "So the clock knows when the sun rises and sets.")\
-    X(PORTAL_RESCAN, "Sök igen", "Scan again")                                                                     \
-    X(PORTAL_SAVED, "Klart! Klockan ansluter nu. Du kan stänga sidan.", "Done! The clock is connecting now. You can close this page.")\
     /* Update (T7): OTA is designed, not built yet */                                                              \
     X(UPDATE_TITLE, "UPPDATERING", "UPDATE")                                                                       \
     X(UPDATE_CURRENT, "Du har %s", "You have %s")                                                                  \
@@ -235,7 +237,6 @@ enum Lang : uint8_t
     X(DEMO_3BIT_FPS, "%lu ms/bild  (%.1f fps)", "%lu ms/frame  (%.1f fps)")                                        \
     /* Sound demo */                                                                                               \
     X(SOUND_DEMO_HEADER, "Ljuddemo  %d/%d", "Sound demo  %d/%d")                                                   \
-    X(VOLUME_OF, "Volym %d/%d", "Volume %d/%d")                                                                    \
     X(TAP_TO_STOP, "Tryck för att stoppa", "Tap to stop")                                                          \
     X(SND_RANGE, "Omfång", "Range")                                                                                \
     X(SND_RANGE_1, "Två oktaver, E5 till E7", "Two octaves, E5 to E7")                                             \
@@ -252,7 +253,6 @@ enum Lang : uint8_t
     X(SND_TRILL_2, "sedan en darrig", "a wobbly one")                                                              \
     X(SND_BIRDS, "Fåglar", "Birds")                                                                                \
     X(SND_BIRDS_1, "Kvitter kvitter", "Chirp chirp")                                                               \
-    X(SND_LEVEL, "Nivå %d av %d", "Level %d of %d")                                                                \
     X(SND_ALWAYS_ON, "(alltid på)", "(always on)")                                                                 \
     X(SND_PULSED, "(slås av och på)", "(switched on and off)")                                                     \
     X(SND_TUNE, "En melodi", "A tune")                                                                             \

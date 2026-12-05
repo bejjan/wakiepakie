@@ -4,6 +4,8 @@
 #include "art/images_packed.h" // the battery, run-length (tools/packimages.py)
 #include "runs.h"
 
+#include <Preferences.h>
+
 // The 4TEMPERA's battery; the gauge uses it to compute the state of charge.
 static const uint16_t BATTERY_CAPACITY_MAH = 1200;
 static const unsigned long POLL_MS = 60000;
@@ -133,4 +135,96 @@ void batteryPrintStatus()
     display.i2cUnlock();
     static const char *const NAMES[] = {"none", "charging", "low", "1/4", "2/4", "3/4", "4/4"};
     Serial.printf("Battery: %d %%, %d mV, %d mA, icon %s\n", soc, mv, ma, NAMES[icon]);
+}
+
+// ---- Measuring the drain (serial "Q batt") ----------------------------------------
+//
+// While the clock runs on its battery (the gauge's average current is negative),
+// it is sampled every 2 s and added up. The totals are saved every 30 s, so they
+// survive the restart that plugging the USB cable back in can cause. "Q batt"
+// prints them, "Q batt clear" starts over. The gauge averages over about a
+// second, so short peaks (a redraw) are only partly caught.
+
+struct Drain
+{
+    uint32_t samples;
+    int32_t sumMa;
+    int16_t minMa, maxMa; // most negative, least negative
+    uint16_t mvFirst, mvLast;
+    uint8_t socFirst, socLast;
+};
+
+static Drain drain;
+static bool drainLoaded = false;
+static unsigned long lastDrainSample = 0, lastDrainSave = 0;
+static int lastMa = 0; // the last average current read, for power.cpp
+
+int batteryLastMa()
+{
+    return lastMa;
+}
+static Preferences drainStore;
+
+static void loadDrain()
+{
+    if (drainLoaded)
+        return;
+    drainLoaded = true;
+    drainStore.begin("wakiebatt", false);
+    if (drainStore.getBytes("drain", &drain, sizeof(drain)) != sizeof(drain))
+        memset(&drain, 0, sizeof(drain));
+}
+
+void batteryDrainTick()
+{
+    if (!present || millis() - lastDrainSample < 2000)
+        return;
+    lastDrainSample = millis();
+    display.i2cLock();
+    int ma = display.battery.current(AVG), mv = display.battery.voltage(), soc = display.battery.soc();
+    display.i2cUnlock();
+    lastMa = mv < 2500 ? 0 : ma;
+    if (ma >= 0 || mv < 2500)
+        return; // charging, on USB, or no cell
+    loadDrain();
+    if (drain.samples == 0)
+    {
+        drain.minMa = drain.maxMa = ma;
+        drain.mvFirst = mv;
+        drain.socFirst = soc;
+    }
+    drain.samples++;
+    drain.sumMa += ma;
+    drain.minMa = min((int)drain.minMa, ma);
+    drain.maxMa = max((int)drain.maxMa, ma);
+    drain.mvLast = mv;
+    drain.socLast = soc;
+    if (millis() - lastDrainSave > 30000)
+    {
+        lastDrainSave = millis();
+        drainStore.putBytes("drain", &drain, sizeof(drain));
+    }
+}
+
+void batteryDrainPrint(bool clear)
+{
+    loadDrain();
+    if (clear)
+    {
+        memset(&drain, 0, sizeof(drain));
+        drainStore.putBytes("drain", &drain, sizeof(drain));
+        Serial.println("Battery drain: cleared");
+        return;
+    }
+    if (!drain.samples)
+    {
+        Serial.println("Battery drain: nothing measured on battery yet");
+        return;
+    }
+    float avg = (float)drain.sumMa / drain.samples;
+    Serial.printf("Battery drain: %lu samples (~%lu s on battery), average %.1f mA (from %d to %d mA), "
+                  "%u -> %u mV, %u -> %u %%; %u mAh would last ~%.0f h\n",
+                  (unsigned long)drain.samples, (unsigned long)drain.samples * 2, avg, drain.maxMa, drain.minMa,
+                  drain.mvFirst, drain.mvLast, drain.socFirst, drain.socLast, BATTERY_CAPACITY_MAH,
+                  avg < 0 ? BATTERY_CAPACITY_MAH / -avg : 0.0f);
 }

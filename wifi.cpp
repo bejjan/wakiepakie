@@ -22,7 +22,11 @@ static uint32_t lastSync = 0;
 static const int MAX_SCANNED = 16;
 static String scanned[MAX_SCANNED];
 static int scannedCount = 0;
-static void scan();
+static bool scanning = false; // an async scan is running (the radio is on for it)
+static unsigned long scanStartedAt = 0;
+static const unsigned long SCAN_TIMEOUT_MS = 10000;
+static bool scanRetried = false; // this scan is the second try
+static void collectScan(int n);
 
 static void setState(WifiState s)
 {
@@ -35,6 +39,7 @@ static void setState(WifiState s)
 
 static void radioOff()
 {
+    scanning = false; // turning the radio off ends a scan too
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
 }
@@ -95,15 +100,61 @@ const char *wifiScannedName(int i)
     return i >= 0 && i < scannedCount ? scanned[i].c_str() : "";
 }
 
-void wifiScanNow()
+// Starts a scan in the background; wifiTick collects it (3-4 s later). The pages draw
+// straight away and show "looking" while wifiScanning().
+static bool startScan()
 {
-    if (state == WIFI_CONNECTING || state == WIFI_CONNECTED)
-        return;
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
-    scan();
-    radioOff();
-    changed = true;
+    if (WiFi.scanNetworks(true) == WIFI_SCAN_FAILED)
+    {
+        radioOff();
+        Serial.println("Wi-Fi: scan failed to start");
+        return false;
+    }
+    scanning = true;
+    scanStartedAt = millis();
+    return true;
+}
+
+void wifiScanStart()
+{
+    if (scanning || state == WIFI_CONNECTING || state == WIFI_CONNECTED)
+        return;
+    scanRetried = false;
+    startScan();
+}
+
+bool wifiScanning()
+{
+    return scanning;
+}
+
+// Scans take 3.4-3.8 s here, but the first one after a restart can run past the core's
+// own limit (20 x 300 ms per channel = 6 s): scanComplete() then says "failed" until the
+// scan finishes late and reports after all. So a "failed" before our own limit is waited
+// out, and a scan that ends with nothing is tried once more before the list says so.
+static void scanTick()
+{
+    if (!scanning)
+        return;
+    int n = WiFi.scanComplete();
+    unsigned long took = millis() - scanStartedAt;
+    if (n < 0 && took < SCAN_TIMEOUT_MS)
+        return; // running, or past the core's limit and not reported yet
+    if (n >= 0)
+        collectScan(n);
+    Serial.printf("Wi-Fi: scan %s in %lu ms, %d networks\n", n < 0 ? "gave up" : "done", took, n < 0 ? 0 : n);
+    WiFi.scanDelete();
+    if (state == WIFI_IDLE)
+        radioOff(); // also ends the scan
+    scanning = false;
+    if (n <= 0 && !scanRetried && state == WIFI_IDLE)
+    {
+        scanRetried = true;
+        Serial.println("Wi-Fi: nothing found, scanning again");
+        startScan(); // the list keeps saying "looking"
+    }
 }
 
 void wifiUseNetwork(const char *ssid, const char *pass)
@@ -132,6 +183,8 @@ void wifiConnect(bool keep)
     if (showActive() || !wifiHasCredentials() || state == WIFI_CONNECTING ||
         state == WIFI_CONNECTED)
         return;
+    if (scanning)
+        radioOff(); // joining needs the radio to itself
     failed = false;
     synced = false;
     WiFi.persistent(false); // the credentials live in our own Preferences only
@@ -157,9 +210,8 @@ static void writeRtc(time_t now)
 
 // ---- Scanning ------------------------------------------------------------------------
 
-static void scan()
+static void collectScan(int n)
 {
-    int n = WiFi.scanNetworks();
     scannedCount = 0;
     // Strongest first, without duplicates or hidden networks.
     for (int pass = 0; pass < n && scannedCount < MAX_SCANNED; pass++)
@@ -178,7 +230,6 @@ static void scan()
             break;
         scanned[scannedCount++] = WiFi.SSID(best);
     }
-    WiFi.scanDelete();
 }
 
 void wifiForget()
@@ -211,6 +262,7 @@ void wifiBegin()
 
 void wifiTick()
 {
+    scanTick();
     // Never during the wake-up show.
     if (showActive() && (state == WIFI_CONNECTING || state == WIFI_CONNECTED))
     {

@@ -15,19 +15,44 @@ bool isSetupScreen(ScreenId s)
     return s >= SCR_SETUP_LANGUAGE && s <= SCR_SETUP_DONE;
 }
 
-// Seven dots at the top right, filled up to the current step (O1 = 0).
+// Replayed from the developer tools: every step is shown, Wi-Fi too, even with a network saved.
+static bool rehearsing = false;
+
+void setupRehearse()
+{
+    rehearsing = true;
+}
+
+// A saved network skips the Wi-Fi question (O2), except in a replay.
+static bool skipWifiStep()
+{
+    return wifiHasCredentials() && !rehearsing;
+}
+
+// Whether this run shows the Wi-Fi question (O2): decided when "Vem väcker?" goes on, so a
+// network saved during setup doesn't take the step back out of the count.
+static bool wifiInPath = true;
+
+// Dots at the top right, one per step this run shows, filled up to the current one. The
+// steps are numbered as if all were shown (O1 = 0 ... O7 = 7); the Wi-Fi question and the
+// clock (O4, only without Wi-Fi) drop out when they're skipped.
 static const int SETUP_STEPS = 8;
 
 static void progressDots(int step)
 {
+    if (step <= 1)
+        wifiInPath = !skipWifiStep(); // not decided yet: as things stand
+    bool noWifi = !wifiInPath, noClock = wifiHasCredentials();
+    int count = SETUP_STEPS - noWifi - noClock;
+    int at = step - (noWifi && step > 2) - (noClock && step > 4);
     const int16_t pitch = 20, r = 8;
     LayoutOff off; // final coordinates (Update 36): 16 px dots, top-left x 412 + 20k, y 51
-    const int16_t first = 420;
-    for (int k = 0; k < SETUP_STEPS; k++)
+    const int16_t first = 420 + pitch * (SETUP_STEPS - count); // right-aligned, as with eight
+    for (int k = 0; k < count; k++)
     {
         int16_t cx = first + pitch * k, cy = 59;
         gFillCircle(cx, cy, r, BLACK);
-        if (k > step)
+        if (k > at)
             gFillCircle(cx, cy, r - 2, WHITE);
     }
 }
@@ -54,7 +79,7 @@ static ScreenId previousStep(ScreenId s)
     {
     case SCR_SETUP_CHARACTER: return SCR_SETUP_LANGUAGE;
     case SCR_SETUP_WIFI: return SCR_SETUP_CHARACTER;
-    case SCR_SETUP_LOCATION: return wifiHasCredentials() ? SCR_SETUP_CHARACTER : SCR_SETUP_WIFI;
+    case SCR_SETUP_LOCATION: return wifiInPath ? SCR_SETUP_WIFI : SCR_SETUP_CHARACTER;
     case SCR_SETUP_CLOCK: return SCR_SETUP_LOCATION;
     case SCR_SETUP_WILD: return SCR_SETUP_ALARM;
     case SCR_SETUP_ALARM:
@@ -109,6 +134,8 @@ static void goToStep(ScreenId s)
     if (s == SCR_SETUP_CLOCK)
         clockEditBegin();
     goTo(s);
+    if (s == SCR_SETUP_WIFI && wifiScannedCount() == 0)
+        wifiScanStart(); // while she reads the question, so "JA!" finds the list ready
 }
 
 void drawSetupPage(bool full)
@@ -220,6 +247,7 @@ void drawSetupPage(bool full)
 static void finishSetup()
 {
     setupDone = true;
+    rehearsing = false;
     saveSettings();
     Serial.println("First-time setup done");
     goTo(homeScreen());
@@ -247,7 +275,8 @@ void setupTarget(uint8_t id)
         {
             character = id - T_CHAR_0;
             saveSettings();
-            goToStep(wifiHasCredentials() ? SCR_SETUP_LOCATION : SCR_SETUP_WIFI);
+            wifiInPath = !skipWifiStep();
+            goToStep(wifiInPath ? SCR_SETUP_WIFI : SCR_SETUP_LOCATION);
         }
         break;
 

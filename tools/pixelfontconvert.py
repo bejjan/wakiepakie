@@ -41,6 +41,18 @@ def render(path, em):
     return glyphs
 
 
+def lift_rings(glyphs):
+    """Born2bSporty's a-ring sits right on its letter, so the two run together and
+    "\u00e5" reads as "\u00e2": an empty row between them."""
+    for code in (0xC5, 0xE5):
+        g = glyphs.get(code)
+        if g and len(g['rows']) > 3:
+            g['rows'].insert(3, [0] * g['w'])
+            g['h'] += 1
+            g['top'] += 1
+    return glyphs
+
+
 def blocky(rows, n):
     out = []
     for row in rows:
@@ -202,7 +214,7 @@ def main():
     a = p.parse_args()
     global SMOOTH
     SMOOTH = a.smooth
-    glyphs = render(a.font, a.em)
+    glyphs = lift_rings(render(a.font, a.em))
     if a.kind == 'gfx':
         sys.stdout.write(write_gfx(glyphs, a.scale, a.name, a.em, a.source))
     else:

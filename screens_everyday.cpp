@@ -3,6 +3,7 @@
 // time-based behaviour every screen shares.
 
 #include "screens.h"
+#include "greetings.h"
 #include "wave.h"
 #include "sprites.h"
 #include "weather.h"
@@ -866,7 +867,11 @@ void everydayTarget(uint8_t id)
     case SCR_CLOCK:
         if (id == T_KOMPIS_AVATAR)
         {
-            tickleUntil = millis() + 3000; // laugh and "Det kittlas!" for 3 s
+            // A laugh for 3 s. On a special day the next line too, with time to read it.
+            bool special = clockFace == FACE_KOMPIS && greetingToday().lines;
+            tickleUntil = millis() + (special ? 7000 : 3000);
+            if (special)
+                greetingNext();
             drawScreen(false);
         }
         else if (id == T_ADV_DEV_TOOLS)

@@ -80,6 +80,7 @@ The UI follows the Figma design ("wakiepakie UI"): the clock (digital or analog)
 - `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. Its bubbles and bursts are sized to their text (bold 24 pt, else bold 18 pt, on two lines if need be).
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
 - `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, mountains, forest, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A change of scene, and every tenth minute, is a full gray refresh (about 1.5 s). The art is in `art/kompis_v2/` (Figma exports); `python3 tools/kompis2gen.py --potta … --pixelify …` packs it and the Potta One and Pixelify Sans glyphs (OFL, from github.com/google/fonts, not kept here) into `art/kompis2_gen.h`.
+- `special_days.cpp`: the days Kompis makes something of, and what's said on them: birthdays, and notable days in Sweden (Easter, midsommar, mors dag, Lucia, jul and so on; add to the table there). On such a day the character moves aside for a speech bubble, a tap brings up the next line, and birthdays and New Year get a party hat. The day before the bigger ones is mentioned too. `greetings.cpp` keeps the birthdays, on the clock only: type `+ Name 2019-05-03` (the year is optional) over serial, `- Name` to remove one, `+` to list them. They survive updates, and a factory reset erases them. `# 12-24` shows another day's greeting.
 - `theremin.cpp`: the theremin in the developer tools: a hand by the side sensor plays the buzzer (closer is higher, an eight-note pentatonic scale), and tilting the clock sets the volume.
 - `ui.cpp`: the design's drawing language (outlined titles, panels, stripes, bursts, icons) and the tap targets.
 - `faces.cpp`: the face bitmaps from `art/`, or drawn placeholders when `art/` is missing.
@@ -167,4 +168,5 @@ mkdir -p build
 c++ -std=c++17 -I. test/rtttl_test.cpp rtttl.cpp tunes.cpp -o build/rtttl_test && build/rtttl_test
 c++ -std=c++17 -I. test/text_test.cpp text.cpp -o build/text_test && build/text_test
 c++ -std=c++17 -I. test/sun_test.cpp sun.cpp -o build/sun_test && build/sun_test
+c++ -std=c++17 -I. test/special_days_test.cpp special_days.cpp text.cpp -o build/special_days_test && build/special_days_test
 ```

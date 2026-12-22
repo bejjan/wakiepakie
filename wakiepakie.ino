@@ -40,6 +40,9 @@
 //   Q shake        pretend the clock was shaken (shake to snooze)
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
 //   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
+//   + Name [YYYY-]MM-DD  save a birthday (kept on the clock only); "+" alone lists them
+//   - Name         remove it
+//   # [YYYY-]MM-DD what Kompis says on a date, as if it were today; "#" alone: back to the real date
 //   Z              send the frame buffer over serial (debug: screen to PNG)
 //   S              print status
 
@@ -52,6 +55,7 @@
 #include "sun.h"
 #include "sprites.h"
 #include "weather.h"
+#include "greetings.h"
 #include "power.h"
 #include "proximity.h"
 #include "shake.h"
@@ -420,7 +424,7 @@ void factoryReset()
 {
     audioStop();
     TouchCurve x = touchX, y = touchY;
-    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak"};
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays"};
     for (const char *ns : NAMESPACES)
     {
         Preferences p;
@@ -1038,13 +1042,15 @@ void handleSerial()
                 goTo(homeScreen(), true);
             }
         }
+        else if (greetingsCommand(cmd, arg))
+            redraw = everyday;
         else if (cmd == 'D' && everyday)
             runDemo(runScreenDemo);
         else if (cmd == 'M' && everyday)
             runDemo(runSoundDemo);
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
+                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
         if (redraw)
             drawScreen(false);
         printStatus();
@@ -1091,6 +1097,7 @@ void setup()
     dawnMinutes = prefs.getUChar("dawn", 60);
     prefs.remove("nightmode"); // "Följ solen" is gone (Update 31)
     setCity(prefs.getUChar("city", DEFAULT_CITY));
+    greetingsBegin();
     clockAuto = prefs.getBool("clockauto", true);
     character = prefs.getUChar("char", 0) % CHARACTER_COUNT;
     devMode = prefs.getBool("dev", false);

@@ -26,6 +26,7 @@
 
 #include "screens.h"
 #include "battery.h"
+#include "greetings.h"
 #include "sprites.h"
 #include "runs.h"
 #include "text.h"
@@ -79,17 +80,18 @@ const size_t GRAY_BYTES = E_INK_WIDTH * E_INK_HEIGHT / 2;
 const size_t GRAY_BYTES = E_INK_WIDTH * E_INK_HEIGHT;
 #endif
 
-// Everything but the time: when any of it but the expression changes, the next draw is a
+// Everything but the time: when any of it but the expression (and what's said) changes, the next draw is a
 // full gray refresh.
 struct SceneKey
 {
     uint8_t light, cond, moon, expr, battery, character, night, dev;
+    uint8_t special, hat, line; // a special day: Kompis talks (greetings.h)
     int16_t temp;
     uint16_t dayOfYear;
     char alarm[8];
     bool sameScene(SceneKey o) const
     {
-        o.expr = expr;
+        o.expr = expr, o.line = line;
         return memcmp(this, &o, sizeof(*this)) == 0;
     }
 };
@@ -485,6 +487,138 @@ void drawAvatar(ExpressionId e, int x, int y)
     drawRuns(img->runs, img->w, img->h, x + img->x, y + img->y, 1, 7, 0);
 }
 
+// ---- Special days: the character to the right, saying something to the left --------------
+
+const int TALK_X = 270, TALK_Y = 180;                     // the head's canvas
+const int BUBBLE_X0 = 27, BUBBLE_X1 = 306, BUBBLE_Y0 = 234, BUBBLE_Y1 = 441; // the bubble's room
+
+ExpressionId expressionFor(DayMood m)
+{
+    return m == MOOD_LAUGH ? EXPR_LAUGH : m == MOOD_EXCITED ? EXPR_EXCITED : EXPR_HAPPY;
+}
+
+// A party hat, tilted, on the grid of 3 px. A stand-in until there's drawn art: worked out
+// from its shape, a striped cone with a pompom. (x, y): the middle of its opening.
+void drawPartyHat(int x, int y)
+{
+    const float TILT = 0.70f, LENGTH = 31, HALF = 13.5f, POMPOM = 4.6f; // radians, native px
+    const float ax = sinf(TILT), ay = -cosf(TILT);                      // the axis, opening to tip
+    enum Part { NONE, PLAIN, STRIPE, BALL };
+    auto partAt = [&](int i, int j) -> Part {
+        float along = i * ax + j * ay, across = i * -ay + j * ax;
+        float bx = i - ax * LENGTH, by = j - ay * LENGTH;
+        if (bx * bx + by * by <= POMPOM * POMPOM)
+            return BALL;
+        if (along < 0 || along > LENGTH || fabsf(across) > HALF * (1 - along / LENGTH))
+            return NONE;
+        return fmodf(along + across * 0.5f + 40, 9) < 4 ? STRIPE : PLAIN;
+    };
+    for (int j = -40; j <= 16; j++)
+        for (int i = -16; i <= 40; i++)
+        {
+            Part p = partAt(i, j);
+            bool edge = false; // next to something else: the outline (black inside, white around)
+            for (int k = 0; k < 4; k++)
+            {
+                Part q = partAt(i + (k == 0) - (k == 1), j + (k == 2) - (k == 3));
+                edge |= p == NONE ? q != NONE : (q == NONE || (q == BALL) != (p == BALL));
+            }
+            if (p == NONE && !edge)
+                continue;
+            fillRectF(x + 3 * i, y + 3 * j, 3, 3, p == NONE ? 7 : edge || p == STRIPE ? 0 : 7);
+        }
+}
+
+// Breaks text into lines of at most maxWidth in the current font; how many, or 0 if it
+// doesn't fit in maxLines.
+int wrap(const char *text, int maxWidth, char out[][64], int maxLines)
+{
+    int lines = 0;
+    char line[64] = "";
+    while (*text)
+    {
+        int n = strcspn(text, " ");
+        char longer[64];
+        snprintf(longer, sizeof(longer), "%s%s%.*s", line, *line ? " " : "", n, text);
+        if (textWidth(longer) <= maxWidth)
+            strcpy(line, longer);
+        else
+        {
+            if (!*line || lines == maxLines)
+                return 0; // one word too wide, or too many lines
+            strcpy(out[lines++], line);
+            snprintf(line, sizeof(line), "%.*s", n, text);
+            if (textWidth(line) > maxWidth)
+                return 0;
+        }
+        text += n;
+        while (*text == ' ')
+            text++;
+    }
+    if (*line)
+    {
+        if (lines == maxLines)
+            return 0;
+        strcpy(out[lines++], line);
+    }
+    return lines;
+}
+
+// The speech bubble, sized to its text, in the middle of its room, its tail to the mouth.
+void drawSpeech(const char *text)
+{
+    static const struct
+    {
+        const GFXfont *font;
+        int lineHeight, capHeight, maxLines;
+    } FONTS[] = {{&PixelLabel, 42, 27, 4}, {&FreeSansBold18pt8b, 38, 25, 4}, {&FreeSans12pt8b, 28, 17, 6}};
+    const int PAD = 24, BORDER = 6, room = BUBBLE_X1 - BUBBLE_X0 - 2 * PAD + 6;
+    char lines[6][64];
+    int n = 0, f = 0, fits = room;
+    for (;; f++)
+    {
+        display.setFont(FONTS[f].font);
+        n = wrap(text, room, lines, FONTS[f].maxLines);
+        if (n || f == 2)
+            break;
+    }
+    if (!n) // a very long name: what fits
+        fitText(text, lines[0], sizeof(lines[0]), room), n = 1, fits = 0;
+    else // even lines: as narrow as the same number of them allows
+        for (int narrower = room - 6; wrap(text, narrower, lines, FONTS[f].maxLines) == n; narrower -= 6)
+            fits = narrower;
+    if (fits)
+        wrap(text, fits, lines, FONTS[f].maxLines);
+
+    int w = 0;
+    for (int k = 0; k < n; k++)
+        w = max(w, (int)textWidth(lines[k]));
+    w = max(w + 2 * PAD, 120) / 3 * 3;
+    int h = ((n - 1) * FONTS[f].lineHeight + FONTS[f].capHeight + 2 * PAD) / 3 * 3;
+    int x = BUBBLE_X1 - w, y = max(BUBBLE_Y0, (BUBBLE_Y0 + BUBBLE_Y1 - h) / 2 / 3 * 3);
+
+    // Stepped corners, as the plates have; the tail a staircase to the right.
+    auto box = [](int x, int y, int w, int h, uint16_t c) {
+        fillRectF(x + 12, y, w - 24, h, c);
+        fillRectF(x + 6, y + 3, w - 12, h - 6, c);
+        fillRectF(x + 3, y + 6, w - 6, h - 12, c);
+        fillRectF(x, y + 12, w, h - 24, c);
+    };
+    int tailY = y + h - 48;
+    box(x - 3, y - 3, w + 6, h + 6, 7); // the white sticker edge the character has too
+    box(x, y, w, h, 0);
+    for (int k = 0; k < 10; k++)
+        fillRectF(x + w - 6 + 3 * k, tailY + 3 * k - 3, 3, 36 - 3 * k + 3, 0);
+    box(x + BORDER, y + BORDER, w - 2 * BORDER, h - 2 * BORDER, 7);
+    for (int k = 0; k < 8; k++)
+        fillRectF(x + w - 6 + 3 * k, tailY + 3 * k + 3, 3, 24 - 3 * k, 7);
+
+    display.setTextColor(0);
+    int base = y + (h - (n - 1) * FONTS[f].lineHeight - FONTS[f].capHeight) / 2 + FONTS[f].capHeight;
+    for (int k = 0; k < n; k++)
+        printCentered(lines[k], x + w / 2, base + k * FONTS[f].lineHeight, room + 6);
+}
+
 UiId weatherIcon(WeatherCond c, Light light)
 {
     bool dark = light == LIGHT_NIGHT;
@@ -529,8 +663,10 @@ void bandToBlackWhite()
             gset(x, y, dotted(x, y, gget(x, y)));
 }
 
-// Where a 1-bit update may change something: the band, and below it the character.
-const int AVATAR_X0 = 140, AVATAR_X1 = 460, AVATAR_Y1 = 453; // (down to the plates)
+// Where a 1-bit update may change something: the band, and below it the character (and,
+// on a special day, the speech bubble).
+int AVATAR_X0 = 140, AVATAR_X1 = 460;
+const int AVATAR_Y1 = 453; // (down to the plates)
 
 // The composed gray at screen (x, y), where the panel shows something else: true if it
 // has to be driven, with v the black (0) or white (7) to drive it to.
@@ -612,6 +748,13 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     bool hasTemp = weatherHasData();
     uint8_t moon = moonPhase();
     ExpressionId expr = expressionFor(light, cond, tickled, nightScreen);
+    // A special day: Kompis is awake and talks about it, dawn and dusk too, not at night.
+    const SpecialToday &special = greetingToday();
+    bool talks = special.lines && light != LIGHT_NIGHT;
+    int line = talks ? greetingLine(tickled) : 0;
+    if (talks && !tickled)
+        expr = expressionFor(special.mood);
+    AVATAR_X0 = talks ? BUBBLE_X0 - 6 : 140, AVATAR_X1 = talks ? 580 : 460;
 
     SceneKey key;
     memset(&key, 0, sizeof(key)); // (padding too: keys are compared with memcmp)
@@ -623,6 +766,9 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     key.character = character;
     key.night = nightScreen;
     key.dev = devMode;
+    key.special = talks;
+    key.hat = talks && special.partyHat;
+    key.line = line;
     key.temp = hasTemp ? weatherTemperature() : INT16_MIN;
     key.dayOfYear = display.rtc.getMonth() * 32 + display.rtc.getDay();
     if (alarmEnabled)
@@ -630,7 +776,7 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     else
         snprintf(key.alarm, sizeof(key.alarm), "%s", tr(S_COMMON_OFF_TILE));
     // A change of expression never waits for, or sets off, a gray refresh: the next minute does.
-    bool newExpression = key.expr != shownKey.expr;
+    bool newExpression = key.expr != shownKey.expr || key.line != shownKey.line;
     bool gray = full || !grayOnPanel || !key.sameScene(shownKey) ||
                 (bandUpdates >= BAND_UPDATES_BEFORE_GRAY && !newExpression);
 
@@ -644,7 +790,15 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
         composeScenery(light, cond, moon);
     composedScene = scene;
     scaleUp();
-    drawAvatar(expr, 150, headY(expr));
+    if (talks)
+    {
+        drawSpeech(special.line[line]);
+        drawAvatar(expr, TALK_X, TALK_Y);
+        if (special.partyHat)
+            drawPartyHat(TALK_X + 198, TALK_Y + 63);
+    }
+    else
+        drawAvatar(expr, 150, headY(expr));
 
     // The plates.
     const Layer *U = UI[uiNight ? 1 : 0];
@@ -695,7 +849,7 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     addTarget(T_ALARM_CARD, 189, 453, 255, 111);
     addTarget(T_GEAR, 456, 453, 114, 111);
     if (!nightScreen)
-        addTarget(T_KOMPIS_AVATAR, 150, 150, 300, 300);
+        addTarget(T_KOMPIS_AVATAR, talks ? BUBBLE_X0 : 150, talks ? BUBBLE_Y0 : 150, talks ? 540 : 300, talks ? 213 : 300);
 
     unsigned long composed = millis();
     if (gray)

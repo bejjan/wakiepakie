@@ -1,10 +1,11 @@
 // The weather, for the Kompis face's moods (design Update 40).
 //
 // Fetched from Open-Meteo (no key, no account) for the chosen city: the
-// current temperature and weather code, every 30 minutes while Kompis is the
-// clock face and it isn't night, over the saved Wi-Fi. Only the city's
-// coordinates are sent. Without Wi-Fi, or with no answer for three hours,
-// there's no weather and Kompis looks as before.
+// current temperature and weather code, while Kompis is the clock face, over the
+// saved Wi-Fi: every 30 minutes, every two hours at night, and as soon as Wi-Fi
+// joins if the last attempt got nothing. Only the city's coordinates are sent.
+// Without Wi-Fi, or with no answer for three hours, there's no weather and
+// Kompis looks as before.
 #pragma once
 
 #include <stdint.h>

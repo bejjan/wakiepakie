@@ -12,14 +12,19 @@ int8_t devWeather = -1;
 
 static const unsigned long FETCH_EVERY_MS = 30UL * 60 * 1000;
 static const unsigned long RETRY_AFTER_MS = 5UL * 60 * 1000;   // after a failed attempt
+// At night the scene still shows the weather, but it's fetched less often, for the battery:
+// often enough that a reading never goes stale, with room for a retry or two.
+static const unsigned long NIGHT_FETCH_EVERY_MS = 2UL * 60 * 60 * 1000;
+static const unsigned long NIGHT_RETRY_AFTER_MS = 25UL * 60 * 1000;
 static const unsigned long STALE_AFTER_MS = 3UL * 60 * 60 * 1000; // older data isn't shown
 static const unsigned long WIFI_WAIT_MS = 40000;
 
 static bool haveData = false, isDay = true;
 static int code = -1;      // WMO weather code
 static float temperature = 0, wind = 0; // wind in km/h
-static unsigned long fetchedAt = 0, nextAttempt = 0, waitingSince = 0;
+static unsigned long fetchedAt = 0, attemptedAt = 0, waitingSince = 0;
 static bool waiting = false, forced = false;
+static bool attempted = false, lastWorked = false; // the latest attempt
 static WeatherCond shownCond = COND_NONE;
 static int shownTemp = 0;
 
@@ -100,7 +105,6 @@ bool weatherTakeChange()
 void weatherRequest()
 {
     forced = true;
-    nextAttempt = millis();
 }
 
 #if __has_include(<HTTPClient.h>)
@@ -126,7 +130,7 @@ static bool readNumber(const String &json, const char *key, float *out)
     return true;
 }
 
-static void fetch()
+static bool fetch()
 {
     char url[200];
     snprintf(url, sizeof(url),
@@ -138,13 +142,13 @@ static void fetch()
     http.setTimeout(8000);
     http.setUserAgent("wakiepakie/" FW_VERSION);
     if (!http.begin(client, url))
-        return;
+        return false;
     int status = http.GET();
     if (status != 200)
     {
         Serial.printf("Weather: HTTP %d\n", status);
         http.end();
-        return;
+        return false;
     }
     String json = http.getString();
     http.end();
@@ -152,7 +156,7 @@ static void fetch()
     if (!readNumber(json, "temperature_2m", &t) || !readNumber(json, "weather_code", &c))
     {
         Serial.println("Weather: couldn't read the answer");
-        return;
+        return false;
     }
     isDay = !readNumber(json, "is_day", &d) || d != 0;
     float w;
@@ -162,10 +166,29 @@ static void fetch()
     haveData = true;
     fetchedAt = millis();
     Serial.printf("Weather: %.1f C, code %d, wind %.0f km/h%s\n", t, code, wind, isDay ? "" : ", dark");
+    return true;
+}
+
+// Time for the next attempt? Worked out from the last one each time, so the day's shorter
+// wait applies as soon as the night is over.
+static bool due()
+{
+    if (!attempted)
+        return true;
+    bool night = dayPhase(nowMinuteOfDay()) == PHASE_NIGHT;
+    unsigned long wait = lastWorked ? (night ? NIGHT_FETCH_EVERY_MS : FETCH_EVERY_MS)
+                                    : (night ? NIGHT_RETRY_AFTER_MS : RETRY_AFTER_MS);
+    return millis() - attemptedAt >= wait;
 }
 
 void weatherTick()
 {
+    // Wi-Fi has just joined (set up after first-time setup, or back after a wrong password or
+    // an outage): with no reading from the last attempt, don't sit out the retry wait.
+    static bool wasConnected = false;
+    bool connected = wifiState() == WIFI_CONNECTED, joined = connected && !wasConnected;
+    wasConnected = connected;
+
     if (waiting)
     {
         if (showActive())
@@ -173,28 +196,28 @@ void weatherTick()
         else if (wifiState() == WIFI_CONNECTED)
         {
             waiting = false;
-            fetch(); // before the Wi-Fi module turns the radio off again (it waits for the time server)
-            nextAttempt = millis() + (millis() - fetchedAt < 60000 ? FETCH_EVERY_MS : RETRY_AFTER_MS);
+            lastWorked = fetch(); // before the Wi-Fi module turns the radio off again (it waits for the time server)
+            attemptedAt = millis();
         }
         else if ((wifiState() == WIFI_IDLE && millis() - waitingSince > 2000) ||
                  millis() - waitingSince > WIFI_WAIT_MS)
         {
             waiting = false;
             Serial.println("Weather: no Wi-Fi");
-            nextAttempt = millis() + RETRY_AFTER_MS;
+            attemptedAt = millis();
         }
         return;
     }
-    if ((long)(millis() - nextAttempt) < 0 || showActive() || !wifiHasCredentials() || !setupDone)
+    if (showActive() || !wifiHasCredentials() || !setupDone)
         return;
-    // Only while someone can see it: Kompis is the face and it isn't night.
-    bool wanted = clockFace == FACE_KOMPIS && dayPhase(nowMinuteOfDay()) != PHASE_NIGHT;
-    if (!wanted && !forced)
+    // Only when it's shown: Kompis is the face (day and night).
+    if (!forced && (clockFace != FACE_KOMPIS || !(due() || (joined && !lastWorked))))
         return;
     forced = false;
     waiting = true;
-    waitingSince = millis();
-    nextAttempt = millis() + RETRY_AFTER_MS;
+    waitingSince = attemptedAt = millis();
+    attempted = true;
+    lastWorked = false;
     wifiConnect(false);
 }
 
@@ -205,7 +228,9 @@ void weatherTick()
     (void)isDay;
     (void)code;
     (void)fetchedAt;
-    (void)nextAttempt;
+    (void)attemptedAt;
+    (void)attempted;
+    (void)lastWorked;
     (void)waitingSince;
     (void)waiting;
     (void)forced;

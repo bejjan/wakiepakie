@@ -1,7 +1,7 @@
 // Wi-Fi and over-the-air updates in the simulator: the same API as wifi.cpp
 // and ota.cpp (which aren't compiled here), with no radio. There are never any
-// credentials, the setup portal page opens but nothing can join it, and an
-// update check fails with "no Wi-Fi", as on a clock that was never set up.
+// credentials or networks to pick, and an update check fails with "no Wi-Fi",
+// as on a clock that was never set up.
 
 #include "app.h"
 
@@ -11,14 +11,11 @@
 
 static WifiState state = WIFI_IDLE;
 static bool changed = false;
-static unsigned long stateAt = 0;
-static const unsigned long SETUP_TIMEOUT_MS = 5UL * 60 * 1000; // as wifi.cpp
 
 static void setState(WifiState s)
 {
-    static const char *const NAMES[] = {"off", "setup", "connecting", "connected"};
+    static const char *const NAMES[] = {"off", "connecting", "connected"};
     state = s;
-    stateAt = millis();
     changed = true;
     Serial.printf("Wi-Fi: %s\n", NAMES[s]);
 }
@@ -28,11 +25,7 @@ void wifiBegin()
     Serial.println("Wi-Fi: simulated, no network saved");
 }
 
-void wifiTick()
-{
-    if (state == WIFI_SETUP && millis() - stateAt > SETUP_TIMEOUT_MS)
-        setState(WIFI_IDLE);
-}
+void wifiTick() {}
 
 WifiState wifiState()
 {
@@ -74,20 +67,6 @@ uint32_t wifiLastSync()
 void wifiConnect(bool) {} // nothing saved to connect to
 
 void wifiRelease() {}
-
-void wifiStartSetup()
-{
-    if (state == WIFI_SETUP)
-        return;
-    Serial.printf("Wi-Fi: setup access point \"%s\" (simulated: nothing can join)\n", WIFI_SETUP_SSID);
-    setState(WIFI_SETUP);
-}
-
-void wifiStopSetup()
-{
-    if (state == WIFI_SETUP)
-        setState(WIFI_IDLE);
-}
 
 void wifiForget()
 {

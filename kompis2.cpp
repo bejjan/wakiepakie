@@ -8,13 +8,16 @@
 // - The whole screen is composed in 8 grays, then rows 0-230 (date, time,
 //   battery, the top of the sky) are turned into black and white, each gray a
 //   3x3 dot pattern on the art's 3 px grid (BAND_T / BAND_INK).
-// - A change of scene (light, weather, moon, expression, temperature, alarm,
-//   battery, date), every BAND_UPDATES_BEFORE_GRAY minutes, and any full redraw:
-//   a full 3-bit refresh (about 1 s).
-// - Otherwise (the minute): only the band, as a 1-bit partial update (about
-//   0.4 s). The library refuses partial updates in 3-bit mode, but in 1-bit
-//   mode it only drives pixels whose bit changes; outside the band both its
-//   buffers stay white, so the grays there are never touched.
+// - A change of scene (light, weather, moon, temperature, alarm, battery, date),
+//   every BAND_UPDATES_BEFORE_GRAY minutes, and any full redraw: a full 3-bit
+//   refresh (about 1 s).
+// - Otherwise (the minute, or the character's expression): only the pixels that
+//   change, as a 1-bit partial update (about 0.4 s). The library refuses partial
+//   updates in 3-bit mode, but in 1-bit mode it only drives pixels whose bit
+//   differs between its two buffers, so everything else is left the same in both
+//   and the grays there are never touched. The band and the character are pure
+//   black and white; scenery that a moving head uncovers can't get its gray back
+//   this way, so it gets the band's dot pattern until the next gray refresh.
 // The library's automatic full refresh every N partials must stay off
 // (setFullUpdateThreshold(0) in setup()), or it would wipe the grays.
 //
@@ -69,15 +72,26 @@ tinfl_decompressor *inflator = nullptr;
 
 bool grayOnPanel = false; // the panel shows a Kompis v2 frame (its grays below the band)
 int bandUpdates = 0;
+uint8_t *onPanel = nullptr; // what the panel shows, laid out as the gray buffer
+#if K2_DEVICE
+const size_t GRAY_BYTES = E_INK_WIDTH * E_INK_HEIGHT / 2;
+#else
+const size_t GRAY_BYTES = E_INK_WIDTH * E_INK_HEIGHT;
+#endif
 
-// Everything but the time: when any of it changes, the next draw is a full gray refresh.
+// Everything but the time: when any of it but the expression changes, the next draw is a
+// full gray refresh.
 struct SceneKey
 {
     uint8_t light, cond, moon, expr, battery, character, night, dev;
     int16_t temp;
     uint16_t dayOfYear;
     char alarm[8];
-    bool operator==(const SceneKey &o) const { return memcmp(this, &o, sizeof(*this)) == 0; }
+    bool sameScene(SceneKey o) const
+    {
+        o.expr = expr;
+        return memcmp(this, &o, sizeof(*this)) == 0;
+    }
 };
 SceneKey shownKey;
 
@@ -88,12 +102,14 @@ bool ensureBuffers()
 #if K2_DEVICE
     native = (uint8_t *)ps_malloc(N * N);
     scratch = (uint8_t *)ps_malloc(N * N);
+    onPanel = (uint8_t *)ps_malloc(GRAY_BYTES);
     inflator = (tinfl_decompressor *)malloc(sizeof(tinfl_decompressor));
-    return native && scratch && inflator;
+    return native && scratch && onPanel && inflator;
 #else
     native = (uint8_t *)malloc(N * N);
     scratch = (uint8_t *)malloc(N * N);
-    return native && scratch;
+    onPanel = (uint8_t *)malloc(GRAY_BYTES);
+    return native && scratch && onPanel;
 #endif
 }
 
@@ -115,29 +131,54 @@ inline void toPanel(int &x, int &y)
     default: break;
     }
 }
+
+// And back: the screen pixel at the panel's (x, y).
+inline void toScreen(int &x, int &y)
+{
+    int x0 = x, y0 = y;
+    switch (display.getRotation())
+    {
+    case 0: x = y0, y = E_INK_HEIGHT - 1 - x0; break;
+    case 1: x = E_INK_WIDTH - 1 - x0, y = E_INK_HEIGHT - 1 - y0; break;
+    case 2: x = E_INK_WIDTH - 1 - y0, y = x0; break;
+    default: break;
+    }
+}
 #endif
 
-inline void gset(int x, int y, uint8_t v)
+inline uint8_t *grayBuffer()
+{
+#if K2_DEVICE
+    return display.DMemory4Bit;
+#else
+    return display.frameBuffer();
+#endif
+}
+
+inline void gsetIn(uint8_t *buf, int x, int y, uint8_t v)
 {
 #if K2_DEVICE
     toPanel(x, y);
-    uint8_t *p = display.DMemory4Bit + E_INK_WIDTH / 2 * y + x / 2;
+    uint8_t *p = buf + E_INK_WIDTH / 2 * y + x / 2;
     *p = (x & 1) ? ((*p & 0xF0) | v) : ((*p & 0x0F) | (v << 4));
 #else
-    display.frameBuffer()[y * E_INK_WIDTH + x] = v;
+    buf[y * E_INK_WIDTH + x] = v;
 #endif
 }
 
-inline uint8_t gget(int x, int y)
+inline uint8_t ggetIn(const uint8_t *buf, int x, int y)
 {
 #if K2_DEVICE
     toPanel(x, y);
-    uint8_t b = display.DMemory4Bit[E_INK_WIDTH / 2 * y + x / 2];
+    uint8_t b = buf[E_INK_WIDTH / 2 * y + x / 2];
     return (x & 1) ? (b & 0x0F) : (b >> 4);
 #else
-    return display.frameBuffer()[y * E_INK_WIDTH + x];
+    return buf[y * E_INK_WIDTH + x];
 #endif
 }
+
+inline void gset(int x, int y, uint8_t v) { gsetIn(grayBuffer(), x, y, v); }
+inline uint8_t gget(int x, int y) { return ggetIn(grayBuffer(), x, y); }
 
 // ---- Layers ---------------------------------------------------------------------------
 
@@ -366,6 +407,26 @@ void composeScenery(Light light, WeatherCond cond, uint8_t moon)
 
 void scaleUp()
 {
+#if K2_DEVICE
+    if (display.getRotation() == 0)
+    {
+        // Straight into the panel's rows (screen columns, bottom to top), three alike at a time.
+        const size_t rowBytes = E_INK_WIDTH / 2;
+        for (int nx = 0; nx < N; nx++)
+        {
+            uint8_t line[E_INK_WIDTH / 2];
+            for (int i = 0; i < N; i += 2) // two native pixels: six on the panel, three bytes
+            {
+                uint8_t a = native[(N - 1 - i) * N + nx], b = native[(N - 2 - i) * N + nx];
+                uint8_t *p = line + i / 2 * 3;
+                p[0] = a << 4 | a, p[1] = a << 4 | b, p[2] = b << 4 | b;
+            }
+            for (int k = 0; k < 3; k++)
+                memcpy(display.DMemory4Bit + rowBytes * (nx * 3 + k), line, rowBytes);
+        }
+        return;
+    }
+#endif
     for (int y = 0; y < E_INK_HEIGHT; y++)
     {
         const uint8_t *row = native + (y / 3) * N;
@@ -454,12 +515,76 @@ int batteryUi(BatteryIcon b)
     }
 }
 
-// Rows 0 - BAND_ROWS-1 to black and white: each gray a 3x3 dot pattern on the art's grid.
+// A gray as black or white: a 3x3 dot pattern on the art's grid.
+inline uint8_t dotted(int x, int y, uint8_t gray)
+{
+    return BAND_T[y % 3][x % 3] < BAND_INK[gray & 7] ? 0 : 7;
+}
+
+// Rows 0 - BAND_ROWS-1 to black and white.
 void bandToBlackWhite()
 {
     for (int y = 0; y < BAND_ROWS; y++)
         for (int x = 0; x < E_INK_WIDTH; x++)
-            gset(x, y, BAND_T[y % 3][x % 3] < BAND_INK[gget(x, y) & 7] ? 0 : 7);
+            gset(x, y, dotted(x, y, gget(x, y)));
+}
+
+// Where a 1-bit update may change something: the band, and below it the character.
+const int AVATAR_X0 = 140, AVATAR_X1 = 460, AVATAR_Y1 = 453; // (down to the plates)
+
+// The composed gray at screen (x, y), where the panel shows something else: true if it
+// has to be driven, with v the black (0) or white (7) to drive it to.
+inline bool changeTo(int x, int y, uint8_t is, uint8_t &v)
+{
+    if (y >= BAND_ROWS && (y >= AVATAR_Y1 || x < AVATAR_X0 || x >= AVATAR_X1))
+        return false;
+    if (v != 0 && v != 7)
+        v = dotted(x, y, v); // a gray, uncovered by the head
+    return v != is;
+}
+
+// Works out which pixels turn black or white to get from what the panel shows to the
+// composed frame, and notes them as shown. On the device they go into the library's 1-bit
+// buffers: black before for those turning white, black after for those turning black, all
+// others the same in both. (Read in the buffers' own order, eight pixels at a time:
+// they're in slow external memory, and nearly everything is unchanged.)
+void collectChanges()
+{
+#if K2_DEVICE
+    const size_t bitBytes = E_INK_WIDTH * E_INK_HEIGHT / 8;
+    memset(display.DMemoryNew, 0, bitBytes);
+    memset(display._partial, 0, bitBytes);
+    const uint32_t *frame = (const uint32_t *)grayBuffer(), *shown = (const uint32_t *)onPanel;
+    for (size_t w = 0; w < GRAY_BYTES / 4; w++)
+    {
+        if (frame[w] == shown[w])
+            continue;
+        for (size_t i = w * 4; i < w * 4 + 4; i++)
+        {
+            uint8_t want = grayBuffer()[i], is = onPanel[i];
+            for (int half = 0; half < 2; half++)
+            {
+                uint8_t v = half ? want & 0x0F : want >> 4, old = half ? is & 0x0F : is >> 4;
+                if (v == old)
+                    continue;
+                int px = (i % (E_INK_WIDTH / 2)) * 2 + half, py = i / (E_INK_WIDTH / 2), x = px, y = py;
+                toScreen(x, y);
+                if (!changeTo(x, y, old, v))
+                    continue;
+                (v ? display.DMemoryNew : display._partial)[E_INK_WIDTH / 8 * py + px / 8] |= 1 << (px % 8);
+                gsetIn(onPanel, x, y, v);
+            }
+        }
+    }
+#else
+    for (int y = 0; y < E_INK_HEIGHT; y++)
+        for (int x = 0; x < E_INK_WIDTH; x++)
+        {
+            uint8_t v = gget(x, y), old = ggetIn(onPanel, x, y);
+            if (v != old && changeTo(x, y, old, v))
+                gsetIn(onPanel, x, y, v);
+        }
+#endif
 }
 } // namespace
 
@@ -504,12 +629,20 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
         snprintf(key.alarm, sizeof(key.alarm), "%02d:%02d", alarmHour, alarmMinute);
     else
         snprintf(key.alarm, sizeof(key.alarm), "%s", tr(S_COMMON_OFF_TILE));
-    bool gray = full || !grayOnPanel || !(key == shownKey) || bandUpdates >= BAND_UPDATES_BEFORE_GRAY;
+    // A change of expression never waits for, or sets off, a gray refresh: the next minute does.
+    bool newExpression = key.expr != shownKey.expr;
+    bool gray = full || !grayOnPanel || !key.sameScene(shownKey) ||
+                (bandUpdates >= BAND_UPDATES_BEFORE_GRAY && !newExpression);
 
-    // Compose in eight grays.
+    // Compose in eight grays. The scenery is kept from one draw to the next.
+    unsigned long started = millis();
     display.selectDisplayMode(INKPLATE_3BIT);
     display.clearDisplay();
-    composeScenery(light, cond, moon);
+    static int composedScene = -1;
+    int scene = light << 16 | cond << 8 | key.moon;
+    if (scene != composedScene)
+        composeScenery(light, cond, moon);
+    composedScene = scene;
     scaleUp();
     drawAvatar(expr, 150, headY(expr));
 
@@ -564,44 +697,34 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     if (!nightScreen)
         addTarget(T_KOMPIS_AVATAR, 150, 150, 300, 300);
 
-#if K2_DEVICE
+    unsigned long composed = millis();
     if (gray)
     {
         display.display(); // the full 3-bit refresh
+        memcpy(onPanel, grayBuffer(), GRAY_BYTES);
         bandUpdates = 0;
-    }
-    // The band into the 1-bit buffer: the rest of it stays white.
-    display.selectDisplayMode(INKPLATE_1BIT);
-    display.clearDisplay();
-    for (int y = 0; y < BAND_ROWS; y++)
-        for (int x = 0; x < E_INK_WIDTH; x++)
-            if (gget(x, y) == 0)
-                display.drawPixel(x, y, BLACK);
-    if (gray)
-    {
-        // What's on the panel now, as the library's "previous frame": the band, and white
-        // below it, so the next partial only drives the band's changes.
-        memcpy(display.DMemoryNew, display._partial, E_INK_WIDTH * E_INK_HEIGHT / 8);
-        display._blockPartial = 0;
+        display.selectDisplayMode(INKPLATE_1BIT); // (the simulator's panel keeps the picture)
     }
     else
     {
+        collectChanges();
+#if K2_DEVICE
+        display.selectDisplayMode(INKPLATE_1BIT);
+        display._blockPartial = 0;
+        composed = millis();
         display.partialUpdate(true, false);
+#else
+        // The simulator: the same pixels change, the rest stays as it was.
+        memcpy(grayBuffer(), onPanel, GRAY_BYTES);
+        display.partialUpdate();
+        display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)
+#endif
         bandUpdates++;
     }
-#else
-    // The simulator: its panel shows the whole frame either way.
-    if (gray)
-        display.display();
-    else
-        display.partialUpdate();
-    bandUpdates = gray ? 0 : bandUpdates + 1;
-    display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)
-#endif
     grayOnPanel = true;
     shownKey = key;
     extern unsigned long screenUpdates; // tap handling looks at it to tell that the tap redrew
     screenUpdates++;
-    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d%s)\n", gray ? "gray refresh" : "band update",
-                  light, cond, expr, devMode ? ", developer mode" : "");
+    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d%s), %lu + %lu ms\n", gray ? "gray refresh" : newExpression ? "expression update" : "band update",
+                  light, cond, expr, devMode ? ", developer mode" : "", composed - started, millis() - composed);
 }

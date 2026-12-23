@@ -171,7 +171,7 @@ void powerSleepIfIdle(bool idle)
 {
     // On battery, or forced on USB ("Q sleep always") to try the test out.
     bool battery = onBattery() || mode == SLEEP_ALWAYS;
-    if (testing && !battery)
+    if (testing && (!battery || showActive())) // (its touch-off phase would leave no way to stop the show)
         testPause();
     if (!idle || !allowed())
     {
@@ -206,6 +206,10 @@ void powerSleepIfIdle(bool idle)
     // a fraction of a second over a minute; waking early just naps again.)
     display.rtc.getRtcData();
     uint32_t napMs = (60 - min((int)display.rtc.getSecond(), 59)) * 1000UL + NAP_PAST_MINUTE_MS;
+    // In this order: if a new minute has begun since the alarm was looked at, a nap would skip
+    // all of it, and the alarm in it.
+    if (!alarmsCheckedNow())
+        return;
     Serial.flush();
     esp_sleep_enable_timer_wakeup((uint64_t)napMs * 1000);
     bool watch = proxWatching();

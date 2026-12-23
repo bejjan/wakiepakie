@@ -108,7 +108,7 @@ void weatherRequest()
 }
 
 #if __has_include(<HTTPClient.h>)
-#include <HTTPClient.h>
+#include "http_body.h"
 #include <WiFiClient.h>
 
 // The number after "key": in the "current" object of Open-Meteo's answer.
@@ -140,6 +140,7 @@ static bool fetch()
     WiFiClient client;
     HTTPClient http;
     http.setTimeout(8000);
+    http.useHTTP10(true); // see http_body.h
     http.setUserAgent("wakiepakie/" FW_VERSION);
     if (!http.begin(client, url))
         return false;
@@ -150,10 +151,11 @@ static bool fetch()
         http.end();
         return false;
     }
-    String json = http.getString();
+    String json;
+    bool all = httpBody(http, json);
     http.end();
     float t, c, d;
-    if (!readNumber(json, "temperature_2m", &t) || !readNumber(json, "weather_code", &c))
+    if (!all || !readNumber(json, "temperature_2m", &t) || !readNumber(json, "weather_code", &c))
     {
         Serial.println("Weather: couldn't read the answer");
         return false;

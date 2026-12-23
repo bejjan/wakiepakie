@@ -14,14 +14,44 @@ unsigned long lastInteraction = 0;
 static unsigned long enteredAt = 0; // millis() when the current screen was entered
 static unsigned long nightOverrideUntil = 0;
 static int lastMinute = -1;
-static int lastFiredMinute = -1;
+static int alarmCheckedAt = -1; // the minute the alarm was last looked at
 
 // ---- Time --------------------------------------------------------------------
 
+// Each of the RTC's numbers is read on its own: if the hour turned in between, 07:59 would
+// come out as 07:00, so then once more.
 int nowMinuteOfDay()
 {
-    display.rtc.getRtcData();
-    return display.rtc.getHour() * 60 + display.rtc.getMinute();
+    int h, m, tries = 0;
+    do
+    {
+        display.rtc.getRtcData();
+        h = display.rtc.getHour();
+        m = display.rtc.getMinute();
+    } while (display.rtc.getHour() != h && ++tries < 3);
+    return h * 60 + m;
+}
+
+// Is it time to ring? Looks at every minute since the last time, once each, so one that the
+// clock was too busy to see isn't lost. Not after the clock was set to another time.
+static bool alarmDue(int m)
+{
+    static const int DAY = 24 * 60, CATCH_UP = 10;
+    if (m == alarmCheckedAt)
+        return false;
+    int minutes = (m - alarmCheckedAt + DAY) % DAY;
+    if (alarmCheckedAt >= 0 && minutes > DAY - CATCH_UP)
+        return false; // set back a little (the time server does): these have been looked at
+    if (alarmCheckedAt < 0 || minutes > CATCH_UP)
+        minutes = 1;
+    alarmCheckedAt = m;
+    int ago = (m - (alarmHour * 60 + alarmMinute) + DAY) % DAY;
+    return alarmEnabled && ago < minutes;
+}
+
+bool alarmsCheckedNow()
+{
+    return nowMinuteOfDay() == alarmCheckedAt;
 }
 
 static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
@@ -200,8 +230,9 @@ void drawScreen(bool full)
 void goTo(ScreenId s, bool full)
 {
     // Leaving the Wi-Fi pages: let the radio go off again.
-    bool wifiPage = s == SCR_WIFI_ON || s == SCR_UPDATE;
-    if ((screen == SCR_WIFI_ON || screen == SCR_UPDATE) && !wifiPage)
+    auto wifiPage = [](ScreenId p)
+    { return p == SCR_WIFI_ON || p == SCR_UPDATE || p == SCR_WIFI_LIST || p == SCR_WIFI_KEYBOARD; };
+    if (wifiPage(screen) && !wifiPage(s))
         wifiRelease();
     // Switching between light and dark screens gets a full refresh: show() sees to that.
     // Coming back to the idle clock from another screen: a full refresh, so the
@@ -253,9 +284,8 @@ void screensTick()
         drawScreen(false);
 
     // The alarm.
-    if (alarmEnabled && setupDone && m == alarmHour * 60 + alarmMinute && lastFiredMinute != m)
+    if (setupDone && alarmDue(m))
     {
-        lastFiredMinute = m;
         showStart();
         return;
     }

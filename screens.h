@@ -10,6 +10,7 @@ const int DEFAULT_NIGHT_START_MINUTE = 19 * 60 + 30;
 const int DEFAULT_WAKE_MINUTE = 7 * 60;
 
 int nowMinuteOfDay();
+bool alarmsCheckedNow(); // the alarm has been looked at for the minute it is: the clock may nap until the next
 int wakeMinuteOfDay();
 bool isNight(int minuteOfDay);
 // Tonight's night window in minutes of the day (the alarm ends it early); false

@@ -43,7 +43,7 @@ bool wifiTakeChange();
 
 // Setting it up: the networks the clock can see (strongest first), a fresh scan that
 // runs in the background (2-4 s; wifiScanning() until it's done), and connecting with
-// what was typed.
+// what was typed (saved once it has worked).
 int wifiScannedCount();
 const char *wifiScannedName(int i);
 void wifiScanStart();

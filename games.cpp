@@ -47,42 +47,29 @@ static void drawHalfway()
 
 // ---- "Klä på" ------------------------------------------------------------------------------------
 
-static DressPage dressed = {CHAR_DAD, FACE_HAPPY, {0, 0, 0, 0, 0}};
+static DressPage dressed = {CHAR_DAD, FACE_HAPPY, {}};
 static bool dressChanged = false;
-
-static void changeClothes(int slot, int step)
-{
-    uint8_t &worn = dressed.worn[slot];
-    worn = (worn + SLOT_CHOICES[slot] + step) % SLOT_CHOICES[slot];
-    if (slot == SLOT_LEGS && dressed.worn[SLOT_TOP] == WORN_OVERALL)
-        dressed.worn[SLOT_TOP] = 0; // it would hide them
-    dressed.face = FACE_HAPPY;
-    dressChanged = true;
-}
 
 static void throwDice()
 {
-    do
-        for (int i = 0; i < SLOT_COUNT; i++)
-            dressed.worn[i] = random(SLOT_CHOICES[i]);
-    while (!dressed.worn[SLOT_TOP] && !dressed.worn[SLOT_LEGS]);
+    outfitDice(dressed.outfit, [](long n) -> long { return random(n); });
     dressed.face = random(2) ? FACE_LAUGH : FACE_EXCITED;
     dressChanged = true;
 }
 
 static void dressTap(int spot)
 {
-    if (spot == SPOT_DRESS_DICE)
+    const int at = spot == SPOT_WARDROBE ? wardrobeAt(tapX / 3, tapY / 3) : GARMENTS_THERE;
+    if (spot >= SPOT_DRESS_FACE)
+        dressed.character = spot - SPOT_DRESS_FACE;
+    else if (at == GARMENTS_THERE)
         throwDice();
-    else if (spot == SPOT_DRESS_FACE)
-    {
-        dressed.character = (dressed.character + 1) % CHARACTER_COUNT;
-        dressChanged = true;
-    }
-    else if (spot >= SPOT_DRESS_NEXT)
-        changeClothes(spot - SPOT_DRESS_NEXT, 1);
     else
-        changeClothes(spot, -1);
+    {
+        outfitTap(dressed.outfit, WARDROBE[at].slot, WARDROBE[at].worn);
+        dressed.face = FACE_HAPPY;
+    }
+    dressChanged = true;
 }
 
 // ---- Memory --------------------------------------------------------------------------------------
@@ -528,7 +515,7 @@ void gameTarget(uint8_t id)
 bool gameTakes(uint8_t id)
 {
     int spot = id - T_SPOT_0;
-    return (screen == SCR_DRESS && spot >= 0 && spot < SPOT_DRESS_DICE) ||
+    return (screen == SCR_DRESS && spot == SPOT_WARDROBE) ||
            (screen == SCR_SOLITAIRE && (spot == SPOT_TABLE || spot == SPOT_UNDO)) ||
            (screen == SCR_BLOCKS && spot == SPOT_BLOCK_UNDO);
 }
@@ -611,13 +598,9 @@ void gamesLoad()
     if (!p.begin(STORE, true))
         return; // nothing yet
     uint8_t saved[SOL_BYTES];
-    if (p.isKey("dress") && p.getBytesLength("dress") == 1 + SLOT_COUNT)
-    {
-        p.getBytes("dress", saved, 1 + SLOT_COUNT);
+    size_t worn = p.isKey("dress") ? p.getBytes("dress", saved, sizeof(saved)) : 0;
+    if (worn && outfitUnpack(dressed.outfit, saved + 1, worn - 1))
         dressed.character = saved[0] % CHARACTER_COUNT;
-        for (int i = 0; i < SLOT_COUNT; i++)
-            dressed.worn[i] = saved[1 + i] % SLOT_CHOICES[i];
-    }
     level = p.getUChar("level", 0) % blocksLevels();
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
@@ -639,8 +622,8 @@ void gameLeft()
     if (dressChanged)
     {
         saved[0] = dressed.character;
-        memcpy(saved + 1, dressed.worn, SLOT_COUNT);
-        p.putBytes("dress", saved, 1 + SLOT_COUNT);
+        memcpy(saved + 1, dressed.outfit.worn, OUTFIT_BYTES);
+        p.putBytes("dress", saved, 1 + OUTFIT_BYTES);
     }
     if (levelChanged)
         p.putUChar("level", level);

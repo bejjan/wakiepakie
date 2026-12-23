@@ -79,6 +79,7 @@ void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);
 void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 7); // those with a place of their own
 int pxSpriteHeight(PxSprite s);
 int pxSpriteWidth(PxSprite s);
+int pxSpriteTop(PxSprite s); // of those with a place of their own
 void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on the row above bottom
 void pxThing(PxThing t, float cx, int bottom); // the same for what's on the app page
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,

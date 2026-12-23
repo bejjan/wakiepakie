@@ -1,0 +1,739 @@
+{
+ "middle_column": 157,
+ "neck_row": 101,
+ "note": "worn: x, y = the upper left corner, from the middle column and the neck row. order = drawing order, first is innermost. wardrobe: x, y = the upper left corner on the screen; _rim = the picture on a dark compartment",
+ "order": [
+  "Skor",
+  "Byxor",
+  "Shorts",
+  "Overall",
+  "Kangor",
+  "Stovlar",
+  "Kjol",
+  "T_shirt",
+  "Troja",
+  "Jacka",
+  "Regnjacka",
+  "Vantar",
+  "Halsduk"
+ ],
+ "worn": {
+  "body": {
+   "x": -29,
+   "y": -2,
+   "w": 58,
+   "h": 90
+  },
+  "body_covered": {
+   "x": -29,
+   "y": -2,
+   "w": 58,
+   "h": 90
+  },
+  "body_shod": {
+   "x": -29,
+   "y": -2,
+   "w": 58,
+   "h": 77
+  },
+  "body_covered_shod": {
+   "x": -29,
+   "y": -2,
+   "w": 58,
+   "h": 77
+  },
+  "Skor": {
+   "x": -21,
+   "y": 72,
+   "w": 42,
+   "h": 16
+  },
+  "Byxor": {
+   "x": -18,
+   "y": 36,
+   "w": 36,
+   "h": 44
+  },
+  "Shorts": {
+   "x": -19,
+   "y": 36,
+   "w": 38,
+   "h": 24
+  },
+  "Overall": {
+   "x": -28,
+   "y": -3,
+   "w": 56,
+   "h": 83
+  },
+  "Kangor": {
+   "x": -21,
+   "y": 62,
+   "w": 43,
+   "h": 27
+  },
+  "Stovlar": {
+   "x": -21,
+   "y": 58,
+   "w": 43,
+   "h": 31
+  },
+  "Kjol": {
+   "x": -24,
+   "y": 36,
+   "w": 48,
+   "h": 28
+  },
+  "T_shirt": {
+   "x": -24,
+   "y": 1,
+   "w": 49,
+   "h": 44
+  },
+  "Troja": {
+   "x": -28,
+   "y": -3,
+   "w": 56,
+   "h": 49
+  },
+  "Jacka": {
+   "x": -29,
+   "y": -3,
+   "w": 58,
+   "h": 51
+  },
+  "Regnjacka": {
+   "x": -28,
+   "y": -2,
+   "w": 57,
+   "h": 54
+  },
+  "Vantar": {
+   "x": -31,
+   "y": 22,
+   "w": 62,
+   "h": 28
+  },
+  "Halsduk": {
+   "x": -15,
+   "y": -5,
+   "w": 31,
+   "h": 36
+  }
+ },
+ "wardrobe": {
+  "Mossa": {
+   "x": 13,
+   "y": 49,
+   "w": 22,
+   "h": 19,
+   "slot": "hat",
+   "compartment": [
+    10,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Mossa_rim": {
+   "x": 12,
+   "y": 47,
+   "w": 24,
+   "h": 21,
+   "slot": "hat",
+   "compartment": [
+    10,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Keps": {
+   "x": 41,
+   "y": 56,
+   "w": 22,
+   "h": 12,
+   "slot": "hat",
+   "compartment": [
+    38,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Keps_rim": {
+   "x": 40,
+   "y": 54,
+   "w": 24,
+   "h": 14,
+   "slot": "hat",
+   "compartment": [
+    38,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Krona": {
+   "x": 69,
+   "y": 56,
+   "w": 22,
+   "h": 12,
+   "slot": "hat",
+   "compartment": [
+    66,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Krona_rim": {
+   "x": 68,
+   "y": 54,
+   "w": 24,
+   "h": 14,
+   "slot": "hat",
+   "compartment": [
+    66,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Tomte": {
+   "x": 96,
+   "y": 51,
+   "w": 24,
+   "h": 17,
+   "slot": "hat",
+   "compartment": [
+    94,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Tomte_rim": {
+   "x": 95,
+   "y": 49,
+   "w": 26,
+   "h": 19,
+   "slot": "hat",
+   "compartment": [
+    94,
+    40,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Party": {
+   "x": 14,
+   "y": 72,
+   "w": 20,
+   "h": 26,
+   "slot": "hat",
+   "compartment": [
+    10,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Party_rim": {
+   "x": 13,
+   "y": 70,
+   "w": 22,
+   "h": 28,
+   "slot": "hat",
+   "compartment": [
+    10,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Solglasogon": {
+   "x": 40,
+   "y": 90,
+   "w": 24,
+   "h": 8,
+   "slot": "glasses",
+   "compartment": [
+    38,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Solglasogon_rim": {
+   "x": 39,
+   "y": 88,
+   "w": 26,
+   "h": 10,
+   "slot": "glasses",
+   "compartment": [
+    38,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Halsduk": {
+   "x": 71,
+   "y": 79,
+   "w": 19,
+   "h": 19,
+   "slot": "scarf",
+   "compartment": [
+    66,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Halsduk_rim": {
+   "x": 70,
+   "y": 77,
+   "w": 21,
+   "h": 21,
+   "slot": "scarf",
+   "compartment": [
+    66,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Vantar": {
+   "x": 98,
+   "y": 79,
+   "w": 21,
+   "h": 19,
+   "slot": "mitts",
+   "compartment": [
+    94,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Vantar_rim": {
+   "x": 97,
+   "y": 77,
+   "w": 23,
+   "h": 21,
+   "slot": "mitts",
+   "compartment": [
+    94,
+    70,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "T_shirt": {
+   "x": 12,
+   "y": 106,
+   "w": 24,
+   "h": 18,
+   "slot": "top",
+   "compartment": [
+    10,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    23,
+    102,
+    2,
+    5
+   ]
+  },
+  "T_shirt_rim": {
+   "x": 11,
+   "y": 106,
+   "w": 26,
+   "h": 20,
+   "slot": "top",
+   "compartment": [
+    10,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    23,
+    102,
+    2,
+    5
+   ]
+  },
+  "Troja": {
+   "x": 40,
+   "y": 106,
+   "w": 24,
+   "h": 22,
+   "slot": "top",
+   "compartment": [
+    38,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    51,
+    102,
+    2,
+    5
+   ]
+  },
+  "Troja_rim": {
+   "x": 39,
+   "y": 104,
+   "w": 26,
+   "h": 24,
+   "slot": "top",
+   "compartment": [
+    38,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    51,
+    102,
+    2,
+    3
+   ]
+  },
+  "Jacka": {
+   "x": 68,
+   "y": 104,
+   "w": 24,
+   "h": 24,
+   "slot": "top",
+   "compartment": [
+    66,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    79,
+    102,
+    2,
+    3
+   ]
+  },
+  "Jacka_rim": {
+   "x": 67,
+   "y": 102,
+   "w": 26,
+   "h": 26,
+   "slot": "top",
+   "compartment": [
+    66,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    79,
+    102,
+    2,
+    2
+   ]
+  },
+  "Regnjacka": {
+   "x": 96,
+   "y": 106,
+   "w": 24,
+   "h": 23,
+   "slot": "top",
+   "compartment": [
+    94,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    107,
+    102,
+    2,
+    5
+   ]
+  },
+  "Regnjacka_rim": {
+   "x": 95,
+   "y": 103,
+   "w": 26,
+   "h": 25,
+   "slot": "top",
+   "compartment": [
+    94,
+    100,
+    28,
+    30
+   ],
+   "hook": [
+    107,
+    102,
+    2,
+    2
+   ]
+  },
+  "Overall": {
+   "x": 12,
+   "y": 134,
+   "w": 24,
+   "h": 24,
+   "slot": "top",
+   "compartment": [
+    10,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    23,
+    132,
+    2,
+    3
+   ]
+  },
+  "Overall_rim": {
+   "x": 11,
+   "y": 132,
+   "w": 26,
+   "h": 26,
+   "slot": "top",
+   "compartment": [
+    10,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    23,
+    132,
+    2,
+    2
+   ]
+  },
+  "Byxor": {
+   "x": 43,
+   "y": 136,
+   "w": 18,
+   "h": 17,
+   "slot": "legs",
+   "compartment": [
+    38,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    51,
+    132,
+    2,
+    5
+   ]
+  },
+  "Byxor_rim": {
+   "x": 42,
+   "y": 136,
+   "w": 20,
+   "h": 19,
+   "slot": "legs",
+   "compartment": [
+    38,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    51,
+    132,
+    2,
+    5
+   ]
+  },
+  "Shorts": {
+   "x": 69,
+   "y": 136,
+   "w": 22,
+   "h": 15,
+   "slot": "legs",
+   "compartment": [
+    66,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    79,
+    132,
+    2,
+    5
+   ]
+  },
+  "Shorts_rim": {
+   "x": 68,
+   "y": 136,
+   "w": 24,
+   "h": 17,
+   "slot": "legs",
+   "compartment": [
+    66,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    79,
+    132,
+    2,
+    5
+   ]
+  },
+  "Kjol": {
+   "x": 96,
+   "y": 136,
+   "w": 24,
+   "h": 13,
+   "slot": "legs",
+   "compartment": [
+    94,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    107,
+    132,
+    2,
+    5
+   ]
+  },
+  "Kjol_rim": {
+   "x": 95,
+   "y": 136,
+   "w": 26,
+   "h": 15,
+   "slot": "legs",
+   "compartment": [
+    94,
+    130,
+    28,
+    30
+   ],
+   "hook": [
+    107,
+    132,
+    2,
+    5
+   ]
+  },
+  "Skor": {
+   "x": 14,
+   "y": 175,
+   "w": 20,
+   "h": 13,
+   "slot": "shoes",
+   "compartment": [
+    10,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Skor_rim": {
+   "x": 13,
+   "y": 173,
+   "w": 22,
+   "h": 15,
+   "slot": "shoes",
+   "compartment": [
+    10,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Kangor": {
+   "x": 42,
+   "y": 171,
+   "w": 20,
+   "h": 17,
+   "slot": "shoes",
+   "compartment": [
+    38,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Kangor_rim": {
+   "x": 41,
+   "y": 169,
+   "w": 22,
+   "h": 19,
+   "slot": "shoes",
+   "compartment": [
+    38,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Stovlar": {
+   "x": 70,
+   "y": 171,
+   "w": 21,
+   "h": 17,
+   "slot": "shoes",
+   "compartment": [
+    66,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  },
+  "Stovlar_rim": {
+   "x": 69,
+   "y": 169,
+   "w": 23,
+   "h": 19,
+   "slot": "shoes",
+   "compartment": [
+    66,
+    160,
+    28,
+    30
+   ],
+   "hook": null
+  }
+ },
+ "heads": {}
+}

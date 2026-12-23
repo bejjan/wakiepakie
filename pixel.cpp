@@ -331,6 +331,11 @@ int pxSpriteWidth(PxSprite s)
     return SPRITES[s].w;
 }
 
+int pxSpriteTop(PxSprite s)
+{
+    return SPRITES[s].y;
+}
+
 static void drawStanding(const GrayPicture &g, float cx, int bottom)
 {
     drawCells(g.cells, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);

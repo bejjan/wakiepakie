@@ -5,6 +5,7 @@
 #pragma once
 
 #include "blocks.h"
+#include "outfit.h"
 #include "pixel.h"
 #include "solitaire.h"
 #include "weather.h"
@@ -26,23 +27,6 @@ enum App : uint8_t
 void pageApps(WeatherCond weather);
 
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
-enum Slot : uint8_t
-{
-    SLOT_HAT,
-    SLOT_EXTRA,
-    SLOT_TOP,
-    SLOT_LEGS,
-    SLOT_SHOES,
-    SLOT_COUNT,
-};
-// What can be worn there; 0 is nothing.
-enum : uint8_t { WORN_MOSSA = 1, WORN_KEPS, WORN_KRONA, WORN_PARTY, WORN_TOMTE };
-enum : uint8_t { WORN_HALSDUK = 1, WORN_VANTAR, WORN_SOLGLASOGON };
-enum : uint8_t { WORN_T_SHIRT = 1, WORN_TROJA, WORN_JACKA, WORN_REGNJACKA, WORN_OVERALL };
-enum : uint8_t { WORN_BYXOR = 1, WORN_SHORTS, WORN_KJOL };
-enum : uint8_t { WORN_GYMPASKOR = 1, WORN_KANGOR, WORN_STOVLAR };
-const uint8_t SLOT_CHOICES[SLOT_COUNT] = {6, 4, 6, 4, 4}; // with nothing
-
 enum DressFace : uint8_t
 {
     FACE_HAPPY,
@@ -53,9 +37,19 @@ struct DressPage
 {
     uint8_t character;
     DressFace face;
-    uint8_t worn[SLOT_COUNT];
+    Outfit outfit;
 };
-const uint8_t SPOT_DRESS_NEXT = 5, SPOT_DRESS_DICE = 10, SPOT_DRESS_FACE = 11; // 0 - 4: one back in that slot
+// The wardrobe's compartments, from the top left; the dice is in the last one. They're one target, so
+// wardrobeAt() tells which one a tap was in, from its cell.
+struct Garment
+{
+    Slot slot;
+    uint8_t worn;
+};
+const int GARMENTS_THERE = 19;
+extern const Garment WARDROBE[GARMENTS_THERE];
+int wardrobeAt(int x, int y); // GARMENTS_THERE: the dice
+const uint8_t SPOT_WARDROBE = 0, SPOT_DRESS_DICE = 1, SPOT_DRESS_FACE = 2; // .. + character
 void pageDress(const DressPage &p);
 
 // ---- L2: Memory. T_SPOT_0 + card -----------------------------------------------------------------

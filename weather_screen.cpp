@@ -317,6 +317,7 @@ void drawAirPage(bool full)
 
 void openWeather()
 {
+    rememberWayBack();
     weatherFreshen(NEW_ENOUGH_MS); // first, so the screen says so if there's nothing to show yet
     goTo(SCR_WEATHER);
 }
@@ -336,7 +337,7 @@ void weatherTarget(uint8_t id)
         drawScreen(false);
     }
     else if (id == T_BACK)
-        goTo(screen == SCR_WEATHER ? homeScreen() : screen == SCR_WEATHER_DAY ? SCR_WEATHER_DAYS : SCR_WEATHER);
+        goTo(screen == SCR_WEATHER ? wayBack() : screen == SCR_WEATHER_DAY ? SCR_WEATHER_DAYS : SCR_WEATHER);
     else if (id == T_WEATHER_OUTSIDE)
         goTo(SCR_WEATHER_DAYS);
     else if (id >= T_FORECAST_0 && id <= T_FORECAST_5)

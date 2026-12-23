@@ -40,11 +40,21 @@ void pxRect(int x, int y, int w, int h, uint8_t gray)
         memset(pxCanvas + j * PX_N + x0, gray, x1 - x0);
 }
 
+// How far in row j of a box's corner starts.
+static int cornerStart(int cut, int j)
+{
+    if (cut < PX_ROUND)
+        return max(0, cut - j);
+    int r = cut - PX_ROUND;
+    float up = r - j - 0.5f;
+    return j < r ? (int)(r - sqrtf(r * r - up * up) + 0.5f) : 0;
+}
+
 void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph)
 {
     for (int j = max(0, py - y); j < h && y + j < py + ph; j++)
     {
-        int k = max(0, max(cut - j, cut - (h - 1 - j)));
+        int k = max(cornerStart(cut, j), cornerStart(cut, h - 1 - j));
         int x0 = max(x + k, px), x1 = min(x + w - k, px + pw);
         pxRect(x0, y + j, x1 - x0, 1, gray);
     }
@@ -53,6 +63,23 @@ void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut)
 {
     pxBoxPart(x, y, w, h, gray, cut, x, y, w, h);
+}
+
+void pxFrame(int x, int y, int w, int h, int cut, int thick, int insideCut, uint8_t gray)
+{
+    int inside = h - 2 * thick;
+    for (int j = 0; j < h; j++)
+    {
+        int k = max(cornerStart(cut, j), cornerStart(cut, h - 1 - j)), i = j - thick;
+        if (i < 0 || i >= inside)
+        {
+            pxRect(x + k, y + j, w - 2 * k, 1, gray);
+            continue;
+        }
+        int n = thick + max(cornerStart(insideCut, i), cornerStart(insideCut, inside - 1 - i)) - k;
+        pxRect(x + k, y + j, n, 1, gray);
+        pxRect(x + w - k - n, y + j, n, 1, gray);
+    }
 }
 
 void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut)
@@ -64,7 +91,7 @@ void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut)
 
 static const FontData &font(PxFont f)
 {
-    return f == PX_TITLE ? FONT_JERSEY15 : f == PX_SMALL ? FONT_TINY5 : FONT_JERSEY10;
+    return f == PX_TITLE ? FONT_JERSEY15 : f == PX_SMALL ? FONT_TINY5 : f == PX_NAME ? FONT_WAKIE7 : FONT_JERSEY10;
 }
 
 // The next character, and s moved past it.
@@ -226,6 +253,30 @@ void pxIcon(PxIcon i, float cx, float cy, uint8_t ink)
                 put(x + k, y + j, ink);
 }
 
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink)
+{
+    const int N = 16;
+    const uint16_t *rows = ICONS[i].rows;
+    auto on = [rows](int x, int y) { return rows[constrain(y, 0, N - 1)] >> (N - 1 - constrain(x, 0, N - 1)) & 1; };
+    // A quarter of a cell takes after the two beside it when they are alike, and the cell's other two aren't.
+    auto quarter = [on](int x, int y) {
+        int c = x / 2, r = y / 2, up = on(c, r - 1), down = on(c, r + 1), left = on(c - 1, r), right = on(c + 1, r);
+        int side = x % 2 ? right : left;
+        return up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
+    };
+    int x0 = 2 * N, y0 = 2 * N, x1 = 0, y1 = 0; // what's drawn of it
+    for (int pass = 0; pass < 2; pass++)
+        for (int y = 0; y < 2 * N; y++)
+            for (int x = 0; x < 2 * N; x++)
+                if (quarter(x, y))
+                {
+                    if (pass)
+                        put(cx - (x1 - x0) / 2 + x - x0, cy - (y1 - y0) / 2 + y - y0, ink);
+                    else
+                        x0 = min(x0, x), x1 = max(x1, x + 1), y0 = min(y0, y), y1 = max(y1, y + 1);
+                }
+}
+
 static const Numeral *numeral(uint16_t code)
 {
     for (const Numeral &n : NUMERALS)
@@ -273,6 +324,11 @@ void pxSpriteInPlace(PxSprite s, int dy, uint8_t black, uint8_t white)
 int pxSpriteHeight(PxSprite s)
 {
     return SPRITES[s].h;
+}
+
+int pxSpriteWidth(PxSprite s)
+{
+    return SPRITES[s].w;
 }
 
 void pxWear(PxWear w, float cx, int bottom)
@@ -419,13 +475,18 @@ static PxFace plate(int x, int y, int w, int h, PxTone tone, bool pressed, bool 
         pxBox(x, y, w, h, 0, cut + 1);
         pxBox(x + 1, y + 1 + L, w - 2, h - 2 - L, 7, cut);
         pxBox(x + 2, y + 2 + L, w - 4, h - 4 - L, wasDark ? 7 : 0, cut);
-        if (wasDark)
+        if (wasDark && cut < PX_ROUND)
             pxRect(x + cut + 1, y + 1 + L, w - 2 * cut - 2, 1, 7);
         return {(uint8_t)(wasDark ? 0 : 7), L, true};
     }
     pxBox(x, y, w, h, t.outline, cut + 1);
     if (L)
-        pxBox(x + 1, y + h - 2 - L - 3, w - 2, L + 4, t.lip, cut);
+    {
+        if (cut < PX_ROUND)
+            pxBox(x + 1, y + h - 2 - L - 3, w - 2, L + 4, t.lip, cut);
+        else
+            pxBox(x + 1, y + 1, w - 2, h - 2, t.lip, cut); // its corners need the whole height
+    }
     int fh = h - L;
     pxBox(x, y, w, fh, t.outline, cut + 1);
     pxBox(x + 1, y + 1, w - 2, fh - 2, t.shade, cut);
@@ -443,9 +504,9 @@ PxFace pxButton(int x, int y, int w, int h, PxTone tone, uint8_t id, bool stays,
     return plate(x, y, w, h, tone, id && id == pxPressed, false, cut);
 }
 
-PxFace pxKey(int x, int y, int w, int h, bool down)
+PxFace pxKey(int x, int y, int w, int h, bool down, PxTone tone, int cut)
 {
-    return plate(x, y, w, h, PX_LIGHT, down, false, 2);
+    return plate(x, y, w, h, tone, down, false, cut);
 }
 
 PxFace pxPanel(int x, int y, int w, int h, PxTone tone)

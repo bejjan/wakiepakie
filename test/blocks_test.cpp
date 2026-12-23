@@ -1,0 +1,76 @@
+// Host tests for blocks.cpp: the rules and the levels of "Klossar".
+//   c++ -std=c++17 -I. test/blocks_test.cpp blocks.cpp -o build/blocks_test && build/blocks_test
+#include "blocks.h"
+
+#include <cassert>
+#include <cstdio>
+#include <set>
+#include <string>
+#include <vector>
+
+static std::string places(const Blocks &b)
+{
+    std::string s;
+    for (int i = 0; i < b.count; i++)
+        s += (char)(b.block[i].x + b.block[i].y * BLOCKS_SIDE);
+    return s;
+}
+
+// The fewest moves that get the smiling block out; -1: it can't.
+static int fewest(const Blocks &start)
+{
+    std::set<std::string> seen = {places(start)};
+    std::vector<Blocks> now = {start};
+    for (int moves = 0; !now.empty(); moves++)
+    {
+        std::vector<Blocks> then;
+        for (const Blocks &b : now)
+        {
+            if (blocksSolved(b))
+                return moves;
+            for (int i = 0; i < b.count; i++)
+                for (int to = 0; to < BLOCKS_SIDE; to++)
+                {
+                    Blocks n = b;
+                    n.slidCount = 0;
+                    if (blockSlide(n, i, n.block[i].across ? to : n.block[i].x, n.block[i].across ? n.block[i].y : to) &&
+                        seen.insert(places(n)).second)
+                        then.push_back(n);
+                }
+        }
+        now.swap(then);
+    }
+    return -1;
+}
+
+int main()
+{
+    const int FEWEST[] = {2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 14, 15};
+    assert(blocksLevels() == 24);
+    Blocks b;
+    for (int level = 0; level < blocksLevels(); level++)
+    {
+        blocksStart(b, level);
+        assert(b.block[0].across && b.block[0].y == 2 && b.block[0].length == 2 && !blocksSolved(b));
+        for (int i = 0; i < b.count; i++)
+            for (int k = 0; k < b.block[i].length; k++) // whole blocks, none on another
+                assert(blockAt(b, b.block[i].x + (b.block[i].across ? k : 0), b.block[i].y + (b.block[i].across ? 0 : k)) == i);
+        assert(fewest(b) == FEWEST[level]);
+    }
+
+    // "..C..." "..C.F." "..AAF." "......" "DD...B" "..EE.B"
+    blocksStart(b, 0);
+    int first, last;
+    blockReach(b, 0, &first, &last);
+    assert(first == 0 && last == 3 && blockAt(b, 4, 2) == 5 && blockAt(b, 0, 0) == -1);
+    assert(!blockSlide(b, 0, 4, 2) && !blockSlide(b, 0, 1, 1) && !blockSlide(b, 0, 2, 2)); // taken, another row, itself
+    assert(blockSlide(b, 5, 4, 5) && b.block[5].y == 4); // down: its lower end comes there
+    assert(blockSlide(b, 0, 4, 2) && b.block[0].x == 3 && blockSlide(b, 0, 0, 2) && b.block[0].x == 0);
+    assert(blockSlide(b, 0, 5, 2) && blocksSolved(b));
+    assert(blocksUndo(b) && b.block[0].x == 0 && blocksUndo(b) && blocksUndo(b) && b.block[0].x == 2);
+    assert(blocksUndo(b) && b.block[5].y == 1 && !blocksUndo(b));
+    for (int i = 0; i < BLOCKS_UNDO_MAX + 10; i++) // the latest are remembered
+        assert(blockSlide(b, 0, i % 2 ? 3 : 0, 2));
+    assert(b.slidCount == BLOCKS_UNDO_MAX);
+    printf("blocks: all tests passed\n");
+}

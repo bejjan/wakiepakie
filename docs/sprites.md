@@ -9,13 +9,14 @@ väcker?
 
 | Path | What it is |
 |---|---|
-| `art/pixel_v3/heads/`, `cards/`, `special/`, `setup/`, `show/` | The pictures that are built, as PNGs with one pixel per cell. |
+| `art/pixel_v3/heads/`, `cards/`, `special/`, `setup/`, `show/`, `games/` | The pictures that are built, as PNGs with one pixel per cell. |
 | `art/pixel_v3/*/*.json` | Where the pictures in that folder go on the 200 × 200 cell screen, where that is fixed. |
 | `tools/pixel3gen.py` | The generator (Python 3 + Pillow): pictures, fonts, icons and digits. |
 | `tools/imageruns.py` | The run-length format. |
 | `art/pixel3_gen.h`, `art/pixel3_icons.h` | **Generated**, don't edit. |
 | `pixel.cpp` | Drawing: `pxSprite()`, and `pxSpriteInPlace()` at the picture's own place. `runs.h` reads the runs. |
 | `show_pages.cpp` | The wake-up show, "JAG KOMMER!" and "För tidigt!". |
+| `game_pages.cpp` | The page of apps and the games. The dressed figure, the cards and the blocks are put together from parts. |
 | `characters.h` | The characters and the expressions of the clock face. |
 
 Rebuild after any change under `art/pixel_v3/`:

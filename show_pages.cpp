@@ -124,7 +124,7 @@ void pageHighFive(uint8_t character, const HighFivePage &p)
     int up = p.up ? 5 : 0, ringY = (character ? 69 : 67) - up;
     pxSprite(p.hit ? SP_SHOW_STAR : SP_SHOW_RING, 99, ringY); // first: never over the face
     pxTarget(T_SHOW_RING, 99, ringY, 100, 100, false);
-    pxSprite(character ? SP_SHOW_WAVE_MOA : SP_SHOW_WAVE_DAD, character ? 0 : 2, 32);
+    pxSprite(character ? SP_SHOW_WAVE_MOA : SP_SHOW_WAVE_DAD, character ? 0 : 2, character ? 32 : 26);
     pxSprite(character ? SP_SHOW_HAND_MOA : SP_SHOW_HAND_DAD, character ? 118 : 122, (character ? 76 : 72) - up);
     if (p.snooze)
         snoozeButton(p.snooze, p.snooze2);

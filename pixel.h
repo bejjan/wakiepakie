@@ -19,6 +19,7 @@ enum PxFont : uint8_t
     PX_LABEL, // Jersey 10: labels, the date. Capitals 10 cells high
     PX_TITLE, // Jersey 15: titles. 15 (not on buttons: they all have the same text size)
     PX_SMALL, // Tiny5: small print, always capitals. 5
+    PX_NAME,  // the design's own, for the names on the app page only. 7
 };
 enum PxAlign : uint8_t
 {
@@ -44,7 +45,10 @@ inline uint8_t pxFaint() { return pxPlain ? pxInk() : pxNight ? 5 : 3; } // text
 
 void pxRect(int x, int y, int w, int h, uint8_t gray);
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut = 2); // with stepped corners
+const int PX_ROUND = 100; // a cut of this and more: round corners, of the radius that's added
 void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph); // only what's inside (px, py, pw, ph)
+// A frame of thick cells, with corners of its own on the inside.
+void pxFrame(int x, int y, int w, int h, int cut, int thick, int insideCut, uint8_t gray);
 void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut = 2);  // only the top corners
 
 // ---- Text (UTF-8). y is the baseline: the first row below the capitals. ----------------
@@ -68,11 +72,13 @@ void pxKeyWidths(const int *ink, int n, int total, int gap, int *width);
 
 void pxIcon(PxIcon i, float cx, float cy, uint8_t ink); // the drawing centred, not its 16 x 16
 int pxIconWidth(PxIcon i);
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink); // twice as large, its edges smoothed
 
 // Its top left corner; black and white: the grays its cells get.
 void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);
 void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 7); // those with a place of their own
 int pxSpriteHeight(PxSprite s);
+int pxSpriteWidth(PxSprite s);
 void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on the row above bottom
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,
 // but inside [x0, x1).
@@ -97,7 +103,7 @@ struct PxFace
 PxFace pxButton(int x, int y, int w, int h, PxTone tone, uint8_t id, bool stays = false, bool repeats = false,
                 int cut = 2);
 PxFace pxPanel(int x, int y, int w, int h, PxTone tone = PX_LIGHT); // flat, not a button
-PxFace pxKey(int x, int y, int w, int h, bool down);               // raised or pressed, not a button
+PxFace pxKey(int x, int y, int w, int h, bool down, PxTone tone = PX_LIGHT, int cut = 2); // raised or pressed, not a button
 float pxMid(int y, int h, int d = 0, bool flat = false);           // the middle of a plate's face
 bool pxStays(uint8_t id);                                          // was it drawn with stays?
 
@@ -152,4 +158,5 @@ void pxClear();                                                // forget what wa
 void pxHeader(const char *title, uint8_t backId, bool close = false); // back button (or an X) and title
 
 // Provided by pixel_panel.cpp (or a test).
+uint8_t *pxRoom(); // room for another picture of PX_N x PX_N cells, to put one together in; nullptr: no memory
 void pxTarget(uint8_t id, int x, int y, int w, int h, bool repeats);

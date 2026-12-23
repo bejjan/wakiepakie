@@ -159,7 +159,7 @@ enum ScreenId : uint8_t
     SCR_ALARM_CONFIRM, // E2c
     SCR_NIGHT,         // E3
     SCR_TOO_EARLY,     // E4
-    SCR_SETTINGS,      // G2: her everyday settings
+    SCR_SETTINGS,      // M2: her everyday settings
     SCR_VOLUME,        // G2a
     SCR_TUNE,          // G2b
     SCR_WILD,          // G2c
@@ -205,6 +205,12 @@ enum ScreenId : uint8_t
     SCR_SONG_DELETE,   // K4
     SCR_SONG_SETTINGS, // K6
     SCR_SHOW,          // I1-I6, the wake-up show
+    SCR_APPS,          // M1: the app page, from the home screen's menu button
+    SCR_DRESS,         // L1: "Klä på"
+    SCR_MEMORY,        // L2
+    SCR_SOLITAIRE,     // L3: "Patiens"
+    SCR_BLOCKS,        // L4: "Klossar"
+    SCR_GAME_WON,      // L2c, L3c, L4c
 };
 
 // Tap target ids (see ui.h). One namespace for all screens.
@@ -224,7 +230,6 @@ enum TargetId : uint8_t
     T_TILE_VOLUME,
     T_TILE_TUNE,
     T_TILE_WILD,
-    T_TILE_MUSIC,
     T_TILE_TECH,
     T_TILE_CHARACTER,
     T_CHAR_0, // .. + CHARACTER_COUNT - 1
@@ -347,6 +352,8 @@ enum TargetId : uint8_t
     T_SONG_REMOVE,
     T_SHOW_RING,
     T_SHOW_SNOOZE,
+    T_SPOT_0,         // .. + 11: the app page and its games (game_pages.h)
+    T_SPOT_11 = T_SPOT_0 + 11,
 };
 
 extern ScreenId screen;

@@ -52,7 +52,7 @@ enum Lang : uint8_t
     X(DEV_THEREMIN, "Theremin", "Theremin")                                                                        \
     X(SHOW_SNOOZING, "OK… fem minuter till…", "OK… five more minutes…")                                            \
     X(SHOW_DONE, "DU ÄR UPPE!", "YOU'RE UP!")                                                                      \
-    /* Settings (G2) */                                                                                            \
+    /* Settings (M2) */                                                                                            \
     X(SETTINGS_MENU_TITLE, "Inställningar", "Settings")                                                          \
     X(SETTINGS_VOLUME, "Volym", "Volume")                                                                          \
     X(SETTINGS_TUNE, "Melodi", "Tune")                                                                             \
@@ -112,6 +112,35 @@ enum Lang : uint8_t
     X(MUSIC_DELETE_2, "för alltid", "forever")                                                                     \
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
+    /* The app page (M1) and its games (L1-L4) */                                                                   \
+    X(APPS_TITLE, "Appar", "Apps")                                                                                  \
+    X(APPS_ALARM, "Larm", "Alarm")                                                                                  \
+    X(APPS_TIMER, "Timer", "Timer")                                                                                 \
+    X(APPS_WEATHER, "Väder", "Weather")                                                                             \
+    X(APPS_MUSIC, "Musik", "Music")                                                                                 \
+    X(APPS_DRESS, "Klä på", "Dress up")                                                                             \
+    X(APPS_MEMORY, "Memory", "Memory")                                                                              \
+    X(APPS_SOLITAIRE, "Patiens", "Solitaire")                                                                       \
+    X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
+    X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
+    X(GAMES_AGAIN, "Igen!", "Again!")                                                                               \
+    X(MEMORY_WON, "ALLA PAR!", "ALL PAIRS!")                                                                        \
+    X(MEMORY_TRIES, "på %d försök", "in %d tries")                                                                  \
+    X(CARDS_JACK, "Kn", "J")                                                                                        \
+    X(CARDS_QUEEN, "D", "Q")                                                                                        \
+    X(CARDS_KING, "K", "K")                                                                                         \
+    X(CARDS_UNDO, "Ångra", "Undo")                                                                                  \
+    X(CARDS_TIP, "Tips", "Hint")                                                                                    \
+    X(CARDS_NEW_TITLE, "Ny patiens?", "New game?")                                                                  \
+    X(CARDS_LOST, "Den här försvinner då.", "This one will be lost.")                                               \
+    X(CARDS_STUCK, "Inga drag kvar.", "No moves left.")                                                             \
+    X(CARDS_NO, "Nej", "No")                                                                                        \
+    X(CARDS_NEW, "Ny giv", "New game")                                                                              \
+    X(CARDS_WON, "DU VANN!", "YOU WIN!")                                                                            \
+    X(CARDS_ALL, "alla 52 korten", "all 52 cards")                                                                  \
+    X(BLOCKS_LEVEL, "Nivå %d", "Level %d")                                                                          \
+    X(BLOCKS_WON, "UTE!", "OUT!")                                                                                   \
+    X(BLOCKS_DONE, "nivå %d klar", "level %d done")                                                                 \
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \

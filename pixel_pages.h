@@ -77,7 +77,7 @@ void pageAir(PxHead head, const char *word, const char *const lines[2], const Px
 // where on the scale; NAN when there's nothing to show.
 void popupAir(int which, const char *value, float number);
 
-struct SettingsPage // G2, G2n
+struct SettingsPage // M2
 {
     bool volumeOn; // off: an outlined pill
     const char *character, *volume, *wild;

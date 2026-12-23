@@ -1,4 +1,4 @@
-// Her everyday settings: the menu (G2) and its pages (G2a - G2e), in pure black and white
+// Her everyday settings, from the app page's gear: the menu (M2) and its pages (G2a - G2e), in pure black and white
 // (settings_pages.h). System leads to the technical settings (screens_tech.cpp), which also
 // lead to the language page (T2) and the tests here.
 
@@ -16,8 +16,7 @@ const char *wildName(uint8_t w)
     return tr(w == WILD_CALM ? S_SETTINGS_WILD_CALM : w == WILD_WILD ? S_SETTINGS_WILD_WILD : S_SETTINGS_WILD_SILLY);
 }
 
-// ---- G2: the menu ----------------------------------------------------------------
-
+// ---- M2: the menu ----------------------------------------------------------------
 
 void drawSettingsMenu(bool full)
 {
@@ -177,7 +176,7 @@ static ScreenId parentOf(ScreenId s)
 {
     switch (s)
     {
-    case SCR_SETTINGS: return homeScreen();
+    case SCR_SETTINGS: return SCR_APPS;
     case SCR_THEREMIN: return thereminParent();
     case SCR_LANGUAGE:
     case SCR_TESTS: return SCR_DEV_TOOLS;
@@ -197,8 +196,6 @@ void settingsTarget(uint8_t id)
     case SCR_SETTINGS:
         if (id == T_TILE_CHARACTER)
             goTo(SCR_CHARACTER);
-        else if (id == T_TILE_MUSIC)
-            goTo(SCR_MUSIC);
         else if (id == T_TILE_VOLUME)
             goTo(SCR_VOLUME);
         else if (id == T_TILE_TUNE)

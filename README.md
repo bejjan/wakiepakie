@@ -48,23 +48,36 @@ The clock also senses the air in the room. For now it only shows the air pressur
 | <img src="docs/screenshots/alarms.png" width="260" alt="A list of three alarms with their weekdays"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Setting an alarm to seven o'clock on weekdays"> | <img src="docs/screenshots/timer.png" width="260" alt="Timer set to five minutes"> |
 | Up to nine alarms, each with its own weekdays | Big arrows for the time, one button for each day | A stopwatch and a timer live here too |
 
-## Settings she can change herself
+## Apps and games
 
-Everything she might want to fiddle with is one big tile away, and most choices are made by picking a face.
+The menu button opens a page of apps, like on a phone, except that there are nine of them and none wants her attention.
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu with six tiles"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/settings-how-wild.png" width="260" alt="How wild, as three faces: calm, silly, wild"> |
-| Six tiles, among them which of us does the shouting | *How loud?* Off, a whisper, or SHOUT | *How wild?* Calm, silly, or everything at once |
+| <img src="docs/screenshots/apps.png" width="260" alt="A page of nine app icons, among them alarm, weather, music and four games"> | <img src="docs/screenshots/game-dress-up.png" width="260" alt="A figure with my face in a Santa hat and sunglasses, a T-shirt, a skirt and big boots, with arrows to change each piece"> | <img src="docs/screenshots/game-memory.png" width="260" alt="Memory cards with cartoon faces, two of them just turned over"> |
+| Everything the clock can do, on one page | **Klä på** (dress up): I wear what she decides. The dice decides worse | **Memory:** find the pairs among our faces |
+| <img src="docs/screenshots/game-solitaire.png" width="260" alt="A game of solitaire in progress"> | <img src="docs/screenshots/game-blocks.png" width="260" alt="A sliding block puzzle with a smiling block that has to get out to the right"> | <img src="docs/screenshots/make-music.png" width="260" alt="The melody editor, playing a song"> |
+| **Patiens** (solitaire): tap a card and it goes where it fits. Every deal can be won | **Klossar** (blocks): slide the others away and let the smiling one out, over 24 levels | **Musik:** tap a note, hear it, change it |
 
-She can also write her own alarm melody. Under *Gör musik* (make music) she taps notes into a grid, with sharps and flats, listens, changes, gives the song a name and lets it wake her. A song can be 4, 8 or 16 bars long, with its own tempo, with swing or as a waltz, and over one or two octaves. There's room for eight songs.
+Nothing in the games is a race, and nothing counts against her. If the alarm goes off in the middle of one, the game waits until she's back.
+
+In *Musik* she writes her own alarm melodies. She taps notes into a grid, with sharps and flats, listens, changes, gives the song a name and lets it wake her. A song can be 4, 8 or 16 bars long, with its own tempo, with swing or as a waltz, and over one or two octaves. There's room for eight songs.
+
+## Settings she can change herself
+
+Behind the gear on the app page, most choices are made by picking a face.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu with five tiles: who wakes her, volume, melody, how wild, and system"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/settings-how-wild.png" width="260" alt="How wild, as three faces: calm, silly, wild"> |
+| Five tiles, among them which of us does the shouting | *How loud?* Off, a whisper, or SHOUT | *How wild?* Calm, silly, or everything at once |
 
 The technical stuff lives behind the System tile: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, the lamp (a slow sunrise when the alarm goes off, a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on), updates over the air (which it can install by itself at night) and a factory reset.
 
-| | | |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/make-music.png" width="260" alt="The melody editor, playing a song"> | <img src="docs/screenshots/tech-menu.png" width="260" alt="System menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi network list"> |
-| Make music: tap a note, hear it, change it | System: the technical settings | Wi-Fi: pick your network, type the password on the clock |
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/tech-menu.png" width="260" alt="System menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi network list"> |
+| System: the technical settings | Wi-Fi: pick your network, type the password on the clock |
 
 The pictures come from the design files, which the firmware follows pixel by pixel.
 
@@ -101,6 +114,8 @@ The UI follows the Figma design ("wakiepakie UI"): the clock with its character,
 - `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, shake to snooze, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
 - `music_screen.cpp`, `music_pages.cpp`: "Gör musik", where she makes songs of her own: one note a step, eight steps to a bar, each sharp or flat if she likes, with a marker that follows the melody. The gear opens the song's settings: tempo, length (4, 8 or 16 bars), swing, waltz (six steps to a bar) and one or two octaves. It plays over and over, in whole bars so that it keeps time, until she stops it. The marker follows the sound and never holds it up. Changes are saved after two quiet seconds and when she leaves; a song with at least four notes can wake her.
 - `songs.cpp`: the songs, up to eight (no hardware, host-tested). Each keeps its number for as long as it exists, and that's what the alarm remembers, so deleting one never changes which song another choice means. A setting never erases notes: those that don't fit are silent and hidden, and come back with the setting. They are saved under a new name (`songs2`) since they have settings; the songs from before are read once and left as they were.
+- `games.cpp`, `game_pages.cpp`: the page of apps behind the menu button, and its four games: "Klä på", Memory, "Patiens" and "Klossar". A game waits where it was left, also when an alarm goes off in the middle of it. The clothes, the level and the card game are saved when she leaves it, so they survive a restart.
+- `solitaire.cpp`, `blocks.cpp`: the rules of the last two (no hardware, host-tested). The 80 deals in `solitaire_deals.h` can all be won, and following the tips wins them; the 24 levels take from 2 to 15 moves.
 - `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. `show_pages.cpp` draws it, in pure black and white, and "JAG KOMMER!" and "För tidigt!" in the clock's own scenery (Update 86). Bubbles and bursts are sized to their text, on two lines if need be (`pixel_shapes.cpp`). A tap that comes while the panel is busy with a small change counts, so a quick high five isn't missed.
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
 - `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, a city, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A change of scene, and every tenth minute, is a full gray refresh (about 1.5 s). The city is Umeå if that's the clock's city, or else Stockholm (Update 64). The art is in `art/kompis_v2/` (Figma exports); the cities are loose pieces in `city/`, placed by `city.json`. `python3 tools/kompis2gen.py` packs it all into `art/kompis2_gen.h`.
@@ -189,4 +204,6 @@ c++ -std=c++17 -I. test/special_days_test.cpp special_days.cpp text.cpp -o build
 c++ -std=c++17 -I. test/forecast_test.cpp forecast.cpp -o build/forecast_test && build/forecast_test
 c++ -std=c++17 -I. test/clothes_test.cpp clothes.cpp -o build/clothes_test && build/clothes_test
 c++ -std=c++17 -I. test/songs_test.cpp songs.cpp rtttl.cpp tunes.cpp -o build/songs_test && build/songs_test
+c++ -std=c++17 -I. test/solitaire_test.cpp solitaire.cpp -o build/solitaire_test && build/solitaire_test
+c++ -std=c++17 -I. test/blocks_test.cpp blocks.cpp -o build/blocks_test && build/blocks_test
 ```

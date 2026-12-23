@@ -66,8 +66,6 @@ enum Lang : uint8_t
     X(SETTINGS_SHAKE, "Skaka klockan", "Shake it")                                                                 \
     X(SETTINGS_SHAKE_HELP, "När den ringer, så får du\nsova fem minuter till",                                     \
       "When it rings, to sleep\nfor five more minutes")                                                            \
-    X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
-    X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Settings pages (G2a-G2e) */                                                                                 \
     X(VOLUME_TITLE, "Hur högt?", "How loud?")                                                                  \
     X(VOLUME_OFF, "Av", "Off")                                                                                     \
@@ -423,32 +421,6 @@ enum Lang : uint8_t
     X(UPDATE_AUTO_NIGHT, "Auto på natten", "Auto at night")                                                    \
     X(UPDATE_CHECK, "Sök efter uppdatering", "Check for update")                                                   \
     X(UPDATE_INSTALL, "Installera %s", "Install %s")                                                               \
-    /* Screen demo */                                                                                              \
-    X(DEMO_1BIT_TITLE, "1-bit: delvis, rastrerat grått", "1-bit: partial, dithered greys")   \
-    X(DEMO_1BIT_FPS, "%.1f fps  (%lu ms/bild)", "%.1f fps  (%lu ms/frame)")                                        \
-    X(DEMO_3BIT_TITLE, "3-bit: 8 gråtoner, hel uppdatering", "3-bit: 8 real greys, full refresh only")   \
-    X(DEMO_3BIT_FPS, "%lu ms/bild  (%.1f fps)", "%lu ms/frame  (%.1f fps)")                                        \
-    /* Sound demo */                                                                                               \
-    X(SOUND_DEMO_HEADER, "Ljuddemo  %d/%d", "Sound demo  %d/%d")                                                   \
-    X(TAP_TO_STOP, "Tryck för att stoppa", "Tap to stop")                                                          \
-    X(SND_RANGE, "Omfång", "Range")                                                                                \
-    X(SND_RANGE_1, "Två oktaver, E5 till E7", "Two octaves, E5 to E7")                                             \
-    X(SND_SLIDE, "Glidning", "Slide")                                                                              \
-    X(SND_SLIDE_1, "Lägsta till högsta", "Lowest to highest")                                                      \
-    X(SND_SIREN, "Siren", "Siren")                                                                                 \
-    X(SND_SIREN_1, "Snabba glidningar", "Quick slides")                                                            \
-    X(SND_SIREN_2, "upp och ner", "up and down")                                                                   \
-    X(SND_SHORT_LONG, "Korta & långa", "Short & long")                                                             \
-    X(SND_SHORT_LONG_1, "Staccato, sedan", "Staccato, then")                                                       \
-    X(SND_SHORT_LONG_2, "legato", "legato")                                                                        \
-    X(SND_TRILL, "Drill & vibrato", "Trill & wobble")                                                              \
-    X(SND_TRILL_1, "Två snabba toner,", "Two fast notes, then")                                                    \
-    X(SND_TRILL_2, "sedan en darrig", "a wobbly one")                                                              \
-    X(SND_BIRDS, "Fåglar", "Birds")                                                                                \
-    X(SND_BIRDS_1, "Kvitter kvitter", "Chirp chirp")                                                               \
-    X(SND_ALWAYS_ON, "(alltid på)", "(always on)")                                                                 \
-    X(SND_PULSED, "(korta toner)", "(short notes)")                                                                 \
-    X(SND_TUNE, "En melodi", "A tune")                                                                             \
     /* Touch test */                                                                                               \
     X(TOUCH_TEST_TAP_CROSS, "Tryck mitt på krysset", "Tap the centre of the cross")                                \
     X(TOUCH_TEST_BEFORE, "Före: medel %d px, störst %d px", "Before: average %d px, largest %d px")              \

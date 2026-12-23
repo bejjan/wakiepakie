@@ -53,8 +53,8 @@ struct TouchCurve
 void setTouchCorrection(const TouchCurve &x, const TouchCurve &y);
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y);
 
-// For long-running demos: true when the screen was tapped or 'x' arrived on serial.
-bool demoShouldStop();
+// For the tests: true when the screen was tapped or 'x' arrived on serial.
+bool testShouldStop();
 
 // ---- Audio (audio.cpp) -----------------------------------------------------
 
@@ -80,9 +80,6 @@ void audioStop();
 bool audioBusy();
 // Is this sequence playing? Which of its steps, and for how many ms (either may be null).
 bool audioPosition(const Step *steps, int *step, unsigned long *into);
-
-// Blocks until the sequence is done; returns false if demoShouldStop() fired.
-bool audioPlayAndWait(const Step *steps, int count);
 
 uint16_t noteHz(uint8_t midi);
 
@@ -169,7 +166,7 @@ enum ScreenId : uint8_t
     SCR_WIFI_OFF,      // T4
     SCR_WIFI_ON,       // T6
     SCR_UPDATE,        // T7
-    SCR_TESTS,         // demos and calibration (serial only now)
+    SCR_TESTS,         // calibration
     SCR_LOCATION,      // T8
     SCR_CLOCK_SET,     // T9 / T9a
     SCR_RESET,         // T10
@@ -296,8 +293,6 @@ enum TargetId : uint8_t
     T_WILD_2 = T_WILD_0 + 2,
     T_LANG_SV,
     T_LANG_EN,
-    T_TEST_SCREEN_DEMO,
-    T_TEST_SOUND_DEMO,
     T_TEST_TOUCH,
     T_TEST_EDGE,
     T_WEATHER_CARD,   // the Kompis clock's temperature plate
@@ -388,10 +383,8 @@ void drawShow(bool full);
 // Debug: send the frame buffer over serial (framedump.cpp).
 void dumpFrame();
 
-// ---- Demos -----------------------------------------------------------------
+// ---- Tests -----------------------------------------------------------------
 
-void runScreenDemo(); // screen_demo.cpp
-void runEdgeTest();   // screen_demo.cpp
+void runEdgeTest();   // touch_test.cpp
 void runTouchTest();  // touch_test.cpp
 void thereminConfigure(const char *preset, bool smooth); // serial: sensitivity preset, glide
-void runSoundDemo();  // sound_demo.cpp

@@ -219,6 +219,34 @@ void runTouchTest()
     pxPrint(PX_LABEL, result, 300, 327, 2);
     display.display();
 
-    while (!demoShouldStop())
+    while (!testShouldStop())
+        delay(50);
+}
+
+// Edge calibration: nested frames every 4 px from the panel edge, each
+// labelled with its inset. The smallest number whose frame is fully visible
+// on all four sides is how much the case hides; set SAFE_MARGIN from it.
+void runEdgeTest()
+{
+    display.clearDisplay();
+    for (int inset = 0; inset <= 40; inset += 4)
+    {
+        display.drawRect(inset, inset, 600 - 2 * inset, 600 - 2 * inset, BLACK);
+        // Label each frame just inside it, staggered so the labels don't overlap.
+        char n[4];
+        snprintf(n, sizeof(n), "%d", inset);
+        int along = 70 + (inset / 4) * 40;
+        pxPrint(PX_LABEL, n, along, inset + 52, 2); // top
+        pxPrint(PX_LABEL, n, along, 600 - inset - 34, 2); // bottom
+        pxPrint(PX_LABEL, n, inset + 60, 100 + (inset / 4) * 40, 2); // left
+        pxPrint(PX_LABEL, n, 600 - inset - 60, 100 + (inset / 4) * 40, 2); // right
+    }
+    pxPrint(PX_LABEL, "Edge test", 300, 280, 3);
+    pxPrint(PX_LABEL, "Frames 4 px apart. Which is", 300, 320, 2);
+    pxPrint(PX_LABEL, "the outermost you can see", 300, 350, 2);
+    pxPrint(PX_LABEL, "on all four sides? Tap to exit", 300, 380, 2);
+    display.display();
+    Serial.println("Edge test: frames at insets 0, 4, 8 ... 40 px. Tap or send x to exit.");
+    while (!testShouldStop())
         delay(50);
 }

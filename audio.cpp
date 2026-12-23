@@ -305,21 +305,6 @@ bool audioPosition(const Step *steps, int *step, unsigned long *into)
     return on;
 }
 
-bool audioPlayAndWait(const Step *steps, int count)
-{
-    audioPlay(steps, count, false);
-    while (audioBusy())
-    {
-        if (demoShouldStop())
-        {
-            audioStop();
-            return false;
-        }
-        delay(10);
-    }
-    return true;
-}
-
 uint16_t noteHz(uint8_t midi)
 {
     return midiToHz(midi);

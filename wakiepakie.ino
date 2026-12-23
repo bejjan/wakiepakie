@@ -23,9 +23,7 @@
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
 //   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone shows it, "J reset" goes back to the built-in one
 //   R              start the wake-up show now (for testing)
-//   X              stop the show / stop a demo
-//   D              screen demo
-//   M              sound (music) demo
+//   X              stop the show / stop a test
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
 //   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
@@ -403,7 +401,7 @@ bool pollTap(uint16_t *x, uint16_t *y)
     return true;
 }
 
-bool demoShouldStop()
+bool testShouldStop()
 {
     bool stop = false;
     while (Serial.available())
@@ -688,10 +686,10 @@ void printStatus()
                   screen, showActive() ? "  SHOW" : "");
 }
 
-void runDemo(void (*demo)())
+void runTest(void (*test)())
 {
     audioStop();
-    demo();
+    test();
     audioStop();
     drawScreen(true);
 }
@@ -1072,9 +1070,9 @@ void handleSerial()
             }
         }
         else if (cmd == 'F' && everyday)
-            runDemo(runEdgeTest);
+            runTest(runEdgeTest);
         else if (cmd == 'H' && everyday)
-            runDemo(runTouchTest);
+            runTest(runTouchTest);
         else if (cmd == 'J')
         {
             TouchCurve x, y;
@@ -1313,13 +1311,9 @@ void handleSerial()
         }
         else if (greetingsCommand(cmd, arg))
             redraw = everyday;
-        else if (cmd == 'D' && everyday)
-            runDemo(runScreenDemo);
-        else if (cmd == 'M' && everyday)
-            runDemo(runSoundDemo);
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
+                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | S");
         if (redraw)
             drawScreen(false);
         printStatus();

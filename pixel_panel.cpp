@@ -171,11 +171,36 @@ static bool shadowsShow()
     return shownScreen != screen ? turned > pxShadowCells : lettingGo && turned > 2 * pxShadowCells;
 }
 
+// Places to clear on the way (pxWipe()).
+struct Wipe
+{
+    int x0, y0, x1, y1;
+};
+static Wipe wipes[4];
+static int wipeCount = 0;
+int pxWipeSteps = 2;
+
+void pxWipe(int x, int y, int w, int h)
+{
+    if (wipeCount < 4)
+        wipes[wipeCount++] = {x, y, x + w, y + h};
+}
+
+static bool wiped(int x, int y)
+{
+    for (int i = 0; i < wipeCount; i++)
+        if (x >= wipes[i].x0 && x < wipes[i].x1 && y >= wipes[i].y0 && y < wipes[i].y1)
+            return true;
+    return false;
+}
+
 // The cells that differ from what's on the panel, as a 1-bit update. A gray can't be reached
-// that way: it becomes its dot pattern. Cells that are right already aren't touched.
-static int quickUpdate(bool leaveOn)
+// that way: it becomes its dot pattern. Cells that are right already aren't touched, except where
+// something is wiped: there every one is driven, to `blank` or (-1) to what's wanted.
+static int quickUpdate(bool leaveOn, int blank = -1)
 {
     int changed = 0;
+    bool driven = false;
 #if GRAY_DEVICE
     display.selectDisplayMode(INKPLATE_1BIT);
     const size_t bitBytes = E_INK_WIDTH * E_INK_HEIGHT / 8;
@@ -187,18 +212,22 @@ static int quickUpdate(bool leaveOn)
         for (int cx = 0; cx < PX_N; cx++)
         {
             uint8_t want = pxCanvas[cy * PX_N + cx], &is = shown[cy * PX_N + cx];
+            const bool wipe = wipeCount && wiped(cx, cy);
+            if (wipe && blank >= 0)
+                want = blank;
             if (inGrays(want) && want != is)
                 want += DOTS;
-            if (want != is)
+            if (want != is || wipe)
             {
-                changed++;
+                changed += !wipe; // (no shadow)
+                driven = true;
 #if GRAY_DEVICE
                 for (int y = cy * 3; y < cy * 3 + 3; y++)
                     for (int x = cx * 3; x < cx * 3 + 3; x++)
                     {
                         uint8_t from = is >= DOTS ? grayDots(x, y, is - DOTS) : is;
                         uint8_t to = want >= DOTS ? grayDots(x, y, want - DOTS) : want;
-                        if (from == to)
+                        if (from == to && !wipe)
                             continue;
                         // Black before for a pixel turning white, black after for one turning
                         // black; all others are the same in both, and the library leaves them.
@@ -212,7 +241,7 @@ static int quickUpdate(bool leaveOn)
             dottedCells += is >= DOTS;
         }
 #if GRAY_DEVICE
-    if (changed)
+    if (driven)
     {
         display._blockPartial = 0;
         if (!panelPowerUp())
@@ -268,9 +297,14 @@ static void show(bool full, bool leaveOn)
     }
     else
     {
-        changed = quickUpdate(leaveOn);
+        changed = 0;
+        for (int i = wipeCount ? pxWipeSteps : 0; i > 0 && changed >= 0; i--) // white last
+            changed = quickUpdate(true, i % 2 ? 7 : 0), turned += max(changed, 0);
+        if (changed >= 0)
+            changed = quickUpdate(leaveOn);
         turned += max(changed, 0);
     }
+    wipeCount = 0;
     if (!leaveOn)
         display.einkOff(); // (nothing if it's off already)
     onPanel = true;

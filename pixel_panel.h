@@ -17,6 +17,10 @@ void pxCounting(); // after that: something changes every second, so no such ref
 // Before pxShow(): the next update is less than a second away. The panel stays powered until then,
 // which saves the time it takes to switch it off and on (about 0.2 s).
 void pxMoreSoon();
+// The next pxShow() clears this place (in cells) of what was there before: it turns black and white
+// first, which leaves no shadow of the old picture. For what mustn't be seen any more.
+void pxWipe(int x, int y, int w, int h);
+extern int pxWipeSteps; // how many times it turns, 0-4
 // This draw is a quick update even though the page has grays: what changes in gray is a pattern of
 // dots until the next full refresh. For something that comes up on top for a while.
 void pxQuick();

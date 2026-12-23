@@ -124,6 +124,7 @@ enum Lang : uint8_t
     X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
     X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
     X(GAMES_AGAIN, "Igen!", "Again!")                                                                               \
+    X(MEMORY_PAIR, "Ett par!", "A pair!")                                                                           \
     X(MEMORY_WON, "ALLA PAR!", "ALL PAIRS!")                                                                        \
     X(MEMORY_TRIES, "på %d försök", "in %d tries")                                                                  \
     X(CARDS_JACK, "Kn", "J")                                                                                        \

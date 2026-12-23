@@ -236,6 +236,8 @@ void drawScreen(bool full)
     case SCR_THEREMIN: drawThereminPage(full); break;
     case SCR_WEATHER: drawWeatherPage(full); break;
     case SCR_WEATHER_DAYS: drawWeatherDaysPage(full); break;
+    case SCR_AIR: drawAirPage(full); break;
+    case SCR_WEATHER_DAY: drawWeatherDayPage(full); break;
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
@@ -273,7 +275,8 @@ void onTarget(uint8_t id)
         everydayTarget(id);
     else if (screen == SCR_STOPWATCH || screen == SCR_TIMER || screen == SCR_TIMER_UP)
         timersTarget(id);
-    else if (screen == SCR_WEATHER || screen == SCR_WEATHER_DAYS)
+    else if (screen == SCR_WEATHER || screen == SCR_WEATHER_DAYS || screen == SCR_AIR ||
+             screen == SCR_WEATHER_DAY)
         weatherTarget(id);
     else
         settingsTarget(id);

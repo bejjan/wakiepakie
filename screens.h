@@ -82,6 +82,7 @@ void drawNightModePage(bool full);
 void drawNightTimePage(bool full); // T3b / T3c
 void drawWifiListPage(bool full);     // T5b
 void drawWifiKeyboardPage(bool full); // T5c
+bool keyboardTypes(uint8_t id);       // a key that leaves the others where they are
 void drawAdvancedPage(bool full);     // System -> Avancerat
 void drawLightPage(bool full);        // System -> Ljus
 // Kompis v2 (kompis2.cpp): the clock face, or the night screen, in eight grays with a
@@ -94,6 +95,8 @@ void kompis2Left();        // ...and says so
 void openWeather(); // fetches first if what there is isn't new
 void drawWeatherPage(bool full);
 void drawWeatherDaysPage(bool full);
+void drawAirPage(bool full);
+void drawWeatherDayPage(bool full);
 void weatherTarget(uint8_t id);
 void weatherScreenTick(); // from screensTick, twice a second: redraws when something new has arrived
 void drawThereminPage(bool full);     // theremin.cpp
@@ -121,7 +124,7 @@ void formatLastSync(char *out, size_t size); // "i dag 03:00"
 // First-time setup, O1-O7 (screens_setup.cpp)
 struct PxSteps;
 void drawCharacterCards(PxSteps steps); // on the canvas: the settings page, and setup's step
-void drawWildCards(PxSteps steps);
+void drawWildCards(PxSteps steps, bool chosen = true); // chosen: the current one is marked
 bool isSetupScreen(ScreenId s);
 void setupRehearse(); // the developer tools' replay: show every step, Wi-Fi too
 bool setupRehearsing();

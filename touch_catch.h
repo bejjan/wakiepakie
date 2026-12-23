@@ -12,11 +12,9 @@ struct CaughtTap
     bool clicked;  // the sound has been played
 };
 
-struct Target;
-
 struct TouchCatch
 {
-    // again: the button just pressed. A new tap on it clicks at once.
-    TouchCatch(const Target *again = nullptr);
+    // A tap on a button for quick pressing (arrows, the keyboard's keys) clicks at once.
+    TouchCatch();
     ~TouchCatch();
 };

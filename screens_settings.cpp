@@ -145,14 +145,14 @@ void drawTunePage(bool full)
 
 // ---- G2c: how wild ----------------------------------------------------------------
 
-void drawWildCards(PxSteps steps)
+void drawWildCards(PxSteps steps, bool chosen)
 {
     const PageCard CARDS[] = {
         {SP_CARD_DAD_HAPPY_56, SP_CARD_DAD_HAPPY_56_BLACK, wildName(WILD_CALM), tr(S_WILD_CALM_SUB), T_WILD_0},
         {SP_CARD_DAD_LAUGH_56, SP_CARD_DAD_LAUGH_56_BLACK, wildName(WILD_SILLY), tr(S_WILD_SILLY_SUB), T_WILD_0 + 1},
         {SP_CARD_DAD_SHOCKED_56, SP_CARD_DAD_SHOCKED_56_BLACK, wildName(WILD_WILD), tr(S_WILD_WILD_SUB), T_WILD_0 + 2},
     };
-    pageCards(tr(S_SETTINGS_WILD), CARDS, 3, wildLevel, nullptr, IC_SPEAKER, 0, steps);
+    pageCards(tr(S_SETTINGS_WILD), CARDS, 3, chosen ? wildLevel : -1, nullptr, IC_SPEAKER, 0, steps);
 }
 
 void drawWildPage(bool full)

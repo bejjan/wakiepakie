@@ -9,29 +9,34 @@
 
 PxIcon weatherIcon(WeatherCond c, bool night); // (weather_screen.cpp)
 
-struct PxHour
+struct PxReading // in "Ute" and "Inne"
 {
-    char label[8]; // "NU", "22"
+    const char *label; // "22", "TEMP"
     PxIcon icon;
-    char value[8]; // "-3°"
+    char value[12]; // "-3°"
 };
-struct PxReading
+struct PxBlock
 {
-    PxIcon icon;
-    char value[12];
-    const char *label;
+    int count; // of cells; 0: nothing to show yet, and this instead
+    PxReading cells[3];
+    PxIcon emptyIcon;
+    const char *empty;
 };
-struct WeatherPage // W1, W1n; W1o without data
+struct WeatherPage // W1; W1o without data
 {
     const char *city;
     bool data;
     PxIcon messageIcon; // without data: why
     const char *message[2];
     char temperature[8];
-    char lines[3][32]; // the weather, feels like, wind
-    PxHour hours[4];
-    PxReading inside[4];
-    bool insideOpens; // "Inne" is a button
+    const char *words; // "Snöar, känns kallare"
+    int clothes;
+    struct
+    {
+        PxWear what;
+        const char *name; // in capitals
+    } wear[4];
+    PxBlock outside, inside;
 };
 void pageWeather(const WeatherPage &p);
 
@@ -41,7 +46,33 @@ struct PxDay
     PxIcon icon;
     char chance[8], low[8], high[8];
 };
-void pageDays(const PxDay *days, int count); // W3, W3n: up to six
+void pageDays(const PxDay *days, int count); // W3, W3n: up to six, each a button (T_FORECAST_0 ..)
+
+struct DayPage // W4: one day
+{
+    const char *title, *date;
+    char temperature[8];   // the highest
+    char lines[3][32];     // the weather, the lowest, the wind
+    struct
+    {
+        PxIcon icon;
+        char temperature[8], chance[8];
+    } parts[4];            // night, morning, day, evening
+    int over;              // so many of them have passed
+    PxReading facts[4];
+};
+void pageDay(const DayPage &p);
+
+enum PxHead : uint8_t
+{
+    HEAD_MOA_THINKING,
+    HEAD_MOA_SURPRISED,
+    HEAD_DAD_THINKING,
+};
+// W3w, W3o, W3f: no forecast to show, and why.
+void pageNoDays(PxHead head, const char *word, const char *const lines[2], bool again);
+// W2l, W2e: the air inside, while there's no telling how good it is.
+void pageAir(PxHead head, const char *word, const char *const lines[2], const PxReading values[3]);
 
 struct SettingsPage // G2, G2n
 {

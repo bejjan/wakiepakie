@@ -461,15 +461,14 @@ uint8_t grayDots(int x, int y, uint8_t gray)
     return BAND_T[y % 3][x % 3] < BAND_INK[gray & 7] ? 0 : 7;
 }
 
-bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather)
+bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond)
 {
     if (!ensureBuffers())
         return false;
     Light light = night ? LIGHT_NIGHT : weather ? lightNow(false) : LIGHT_DAY;
-    WeatherCond cond = weather ? weatherCondition() : COND_NONE;
     uint8_t *kept = native; // the clock face's own scenery stays as it is
     native = cells;
-    drawSky(light, cond);
+    drawSky(light, (WeatherCond)cond);
     cityLayer(C_FAR, FAR_ROLES[light]);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
     native = kept;

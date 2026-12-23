@@ -18,10 +18,12 @@ bool isSetupScreen(ScreenId s)
 
 // Replayed from the developer tools: every step is shown, Wi-Fi too, even with a network saved.
 static bool rehearsing = false;
+static bool wildChosen = false; // until then no card is marked: it's the first time
 
 void setupRehearse()
 {
     rehearsing = true;
+    wildChosen = false;
 }
 
 bool setupRehearsing()
@@ -136,7 +138,7 @@ void drawSetupPage(bool full)
     }
 
     case SCR_SETUP_WILD: // O6: how wild; tapping a card goes on
-        drawWildCards(steps(6));
+        drawWildCards(steps(6), wildChosen);
         break;
 
     case SCR_SETUP_DONE: // O7: both fists up, then the clock
@@ -224,6 +226,7 @@ void setupTarget(uint8_t id)
         if (id >= T_WILD_0 && id <= T_WILD_2)
         {
             wildLevel = id - T_WILD_0;
+            wildChosen = true;
             saveSettings();
             goToStep(SCR_SETUP_DONE);
         }

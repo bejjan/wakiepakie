@@ -221,6 +221,8 @@ enum ScreenId : uint8_t
     SCR_STOPWATCH,     // S1-S3
     SCR_TIMER,         // R1, R2
     SCR_TIMER_UP,      // R3: time's up
+    SCR_AIR,           // W2: the air inside
+    SCR_WEATHER_DAY,   // W4: one of the coming days
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -314,6 +316,9 @@ enum TargetId : uint8_t
     T_WEATHER_CARD,   // the Kompis clock's temperature plate
     T_WEATHER_OUTSIDE, // the weather screen: the coming days
     T_WEATHER_INSIDE,  // the air inside
+    T_WEATHER_AGAIN,   // no forecast: try again
+    T_FORECAST_0,      // .. + 5: a coming day
+    T_FORECAST_5 = T_FORECAST_0 + 5,
     T_DAY_0,          // .. + 6: an alarm's weekdays, Monday first
     T_DAY_6 = T_DAY_0 + 6,
     T_ALARM_DELETE,

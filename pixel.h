@@ -45,6 +45,8 @@ inline uint8_t pxFaint() { return pxPlain ? pxInk() : pxNight ? 5 : 3; } // text
 void pxRect(int x, int y, int w, int h, uint8_t gray);
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut = 2); // with stepped corners
 void pxBoxLeft(int x, int y, int w, int h, uint8_t gray, int cut = 2); // only the left corners stepped
+void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph); // only what's inside (px, py, pw, ph)
+void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut = 2);  // only the top corners
 
 // ---- Text (UTF-8). y is the baseline: the first row below the capitals. ----------------
 // What counts is the ink: x is its left edge, its right edge or its middle.
@@ -69,6 +71,7 @@ int pxIconWidth(PxIcon i);
 void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);
 void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 7); // those with a place of their own
 int pxSpriteHeight(PxSprite s);
+void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on the row above bottom
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,
 // but inside [x0, x1).
 void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1);

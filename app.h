@@ -361,6 +361,7 @@ enum TargetId : uint8_t
 extern ScreenId screen;
 void goTo(ScreenId s, bool full = false); // switch screen and draw it
 void drawScreen(bool full);              // redraw the current screen
+extern unsigned long touchedAt;           // millis() of the last tap
 extern int16_t tapX, tapY;               // where the tap that onTarget() is told about was, in px
 extern bool drawsHeld;                   // drawScreen() does nothing: more is about to change
 extern int timeStep;                     // what an arrow adds: 1, or 5 once it has been held for a while

@@ -1,4 +1,4 @@
-// Reaches into private parts of the Inkplate library, in this one file only:
+// Reaches into private parts of the Inkplate library, as only ripple.cpp does besides:
 // - the 1-bit frame buffer, sent over serial by the 'Z' command so a screen
 //   can be turned into a PNG and compared with the design;
 // - the buzzer's own digital potentiometer, to set the raw pitch setting

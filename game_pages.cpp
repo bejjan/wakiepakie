@@ -42,7 +42,7 @@ static void drawPlank(int y)
 void pageApps(WeatherCond weather)
 {
     static const struct { int thing; Str name; uint8_t x, w; } APPS[APP_COUNT] = {
-        {THING_ALARM, S_APPS_ALARM, 38, 47}, {THING_TIMER, S_APPS_TIMER, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
+        {THING_ALARM, S_APPS_ALARM, 38, 47}, {THING_ASK, S_APPS_ASK, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
         {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_DRESS, S_APPS_DRESS, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
         {THING_SOLITAIRE, S_APPS_SOLITAIRE, 10, 60}, {THING_BLOCKS, S_APPS_BLOCKS, 70, 60}, {THING_SETTINGS, S_APPS_SETTINGS, 130, 60},
     };
@@ -612,6 +612,106 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift)
     pxIcon(IC_FORWARD, BOARD_X + BOARD + 3, Y + 2 * SQUARE + 12, ink);
     pxIconButton(166, 130, 24, 28, IC_UNDO, T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);
     pxIconButton(166, 161, 24, 29, IC_RESET, T_SPOT_0 + SPOT_AGAIN, PX_LIGHT, true);
+}
+
+// ---- L5: "Fråga pappa" ---------------------------------------------------------------------------
+
+static const struct
+{
+    Str text; // with its lines
+    PxSprite face;
+    bool stars; // for a yes
+} ANSWERS[ASK_ANSWERS] = {
+    {S_ANSWER_YES, SP_ASK_HEAD_EXCITED, true},
+    {S_ANSWER_ABSOLUTELY, SP_ASK_HEAD_HAPPY, true},
+    {S_ANSWER_YOU_BET, SP_ASK_HEAD_LAUGH, true},
+    {S_ANSWER_100_PERCENT, SP_ASK_HEAD_EXCITED, true},
+    {S_ANSWER_PROMISE, SP_ASK_HEAD_HAPPY, true},
+    {S_ANSWER_SURE, SP_ASK_HEAD_LAUGH, true},
+    {S_ANSWER_NO, SP_ASK_HEAD_ANGRY, false},
+    {S_ANSWER_NEVER, SP_ASK_HEAD_ANGRY, false},
+    {S_ANSWER_NO_WAY, SP_ASK_HEAD_NEUTRAL, false},
+    {S_ANSWER_ABSOLUTELY_NOT, SP_ASK_HEAD_TIRED, false},
+    {S_ANSWER_WHAT_NO, SP_ASK_HEAD_SHOCKED, false},
+    {S_ANSWER_MAYBE, SP_ASK_HEAD_THINKING, false},
+    {S_ANSWER_MUM, SP_ASK_HEAD_SHOCKED, false},
+    {S_ANSWER_TOMORROW, SP_ASK_HEAD_NEUTRAL, false},
+    {S_ANSWER_TIDY, SP_ASK_HEAD_NEUTRAL, false},
+    {S_ANSWER_DINNER, SP_ASK_HEAD_REFRESHED, false},
+    {S_ANSWER_HUG, SP_ASK_HEAD_HAPPY, false},
+    {S_ANSWER_WHAT_QUESTION, SP_ASK_HEAD_SURPRISED, false},
+    {S_ANSWER_ZZZ, SP_ASK_HEAD_SLEEPING, false},
+    {S_ANSWER_HMM, SP_ASK_HEAD_THINKING, false},
+};
+
+// In the ball, in the largest letters that fit: a short word in twice the size of the titles.
+static void sayInBall(const char *text)
+{
+    const int CX = 100, CY = 143, RADIUS = 47, TEXT_Y = 138; // (clear of the hands)
+    char line[4][24];
+    int lines = 0, letters = 0;
+    for (const char *s = text; *s && lines < 4; lines++)
+    {
+        int n = strcspn(s, "\n");
+        snprintf(line[lines], sizeof(line[0]), "%.*s", n, s);
+        s += n + (s[n] == '\n');
+    }
+    for (const char *s = text; *s; s++)
+        letters += (*s & 0xC0) != 0x80; // (UTF-8)
+    uint8_t *room = lines == 1 && letters <= 4 ? pxRoom() : nullptr, *canvas = pxCanvas;
+    if (room)
+    {
+        memset(room, 255, PX_N * PX_N);
+        pxCanvas = room;
+        pxText(PX_TITLE, text, 20, 40, 0);
+        pxCanvas = canvas;
+        int x0 = PX_N, y0 = PX_N, x1 = 0, y1 = 0; // where it is
+        for (int i = 0; i < PX_N * PX_N; i++)
+            if (room[i] == 0)
+                x0 = min(x0, i % PX_N), x1 = max(x1, i % PX_N + 1), y0 = min(y0, i / PX_N), y1 = max(y1, i / PX_N + 1);
+        const int w = x1 - x0, h = y1 - y0; // half its width and height, then
+        if (hypotf(w, h) <= RADIUS - 6)
+        {
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (room[(y0 + y) * PX_N + x0 + x] == 0)
+                        pxRect(CX - w + 2 * x, TEXT_Y - h + 2 * y, 2, 2, 0);
+            return;
+        }
+    }
+    for (PxFont f : {PX_TITLE, PX_LABEL})
+    {
+        const int cap = f == PX_TITLE ? 15 : 10, step = cap + 4;
+        const float top = TEXT_Y - (cap + (lines - 1) * step) / 2.0f;
+        bool fits = true;
+        for (int i = 0; i < lines; i++)
+        {
+            const float up = fabsf(top + i * step - CY), down = fabsf(top + i * step + cap - CY);
+            fits = fits && hypotf(pxTextWidth(f, line[i]) / 2.0f, max(up, down)) <= RADIUS - 5;
+        }
+        if (!fits && f != PX_LABEL)
+            continue;
+        for (int i = 0; i < lines; i++)
+            pxText(f, line[i], CX, (int)lrintf(top) + cap + i * step, 0, PX_CENTER);
+        return;
+    }
+}
+
+void pageAsk(int answer, int turn)
+{
+    static const PxSprite SWIRL[ASK_TURNS] = {SP_ASK_BALL_DARK_0, SP_ASK_BALL_DARK_1, SP_ASK_BALL_DARK_2};
+    const bool thinking = answer == ASK_THINKING, answered = answer >= 0;
+    pxSpriteInPlace(SP_ASK_ROBE);
+    pxSpriteInPlace(thinking ? SP_ASK_HEAD_THINKING : answered ? ANSWERS[answer].face : SP_ASK_HEAD_NEUTRAL);
+    pxSpriteInPlace(SP_ASK_HAT);
+    pxSpriteInPlace(thinking ? SWIRL[turn % ASK_TURNS] : SP_ASK_BALL_LIGHT);
+    if (!thinking)
+        sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE));
+    pxSpriteInPlace(SP_ASK_HANDS);
+    if (answered && ANSWERS[answer].stars)
+        pxSpriteInPlace(pxNight ? SP_ASK_STARS_NIGHT : SP_ASK_STARS_DAY);
+    pxArea(48, 91, 104, 104, T_SPOT_0, true); // no pressed look: it goes dark at once
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
 }
 
 // ---- Well done! ----------------------------------------------------------------------------------

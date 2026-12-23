@@ -50,7 +50,6 @@ void drawAlarmsPage(bool full); // A1
 // Opens the alarms (A1), or the timer beside them; the back button of all three goes where they were
 // opened: the app page or home.
 void openAlarms();
-void openTimer();
 void rememberWayBack(); // the screen that's about to open goes back to this one, if it's the app page
 ScreenId wayBack();
 void openTab(int tab); // 0 alarms, 1 the stopwatch, 2 the timer (timers.cpp)

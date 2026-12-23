@@ -4,6 +4,7 @@
 // Where a tap goes is T_SPOT_0 and up, with a meaning of its own on each page, below.
 #pragma once
 
+#include "ask.h"
 #include "blocks.h"
 #include "outfit.h"
 #include "pixel.h"
@@ -14,7 +15,7 @@
 enum App : uint8_t
 {
     APP_ALARM,
-    APP_TIMER,
+    APP_ASK,
     APP_WEATHER,
     APP_MUSIC,
     APP_DRESS,
@@ -104,6 +105,10 @@ const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2;
 void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0);
 const int BLOCK_SQUARE = 25; // in cells
 void blocksCell(int x, int y, int *column, int *row);    // the square at (or nearest to) a cell
+
+// ---- L5: "Fråga pappa". T_SPOT_0: the crystal ball -----------------------------------------------
+const int ASK_WAITING = -1, ASK_THINKING = -2, ASK_TURNS = 3; // instead of an answer; the pictures of its swirl
+void pageAsk(int answer, int turn);
 
 // ---- L2c, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
 void pageWon(PxSprite head, const char *shout, const char *small, const char *button);

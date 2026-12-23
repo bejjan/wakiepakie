@@ -253,11 +253,12 @@ void drawScreen(bool full)
     case SCR_MEMORY:
     case SCR_SOLITAIRE:
     case SCR_BLOCKS:
+    case SCR_ASK:
     case SCR_GAME_WON: drawGame(full); break;
     }
 }
 
-// The alarms, the timer and the weather go back to where they were opened: the app page or home.
+// The alarms and the weather go back to where they were opened: the app page or home.
 static bool fromApps = false;
 
 void rememberWayBack()
@@ -542,12 +543,6 @@ void openAlarms()
 void openTab(int tab)
 {
     goTo(tab == 0 ? SCR_ALARMS : tab == 1 ? SCR_STOPWATCH : SCR_TIMER);
-}
-
-void openTimer()
-{
-    rememberWayBack();
-    openTab(2);
 }
 
 void leaveTabs()

@@ -210,6 +210,7 @@ enum ScreenId : uint8_t
     SCR_MEMORY,        // L2
     SCR_SOLITAIRE,     // L3: "Patiens"
     SCR_BLOCKS,        // L4: "Klossar"
+    SCR_ASK,           // L5: "Fråga pappa"
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
 };

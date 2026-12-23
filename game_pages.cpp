@@ -10,25 +10,66 @@ static uint8_t paper() { return 7 - pxInk(); }
 
 // ---- M1: the apps --------------------------------------------------------------------------------
 
-void pageApps()
+static PxThing windowFor(WeatherCond weather)
 {
-    pxHeader(tr(S_APPS_TITLE), T_BACK, true);
-    static const struct { PxSprite icon; Str name; } APPS[APP_COUNT] = {
-        {SP_GAME_APP_ALARM, S_APPS_ALARM},   {SP_GAME_APP_TIMER, S_APPS_TIMER},
-        {SP_GAME_APP_WEATHER, S_APPS_WEATHER}, {SP_GAME_APP_MUSIC, S_APPS_MUSIC},
-        {SP_GAME_APP_DRESS, S_APPS_DRESS},   {SP_GAME_APP_MEMORY, S_APPS_MEMORY},
-        {SP_GAME_APP_SOLITAIRE, S_APPS_SOLITAIRE}, {SP_GAME_APP_BLOCKS, S_APPS_BLOCKS},
-        {SP_GAME_APP_SETTINGS, S_APPS_SETTINGS},
+    static const PxThing WINDOWS[COND_COUNT][2] = {
+        {THING_WINDOW_NONE_DAY, THING_WINDOW_NONE_NIGHT},     {THING_WINDOW_SUNNY_DAY, THING_WINDOW_SUNNY_NIGHT},
+        {THING_WINDOW_PARTLY_DAY, THING_WINDOW_PARTLY_NIGHT}, {THING_WINDOW_CLOUDY_DAY, THING_WINDOW_CLOUDY_NIGHT},
+        {THING_WINDOW_FOG_DAY, THING_WINDOW_FOG_NIGHT},       {THING_WINDOW_RAIN_DAY, THING_WINDOW_RAIN_NIGHT},
+        {THING_WINDOW_SNOW_DAY, THING_WINDOW_SNOW_NIGHT},     {THING_WINDOW_THUNDER_DAY, THING_WINDOW_THUNDER_NIGHT},
+        {THING_WINDOW_WIND_DAY, THING_WINDOW_WIND_NIGHT},
     };
-    const int TILE = 36;
+    return WINDOWS[weather][pxNight];
+}
+
+static void drawPlank(int y)
+{
+    const int X = 8, W = 184, H = 16;
+    static const uint8_t GRAIN[][2] = {{3, 30}, {60, 22}, {120, 40}, {20, 18}, {95, 26}, {150, 24}}; // column, length
+    pxRect(X, y, W, H, 0);
+    pxRect(X + 1, y + 1, W - 2, 3, pxNight ? 3 : 5);
+    pxRect(X + 1, y + 5, W - 2, 10, pxNight ? 2 : 3);
+    pxRect(X + 1, y + 14, W - 2, 1, pxNight ? 0 : 1);
+    for (int i = 0; i < 6; i++)
+        pxRect(X + 1 + GRAIN[i][0], y + 6 + i % 3 * 3 + i / 3, GRAIN[i][1], 1, pxNight ? 1 : 2);
+    for (int j = 0; j < 3; j++) // its shadow on the wall
+        for (int i = j % 2; i < W; i += 2)
+            pxRect(X + i, y + H + j, 1, 1, 0);
+}
+
+// A shelf. Each thing's compartment is its button, and the whole of it turns when it's pressed. Only
+// to and from black and white, so that a quick update shows it well on this page, too.
+void pageApps(WeatherCond weather)
+{
+    static const struct { int thing; Str name; uint8_t x, w; } APPS[APP_COUNT] = {
+        {THING_ALARM, S_APPS_ALARM, 38, 47}, {THING_TIMER, S_APPS_TIMER, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
+        {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_DRESS, S_APPS_DRESS, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
+        {THING_SOLITAIRE, S_APPS_SOLITAIRE, 10, 60}, {THING_BLOCKS, S_APPS_BLOCKS, 70, 60}, {THING_SETTINGS, S_APPS_SETTINGS, 130, 60},
+    };
+    const int ABOVE = 44, H = 60; // of a compartment: over the plank, and with it
+    for (int row = 0; row < 3; row++)
+        drawPlank(50 + row * 60);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
     for (int i = 0; i < APP_COUNT; i++)
     {
-        int x = 21 + i % 3 * 61, y = 38 + i / 3 * 52;
-        PxFace f = pxKey(x, y, TILE, TILE, pxPressed == T_SPOT_0 + i, PX_DARK, PX_ROUND + 8);
-        pxSprite(APPS[i].icon, x + 6, y + 5 + f.d, f.ink, f.ink);
-        const char *name = tr(APPS[i].name);
-        pxText(PX_NAME, name, x + TILE / 2 - pxTextWidth(PX_NAME, name) / 2, y + TILE + 3 + 7, pxInk());
-        pxArea(x - 11, y, 59, 50, T_SPOT_0 + i, false); // the name is part of the button
+        const auto &a = APPS[i];
+        const int plank = 50 + i / 3 * 60, cx = a.x + a.w / 2;
+        const bool pressed = pxPressed == T_SPOT_0 + i;
+        if (pressed)
+            pxBox(a.x + 1, plank - ABOVE + 1, a.w - 2, H - 1, pxInk(), PX_ROUND + 6);
+        if (i == APP_WEATHER)
+            pxThing(windowFor(weather), cx, plank + 1); // its sill on the plank
+        else
+            pxThing((PxThing)a.thing, cx, plank + (i == APP_DRESS ? -1 : 2)); // (that one hangs)
+        const char *name = tr(a.name);
+        const int w = pxTextWidth(PX_NAME, name) + 6, x = cx - w / 2;
+        if (!pressed)
+        {
+            pxRect(x, plank + 3, w, 13, 0);
+            pxRect(x + 1, plank + 4, w - 2, 11, pxNight ? 6 : 7);
+        }
+        pxText(PX_NAME, name, x + 3, plank + 13, pressed ? paper() : 0);
+        pxArea(a.x, plank - ABOVE, a.w, H, T_SPOT_0 + i, false);
     }
 }
 

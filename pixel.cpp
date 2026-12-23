@@ -331,10 +331,19 @@ int pxSpriteWidth(PxSprite s)
     return SPRITES[s].w;
 }
 
+static void drawStanding(const GrayPicture &g, float cx, int bottom)
+{
+    drawCells(g.cells, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);
+}
+
 void pxWear(PxWear w, float cx, int bottom)
 {
-    const Garment &g = GARMENTS[w];
-    drawCells(g.cells, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);
+    drawStanding(GARMENTS[w], cx, bottom);
+}
+
+void pxThing(PxThing t, float cx, int bottom)
+{
+    drawStanding(THINGS[t], cx, bottom);
 }
 
 void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1)

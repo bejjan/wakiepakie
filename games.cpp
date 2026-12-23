@@ -397,9 +397,13 @@ bool gameScreen(ScreenId s)
 
 void drawAppsPage(bool full)
 {
-    if (!pxBeginPlain())
+    // While a button is pressed the window stays as it is: only black and white can change quickly.
+    static WeatherCond weather = COND_NONE;
+    if (!pxPressed)
+        weather = weatherCondition();
+    if (!pxBeginWallpaper())
         return;
-    pageApps();
+    pageApps(weather);
     pxShow(full);
 }
 

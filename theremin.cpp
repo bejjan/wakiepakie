@@ -6,8 +6,8 @@
 //
 // A task on core 0 reads the sensor fifty times a second and plays, so the
 // sound keeps up while the e-paper redraws (about half a second at a time, on
-// core 1). The screen shows how near the hand is, the note, and a xylophone
-// with the note being played, redrawn a couple of times a second at most.
+// core 1). The screen shows the note, how far up the scale it is, and a xylophone
+// with its bar pressed, redrawn a couple of times a second at most.
 // Tilting the clock sets the volume (the accelerometer, see volumeFor()).
 //
 // The range: with the library's default sensitivity the whole scale was
@@ -18,9 +18,10 @@
 // the inverse square of the distance, so the reading is mapped by its log).
 
 #include "app.h"
-#include "bigfont.h"
+#include "pixel_panel.h"
 #include "proximity.h"
 #include "screens.h"
+#include "setup_pages.h"
 #include "shake.h"
 #include "strings.h"
 
@@ -56,7 +57,7 @@ static TaskHandle_t task = nullptr;
 #endif
 static ScreenId openedFrom = SCR_DEV_TOOLS;
 static unsigned long lastDraw = 0;
-static int16_t drawnNearness = -2;
+static int8_t drawnWaves = -1;
 static int8_t drawnNote = -2;
 static int8_t drawnVolume = -1;
 
@@ -291,6 +292,12 @@ ScreenId thereminParent()
     return openedFrom;
 }
 
+// Sound waves beside the note: more of them the closer the hand is, three at the closest.
+static int8_t wavesFor(int16_t near1000)
+{
+    return near1000 < 0 ? 0 : 1 + min(2, near1000 / 334);
+}
+
 // From screensTick(): redraws when the hand or the note changed, and stops
 // when the screen is left.
 void thereminTick()
@@ -302,121 +309,24 @@ void thereminTick()
     }
     if (nearness >= 0)
         lastInteraction = millis(); // playing counts as using it: no going home after two minutes
-    int16_t n = nearness < 0 ? -1 : nearness / 50; // twenty steps on the meter
-    if ((n != drawnNearness || playingNote != drawnNote || thereminVolume != drawnVolume) &&
+    if ((wavesFor(nearness) != drawnWaves || playingNote != drawnNote || thereminVolume != drawnVolume) &&
         millis() - lastDraw > REDRAW_GAP_MS)
         drawScreen(false);
 }
 
 // ---- Drawing -----------------------------------------------------------------------
 
-static const int16_t SENSOR_X = 600; // the sensor is on the right-hand side (sound waves come from there)
-
-static void drawMeter(int16_t near1000, int8_t note)
-{
-    const int16_t x = 40, y = 112, w = 520, h = 40;
-    fillRoundRectF(x, y, w, h, 20, BLACK);
-    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 16, WHITE);
-    if (note >= 0)
-    {
-        // Filled up to the end of the note's zone (Update 46), so it reads as "you're on E".
-        int16_t fw = max(32, (int)((int32_t)(w - 8) * (note + 1) / NOTE_COUNT));
-        fillRoundRectF(x + 4, y + 4, fw, h - 8, 16, BLACK);
-    }
-    // Where each note starts, as ticks under the bar.
-    for (int i = 1; i < NOTE_COUNT; i++)
-    {
-        int16_t tx = x + (int32_t)w * i / NOTE_COUNT; // each note has an equal share
-        fillRectF(tx - 1, y + h + 4, 3, 10, BLACK);
-    }
-}
-
-static void drawWaves(int16_t near1000)
-{
-    // Sound waves from the sensor's side, centred off-screen (Update 46): more of
-    // them the closer the hand is, three at the closest. 8 px, round ends.
-    int waves = near1000 < 0 ? 0 : 1 + min(2, near1000 / 334);
-    const int16_t cx = SENSOR_X + 40, cy = 290;
-    for (int k = 0; k < waves; k++)
-    {
-        float r = 70 + 40 * k;
-        const int SEG = 10;
-        for (int i = 0; i < SEG; i++)
-        {
-            float a0 = PI - 0.55f + 1.1f * i / SEG, a1 = PI - 0.55f + 1.1f * (i + 1) / SEG;
-            fillThickLine(cx + r * cosf(a0), cy + r * sinf(a0), cx + r * cosf(a1), cy + r * sinf(a1), 8, BLACK);
-        }
-        for (float a : {PI - 0.55f, PI + 0.55f})
-            display.fillCircle(cx + r * cosf(a), cy + r * sinf(a), 4, BLACK);
-    }
-}
-
-static void drawXylophone(int8_t note)
-{
-    const int16_t left = 40, gap = 8, bottom = 568;
-    const int16_t w = (520 - gap * (NOTE_COUNT - 1)) / NOTE_COUNT;
-    display.setFont(&FreeSansBold18pt8b);
-    for (int i = 0; i < NOTE_COUNT; i++)
-    {
-        int16_t x = left + i * (w + gap), h = 200 - i * 14, y = bottom - h; // low notes are the long bars
-        bool on = i == note;
-        fillRoundRectF(x, y, w, h, 10, BLACK);
-        if (!on)
-            fillRoundRectF(x + 5, y + 5, w - 10, h - 10, 6, WHITE);
-        // The two pins that hold a bar.
-        display.fillCircle(x + w / 2, y + 16, 5, on ? WHITE : BLACK);
-        display.fillCircle(x + w / 2, bottom - 16, 5, on ? WHITE : BLACK);
-        display.setTextColor(on ? WHITE : BLACK);
-        printCentered(NOTE_NAMES[i], x + w / 2, bottom - 40, w);
-    }
-    display.setTextColor(BLACK);
-}
-
 void drawThereminPage(bool full)
 {
     start();
-    LayoutOff off;
-    titleBar(tr(S_THEREMIN_TITLE));
-    int16_t near1000 = nearness;
-    int8_t note = playingNote;
-    drawMeter(near1000, note);
-    if (note >= 0)
-        bigPrintCentered(BigNoteLetters, NOTE_NAMES[note], 280, 352, BLACK); // about 150 px, left of the waves
-    else
-    {
-        // The hint, centred on two lines around y 270 (Update 46).
-        display.setFont(&FreeSans18pt8b);
-        char line[2][64] = {"", ""};
-        const char *hint = tr(S_THEREMIN_HINT);
-        int l = 0;
-        for (const char *w = hint; *w && l < 2;)
-        {
-            const char *end = strchr(w, ' ');
-            int len = end ? end - w : strlen(w);
-            char tryLine[64];
-            snprintf(tryLine, sizeof(tryLine), "%s%s%.*s", line[l], *line[l] ? " " : "", len, w);
-            if (*line[l] && textWidth(tryLine) > 480 && ++l < 2) // full: the word starts the next line
-                snprintf(tryLine, sizeof(tryLine), "%.*s", len, w);
-            if (l < 2)
-                strcpy(line[l], tryLine);
-            w = end ? end + 1 : w + len;
-        }
-        printCentered(line[0], 300, 262, 520);
-        printCentered(line[1], 300, 300, 520);
-    }
-    drawWaves(near1000);
-    drawXylophone(note);
-    // The volume, from the tilt, in the title row (Update 47): a black pill with a
-    // white speaker and the name in bold, its right edge at 568.
-    int8_t vol = thereminVolume;
-    const char *name = volumeName(vol);
-    int16_t w = 52 + bigTextWidth(BigBold12, name) + 18, x = 568 - w;
-    fillRoundRectF(x, 38, w, 44, 22, BLACK);
-    iconSpeaker(x + 16 + 14, 60, 28, WHITE);
-    bigPrint(BigBold12, name, x + 52, 69, WHITE);
-    drawnVolume = vol;
-    drawnNearness = near1000 < 0 ? -1 : near1000 / 50;
-    drawnNote = note;
+    if (!pxBeginPlain())
+        return;
+    drawnNote = playingNote;
+    drawnWaves = wavesFor(nearness);
+    drawnVolume = thereminVolume;
     lastDraw = millis();
-    show(full);
+    // The volume, from the tilt, is only worth a word when it isn't full.
+    pageTheremin(NOTE_NAMES, NOTE_COUNT, drawnNote, drawnWaves,
+                 drawnVolume == VOLUME_NORMAL ? nullptr : volumeName(drawnVolume));
+    pxShow(full);
 }

@@ -56,7 +56,7 @@ struct Day
 {
     Rule rule;
     int8_t a, b, c;
-    bool partyHat;
+    DayHat hat;
     DayMood mood;
     // Swedish and English: what's said first, on a tap, and the day before (or nullptr).
     const char *say[2], *more[2], *before[2];
@@ -65,44 +65,44 @@ struct Day
 // When two fall on the same day, the one first in this table is said first.
 const Day DAYS[] = {
     // Christmas and New Year
-    {FIXED, 12, 24, 0, false, MOOD_LAUGH, {"Ho ho ho! God jul!", "Ho ho ho! Merry Christmas!"},
+    {FIXED, 12, 24, 0, HAT_SANTA, MOOD_LAUGH, {"Ho ho ho! God jul!", "Ho ho ho! Merry Christmas!"},
      {"Finns det några snälla barn?", "Any good children here?"}, {"I morgon är det julafton!", "Tomorrow is Christmas Eve!"}},
-    {FIXED, 12, 25, 0, false, MOOD_HAPPY, {"God jul!", "Merry Christmas!"}, {"Mys i pyjamas!", "Pyjama day!"}, {}},
-    {FIXED, 12, 26, 0, false, MOOD_HAPPY, {"God fortsättning!", "Happy holidays!"}, {}, {}},
-    {FIXED, 12, 31, 0, true, MOOD_EXCITED, {"Gott nytt år!", "Happy New Year!"},
+    {FIXED, 12, 25, 0, HAT_SANTA, MOOD_HAPPY, {"God jul!", "Merry Christmas!"}, {"Mys i pyjamas!", "Pyjama day!"}, {}},
+    {FIXED, 12, 26, 0, HAT_NONE, MOOD_HAPPY, {"God fortsättning!", "Happy holidays!"}, {}, {}},
+    {FIXED, 12, 31, 0, HAT_PARTY, MOOD_EXCITED, {"Gott nytt år!", "Happy New Year!"},
      {"Snart smäller det!", "Fireworks soon!"}, {"I morgon är det nyårsafton!", "Tomorrow is New Year's Eve!"}},
-    {FIXED, 1, 1, 0, true, MOOD_HAPPY, {"Gott nytt år!", "Happy New Year!"}, {"Ett helt nytt år!", "A brand new year!"}, {}},
-    {FIXED, 1, 13, 0, false, MOOD_HAPPY, {"Tjugondag Knut!", "Knut's day!"},
+    {FIXED, 1, 1, 0, HAT_PARTY, MOOD_HAPPY, {"Gott nytt år!", "Happy New Year!"}, {"Ett helt nytt år!", "A brand new year!"}, {}},
+    {FIXED, 1, 13, 0, HAT_NONE, MOOD_HAPPY, {"Tjugondag Knut!", "Knut's day!"},
      {"Nu dansas granen ut!", "Out goes the tree!"}, {}},
-    {FIXED, 12, 13, 0, false, MOOD_HAPPY, {"Glad Lucia!", "Happy Lucia!"},
+    {FIXED, 12, 13, 0, HAT_NONE, MOOD_HAPPY, {"Glad Lucia!", "Happy Lucia!"},
      {"Lussekatt till mig?", "A saffron bun for me?"}, {"I morgon är det Lucia!", "Tomorrow is Lucia!"}},
     // Easter
-    {EASTER, -47, 0, 0, false, MOOD_EXCITED, {"Fettisdagen! Semla!", "Semla day!"},
+    {EASTER, -47, 0, 0, HAT_NONE, MOOD_EXCITED, {"Fettisdagen! Semla!", "Semla day!"},
      {"Mums! En till!", "Yum! One more!"}, {}},
-    {EASTER, -3, 0, 0, false, MOOD_HAPPY, {"Glad påsk, alla häxor!", "Happy Easter, witches!"}, {}, {}},
-    {EASTER, -1, 0, 0, false, MOOD_EXCITED, {"Glad påsk!", "Happy Easter!"},
+    {EASTER, -3, 0, 0, HAT_NONE, MOOD_HAPPY, {"Glad påsk, alla häxor!", "Happy Easter, witches!"}, {}, {}},
+    {EASTER, -1, 0, 0, HAT_NONE, MOOD_EXCITED, {"Glad påsk!", "Happy Easter!"},
      {"Var är mitt ägg?", "Where's my egg?"}, {"I morgon är det påskafton!", "Tomorrow is Easter Eve!"}},
-    {EASTER, 0, 0, 0, false, MOOD_HAPPY, {"Glad påsk!", "Happy Easter!"}, {"Finns det godis kvar?", "Any sweets left?"}, {}},
+    {EASTER, 0, 0, 0, HAT_NONE, MOOD_HAPPY, {"Glad påsk!", "Happy Easter!"}, {"Finns det godis kvar?", "Any sweets left?"}, {}},
     // The rest of the year
-    {FIXED, 2, 14, 0, false, MOOD_HAPPY, {"Glad alla hjärtans dag!", "Happy Valentine's Day!"},
+    {FIXED, 2, 14, 0, HAT_NONE, MOOD_HAPPY, {"Glad alla hjärtans dag!", "Happy Valentine's Day!"},
      {"Du är bäst!", "You're the best!"}, {}},
-    {FIXED, 3, 25, 0, false, MOOD_EXCITED, {"Våffeldagen!", "Waffle day!"}, {"Med sylt och grädde!", "With jam and cream!"}, {}},
-    {FIXED, 4, 1, 0, false, MOOD_LAUGH, {"April, april!", "April Fools!"}, {"Jag lurade dig!", "Got you!"}, {}},
-    {FIXED, 4, 30, 0, false, MOOD_HAPPY, {"Glad Valborg!", "Happy Walpurgis!"}, {"Nu är det vår!", "It's spring!"}, {}},
-    {ON_OR_AFTER, 5, 25, SUN, false, MOOD_HAPPY, {"Grattis alla mammor!", "Happy Mother's Day!"},
+    {FIXED, 3, 25, 0, HAT_NONE, MOOD_EXCITED, {"Våffeldagen!", "Waffle day!"}, {"Med sylt och grädde!", "With jam and cream!"}, {}},
+    {FIXED, 4, 1, 0, HAT_NONE, MOOD_LAUGH, {"April, april!", "April Fools!"}, {"Jag lurade dig!", "Got you!"}, {}},
+    {FIXED, 4, 30, 0, HAT_NONE, MOOD_HAPPY, {"Glad Valborg!", "Happy Walpurgis!"}, {"Nu är det vår!", "It's spring!"}, {}},
+    {ON_OR_AFTER, 5, 25, SUN, HAT_NONE, MOOD_HAPPY, {"Grattis alla mammor!", "Happy Mother's Day!"},
      {"Krama mamma!", "Hug your mum!"}, {"I morgon är det mors dag!", "Mother's Day tomorrow!"}},
-    {FIXED, 6, 6, 0, false, MOOD_HAPPY, {"Hurra för Sverige!", "Hooray for Sweden!"}, {}, {}},
-    {ON_OR_AFTER, 6, 19, FRI, false, MOOD_EXCITED, {"Glad midsommar!", "Happy Midsummer!"},
+    {FIXED, 6, 6, 0, HAT_NONE, MOOD_HAPPY, {"Hurra för Sverige!", "Hooray for Sweden!"}, {}, {}},
+    {ON_OR_AFTER, 6, 19, FRI, HAT_NONE, MOOD_EXCITED, {"Glad midsommar!", "Happy Midsummer!"},
      {"Små grodorna!", "Let's dance!"}, {"I morgon är det midsommar!", "Midsummer tomorrow!"}},
-    {FIXED, 10, 4, 0, false, MOOD_EXCITED, {"Kanelbullens dag!", "Cinnamon bun day!"}, {"Mums!", "Yum!"}, {}},
-    {FIXED, 10, 31, 0, false, MOOD_LAUGH, {"Bu! Glad Halloween!", "Boo! Happy Halloween!"},
+    {FIXED, 10, 4, 0, HAT_NONE, MOOD_EXCITED, {"Kanelbullens dag!", "Cinnamon bun day!"}, {"Mums!", "Yum!"}, {}},
+    {FIXED, 10, 31, 0, HAT_NONE, MOOD_LAUGH, {"Bu! Glad Halloween!", "Boo! Happy Halloween!"},
      {"Bus eller godis?", "Trick or treat?"}, {}},
-    {ON_OR_AFTER, 11, 8, SUN, false, MOOD_HAPPY, {"Grattis alla pappor!", "Happy Father's Day!"},
+    {ON_OR_AFTER, 11, 8, SUN, HAT_NONE, MOOD_HAPPY, {"Grattis alla pappor!", "Happy Father's Day!"},
      {"Krama pappa!", "Hug your dad!"}, {"I morgon är det fars dag!", "Father's Day tomorrow!"}},
-    {ON_OR_AFTER, 11, 27, SUN, false, MOOD_HAPPY, {"Första advent!", "First Advent!"}, {"Tänd ett ljus!", "Light one candle!"}, {}},
-    {ON_OR_AFTER, 12, 4, SUN, false, MOOD_HAPPY, {"Andra advent!", "Second Advent!"}, {"Tänd två ljus!", "Light two candles!"}, {}},
-    {ON_OR_AFTER, 12, 11, SUN, false, MOOD_HAPPY, {"Tredje advent!", "Third Advent!"}, {"Tänd tre ljus!", "Light three candles!"}, {}},
-    {ON_OR_AFTER, 12, 18, SUN, false, MOOD_HAPPY, {"Fjärde advent!", "Fourth Advent!"}, {"Tänd fyra ljus!", "Light four candles!"}, {}},
+    {ON_OR_AFTER, 11, 27, SUN, HAT_NONE, MOOD_HAPPY, {"Första advent!", "First Advent!"}, {"Tänd ett ljus!", "Light one candle!"}, {}},
+    {ON_OR_AFTER, 12, 4, SUN, HAT_NONE, MOOD_HAPPY, {"Andra advent!", "Second Advent!"}, {"Tänd två ljus!", "Light two candles!"}, {}},
+    {ON_OR_AFTER, 12, 11, SUN, HAT_NONE, MOOD_HAPPY, {"Tredje advent!", "Third Advent!"}, {"Tänd tre ljus!", "Light three candles!"}, {}},
+    {ON_OR_AFTER, 12, 18, SUN, HAT_NONE, MOOD_HAPPY, {"Fjärde advent!", "Fourth Advent!"}, {"Tänd fyra ljus!", "Light four candles!"}, {}},
 };
 
 bool isOn(const Day &d, int year, long n)
@@ -170,7 +170,7 @@ void specialDay(int year, int month, int day, uint8_t lang, const Birthday *birt
             else
                 snprintf(s, sizeof(s), en ? "Happy birthday %s!" : "Grattis %s!", birthdays[i].name);
             add(out, s);
-            out->partyHat = true;
+            out->hat = HAT_PARTY;
             out->mood = MOOD_EXCITED;
         }
     bool birthday = out->lines > 0;
@@ -195,7 +195,8 @@ void specialDay(int year, int month, int day, uint8_t lang, const Birthday *birt
         {
             if (!out->lines)
                 out->mood = d.mood;
-            out->partyHat |= d.partyHat;
+            if (out->hat == HAT_NONE)
+                out->hat = d.hat;
             add(out, d.say[en]);
             add(out, d.more[en]);
         }

@@ -13,6 +13,11 @@ static const char *const WEEKDAYS[LANG_COUNT][7] = {
     {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
 };
 
+static const char *const WEEKDAYS_SHORT[LANG_COUNT][7] = {
+    {"Sön", "Mån", "Tis", "Ons", "Tors", "Fre", "Lör"},
+    {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
+};
+
 static const char *const MONTHS[LANG_COUNT][12] = {
     {"januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november",
      "december"},
@@ -43,6 +48,11 @@ const char *tr(Str s)
 const char *weekdayName(int weekday)
 {
     return WEEKDAYS[lang()][((weekday % 7) + 7) % 7];
+}
+
+const char *weekdayShortName(int weekday)
+{
+    return WEEKDAYS_SHORT[lang()][((weekday % 7) + 7) % 7];
 }
 
 const char *monthName(int month)

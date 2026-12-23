@@ -1,0 +1,30 @@
+// The pixel canvas (pixel.h) on the panel: gray refreshes, quick black-and-white updates, and
+// pressed buttons.
+#pragma once
+
+#include "pixel.h"
+
+bool pxAllocate(); // the canvas exists after this (false: no memory); pxBegin() does it too
+// Start a screen: the scenery on the canvas. weather: under the sky as it is now.
+bool pxBegin(bool weather = false);
+// Start a screen in pure black and white: only a frame on the canvas. From one of these to another,
+// and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
+// has changed, going to the next screen is a full refresh, which clears them.
+bool pxBeginPlain();
+void pxCounting(); // after that: something changes every second, so no such refresh now
+// Put the canvas on the panel. The first time a screen is shown, or with full, as a full gray
+// refresh (about 1 s); otherwise only the cells that changed, in black and white (about 0.35 s):
+// grays among them become dot patterns until the next gray refresh.
+void pxShow(bool full);
+
+bool pxOnPanel(); // the panel shows a screen drawn this way
+void pxLeft();    // another kind of screen has been drawn
+bool pxShownNight();
+
+// A tap on target id of a pixel screen, instead of the outline other screens draw.
+// Does the action too (onTarget).
+void pxTap(uint8_t id);
+// From loop(): lets go of the button when the finger is up.
+void pxTick(bool fingerDown);
+
+extern int pxShadowCells; // how much has to change for that: cells turned; 0 = never (serial "Q shadows")

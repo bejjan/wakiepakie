@@ -1,6 +1,7 @@
 #include "weather.h"
 
 #include "app.h"
+#include "forecast.h"
 #include "screens.h"
 #include "wifi.h"
 
@@ -18,17 +19,24 @@ static const unsigned long NIGHT_FETCH_EVERY_MS = 2UL * 60 * 60 * 1000;
 static const unsigned long NIGHT_RETRY_AFTER_MS = 25UL * 60 * 1000;
 static const unsigned long STALE_AFTER_MS = 3UL * 60 * 60 * 1000; // older data isn't shown
 static const unsigned long WIFI_WAIT_MS = 40000;
+static const int FAILURES_IN_A_ROW = 4; // then the router is probably off: no more often than usual
+static const int HOURS_NEEDED = 10; // for the weather screen
 
-static bool haveData = false, isDay = true;
-static int code = -1;      // WMO weather code
-static float temperature = 0, wind = 0; // wind in km/h
+static bool haveData = false;
+static Forecast forecast;              // the latest answer
+static float forLatitude = 0, forLongitude = 0; // where it (or the latest attempt) is for
+static uint32_t version = 0;           // counts the answers
 static unsigned long fetchedAt = 0, attemptedAt = 0, waitingSince = 0;
 static bool waiting = false, forced = false;
 static bool attempted = false, lastWorked = false; // the latest attempt
+static int failures = 0;                            // since one worked
 static WeatherCond shownCond = COND_NONE;
 static int shownTemp = 0;
 
 static const float WINDY_KMH = 30;
+
+// Degrees to look at without data, by forced condition.
+static const int8_t SAMPLE[COND_COUNT] = {0, 18, 14, 9, 4, 8, -3, 16, 6};
 
 // WMO codes (Open-Meteo's weather_code) and the wind to a condition.
 static WeatherCond condFor(int c, float windKmh)
@@ -48,9 +56,21 @@ static WeatherCond condFor(int c, float windKmh)
     return c <= 1 ? COND_SUNNY : c == 2 ? COND_PARTLY : COND_CLOUDY;
 }
 
+// Another city was chosen since.
+static bool cityChanged()
+{
+    return forLatitude != sunLatitude || forLongitude != sunLongitude;
+}
+
+// A real answer to show: for the chosen city, and not too old.
+static bool fresh()
+{
+    return haveData && !cityChanged() && millis() - fetchedAt <= STALE_AFTER_MS;
+}
+
 bool weatherHasData()
 {
-    return devWeather > COND_NONE || (haveData && millis() - fetchedAt <= STALE_AFTER_MS);
+    return devWeather > COND_NONE || fresh();
 }
 
 WeatherCond weatherCondition()
@@ -59,7 +79,7 @@ WeatherCond weatherCondition()
         return (WeatherCond)devWeather;
     if (!weatherHasData())
         return COND_NONE;
-    return condFor(code, wind);
+    return condFor(forecast.code, forecast.wind);
 }
 
 // The four moods of the first Kompis face (Update 40), from the condition.
@@ -69,7 +89,7 @@ WeatherMood weatherMood()
     {
     case COND_SUNNY:
     case COND_PARTLY:
-        return devWeather < 0 && !isDay ? WEATHER_NONE : WEATHER_SUN; // a clear night: the sparkles are the stars
+        return devWeather < 0 && !forecast.isDay ? WEATHER_NONE : WEATHER_SUN; // a clear night: the sparkles are the stars
     case COND_CLOUDY:
     case COND_FOG:
     case COND_WIND: return WEATHER_CLOUDS;
@@ -82,13 +102,117 @@ WeatherMood weatherMood()
 
 int weatherTemperature()
 {
-    if (devWeather >= 0 && !haveData)
-    {
-        // Something to look at without data, by condition.
-        static const int8_t SAMPLE[COND_COUNT] = {0, 18, 14, 9, 4, 8, -3, 16, 6};
+    if (devWeather >= 0 && !fresh())
         return SAMPLE[devWeather % COND_COUNT];
+    return (int)lroundf(forecast.temperature);
+}
+
+// ---- For the weather screen ---------------------------------------------------------------
+
+static bool sampling()
+{
+    return devWeather > COND_NONE && !fresh();
+}
+
+bool weatherNow(WeatherNow *out)
+{
+    if (!weatherHasData())
+        return false;
+    out->cond = devWeather > COND_NONE ? (WeatherCond)devWeather : condFor(forecast.code, forecast.wind);
+    out->temperature = weatherTemperature();
+    if (sampling())
+    {
+        out->feels = out->temperature - 3;
+        out->night = dayPhase(nowMinuteOfDay()) == PHASE_NIGHT;
+        out->windMs = out->cond == COND_WIND ? 11 : 3;
+        out->rainMm = out->cond == COND_RAIN || out->cond == COND_THUNDER ? 1.2f : 0;
+        return true;
     }
-    return (int)lroundf(temperature);
+    out->feels = (int)lroundf(forecast.feels);
+    out->night = !forecast.isDay;
+    out->windMs = (int)lroundf(forecast.wind / 3.6f);
+    out->rainMm = forecast.rain;
+    return true;
+}
+
+int weatherHours(WeatherHour *out, int max)
+{
+    int count = 0, now = nowMinuteOfDay() / 60;
+    if (sampling())
+    {
+        // Every condition in turn, three hours of each.
+        for (; count < max && count < FORECAST_HOURS; count++)
+        {
+            WeatherHour &h = out[count];
+            h.cond = (WeatherCond)(COND_SUNNY + (devWeather - COND_SUNNY + count / 3) % (COND_COUNT - COND_SUNNY));
+            h.hour = (now + count) % 24;
+            h.temperature = SAMPLE[h.cond];
+            h.night = h.hour < 7 || h.hour >= 20;
+            h.rainChance = h.cond == COND_RAIN || h.cond == COND_SNOW || h.cond == COND_THUNDER ? 80 : 10;
+        }
+        return count;
+    }
+    if (!weatherHasData() || !forecast.hours)
+        return 0;
+    // The hours that have passed since the fetch (a few at most) are left out.
+    int passed = (now - forecast.hour[0].hour + 24) % 24;
+    for (int i = passed <= 4 ? passed : 0; i < forecast.hours && count < max; i++)
+    {
+        const Forecast::Hour &f = forecast.hour[i];
+        out[count++] = {f.hour, (int8_t)lroundf(f.temperature), condFor(f.code, f.wind), !f.isDay, f.rainChance};
+    }
+    return count;
+}
+
+int weatherDays(WeatherDay *out, int max)
+{
+    int count = 0;
+    display.rtc.getRtcData();
+    int today = display.rtc.getDay();
+    if (sampling())
+    {
+        for (; count < max && count < FORECAST_DAYS; count++)
+        {
+            WeatherDay &d = out[count];
+            d.cond = (WeatherCond)(COND_SUNNY + (devWeather - COND_SUNNY + count) % (COND_COUNT - COND_SUNNY));
+            d.weekday = (display.rtc.getWeekday() + count) % 7;
+            d.high = SAMPLE[d.cond], d.low = d.high - 6;
+            bool wet = d.cond == COND_RAIN || d.cond == COND_SNOW || d.cond == COND_THUNDER;
+            d.rainChance = wet ? 80 : 10, d.rainMm = wet ? 4.5f : 0;
+        }
+        return count;
+    }
+    if (!weatherHasData())
+        return 0;
+    // Fetched before midnight: yesterday is left out.
+    int first = forecast.days > 1 && forecast.day[0].day != today && forecast.day[1].day == today ? 1 : 0;
+    for (int i = first; i < forecast.days && count < max; i++)
+    {
+        const Forecast::Day &f = forecast.day[i];
+        out[count++] = {dayOfWeek(f.year, f.month, f.day), (int8_t)lroundf(f.high), (int8_t)lroundf(f.low),
+                        condFor(f.code, f.wind), f.rainChance, f.rain};
+    }
+    return count;
+}
+
+WeatherStatus weatherStatus()
+{
+    if (!wifiHasCredentials())
+        return WEATHER_NO_WIFI;
+    if (waiting || forced || !attempted)
+        return WEATHER_FETCHING;
+    return lastWorked ? WEATHER_IDLE : WEATHER_FAILED;
+}
+
+uint32_t weatherVersion()
+{
+    return version;
+}
+
+void weatherFreshen(unsigned long maxAgeMs)
+{
+    if (!waiting && (!fresh() || millis() - fetchedAt > maxAgeMs))
+        weatherRequest();
 }
 
 bool weatherTakeChange()
@@ -111,32 +235,20 @@ void weatherRequest()
 #include "http_body.h"
 #include <WiFiClient.h>
 
-// The number after "key": in the "current" object of Open-Meteo's answer.
-static bool readNumber(const String &json, const char *key, float *out)
+// The attempt is for the city chosen now. The old city's numbers go: they'd otherwise
+// come back as this one's.
+static void claimCity()
 {
-    int cur = json.indexOf("\"current\":{");
-    if (cur < 0)
-        return false;
-    String k = String("\"") + key + "\":";
-    int at = json.indexOf(k, cur);
-    if (at < 0)
-        return false;
-    const char *s = json.c_str() + at + k.length();
-    char *end;
-    float v = strtof(s, &end);
-    if (end == s)
-        return false;
-    *out = v;
-    return true;
+    if (cityChanged())
+        haveData = false;
+    forLatitude = sunLatitude, forLongitude = sunLongitude;
 }
 
 static bool fetch()
 {
-    char url[200];
-    snprintf(url, sizeof(url),
-             "http://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
-             "&current=temperature_2m,weather_code,is_day,wind_speed_10m",
-             sunLatitude, sunLongitude);
+    claimCity(); // (it may have changed while Wi-Fi was joining)
+    char url[600];
+    forecastUrl(url, sizeof(url), sunLatitude, sunLongitude);
     WiFiClient client;
     HTTPClient http;
     http.setTimeout(8000);
@@ -154,20 +266,19 @@ static bool fetch()
     String json;
     bool all = httpBody(http, json);
     http.end();
-    float t, c, d;
-    if (!all || !readNumber(json, "temperature_2m", &t) || !readNumber(json, "weather_code", &c))
+    json.trim();
+    Forecast answer;
+    if (!all || !json.endsWith("}") || !parseForecast(json.c_str(), &answer) || answer.hours < HOURS_NEEDED || !answer.days)
     {
-        Serial.println("Weather: couldn't read the answer");
+        Serial.printf("Weather: couldn't read the answer (%u bytes)\n", (unsigned)json.length());
         return false;
     }
-    isDay = !readNumber(json, "is_day", &d) || d != 0;
-    float w;
-    wind = readNumber(json, "wind_speed_10m", &w) ? w : 0;
-    temperature = t;
-    code = (int)c;
+    forecast = answer;
     haveData = true;
+    version++;
     fetchedAt = millis();
-    Serial.printf("Weather: %.1f C, code %d, wind %.0f km/h%s\n", t, code, wind, isDay ? "" : ", dark");
+    Serial.printf("Weather: %.1f C, code %d, wind %.0f km/h%s; %d hours, %d days\n", forecast.temperature,
+                  forecast.code, forecast.wind, forecast.isDay ? "" : ", dark", forecast.hours, forecast.days);
     return true;
 }
 
@@ -177,14 +288,18 @@ static bool due()
 {
     if (!attempted)
         return true;
+    if (cityChanged())
+        return screen != SCR_LOCATION; // once it's been picked
     bool night = dayPhase(nowMinuteOfDay()) == PHASE_NIGHT;
-    unsigned long wait = lastWorked ? (night ? NIGHT_FETCH_EVERY_MS : FETCH_EVERY_MS)
+    unsigned long wait = lastWorked || failures >= FAILURES_IN_A_ROW ? (night ? NIGHT_FETCH_EVERY_MS : FETCH_EVERY_MS)
                                     : (night ? NIGHT_RETRY_AFTER_MS : RETRY_AFTER_MS);
     return millis() - attemptedAt >= wait;
 }
 
 void weatherTick()
 {
+    if (haveData && !fresh())
+        haveData = false; // (millis() starts over after 49 days: it mustn't become new again)
     // Wi-Fi has just joined (set up after first-time setup, or back after a wrong password or
     // an outage): with no reading from the last attempt, don't sit out the retry wait.
     static bool wasConnected = false;
@@ -199,6 +314,7 @@ void weatherTick()
         {
             waiting = false;
             lastWorked = fetch(); // before the Wi-Fi module turns the radio off again (it waits for the time server)
+            failures = lastWorked ? 0 : failures + 1;
             attemptedAt = millis();
         }
         else if ((wifiState() == WIFI_IDLE && millis() - waitingSince > 2000) ||
@@ -206,6 +322,7 @@ void weatherTick()
         {
             waiting = false;
             Serial.println("Weather: no Wi-Fi");
+            failures++;
             attemptedAt = millis();
         }
         return;
@@ -218,23 +335,17 @@ void weatherTick()
     forced = false;
     waiting = true;
     waitingSince = attemptedAt = millis();
+    claimCity();
     attempted = true;
     lastWorked = false;
     wifiConnect(false);
 }
 
 #else
-// The simulator has no network: only the developer tools' moods.
+// The simulator has no network: only the developer tools' conditions.
 void weatherTick()
 {
-    (void)isDay;
-    (void)code;
-    (void)fetchedAt;
-    (void)attemptedAt;
-    (void)attempted;
-    (void)lastWorked;
     (void)waitingSince;
-    (void)waiting;
-    (void)forced;
+    (void)attemptedAt;
 }
 #endif

@@ -266,7 +266,7 @@ static void viftaFace(int h, int m)
     drawSunIcons(cx, cy, 112, 44); // under the arms
     drawArm(ARM_HOUR, cx, cy, (h % 12 + m / 60.0f) * 30);
     drawArm(ARM_MINUTE, cx, cy, m * 6.0f);
-    ArtId head = alarmEnabled ? ART_VIFTA_HEAD_ON : ART_VIFTA_HEAD_OFF;
+    ArtId head = nextAlarm() ? ART_VIFTA_HEAD_ON : ART_VIFTA_HEAD_OFF;
     drawArtOpaque(head, cx - 46, cy - 60, BLACK, WHITE); // on top of the arms' roots
     addTarget(T_ALARM_CARD, cx - 46, cy - 60, 93, 112);   // tap the head: set the alarm
 }

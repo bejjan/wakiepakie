@@ -1,9 +1,9 @@
 // The weather, for the Kompis face's moods (design Update 40).
 //
-// Fetched from Open-Meteo (no key, no account) for the chosen city: the
-// current temperature and weather code, while Kompis is the clock face, over the
+// Fetched from Open-Meteo (no key, no account) for the chosen city: the weather
+// now, by hour and by day (forecast.cpp reads the answer), while Kompis is the clock face, over the
 // saved Wi-Fi: every 30 minutes, every two hours at night, and as soon as Wi-Fi
-// joins if the last attempt got nothing. Only the city's coordinates are sent.
+// joins if the last attempt got nothing or another city is chosen. Only the city's coordinates are sent.
 // Without Wi-Fi, or with no answer for three hours, there's no weather and
 // Kompis looks as before.
 #pragma once
@@ -46,6 +46,48 @@ int weatherTemperature();
 
 // Set when the mood or the temperature has changed since the last call.
 bool weatherTakeChange();
+
+// ---- For the weather screen (weather_screen.cpp) -------------------------------------
+// Temperatures in whole degrees. "rain" is any precipitation, snow included.
+
+struct WeatherNow
+{
+    WeatherCond cond;
+    bool night; // the sun is down
+    int temperature, feels;
+    int windMs;
+    float rainMm;
+};
+struct WeatherHour
+{
+    uint8_t hour;
+    int8_t temperature;
+    WeatherCond cond;
+    bool night;
+    uint8_t rainChance; // %
+};
+struct WeatherDay
+{
+    uint8_t weekday; // 0 = Sunday
+    int8_t high, low;
+    WeatherCond cond;
+    uint8_t rainChance; // %
+    float rainMm;
+};
+bool weatherNow(WeatherNow *out);              // false without data
+int weatherHours(WeatherHour *out, int max);   // from this hour, up to 24; returns how many
+int weatherDays(WeatherDay *out, int max);     // from today, up to 6
+
+enum WeatherStatus : uint8_t
+{
+    WEATHER_IDLE,     // the last attempt worked
+    WEATHER_FETCHING, // on its way (a few seconds)
+    WEATHER_NO_WIFI,  // no network saved
+    WEATHER_FAILED,
+};
+WeatherStatus weatherStatus();
+uint32_t weatherVersion();                      // changes with every new answer
+void weatherFreshen(unsigned long maxAgeMs);    // fetch, unless there's a newer answer than this
 
 // Developer tools: force a condition (a WeatherCond, -1 = the real weather). Not saved.
 extern int8_t devWeather;

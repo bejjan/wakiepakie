@@ -87,14 +87,3 @@ void unpackRuns(const uint8_t *runs, int16_t w, int16_t h, uint8_t *mask, uint8_
         i = end;
     }
 }
-
-void drawRunsBitmap(const uint8_t *runs, int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c)
-{
-    if (layoutOn())
-    {
-        LayoutOff off;
-        drawRuns(runs, w, h, lay(x), lay(y), 1, -1, c);
-        return;
-    }
-    drawRuns(runs, w, h, x, y, 1, -1, c);
-}

@@ -139,7 +139,7 @@ bool greetingsCommand(char cmd, const char *arg)
             y = m = d = 0;
         pretendYear = y, pretendMonth = m, pretendDay = d;
         const SpecialToday &t = greetingToday();
-        Serial.printf("Special day%s: %d lines%s\n", y ? " (pretend date)" : "", t.lines, t.partyHat ? ", party hat" : "");
+        Serial.printf("Special day%s: %d lines%s\n", y ? " (pretend date)" : "", t.lines, t.hat == HAT_PARTY ? ", party hat" : t.hat == HAT_SANTA ? ", Santa hat" : "");
         for (int i = 0; i < t.lines; i++)
             Serial.printf("  %s\n", t.line[i]);
     }

@@ -23,12 +23,19 @@ enum DayMood : uint8_t
     MOOD_LAUGH,
 };
 
+enum DayHat : uint8_t
+{
+    HAT_NONE,
+    HAT_PARTY,
+    HAT_SANTA,
+};
+
 const int MAX_DAY_LINES = 8;
 struct SpecialToday
 {
     int lines; // 0: an ordinary day. line[0] is what's said first, a tap says the next
     char line[MAX_DAY_LINES][64];
-    bool partyHat;
+    DayHat hat; // on a birthday always the party hat
     DayMood mood;
 };
 

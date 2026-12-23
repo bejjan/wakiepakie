@@ -6,8 +6,8 @@
 
 enum BatteryIcon : uint8_t
 {
-    BATTERY_NONE,     // no battery (USB only): no icon
-    BATTERY_CHARGING, // a lightning bolt
+    BATTERY_NONE,     // no battery: no icon
+    BATTERY_PLUGGED,  // on USB, charging or full: no icon
     BATTERY_LOW,      // <= 10 %: an empty body with "!"
     BATTERY_1,        // 1-25 %: one segment
     BATTERY_2,
@@ -16,10 +16,11 @@ enum BatteryIcon : uint8_t
 };
 
 void batteryBegin();
-// Reads the gauge at most once a minute; true when the icon changed.
+// Reads the gauge once a minute, and when USB is plugged in or out; true when the icon changed.
 bool batteryPoll();
 BatteryIcon batteryIcon();
-// Draws the 56x30 icon with its top-left at (x, y); nothing for BATTERY_NONE.
+// Draws the 56x30 icon with its top-left at (x, y); nothing for
+// BATTERY_NONE and BATTERY_PLUGGED.
 void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon icon, uint16_t ink, uint16_t paper);
 // For the serial status: percent, millivolts, average milliamps (+ = charging).
 void batteryPrintStatus();

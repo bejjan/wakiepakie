@@ -40,6 +40,8 @@
 //   Q shake        pretend the clock was shaken (shake to snooze)
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
+//   Q air log [start|stop|clear]  a row of the air every 15 minutes: print them, or see airlog.h
+//   Q air test n   n gas readings in a row
 //   Q shadows n    menus: a full refresh after n turned cells (0 = never)
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
 //   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
@@ -53,6 +55,7 @@
 #error "Select the Soldered Inkplate 4 TEMPERA board."
 #endif
 
+#include "airlog.h"
 #include "app.h"
 #include "screens.h"
 #include "indoor.h"
@@ -483,7 +486,7 @@ void factoryReset()
 {
     audioStop();
     TouchCurve x = touchX, y = touchY;
-    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays"};
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair"};
     for (const char *ns : NAMESPACES)
     {
         Preferences p;
@@ -1092,6 +1095,11 @@ void handleSerial()
                 pxShadowCells = strtoul(arg + 7, nullptr, 10);
             Serial.printf("Menus: a full refresh after %d cells\n", pxShadowCells);
         }
+        else if (cmd == 'Q' && (strncasecmp(arg, "air log", 7) == 0 || strncasecmp(arg, "air test", 8) == 0))
+        {
+            airLogCommand(arg + 4);
+            continue;
+        }
         else if (cmd == 'Q' && strncasecmp(arg, "air", 3) == 0)
             indoorPrint();
         else if (cmd == 'Q' && strncasecmp(arg, "stats", 5) == 0)
@@ -1267,6 +1275,8 @@ static const char *busyWith() // nullptr: nothing
         return "touch";
     if (touchLightUntil || touchLightFading || touchLightLevel > 0)
         return "the front light";
+    if (airLogReading())
+        return "the air log";
     return wifiState() == WIFI_IDLE ? nullptr : "Wi-Fi";
 }
 
@@ -1279,6 +1289,7 @@ void loop()
     timed("ota", otaTick);
     timed("weather", weatherTick);
     timed("battery", batteryDrainTick);
+    timed("air log", airLogTick);
     timed("wave", waveTick);
     timed("moved", moveTick);
     timed("autolight", autoLightTick);

@@ -138,8 +138,9 @@ void formatLastSync(char *out, size_t size); // "i dag 03:00"
 
 // First-time setup, O1-O7 (screens_setup.cpp)
 struct PxSteps;
-void drawCharacterCards(PxSteps steps); // on the canvas: the settings page, and setup's step
-void drawWildCards(PxSteps steps, bool chosen = true); // chosen: the current one is marked
+// On the canvas: the settings pages, and setup's steps. chosen: the current one is marked.
+void drawCharacterCards(PxSteps steps, bool chosen = true);
+void drawWildCards(PxSteps steps, bool chosen = true);
 bool isSetupScreen(ScreenId s);
 void setupRehearse(); // the developer tools' replay: show every step, Wi-Fi too
 bool setupRehearsing();

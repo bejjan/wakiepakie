@@ -40,13 +40,13 @@ const char *characterName(uint8_t ch)
     return tr(NAMES[ch % CHARACTER_COUNT]);
 }
 
-void drawCharacterCards(PxSteps steps)
+void drawCharacterCards(PxSteps steps, bool chosen)
 {
     const PageCard CARDS[] = {
         {SP_CARD_DAD_HAPPY_84, SP_CARD_DAD_HAPPY_84_BLACK, characterName(0), nullptr, T_CHAR_0},
         {SP_CARD_MOA_HAPPY_84, SP_CARD_MOA_HAPPY_84_BLACK, characterName(1), nullptr, T_CHAR_0 + 1},
     };
-    pageCards(tr(S_SETTINGS_CHARACTER), CARDS, 2, character, nullptr, IC_SPEAKER, 0, steps);
+    pageCards(tr(S_SETTINGS_CHARACTER), CARDS, 2, chosen ? character : -1, nullptr, IC_SPEAKER, 0, steps);
 }
 
 void drawCharacterPage(bool full)

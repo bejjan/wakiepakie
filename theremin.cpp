@@ -37,7 +37,8 @@ static const char *const NOTE_NAMES[] = {"G", "A", "C", "D", "E", "G", "A", "C"}
 static const int NOTE_COUNT = sizeof(NOTES) / sizeof(NOTES[0]);
 static const unsigned long READ_EVERY_MS = 20; // the hand
 static const unsigned long TILT_EVERY_MS = 50; // the volume
-static const unsigned long CHOP_MS = 3;        // the task's beat: half a period of the "soft" chop
+static const unsigned long BEAT_MS = 3;        // the task's beat
+static const unsigned long SOFT_ON_MS = 24, SOFT_EVERY_MS = 126; // soft: a quick row of short, clean notes
 static const float SOFT_FROM_DEG = 20, SILENT_FROM_DEG = 45;
 static const unsigned long RECANCEL_AFTER_MS = 2000;
 static const float DEFAULT_GATE = 8;
@@ -84,7 +85,7 @@ static void setLight(uint8_t level)
 // The volume, from how far the clock is tilted from where it stood when the
 // theremin opened: upright full, a little tilted soft, tilted well over
 // silent. The buzzer has no volume control, so "soft" is the same trick as the
-// "Låg" volume: the tone switched on and off every few milliseconds.
+// "Låg" volume: short, clean notes, here in a quick row.
 static float upX = 0, upY = 0, upZ = 1; // gravity at the start
 static int volumeFor(float x, float y, float z, int now)
 {
@@ -107,11 +108,11 @@ static void thereminTask(void *)
     float level = 0;
     int note = -1, volume = VOLUME_NORMAL;
     uint16_t hz = 0, shownHz = 0;
-    bool on = false, was = false;
+    bool was = false;
     unsigned long lastNear = 0, lastLook = 0, lastTilt = 0, lastRecancel = 0;
     for (;;)
     {
-        vTaskDelay(pdMS_TO_TICKS(CHOP_MS));
+        vTaskDelay(pdMS_TO_TICKS(BEAT_MS));
         if (!running)
         {
             was = false;
@@ -123,7 +124,6 @@ static void thereminTask(void *)
             level = rest; // a fresh start
             note = -1;
             hz = shownHz = 0;
-            on = false;
             volume = VOLUME_NORMAL;
             was = true;
         }
@@ -203,17 +203,16 @@ static void thereminTask(void *)
                 }
             }
         }
-        // The sound: held for full, chopped for soft, off for silent.
+        // The sound: held for full, short notes for soft, off for silent.
         uint16_t out = volume == VOLUME_OFF ? 0 : hz;
-        if (volume == VOLUME_LOW && out && on)
-            out = 0; // the off half of the chop
+        if (volume == VOLUME_LOW && now % SOFT_EVERY_MS >= SOFT_ON_MS)
+            out = 0; // between two notes
         static uint16_t sounding = 0;
-        if (out != sounding || (volume == VOLUME_LOW && hz))
+        if (out != sounding)
         {
             audioHoldTone(out);
             sounding = out;
         }
-        on = out != 0;
     }
 }
 #endif

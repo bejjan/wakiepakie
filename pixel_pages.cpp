@@ -237,12 +237,12 @@ void pageSettings(const SettingsPage &p)
 
     char tune[sizeof(p.tune)];
     strcpy(tune, p.tune);
-    pxFit(PX_LABEL, tune, 45);
+    pxFit(PX_LABEL, tune, 53);
     const struct
     {
         PxIcon icon;
         Str label;
-        const char *value;
+        const char *value; // nullptr: an arrow
         bool on;
         uint8_t id;
     } TILES[] = {
@@ -250,14 +250,14 @@ void pageSettings(const SettingsPage &p)
         {IC_SPEAKER, S_SETTINGS_VOLUME, p.volume, p.volumeOn, T_TILE_VOLUME},
         {IC_NOTE, S_SETTINGS_TUNE, tune, true, T_TILE_TUNE},
         {IC_BOLT, S_SETTINGS_WILD, p.wild, true, T_TILE_WILD},
-        {IC_SHAKE, S_SETTINGS_SHAKE, p.shake, p.shakeOn, T_TILE_SHAKE},
+        {IC_KEYS, S_MUSIC_TITLE, nullptr, true, T_TILE_MUSIC},
         {IC_GEAR, S_SETTINGS_TECH, nullptr, true, T_TILE_TECH},
     };
     for (int i = 0; i < 6; i++)
     {
         const auto &t = TILES[i];
         int x = 10 + (i % 2) * 91, y = 39 + (i / 2) * 51;
-        PxFace f = pxButton(x, y, 89, 49, PX_LIGHT, t.id, t.id == T_TILE_SHAKE); // that one switches here
+        PxFace f = pxButton(x, y, 89, 49, PX_LIGHT, t.id);
         pxIcon(t.icon, x + 7 + pxIconWidth(t.icon) / 2.0f, y + 15.5f + f.d, f.ink);
         pxText(PX_LABEL, tr(t.label), x + 7, y + 39 + f.d, f.ink);
         if (t.value)

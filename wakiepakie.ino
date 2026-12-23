@@ -37,6 +37,7 @@
 //   Q sleep [auto|never|always]  light sleep: on battery only (default), never, or on USB too
 //   Q prox [s] [normal|wide|high|max]  stream the proximity sensor's readings for s seconds (default 20)
 //   Q autolight    the auto light's room reading and front light level
+//   Q soft ms      how long a note sounds at low volume (30), to try by ear; until a restart
 //   Q shake        pretend the clock was shaken (shake to snooze)
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
@@ -257,10 +258,11 @@ static bool takeCaught(CaughtTap *tap)
     return true;
 }
 
-// Buttons that are pressed many times in a row: the arrows, and the keyboard's keys.
+// Buttons that are pressed many times in a row: the arrows, the keyboard's keys, and the notes in
+// the music editor.
 static bool isQuick(const Target &t)
 {
-    return t.repeat || keyboardTypes(t.id);
+    return t.repeat || keyboardTypes(t.id) || editorTakes(t.id);
 }
 
 #if __has_include(<esp_sleep.h>)
@@ -467,25 +469,68 @@ void setRtcFromBuildTime()
 
 // ---- Tunes -----------------------------------------------------------------
 
+static bool isCustomTune(int i)
+{
+    return i == BUILTIN_TUNE_COUNT;
+}
+
+static const Song *ownSong(int i)
+{
+    int at = i > SONG_TUNE ? songFind(i - SONG_TUNE) : -1;
+    return at < 0 ? nullptr : &songs[at];
+}
+
+// One of her own songs can wake her once it has some notes.
+bool tuneExists(int i)
+{
+    if (const Song *s = ownSong(i))
+        return songNotes(*s) >= SONG_ALARM_NOTES;
+    return i >= 0 && (i < BUILTIN_TUNE_COUNT || (isCustomTune(i) && customTune.length()));
+}
+
+static int choosableSongs()
+{
+    int n = 0;
+    for (int i = 0; i < songCount; i++)
+        n += tuneExists(SONG_TUNE + songs[i].number);
+    return n;
+}
+
 int tuneCount()
 {
-    return BUILTIN_TUNE_COUNT + (customTune.length() ? 1 : 0);
+    return choosableSongs() + tuneExists(BUILTIN_TUNE_COUNT) + BUILTIN_TUNE_COUNT;
 }
 
-bool isCustomTune(int i)
+// Her own songs, the one added over serial, the built-in ones.
+int tuneAt(int position)
 {
-    return i >= BUILTIN_TUNE_COUNT;
+    for (int i = 0; i < songCount; i++)
+        if (tuneExists(SONG_TUNE + songs[i].number) && position-- == 0)
+            return SONG_TUNE + songs[i].number;
+    if (tuneExists(BUILTIN_TUNE_COUNT) && position-- == 0)
+        return BUILTIN_TUNE_COUNT;
+    return position;
 }
 
-const char *tuneText(int i)
+static const char *tuneText(int i) // of those that aren't her own
 {
     return i < BUILTIN_TUNE_COUNT ? BUILTIN_TUNES[i] : customTune.c_str();
 }
 
-// The part of an RTTTL string before the first ':'.
+int tuneNotes(int i, Step *out, int max)
+{
+    const Song *s = ownSong(i);
+    return s ? songPlayable(*s, out, max) : parseRtttl(tuneText(i), out, max, nullptr);
+}
+
 void tuneName(int i, char *out, size_t size)
 {
-    const char *t = tuneText(i);
+    if (const Song *s = ownSong(i))
+    {
+        songName(*s, out, size);
+        return;
+    }
+    const char *t = tuneText(i); // the part of it before the first ':'
     size_t n = 0;
     while (t[n] && t[n] != ':' && n < size - 1)
         n++;
@@ -495,7 +540,7 @@ void tuneName(int i, char *out, size_t size)
 
 void buildAlarmSteps()
 {
-    int n = parseRtttl(tuneText(tuneIndex), alarmSteps, TUNE_STEPS - 1, nullptr);
+    int n = tuneNotes(tuneIndex, alarmSteps, TUNE_STEPS - 1);
     if (n <= 0)
         n = parseRtttl(BUILTIN_TUNES[0], alarmSteps, TUNE_STEPS - 1, nullptr);
     alarmSteps[n++] = {0, 1500}; // pause before the tune repeats
@@ -519,21 +564,37 @@ bool playTune(const char *text)
     return true;
 }
 
+bool playSong(const Song &s)
+{
+    audioStop();
+    delay(10);
+    int n = songPlayable(s, tuneSteps, TUNE_STEPS);
+    if (n)
+        audioPlay(tuneSteps, n, false);
+    return n;
+}
+
+bool playTuneAt(int i)
+{
+    const Song *s = ownSong(i);
+    return s ? playSong(*s) : playTune(tuneText(i));
+}
+
 void chooseTune(int i)
 {
-    int count = tuneCount();
-    tuneIndex = ((i % count) + count) % count;
+    tuneIndex = tuneExists(i) ? i : 0;
     prefs.putUChar("tune", tuneIndex);
     buildAlarmSteps();
 }
 
 void listTunes()
 {
-    char name[32];
-    for (int i = 0; i < tuneCount(); i++)
+    char name[SONG_NAME_SIZE];
+    for (int k = 0; k < tuneCount(); k++)
     {
+        int i = tuneAt(k);
         tuneName(i, name, sizeof(name));
-        Serial.printf("%c %d  %s%s\n", i == tuneIndex ? '*' : ' ', i, name, isCustomTune(i) ? " (custom)" : "");
+        Serial.printf("%c %d  %s%s\n", i == tuneIndex ? '*' : ' ', i, name, isCustomTune(i) ? " (custom)" : i > SONG_TUNE ? " (her own)" : "");
     }
 }
 
@@ -560,7 +621,7 @@ void factoryReset()
 {
     audioStop();
     TouchCurve x = touchX, y = touchY;
-    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair"};
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair", "wakiesongs"};
     for (const char *ns : NAMESPACES)
     {
         Preferences p;
@@ -629,7 +690,7 @@ void printChipInfo()
 void printStatus()
 {
     static const char *const WILD[] = {"calm", "silly", "wild"};
-    char name[32], date[40];
+    char name[SONG_NAME_SIZE], date[40];
     tuneName(tuneIndex, name, sizeof(name));
     char list[ALARMS_MAX * 20 + 8] = "none";
     for (int i = 0, n = 0; i < alarmCount; i++)
@@ -798,6 +859,8 @@ const int16_t TAP_SLOP = 10;
 const unsigned long REPEAT_DELAY_MS = 450, REPEAT_EVERY_MS = 120, LONG_PRESS_MS = 2000; // (a redraw takes about 200)
 const int REPEAT_ONES = 4; // then minutes and seconds go five at a time
 
+int16_t tapX, tapY;
+
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
 static int heldSteps = 0; // how many times it has repeated
@@ -820,6 +883,7 @@ static Target tapsAtOnce(Target t)
         onTarget(t.id);
         drawsHeld = false;
         t = *next;
+        tapX = x, tapY = y;
     }
     return t;
 }
@@ -832,6 +896,7 @@ void handleTap(uint16_t x, uint16_t y)
     heldId = T_NONE;
     heldRepeats = false;
     heldSteps = 0;
+    tapX = x, tapY = y;
 
     const Target *found = targetAt(x, y, TAP_SLOP);
     if (screen == SCR_SHOW)
@@ -855,7 +920,7 @@ void handleTap(uint16_t x, uint16_t y)
     }
     Target t = *found; // the list is rebuilt by the next draw
 
-    if (!tapClicked)
+    if (!tapClicked && t.id != T_SONG_GRID) // (there it's the note that sounds)
         audioPlay(CLICK_SOUND, 1, false);
     tapClicked = false;
     if (pxOnPanel())
@@ -995,10 +1060,10 @@ void handleSerial()
         }
         else if (cmd == 'L')
             listTunes();
-        else if (cmd == 'N' && sscanf(arg, "%d", &h) == 1 && h >= 0 && h < tuneCount())
+        else if (cmd == 'N' && sscanf(arg, "%d", &h) == 1 && tuneExists(h))
         {
             chooseTune(h);
-            playTune(tuneText(tuneIndex));
+            playTuneAt(tuneIndex);
             redraw = everyday;
         }
         else if (cmd == 'P' && everyday)
@@ -1007,7 +1072,7 @@ void handleSerial()
         {
             customTune = "";
             prefs.remove("custom");
-            if (tuneIndex >= tuneCount())
+            if (!tuneExists(tuneIndex))
                 chooseTune(0);
             Serial.println("Custom tune deleted.");
             redraw = true;
@@ -1132,6 +1197,12 @@ void handleSerial()
         else if (cmd == 'Q' && strncasecmp(arg, "move", 4) == 0)
         {
             moveCommand(arg + 4);
+            continue;
+        }
+        else if (cmd == 'Q' && sscanf(arg, "soft %d", &h) == 1)
+        {
+            audioSetSoftMs(max(h, 0)); // "Q soft ms": the length of a note at low volume, until a restart
+            Serial.printf("Low volume: notes sound for at most %d ms\n", h);
             continue;
         }
         else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
@@ -1331,8 +1402,9 @@ void setup()
         audioSetVolume(prefs.getUChar("vol", 5) >= 4 ? VOLUME_NORMAL : VOLUME_LOW);
 
     customTune = prefs.getString("custom", "");
+    songsLoad();
     tuneIndex = prefs.getUChar("tune", 0);
-    if (tuneIndex >= tuneCount())
+    if (!tuneExists(tuneIndex))
         tuneIndex = 0;
     buildAlarmSteps();
 

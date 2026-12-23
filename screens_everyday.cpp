@@ -238,6 +238,11 @@ void drawScreen(bool full)
     case SCR_WEATHER_DAYS: drawWeatherDaysPage(full); break;
     case SCR_AIR: drawAirPage(full); break;
     case SCR_WEATHER_DAY: drawWeatherDayPage(full); break;
+    case SCR_MUSIC: drawSongsPage(full); break;
+    case SCR_SONG_EDIT: drawSongEditor(full); break;
+    case SCR_SONG: drawSongPage(full); break;
+    case SCR_SONG_NAME: drawNameKeyboardPage(full); break;
+    case SCR_SONG_DELETE: drawDeleteSongPage(full); break;
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
@@ -278,6 +283,8 @@ void onTarget(uint8_t id)
     else if (screen == SCR_WEATHER || screen == SCR_WEATHER_DAYS || screen == SCR_AIR ||
              screen == SCR_WEATHER_DAY)
         weatherTarget(id);
+    else if (screen >= SCR_MUSIC && screen <= SCR_SONG_DELETE)
+        musicTarget(id);
     else
         settingsTarget(id);
 }
@@ -299,6 +306,7 @@ bool alarmsCheckedNow()
 void screensTick()
 {
     thereminTick();
+    musicTick();
     if (showActive())
     {
         // She's being woken already: another alarm now only counts as rung.

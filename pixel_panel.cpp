@@ -218,6 +218,8 @@ static int quickUpdate(bool leaveOn)
 
 static const ScreenId SCREEN_UNKNOWN = (ScreenId)255;
 static bool keepPowered = false; // more follows right away
+static bool moreSoon = false;    // or soon (pxMoreSoon())
+static bool leftPowered = false;
 
 static unsigned long shownAt = 0;
 
@@ -263,10 +265,16 @@ static void show(bool full, bool leaveOn)
                   gray ? "gray refresh" : "quick update", changed, dottedCells, drawn - drawStartedAt, millis() - drawn);
 }
 
+void pxMoreSoon()
+{
+    moreSoon = true;
+}
+
 void pxShow(bool full)
 {
-    bool leaveOn = keepPowered && pxPressed;
-    keepPowered = false;
+    bool leaveOn = (keepPowered && pxPressed) || moreSoon;
+    keepPowered = moreSoon = false;
+    leftPowered = leaveOn;
     show(full, leaveOn);
 }
 
@@ -331,8 +339,11 @@ void pxTick(bool fingerDown)
 {
     if (!onPanel)
         return;
-    if (pxPressed && millis() - shownAt > POWERED_MS)
+    if (leftPowered && millis() - shownAt > POWERED_MS)
+    {
+        leftPowered = false;
         display.einkOff(); // (nothing if it's off already)
+    }
     if (fingerDown)
         touchedLast = millis();
     else if (pxPressed && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS))

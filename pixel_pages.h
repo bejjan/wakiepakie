@@ -76,8 +76,8 @@ void pageAir(PxHead head, const char *word, const char *const lines[2], const Px
 
 struct SettingsPage // G2, G2n
 {
-    bool volumeOn, shakeOn; // off: an outlined pill
-    const char *character, *volume, *wild, *shake;
+    bool volumeOn; // off: an outlined pill
+    const char *character, *volume, *wild;
     char tune[40]; // shortened if it's too long
 };
 void pageSettings(const SettingsPage &p);

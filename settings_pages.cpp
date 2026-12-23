@@ -124,7 +124,7 @@ void pageTunes(const TuneRow *rows, int count, const char *page)
         int y = 39 + i * 29;
         PxFace f = pxButton(10, y, 180, 28, r.chosen ? PX_CHOSEN : PX_LIGHT, T_TUNE_ROW_0 + i, true);
         float m = pxMid(y, 28, f.d);
-        pxIcon(IC_NOTE, ICON_MIDDLE, m, f.ink);
+        pxIcon(r.own ? IC_KEYS : IC_NOTE, ICON_MIDDLE, m, f.ink);
         char name[sizeof(r.name)];
         strcpy(name, r.name);
         pxFit(PX_LABEL, name, 100);
@@ -270,7 +270,10 @@ static void keys(int x, int y, int total, const PageKey *k, int count)
 
 void pageKeyboard(const KeyboardPage &p)
 {
-    wifiHeader(p.steps);
+    if (p.title)
+        pxHeader(p.title, T_BACK);
+    else
+        wifiHeader(p.steps);
     PxFace f = pxPanel(10, 39, 180, 32);
     char heading[80];
     pxUpper(p.heading, heading, sizeof(heading));

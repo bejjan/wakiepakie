@@ -36,7 +36,7 @@ struct TuneRow
     char name[40];
     uint8_t bars[6]; // cells high
     int barCount;
-    bool chosen;
+    bool chosen, own; // own: one of her songs
 };
 void pageTunes(const TuneRow *rows, int count, const char *page); // G2b; page: "1/2", or nullptr
 
@@ -70,6 +70,7 @@ struct KeyboardPage
     int letterCount;
     PageKey layer, space, dot, connect;
     PxSteps steps;
+    const char *title; // nullptr: the Wi-Fi's
 };
 void pageKeyboard(const KeyboardPage &p);
 // bars: 0 - 4, or -1 while there's no connection.

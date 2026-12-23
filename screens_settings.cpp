@@ -35,8 +35,6 @@ void drawSettingsMenu(bool full)
     p.volume = volumeName(audioGetVolume());
     p.volumeOn = audioGetVolume() != VOLUME_OFF;
     p.wild = wildName(wildLevel);
-    p.shake = tr(shakeSnooze ? S_COMMON_ON : S_COMMON_OFF);
-    p.shakeOn = shakeSnooze;
     tuneName(tuneIndex, p.tune, sizeof(p.tune));
     pageSettings(p);
     pxShow(full);
@@ -95,20 +93,11 @@ void drawVolumePage(bool full)
 
 static uint8_t tunePage = 0;
 
-// Display order: the user's own tune first, then the built-ins.
-static int tuneAt(int position)
-{
-    bool custom = tuneCount() > BUILTIN_TUNE_COUNT;
-    if (custom)
-        return position == 0 ? BUILTIN_TUNE_COUNT : position - 1;
-    return position;
-}
-
 // Its first six notes as bars, higher for higher ones.
 static void tuneBars(int idx, TuneRow &row)
 {
-    static Step steps[48];
-    int n = parseRtttl(tuneText(idx), steps, 48, nullptr);
+    static Step steps[2 * SONG_STEPS];
+    int n = tuneNotes(idx, steps, 2 * SONG_STEPS);
     uint16_t hz[6], lo = 65535, hi = 0;
     row.barCount = 0;
     for (int i = 0; i < n && row.barCount < 6; i++)
@@ -138,6 +127,7 @@ void drawTunePage(bool full)
         tuneName(idx, rows[n].name, sizeof(rows[n].name));
         tuneBars(idx, rows[n]);
         rows[n].chosen = idx == tuneIndex;
+        rows[n].own = idx > SONG_TUNE;
     }
     pageTunes(rows, n, pages > 1 ? page : nullptr);
     pxShow(full);
@@ -237,12 +227,8 @@ void settingsTarget(uint8_t id)
     case SCR_SETTINGS:
         if (id == T_TILE_CHARACTER)
             goTo(SCR_CHARACTER);
-        else if (id == T_TILE_SHAKE)
-        {
-            shakeSnooze = !shakeSnooze;
-            saveSettings();
-            drawScreen(false);
-        }
+        else if (id == T_TILE_MUSIC)
+            goTo(SCR_MUSIC);
         else if (id == T_TILE_VOLUME)
             goTo(SCR_VOLUME);
         else if (id == T_TILE_TUNE)
@@ -272,7 +258,7 @@ void settingsTarget(uint8_t id)
         {
             chooseTune(tuneAt(tunePage * 4 + id - T_TUNE_ROW_0));
             drawScreen(false);
-            playTune(tuneText(tuneIndex));
+            playTuneAt(tuneIndex);
         }
         else if (id == T_TUNE_PAGE)
         {
@@ -280,7 +266,7 @@ void settingsTarget(uint8_t id)
             drawScreen(false);
         }
         else if (id == T_TUNE_PLAY)
-            playTune(tuneText(tuneIndex));
+            playTuneAt(tuneIndex);
         break;
 
     case SCR_WILD:

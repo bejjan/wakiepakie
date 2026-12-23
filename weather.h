@@ -120,5 +120,3 @@ extern int8_t devWeather;
 // Fetch now (serial and developer tools), if there's Wi-Fi.
 void weatherRequest();
 
-// The mood's sky over the whole screen (skies.cpp); nothing for WEATHER_NONE.
-void drawWeatherSky(WeatherMood m);

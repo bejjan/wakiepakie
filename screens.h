@@ -29,12 +29,9 @@ DayPhase dayPhase(int minuteOfDay);
 // The wake-up show ended: night counts as morning for a while (see dayPhase).
 void wokeUp();
 void forgetWokeUp();
-// Night mode on every screen (design Update 13): at night, the screens she can
-// open are drawn white on black (the frame is inverted in show()). Not the
-// night screens themselves, the wake-up show or first-time setup.
-bool invertedAtNight(ScreenId s);
-bool frameIsInverted(); // the frame on the panel now
-void invertFrame();     // framedump.cpp (the simulator has its own)
+// Whether a screen has its night colours now: at night, those she can open. Never the wake-up show
+// or first-time setup.
+bool nightColours(ScreenId s);
 
 extern unsigned long lastInteraction; // millis() of the last tap
 
@@ -71,7 +68,6 @@ void drawWildPage(bool full);
 const char *wildName(uint8_t w);
 void drawCharacterPage(bool full);   // G2e: Vem väcker?
 const char *characterName(uint8_t ch);
-void drawClockStylePage(bool full);
 void drawLanguagePage(bool full);
 void drawTests(bool full);
 void settingsTarget(uint8_t id);
@@ -92,8 +88,7 @@ void drawLightPage(bool full);        // System -> Ljus
 // black-and-white band on top that updates by itself each minute.
 void kompis2Draw(bool full, bool nightScreen, bool tickled);
 bool kompis2Press(uint8_t id); // shows one of its buttons pressed; false if it isn't one
-bool kompis2GrayOnPanel(); // show() then makes the next screen a full refresh...
-void kompis2Left();        // ...and says so
+void kompis2Left();        // another screen is on the panel now
 // The weather screen (weather_screen.cpp).
 void openWeather(); // fetches first if what there is isn't new
 void drawWeatherPage(bool full);
@@ -111,6 +106,7 @@ void drawSongsPage(bool full);
 void drawSongEditor(bool full);
 void drawSongPage(bool full);
 void drawDeleteSongPage(bool full);
+void drawSongSettings(bool full);
 void musicTarget(uint8_t id);
 bool editorTakes(uint8_t id); // the grid and the signs: many quick taps
 void musicTick();             // from screensTick: the marker follows the melody; saves
@@ -148,15 +144,3 @@ void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
 void setupTick();
 void setupSteps(int step, int *at, int *count); // of the steps this run shows (O2 = step 2), which one it is, from 0
-
-// Today's sunrise and sunset at the chosen place (clock_faces.cpp, cached per day).
-SunTimes todaysSun();
-
-// Clock faces (clock_faces.cpp).
-const char *clockFaceName(uint8_t face);
-void drawClockFace(uint8_t face, int hour, int minute);         // full size, on the idle clock
-void drawClockFacePreview(uint8_t face, int16_t x, int16_t y); // in a 264x140 picker card
-
-// Back button and outlined title, as on every settings page.
-// font: PixelTitle unless given (setup shrinks a title that would reach its dots).
-void titleBar(const char *title, const GFXfont *font = nullptr, bool close = false);

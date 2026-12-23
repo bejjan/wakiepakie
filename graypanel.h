@@ -103,5 +103,7 @@ uint8_t grayDots(int x, int y, uint8_t gray);
 // weather: the sky as it is now, otherwise a clear day (or night).
 bool kompis2InUmea(); // the clock is in Umeå, so that city is in the scenery instead of Stockholm
 bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond /* WeatherCond */);
+// The clock face's scenery, as it is now; nightScreen: the night screen's.
+bool kompis2Scenery(uint8_t *cells, bool nightScreen);
 // A plain page with only the frame, as a line.
 bool kompis2LineFrame(uint8_t *cells, uint8_t paper, uint8_t ink);

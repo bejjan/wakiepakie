@@ -17,6 +17,7 @@ static int dottedCells = 0;
 static bool lettingGo = false; // this draw only ends a press
 static bool shownPlain = false; // pure black and white
 static bool counting = false;
+static bool quick = false; // pxQuick()
 static int turned = 0; // cells that changed in quick updates since the last full refresh
 
 // Quick updates leave faint shadows. A full refresh clears them, but it flashes, so it only comes
@@ -42,7 +43,6 @@ static uint8_t *cellBuffer()
 
 void pxTarget(uint8_t id, int x, int y, int w, int h, bool repeats)
 {
-    LayoutOff off;
     addTarget(id, x * 3, y * 3, w * 3, h * 3, repeats);
 }
 
@@ -63,11 +63,11 @@ static int keptScenery = -1; // what's in scenery
 
 static bool begin(bool plain)
 {
-    counting = false;
+    counting = quick = false;
     if (!pxAllocate())
         return false;
     pxPlain = plain;
-    pxNight = setupDone && !isSetupScreen(screen) && isNight(nowMinuteOfDay());
+    pxNight = nightColours(screen);
     pxClear();
     return true;
 }
@@ -81,6 +81,16 @@ bool pxBeginPlain()
         keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
+}
+
+bool pxBeginScene()
+{
+    return begin(false) && kompis2Scenery(pxCanvas, screen == SCR_TOO_EARLY);
+}
+
+void pxQuick()
+{
+    quick = true;
 }
 
 void pxCounting()
@@ -232,7 +242,7 @@ static void show(bool full, bool leaveOn)
     bool gray = full || !onPanel || shownScreen == SCREEN_UNKNOWN || (shownScreen != screen && !plain) || shownNight != pxNight;
     // On a gray screen only a press is quick: anything else would leave dots instead of grays.
     if (!gray)
-        gray = plain ? shadowsShow() : !pxPressed && differs();
+        gray = plain ? shadowsShow() : !pxPressed && !quick && differs();
     int changed = PX_N * PX_N;
     if (gray)
     {

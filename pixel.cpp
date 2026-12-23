@@ -1,6 +1,7 @@
 #include "pixel.h"
 
 #include "app.h"
+#include "runs.h"
 
 #include "art/pixel3_gen.h"
 
@@ -57,11 +58,6 @@ void pxBox(int x, int y, int w, int h, uint8_t gray, int cut)
 void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut)
 {
     pxBoxPart(x, y, w, h + 2 * cut, gray, cut, x, y, w, h);
-}
-
-void pxBoxLeft(int x, int y, int w, int h, uint8_t gray, int cut)
-{
-    pxBoxPart(x, y, w + cut, h, gray, cut, x, y, w, h);
 }
 
 // ---- Text -------------------------------------------------------------------------------
@@ -129,8 +125,8 @@ int pxTextWidth(PxFont f, const char *s)
     return r - l;
 }
 
-// The letters, or (around) what shows around them: a cell each way and one more below.
-static void drawText(const FontData &f, const char *s, int pen, int y, uint8_t gray, bool around)
+// Every cell of the letters, as cell(x, y).
+template <typename Cell> static void forText(const FontData &f, const char *s, int pen, int y, Cell cell)
 {
     while (*s)
     {
@@ -144,14 +140,20 @@ static void drawText(const FontData &f, const char *s, int pen, int y, uint8_t g
         for (int j = 0; j < g->h; j++)
             for (int i = g->left; i < g->right; i++)
                 if (f.rows[g->row + j] >> (15 - i) & 1)
-                {
-                    if (around)
-                        pxRect(pen + g->x + i - 1, y + g->y + j - 1, 3, 4, gray);
-                    else
-                        put(pen + g->x + i, y + g->y + j, gray);
-                }
+                    cell(pen + g->x + i, y + g->y + j);
         pen += g->adv;
     }
+}
+
+// The letters, or (around) what shows around them: a cell each way and one more below.
+static void drawText(const FontData &f, const char *s, int pen, int y, uint8_t gray, bool around)
+{
+    forText(f, s, pen, y, [gray, around](int cx, int cy) {
+        if (around)
+            pxRect(cx - 1, cy - 1, 3, 4, gray);
+        else
+            put(cx, cy, gray);
+    });
 }
 
 static int penFor(const FontData &f, const char *s, float x, PxAlign align)
@@ -164,6 +166,13 @@ static int penFor(const FontData &f, const char *s, float x, PxAlign align)
 void pxText(PxFont f, const char *s, float x, int y, uint8_t ink, PxAlign align)
 {
     drawText(font(f), s, penFor(font(f), s, x, align), y, ink, false);
+}
+
+void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color)
+{
+    int x0 = cx - pxTextWidth(f, s) * zoom / 2, l, r;
+    inkSpan(font(f), s, l, r);
+    forText(font(f), s, -l, 0, [=](int x, int j) { fillRectF(x0 + x * zoom, y + j * zoom, zoom, zoom, color); });
 }
 
 void pxTextMid(PxFont f, const char *s, float x, float cy, uint8_t ink, PxAlign align)
@@ -242,13 +251,18 @@ static void drawCells(const uint8_t *cells, int w, int h, int x, int y)
 void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
 {
     const Sprite &p = SPRITES[s];
-    for (int j = 0, i = 0; j < p.h; j++)
-        for (int k = 0; k < p.w; k++, i++)
+    RunReader r(p.runs);
+    for (int i = 0, total = p.w * p.h; i < total;)
+    {
+        int end = i + r.next();
+        while (i < end) // a row at a time
         {
-            uint8_t v = p.cells[i / 4] >> (i % 4 * 2) & 3;
-            if (v < 2)
-                put(x + k, y + j, v ? white : black);
+            int k = i % p.w, n = min(end - i, p.w - k);
+            if (r.kind)
+                pxRect(x + k, y + i / p.w, n, 1, r.kind == 1 ? white : black);
+            i += n;
         }
+    }
 }
 
 void pxSpriteInPlace(PxSprite s, int dy, uint8_t black, uint8_t white)

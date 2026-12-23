@@ -30,7 +30,7 @@
 #include "greetings.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
-#include "sprites.h"
+#include "characters.h"
 #include "text.h"
 #include "weather.h"
 
@@ -461,6 +461,26 @@ uint8_t grayDots(int x, int y, uint8_t gray)
     return BAND_T[y % 3][x % 3] < BAND_INK[gray & 7] ? 0 : 7;
 }
 
+// The scenery on native, kept from one draw to the next.
+static void keepScenery(Light light, WeatherCond cond, uint8_t moon)
+{
+    static int composedScene = -1;
+    int scene = kompis2InUmea() << 24 | light << 16 | cond << 8 | (light == LIGHT_NIGHT ? moon : 0);
+    if (scene != composedScene)
+        composeScenery(light, cond, moon);
+    composedScene = scene;
+}
+
+bool kompis2Scenery(uint8_t *cells, bool nightScreen)
+{
+    if (!ensureBuffers())
+        return false;
+    display.rtc.getRtcData();
+    keepScenery(lightNow(nightScreen), weatherCondition(), moonPhase());
+    memcpy(cells, native, N * N);
+    return true;
+}
+
 bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond)
 {
     if (!ensureBuffers())
@@ -487,11 +507,6 @@ bool kompis2LineFrame(uint8_t *cells, uint8_t paper, uint8_t ink)
     for (int i = 0; i < N * N; i++)
         cells[i] = cells[i] == 7 ? ink : paper; // the white line in it
     return true;
-}
-
-bool kompis2GrayOnPanel()
-{
-    return grayOnPanel;
 }
 
 void kompis2Left()
@@ -551,7 +566,6 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     if (!ensureBuffers() || !pxAllocate())
         return;
     display.rtc.getRtcData();
-    LayoutOff off;
 
     Light light = lightNow(nightScreen);
     bool uiNight = light == LIGHT_NIGHT;
@@ -591,11 +605,7 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     unsigned long started = millis();
     display.selectDisplayMode(INKPLATE_3BIT);
     display.clearDisplay();
-    static int composedScene = -1;
-    int scene = key.umea << 24 | light << 16 | cond << 8 | key.moon;
-    if (scene != composedScene)
-        composeScenery(light, cond, moon);
-    composedScene = scene;
+    keepScenery(light, cond, moon);
     // Everything is on the art's grid, over a copy of the scenery.
     memcpy(pxCanvas, native, N * N);
     canvasFor(light);
@@ -617,17 +627,17 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     else
         pageHomeHead(character, expr);
     drawButtons(key);
-    grayFromCells(pxCanvas);
-    const Layer *U = UI[uiNight ? 1 : 0];
     if (devMode)
     {
         // Developer mode: the bug in the battery's place, a black plate the battery's size
         // with the bug in white; it opens the developer tools.
-        fillRoundRectF(471, 27, 96, 45, 12, 0);
-        iconBug(471 + 48, 27 + 22, 34, 7);
+        pxBox(157, 9, 32, 15, 0, 3);
+        pxIcon(IC_BUG, 173, 16.5f, 7);
         addTarget(T_ADV_DEV_TOOLS, 471 - 8, 27 - 12, 96 + 16, 45 + 24); // a little more to aim at
     }
-    else
+    grayFromCells(pxCanvas);
+    const Layer *U = UI[uiNight ? 1 : 0];
+    if (!devMode)
     {
         int b = batteryUi(batteryIcon());
         if (b >= 0)

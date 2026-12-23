@@ -1,20 +1,31 @@
-// Run-length images: the character sprites, the Vifta arms, the icons, the
-// battery, the Vifta preview and the weather skies are stored this way (about a
-// quarter of their size as bitmaps). The format is described in
-// tools/imageruns.py, which writes it (through spritegen.py and packimages.py).
-//
-// Pixels are transparent, white or black. Drawing goes straight from the
-// stream: each run becomes one rectangle, so there's nothing to unpack first.
+// Run-length pictures: the characters, on every screen. The format is described in
+// tools/imageruns.py, which writes it (through pixel3gen.py): about a third of two bits a cell.
 #pragma once
 
 #include <stdint.h>
 
-// Draws a w x h image with its top-left at (x, y), each pixel zoom x zoom, in
-// final screen coordinates. white / black: the colour for those pixels, or -1
-// to leave them alone (an icon's background is transparent anyway).
-void drawRuns(const uint8_t *runs, int16_t w, int16_t h, int16_t x, int16_t y, uint8_t zoom, int white, int black);
+// Reads one run at a time: its kind and length. Runs go on from the end of a row to the next.
+struct RunReader
+{
+    const uint8_t *p;
+    uint8_t kind; // 0 transparent, 1 white, 2 black
+    bool first = true;
 
-// Unpacks into two 1-bit planes (rows padded to bytes, MSB = left): mask
-// (1 = opaque) and ink (1 = black). For the Vifta arms, which are rotated pixel
-// by pixel. Each plane needs (w + 7) / 8 * h bytes.
-void unpackRuns(const uint8_t *runs, int16_t w, int16_t h, uint8_t *mask, uint8_t *ink);
+    explicit RunReader(const uint8_t *runs) : p(runs + 1), kind(runs[0]) {}
+
+    uint32_t next()
+    {
+        uint8_t v = *p++;
+        if (!first)
+            kind = (kind + 1 + (v >> 7)) % 3;
+        first = false;
+        v &= 0x7F;
+        if (v < 120)
+            return v + 1;
+        if (v < 127)
+            return 121 + ((uint32_t)(v - 120) << 8 | *p++);
+        uint32_t n = (uint32_t)p[0] << 8 | p[1];
+        p += 2;
+        return n + 1;
+    }
+};

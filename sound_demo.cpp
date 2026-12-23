@@ -2,6 +2,7 @@
 // the name of each section on screen. Tap (or send 'x') to stop.
 
 #include "app.h"
+#include "pixel.h"
 
 static Step buf[400];
 
@@ -10,20 +11,14 @@ static void showSection(int n, int total, const char *title, const char *line1, 
     char head[40];
     snprintf(head, sizeof(head), tr(S_SOUND_DEMO_HEADER), n, total);
     display.clearDisplay();
-    display.setTextColor(BLACK);
-    display.setTextSize(1);
-    display.setFont(&FreeSans12pt8b);
-    printCentered(head, 300, 50);
-    display.setFont(&FreeSansBold24pt8b);
-    printCentered(title, 300, 250);
-    display.setFont(&FreeSans18pt8b);
-    printCentered(line1, 300, 330);
-    printCentered(line2, 300, 375);
-    display.setFont(&FreeSans12pt8b);
+    pxPrint(PX_LABEL, head, 300, 50, 2);
+    pxPrint(PX_TITLE, title, 300, 250, 3);
+    pxPrint(PX_LABEL, line1, 300, 330, 3);
+    pxPrint(PX_LABEL, line2, 300, 375, 3);
     char vol[40];
     snprintf(vol, sizeof(vol), "%s %s", tr(S_SETTINGS_VOLUME), volumeName(audioGetVolume()));
-    printCentered(vol, 300, 510);
-    printCentered(tr(S_TAP_TO_STOP), 300, SAFE_MAX - 10);
+    pxPrint(PX_LABEL, vol, 300, 510, 2);
+    pxPrint(PX_LABEL, tr(S_TAP_TO_STOP), 300, SAFE_MAX - 10, 2);
     display.partialUpdate(false, false);
     Serial.printf("Sound demo: %s\n", title);
 }

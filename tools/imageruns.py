@@ -1,4 +1,4 @@
-"""The firmware's run-length image format (runs.h), shared by spritegen.py and packimages.py.
+"""The firmware's run-length image format (runs.h), used by pixel3gen.py.
 
 An image is a row-major sequence of pixels, each one of three kinds:
 0 = transparent (leaves the frame alone), 1 = white, 2 = black. Equal pixels
@@ -13,8 +13,8 @@ form runs, which continue across row ends. The stream is:
                     120..126 length 121 + ((v - 120) << 8 | next byte)   (up to 1912)
                     127      length 1 + (next two bytes, big-endian)      (up to 65536)
 
-The character heads come out at about a quarter of their two-plane size, and
-the decoder draws straight from the stream: a run becomes one rectangle.
+The character heads come out at about a third of two bits a cell, and the
+decoder draws straight from the stream.
 """
 
 
@@ -79,11 +79,3 @@ def encode_checked(pixels):
     if decode(data, len(pixels)) != list(pixels):
         raise ValueError('run encoding does not round-trip')
     return data
-
-
-def c_array(name, data, static=True):
-    lines = [f'{"static " if static else ""}const uint8_t {name}[] PROGMEM = {{ // {len(data)} bytes']
-    for i in range(0, len(data), 24):
-        lines.append('    ' + ', '.join(f'0x{b:02X}' for b in data[i:i + 24]) + ',')
-    lines.append('};')
-    return '\n'.join(lines)

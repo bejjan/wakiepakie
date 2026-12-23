@@ -220,11 +220,62 @@ void pageAir(PxHead head, const char *word, const char *const lines[2], const Px
     for (int i = 0; i < 3; i++)
     {
         int x = 10 + i * 61;
-        f = pxPanel(x, 130, 58, 60);
-        pxIcon(values[i].icon, x + 29, 145, f.ink);
-        pxText(PX_TITLE, values[i].value, x + 29, 171, f.ink, PX_CENTER);
-        pxText(PX_SMALL, values[i].label, x + 29, 181, f.ink, PX_CENTER);
+        f = pxButton(x, 130, 58, 60, PX_LIGHT, T_AIR_0 + i);
+        pxIcon(values[i].icon, x + 29, 144 + f.d, f.ink);
+        pxText(PX_TITLE, values[i].value, x + 29, 170 + f.d, f.ink, PX_CENTER);
+        pxText(PX_SMALL, values[i].label, x + 29, 180 + f.d, f.ink, PX_CENTER);
     }
+}
+
+void popupAir(int which, const char *value, float number)
+{
+    // The limits are rules of thumb. The pressure's are for sea level: about 1 hPa less every 8 m up.
+    static const struct
+    {
+        Str title, zones[3];
+        int limits[4]; // the zones' beginnings, and where the scale ends
+        Str lines[3];
+    } VALUES[] = {
+        {S_AIR_ABOUT_TEMP, {S_AIR_TEMP_LOW, S_AIR_TEMP_OK, S_AIR_TEMP_HIGH}, {12, 18, 24, 30},
+         {S_AIR_TEMP_1, S_AIR_TEMP_2, S_AIR_TEMP_3}},
+        {S_AIR_ABOUT_HUMIDITY, {S_AIR_HUMIDITY_LOW, S_AIR_HUMIDITY_OK, S_AIR_HUMIDITY_HIGH}, {0, 30, 60, 90},
+         {S_AIR_HUMIDITY_1, S_AIR_HUMIDITY_2, S_AIR_HUMIDITY_3}},
+        {S_AIR_ABOUT_PRESSURE, {S_AIR_PRESSURE_LOW, S_AIR_PRESSURE_OK, S_AIR_PRESSURE_HIGH}, {975, 1000, 1025, 1050},
+         {S_AIR_PRESSURE_1, S_AIR_PRESSURE_2, S_AIR_PRESSURE_3}},
+    };
+    const auto &v = VALUES[which];
+    const int X = 14, Y = 39, W = 172, H = 142, LEFT = X + 10, INNER = W - 20, ZONE = 50;
+    const uint8_t ink = pxInk(), paper = 7 - ink;
+    pxBox(X, Y, W, H, 0, 4);
+    pxBox(X + 1, Y + 1, W - 2, H - 2, 7, 3);
+    pxBox(X + 3, Y + 3, W - 6, H - 6, 0, 2);
+    pxBox(X + 4, Y + 4, W - 8, H - 8, paper, 2);
+    pxTextMid(PX_TITLE, tr(v.title), LEFT, Y + 18, ink, PX_LEFT);
+    pxTextMid(PX_TITLE, value, LEFT + INNER, Y + 18, ink, PX_RIGHT);
+
+    int zone = isnan(number) ? -1 : (number >= v.limits[1]) + (number >= v.limits[2]);
+    for (int i = 0; i < 3; i++)
+    {
+        int x = LEFT + i * (ZONE + 1);
+        pxBox(x, Y + 38, ZONE, 9, ink, 1);
+        if (i != zone)
+            pxBox(x + 1, Y + 39, ZONE - 2, 7, paper, 0);
+        pxText(PX_SMALL, tr(v.zones[i]), x + ZONE / 2, Y + 54, ink, PX_CENTER);
+    }
+    if (zone >= 0) // an arrow at its place
+    {
+        float into = (number - v.limits[zone]) / (v.limits[zone + 1] - v.limits[zone]);
+        int x = LEFT + zone * (ZONE + 1) + (int)lroundf(constrain(into, 0.0f, 1.0f) * (ZONE - 7));
+        for (int i = 0; i < 4; i++)
+            pxRect(x + i, Y + 33 + i, 7 - 2 * i, 1, ink);
+    }
+    for (int i = 0; i < 3; i++)
+        pxText(PX_LABEL, tr(v.lines[i]), LEFT, Y + 71 + i * 13, ink);
+    pxTextButton(LEFT, Y + 106, INNER, 27, tr(S_AIR_OKAY), T_AIR_OKAY, IC_CHECK, PX_DARK);
+    pxArea(0, 0, PX_N, Y, T_AIR_OUTSIDE, false);
+    pxArea(0, Y + H, PX_N, PX_N - Y - H, T_AIR_OUTSIDE, false);
+    pxArea(0, Y, X, H, T_AIR_OUTSIDE, false);
+    pxArea(X + W, Y, PX_N - X - W, H, T_AIR_OUTSIDE, false);
 }
 
 // ---- G2: settings --------------------------------------------------------------------------

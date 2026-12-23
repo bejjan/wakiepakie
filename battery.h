@@ -19,9 +19,6 @@ void batteryBegin();
 // Reads the gauge once a minute, and when USB is plugged in or out; true when the icon changed.
 bool batteryPoll();
 BatteryIcon batteryIcon();
-// Draws the 56x30 icon with its top-left at (x, y); nothing for
-// BATTERY_NONE and BATTERY_PLUGGED.
-void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon icon, uint16_t ink, uint16_t paper);
 // For the serial status: percent, millivolts, average milliamps (+ = charging).
 void batteryPrintStatus();
 // Measuring the drain on battery (developer, serial "Q batt"): from loop().

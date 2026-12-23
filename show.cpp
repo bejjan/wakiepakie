@@ -12,12 +12,14 @@
 // It runs until she gets up: there's no timeout. Afterwards the clock shows
 // the morning, even if it's still night by the clock (wokeUp()).
 //
-// Everything here is drawn in final screen coordinates (LayoutOff): the
-// speech bubbles and bursts are sized to their text.
+// This file is what happens; the drawings are in show_pages.cpp.
 
+#include "characters.h"
+#include "pixel_panel.h"
 #include "screens.h"
 #include "shake.h"
-#include "sprites.h"
+#include "show_pages.h"
+#include "touch_catch.h"
 
 enum Phase : uint8_t
 {
@@ -40,10 +42,9 @@ static int snoozeShown; // seconds left, as last drawn
 static const unsigned long PSST_MS = 20000;
 static const unsigned long SNOOZE_MS = 5UL * 60 * 1000;
 static const unsigned long HIGHFIVE_IDLE_MS = 20000;
-static const unsigned long DONE_MS = 30000;   // then back to the clock by itself
-// After a hit the burst stays behind the hand this long, and the hand only starts
-// bobbing again this long after the last hit: while she's hitting it the screen
-// holds still, because a quick tap during a redraw (~0.45 s) can be missed.
+static const unsigned long DONE_MS = 5000;    // on the screen, then back to the clock by itself
+// After a hit the star stays behind the hand this long, and the hand only starts
+// bobbing again this long after the last hit: while she's hitting it, it holds still.
 static const unsigned long HIT_FLASH_MS = 1200, BOB_AFTER_MS = 2500;
 static const int MAX_SNOOZES = 2;
 static const int HITS_NEEDED = 3;
@@ -81,6 +82,14 @@ static void enter(Phase p, bool full)
     phaseAt = lastBeat = millis();
     beat = 0;
     inverted = false;
+    dropCaughtTaps(); // they were meant for the picture before
+    drawScreen(full);
+}
+
+// The same phase, a little different: taps while the panel is busy (~0.4 s) are kept.
+static void redraw(bool full)
+{
+    TouchCatch keep;
     drawScreen(full);
 }
 
@@ -158,6 +167,7 @@ static void enterDone()
     audioPlay(FANFARE, sizeof(FANFARE) / sizeof(*FANFARE), false);
     Serial.println("Show: up!");
     enter(PH_DONE, true);
+    phaseAt = millis(); // from when it can be seen: the full refresh takes a second
 }
 
 static int snoozeSecondsLeft()
@@ -165,8 +175,6 @@ static int snoozeSecondsLeft()
     unsigned long left = SNOOZE_MS - min(SNOOZE_MS, millis() - phaseAt);
     return (left + 999) / 1000;
 }
-
-static void drawSnoozeCountdown();
 
 // ---- Tick and taps ---------------------------------------------------------------
 
@@ -203,7 +211,7 @@ void showTick()
         {
             lastBeat = now;
             beat++;
-            drawScreen(false); // the head bobs on the beat
+            redraw(false); // the head bobs on the beat
         }
         break;
 
@@ -217,12 +225,12 @@ void showTick()
             if (strobe)
             {
                 inverted = true;
-                drawScreen(true); // the strobe "hit" is the full refresh
+                redraw(true); // the strobe "hit" is the full refresh
             }
             else if (inverted || (wildLevel == WILD_WILD && beat % 2 == 0))
             {
                 inverted = false;
-                drawScreen(false); // back to I2 (VILD!: next shout line)
+                redraw(false); // back to I2 (VILD!: next shout line)
             }
         }
         break;
@@ -233,13 +241,13 @@ void showTick()
         else if (hitFlashUntil && (long)(now - hitFlashUntil) >= 0)
         {
             hitFlashUntil = 0;
-            drawScreen(false);
+            redraw(false);
         }
         else if (!hitFlashUntil && now - lastHit > BOB_AFTER_MS && now - lastBeat > 2 * beatMs())
         {
             lastBeat = now;
             beat++; // waiting for her: the hand bobs, every other beat
-            drawScreen(false);
+            redraw(false);
         }
         break;
 
@@ -247,15 +255,7 @@ void showTick()
         if (now - phaseAt > SNOOZE_MS)
             showStart(); // snooze over: the show starts again
         else if (snoozeSecondsLeft() != snoozeShown)
-        {
-            // The countdown, every second: only the pill is repainted (the rest of the
-            // frame and the tap targets stay as they are), then a partial update.
-            extern unsigned long drawStartedAt; // for show()'s slow-draw check
-            drawStartedAt = now;
-            LayoutOff off;
-            drawSnoozeCountdown();
-            show(false);
-        }
+            redraw(false); // the countdown
         break;
 
     case PH_DONE:
@@ -287,7 +287,7 @@ void showTarget(uint8_t id)
                 enterDone();
             else
             {
-                // A slap you can hear and see: the tune gives way to it, and a burst
+                // A slap you can hear and see: the tune gives way to it, and a star
                 // flashes behind the hand.
                 audioSetVolume(userVolume);
                 if (hits == 1)
@@ -297,7 +297,7 @@ void showTarget(uint8_t id)
                 hitFlashUntil = millis() + HIT_FLASH_MS;
                 if (!hitFlashUntil)
                     hitFlashUntil = 1;
-                drawScreen(false);
+                redraw(false);
             }
         }
         else if (id == T_SHOW_SNOOZE)
@@ -317,245 +317,51 @@ void showTarget(uint8_t id)
 
 // ---- Drawing -----------------------------------------------------------------------
 
-// Text set to fit a plate: one or two lines in one font.
-struct Plate
-{
-    const GFXfont *font;
-    char line[2][64];
-    int lines;
-    int16_t width; // the widest line
-};
-
-struct Try
-{
-    const GFXfont *font;
-    uint8_t lines;
-};
-
-// The first try that fits: its font on one line, or (lines == 2) split at the
-// space that makes the longer line shortest. maxWidth(lines) gives the room.
-// If nothing fits, the last try stays, too wide but readable.
-template <typename Room> static void setPlate(Plate &p, const char *text, const Try *tries, int count, Room maxWidth)
-{
-    for (int k = 0; k < count; k++)
-    {
-        p.font = tries[k].font;
-        display.setFont(p.font);
-        snprintf(p.line[0], sizeof(p.line[0]), "%s", text);
-        p.lines = 1;
-        p.width = textWidth(text);
-        if (p.width <= maxWidth(1))
-            return;
-        if (tries[k].lines < 2)
-            continue;
-        int best = -1;
-        int16_t bestWidth = 0x7FFF;
-        char a[64], b[64];
-        for (int i = 0; text[i]; i++)
-            if (text[i] == ' ')
-            {
-                snprintf(a, sizeof(a), "%.*s", i, text);
-                snprintf(b, sizeof(b), "%s", text + i + 1);
-                int16_t w = max(textWidth(a), textWidth(b));
-                if (w < bestWidth)
-                    bestWidth = w, best = i;
-            }
-        if (best < 0)
-            continue;
-        snprintf(p.line[0], sizeof(p.line[0]), "%.*s", best, text);
-        snprintf(p.line[1], sizeof(p.line[1]), "%s", text + best + 1);
-        p.lines = 2;
-        p.width = bestWidth;
-        if (bestWidth <= maxWidth(2))
-            return;
-    }
-}
-
-static int16_t capHeight()
-{
-    int16_t x1, y1;
-    uint16_t w, h;
-    display.getTextBounds("H", 0, 0, &x1, &y1, &w, &h);
-    return h;
-}
-
-// The plate's lines centred on (cx, cy).
-static void printPlate(const Plate &p, int16_t cx, int16_t cy, uint16_t ink)
-{
-    display.setFont(p.font);
-    display.setTextColor(ink);
-    int16_t cap = capHeight(), gap = cap * 3 / 5;
-    int16_t base = cy - (p.lines * cap + (p.lines - 1) * gap) / 2 + cap;
-    for (int i = 0; i < p.lines; i++)
-        printCentered(p.line[i], cx, base + i * (cap + gap), 600);
-    display.setTextColor(BLACK);
-}
-
-// A shout: a burst rx wide (half), centred on cx with its points down to the
-// bottom of the screen, its text in bold 24, else bold 18, on two lines if need be
-// (the burst grows taller for them).
-static void textBurst(const char *text, int16_t cx, int16_t rx, uint16_t fill, uint16_t ink)
-{
-    static const Try FONTS[] = {{&FreeSansBold24pt8b, 1}, {&FreeSansBold18pt8b, 2}, {&FreeSans18pt8b, 2}};
-    Plate p;
-    // The room between the burst's inner points, less for two lines (the ellipse narrows).
-    setPlate(p, text, FONTS, 3, [rx](int lines) { return (int16_t)(rx * (lines == 1 ? 1.36f : 1.25f) - 20); });
-    int16_t ry = p.lines == 1 ? 42 : 62, cy = 583 - ry;
-    drawBurst(cx, cy, rx, ry, fill, ink);
-    printPlate(p, cx, cy, ink);
-}
-
-// A speech bubble (as in the setup: a 5 px outline and a solid shadow) with its
-// tail up from baseX on its top edge to (tipX, tipY).
-static void talkBubble(int16_t x, int16_t y, int16_t w, int16_t h, int16_t baseX, int16_t tipX, int16_t tipY)
-{
-    const int16_t r = 24, b = 5, half = 20;
-    fillRoundRectF(x + 6, y + 6, w, h, r, BLACK); // shadow
-    display.fillTriangle(baseX - half - b, y + b, baseX + half + b, y + b, tipX, tipY, BLACK);
-    fillRoundRectF(x, y, w, h, r, BLACK);
-    fillRoundRectF(x + b, y + b, w - 2 * b, h - 2 * b, r - b, WHITE);
-    // The inside of the tail, its tip pulled in so the outline stays 5 px thick.
-    float len = y - tipY;
-    int16_t innerTipX = tipX + (int16_t)((baseX - tipX) * 2.4f * b / len), innerTipY = tipY + 2.4f * b;
-    display.fillTriangle(baseX - half, y + b + 1, baseX + half, y + b + 1, innerTipX, innerTipY, WHITE);
-}
-
-// Quiet talk at the bottom of the screen: a bubble sized to its text (one line,
-// or two), its left edge at x (or centred when x < 0), at most maxWidth wide, its
-// tail up towards (tipX, tipY).
-static void speech(const char *text, int16_t x, int16_t maxWidth, int16_t tipX, int16_t tipY)
-{
-    static const Try FONTS[] = {{&FreeSans18pt8b, 2}};
-    const int16_t pad = 28;
-    Plate p;
-    setPlate(p, text, FONTS, 1, [maxWidth](int) { return (int16_t)(maxWidth - 2 * pad); });
-    int16_t w = p.width + 2 * pad, h = p.lines == 1 ? 76 : 116, y = 568 - h;
-    if (x < 0)
-        x = (600 - w) / 2;
-    int16_t baseX = constrain(tipX, x + 48, x + w - 48);
-    talkBubble(x, y, w, h, baseX, tipX, tipY);
-    printPlate(p, x + w / 2, y + h / 2, BLACK);
-}
-
-// I5's countdown, bottom right: a bell and m:ss, white on a black pill.
-static void drawSnoozeCountdown()
-{
-    int secs = snoozeShown = snoozeSecondsLeft();
-    char buf[8];
-    snprintf(buf, sizeof(buf), "%d:%02d", secs / 60, secs % 60);
-    fillRoundRectF(404, 492, 164, 76, 20, BLACK);
-    iconBell(440, 530, 36, WHITE);
-    display.setFont(&FreeSansBold24pt8b);
-    display.setTextColor(WHITE);
-    printLeft(buf, 466, 547);
-    display.setTextColor(BLACK);
-}
-
-// I4's snooze button, top left: zzz, "Snooza" and "fem minuter till".
-static void snoozeButton()
-{
-    const int16_t x = 32, y = 32, h = 96, textX = x + 74;
-    display.setFont(&FreeSansBold18pt8b);
-    int16_t w1 = textWidth(tr(S_SHOW_SNOOZE_BUTTON));
-    display.setFont(&FreeSans18pt8b);
-    int16_t w2 = textWidth(tr(S_SHOW_SNOOZE_MORE));
-    int16_t w = textX - x + max(w1, w2) + 24;
-    fillRoundRectF(x + 8, y + 8, w, h, 16, BLACK); // the shadow says "press me"
-    fillRoundRectF(x, y, w, h, 16, BLACK);
-    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 13, WHITE);
-    iconZzz(x + 2, y + h / 2 + 4, 44, BLACK); // the 44 px icon, centred 40 px in
-    display.setFont(&FreeSansBold18pt8b);
-    printLeft(tr(S_SHOW_SNOOZE_BUTTON), textX, y + 42);
-    display.setFont(&FreeSans18pt8b);
-    printLeft(tr(S_SHOW_SNOOZE_MORE), textX, y + 78);
-    addTarget(T_SHOW_SNOOZE, x, y, w + 8, h + 8);
-}
-
-// I4: the head, and the hand on its own so it can bob, with its ring (or, just
-// after a hit, a burst behind it).
-static void drawHighFive()
-{
-    const int16_t bob = (beat % 2) ? -14 : 0;
-    drawCharacter(EXPR_WAVE, 1, 0, 0, 2, false, 0);
-    // A ring around the hand, behind it (a halo), wherever this character's hand is.
-    int16_t hx = 460, hy = 380, hr = 132;
-    uint8_t built = 1;
-    if (const SpriteImage *hand = characterHand(character, LIMB_WAVE_RIGHT, 1, &built))
-    {
-        int16_t z = 2 * built;
-        hx = (hand->x + hand->w / 2) * z;
-        hy = (hand->y + hand->h / 2) * z;
-        hr = max(hand->w, hand->h) * z / 2 + 2;
-    }
-    hy += bob;
-    if (hitFlashUntil)
-        drawBurst(hx, hy, hr + 6, hr + 6, BLACK, WHITE);
-    else
-        drawDashedCircle(hx, hy, hr, 6, BLACK);
-    drawHand(LIMB_WAVE_RIGHT, 1, 0, 0, 0, bob, 2);
-    addTarget(T_SHOW_RING, hx - hr, hy - hr, 2 * hr, 2 * hr);
-
-    static const Str ASK[] = {S_SHOW_HIGHFIVE, S_SHOW_TWO_MORE, S_SHOW_ONE_MORE};
-    textBurst(tr(ASK[min(hits, 2)]), 220, 188, WHITE, BLACK);
-    if (snoozes < MAX_SNOOZES)
-        snoozeButton();
-}
-
 void drawShow(bool full)
 {
-    char buf[64];
+    snoozeShown = snoozeSecondsLeft();
+    if (!pxBeginPlain())
     {
-        LayoutOff off;
-        switch (phase)
-        {
-        case PH_PSST:
-        {
-            int bob = (beat % 2) ? (wildLevel == WILD_WILD ? 10 : 6) : 0;
-            drawArt2x(ART_FACE_PSST, 0, bob, BLACK);
-            snprintf(buf, sizeof(buf), tr(S_SHOW_PSST), hourWord(startHour));
-            speech(buf, -1, 536, 268, 446);
-            addTarget(T_ANYWHERE, 0, 0, 600, 600);
-            break;
-        }
-        case PH_SHOUT:
-            if (inverted)
-            {
-                fillScreenF(BLACK);
-                drawArt2x(ART_FACE_GRIMACE, 0, 0, WHITE);
-                textBurst(tr(S_SHOW_WAKE), 300, 276, BLACK, WHITE);
-            }
-            else
-            {
-                static const Str lines[] = {S_SHOW_SHOUT, S_SHOW_SHOUT_ALT, S_SHOW_UP, S_SHOW_BOING};
-                Str line = wildLevel == WILD_WILD ? lines[(beat / 2) % 4] : S_SHOW_SHOUT;
-                drawArt2x(ART_FACE_SHOUT, 0, 0, BLACK);
-                textBurst(tr(line), 300, 276, WHITE, BLACK);
-            }
-            addTarget(T_ANYWHERE, 0, 0, 600, 600);
-            break;
-
-        case PH_HIGHFIVE:
-            drawHighFive();
-            break;
-
-        case PH_SNOOZE:
-        {
-            drawArt2x(ART_FACE_ASLEEP, 0, 0, BLACK);
-            iconZzz(466, 190, 44, BLACK);
-            speech(tr(S_SHOW_SNOOZING), 32, 356, 300, 452);
-            drawSnoozeCountdown();
-            addTarget(T_ANYWHERE, 0, 0, 600, 600);
-            break;
-        }
-        case PH_DONE:
-            drawArt2x(ART_FACE_THUMBSUP, 0, 0, BLACK);
-            textBurst(tr(S_SHOW_DONE), 300, 276, WHITE, BLACK);
-            addTarget(T_ANYWHERE, 0, 0, 600, 600);
-            break;
-
-        default:
-            break;
-        }
+        addTarget(T_SHOW_RING, 0, 0, 600, 600); // no memory for pictures: it can still be stopped
+        return;
     }
-    show(full);
+    char buf[64];
+    switch (phase)
+    {
+    case PH_PSST:
+        snprintf(buf, sizeof(buf), tr(S_SHOW_PSST), hourWord(startHour));
+        pagePsst(character, buf, beat % 2 ? (wildLevel == WILD_WILD ? 3 : 2) : 0);
+        break;
+
+    case PH_SHOUT:
+        if (inverted)
+            pageShoutDark(character, tr(S_SHOW_WAKE));
+        else
+        {
+            static const Str LINES[] = {S_SHOW_SHOUT, S_SHOW_SHOUT_ALT, S_SHOW_UP, S_SHOW_BOING};
+            pageShout(character, tr(wildLevel == WILD_WILD ? LINES[(beat / 2) % 4] : S_SHOW_SHOUT));
+        }
+        break;
+
+    case PH_HIGHFIVE:
+    {
+        static const Str ASK[] = {S_SHOW_HIGHFIVE, S_SHOW_TWO_MORE, S_SHOW_ONE_MORE};
+        bool canSnooze = snoozes < MAX_SNOOZES;
+        pageHighFive(character, {tr(ASK[min(hits, 2)]), hitFlashUntil != 0, beat % 2 != 0,
+                                 canSnooze ? tr(S_SHOW_SNOOZE_BUTTON) : nullptr, tr(S_SHOW_SNOOZE_MORE)});
+        break;
+    }
+
+    case PH_SNOOZE:
+        pageSnooze(character, tr(S_SHOW_SNOOZING), snoozeShown);
+        break;
+
+    case PH_DONE:
+        pageUp(character, tr(S_SHOW_DONE));
+        break;
+
+    default:
+        break;
+    }
+    pxShow(full);
 }

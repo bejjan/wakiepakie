@@ -7,6 +7,8 @@
 bool pxAllocate(); // the canvas exists after this (false: no memory); pxBegin() does it too
 // Start a screen: the scenery on the canvas. weather: under the sky as it is now.
 bool pxBegin(bool weather = false, int cond = -1 /* the sky for this WeatherCond, not the weather now */);
+// Start a screen in the clock face's own scenery, as it is now ("För tidigt!": the night's).
+bool pxBeginScene();
 // Start a screen in pure black and white: only a frame on the canvas. From one of these to another,
 // and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
 // has changed, going to the next screen is a full refresh, which clears them.
@@ -15,6 +17,9 @@ void pxCounting(); // after that: something changes every second, so no such ref
 // Before pxShow(): the next update is less than a second away. The panel stays powered until then,
 // which saves the time it takes to switch it off and on (about 0.2 s).
 void pxMoreSoon();
+// This draw is a quick update even though the page has grays: what changes in gray is a pattern of
+// dots until the next full refresh. For something that comes up on top for a while.
+void pxQuick();
 // Put the canvas on the panel. The first time a screen is shown, or with full, as a full gray
 // refresh (about 1 s); otherwise only the cells that changed, in black and white (about 0.35 s):
 // grays among them become dot patterns until the next gray refresh.

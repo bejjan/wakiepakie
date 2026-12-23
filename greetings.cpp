@@ -2,7 +2,7 @@
 
 #include "app.h"
 #include "screens.h"
-#include "sprites.h"
+#include "characters.h"
 
 #include <Preferences.h>
 #include <string.h>

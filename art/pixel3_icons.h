@@ -70,6 +70,8 @@ enum PxIcon : uint8_t
     IC_PEN,
     IC_SHARP,
     IC_FLAT,
+    IC_BACK_SMALL,
+    IC_FORWARD_SMALL,
     IC_COUNT
 };
 
@@ -132,7 +134,6 @@ enum PxSprite : uint8_t
     SP_SETUP_BUBBLE_LEFT,
     SP_SETUP_BUBBLE_RIGHT,
     SP_SETUP_BUBBLE_WIFI,
-    SP_SETUP_BURST,
     SP_SETUP_DONE_DAD,
     SP_SETUP_DONE_MOA,
     SP_SETUP_FIST_LEFT_DAD,
@@ -155,6 +156,20 @@ enum PxSprite : uint8_t
     SP_SETUP_WAVES_1,
     SP_SETUP_WAVES_2,
     SP_SETUP_WAVES_3,
+    SP_SHOW_COOL_DAD,
+    SP_SHOW_COOL_MOA,
+    SP_SHOW_HAND_DAD,
+    SP_SHOW_HAND_MOA,
+    SP_SHOW_LAUGH_DAD,
+    SP_SHOW_LAUGH_MOA,
+    SP_SHOW_RING,
+    SP_SHOW_SHOCKED_DAD,
+    SP_SHOW_SHOCKED_MOA,
+    SP_SHOW_SLEEPING_DAD,
+    SP_SHOW_SLEEPING_MOA,
+    SP_SHOW_STAR,
+    SP_SHOW_WAVE_DAD,
+    SP_SHOW_WAVE_MOA,
 };
 
 enum PxWear : uint8_t // clothes

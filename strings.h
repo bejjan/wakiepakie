@@ -6,8 +6,8 @@
 // Swedish weekdays and months are lowercase; use capitalizeFirst() at the
 // start of a line.
 //
-// Strings are plain UTF-8; printCentered() converts them for the Latin-1
-// fonts. Some are printf formats - keep the % specifiers the same in every
+// Strings are plain UTF-8, in letters the pixel fonts have
+// (art/pixel_v3/fonts). Some are printf formats - keep the % specifiers the same in every
 // language. To add a language: add it to Lang, add a column to every X(...)
 // line, and add its weekday/month names in strings.cpp.
 #pragma once
@@ -23,13 +23,6 @@ enum Lang : uint8_t
 
 #define WAKIE_STRINGS(X)                                                                                                    \
     /* Clock (E1) */                                                                                               \
-    X(CLOCK_FACE_NORMAL, "Normal", "Normal")                                                                       \
-    X(CLOCK_FACE_LED, "LED", "LED")                                                                                \
-    X(CLOCK_FACE_FUN, "Rolig", "Fun")                                                                              \
-    X(CLOCK_FACE_ANALOG, "Analog", "Analog")                                                                       \
-    X(CLOCK_FACE_VIFTA, "Vifta", "Wave")                                                                           \
-    X(CLOCK_FACE_KOMPIS, "Kompis", "Buddy")                                                                        \
-    X(KOMPIS_TICKLE, "Det kittlas!", "That tickles!")                                                              \
     X(COMMON_ON, "PÅ", "ON")                                                                                       \
     X(COMMON_OFF, "AV", "OFF")                                                                                     \
     X(COMMON_OFF_TILE, "Av", "Off")                                                                                \
@@ -90,10 +83,24 @@ enum Lang : uint8_t
     X(MUSIC_EMPTY, "Inga låtar än", "No songs yet")                                                                \
     X(MUSIC_FULL, "Fullt! Ta bort en låt", "Full! Delete a song")                                                  \
     X(MUSIC_SONG_NAME, "Min låt %d", "Song %d")                                                                    \
-    X(MUSIC_NOTE_NAMES, "CHAGFEDC", "CBAGFEDC") /* from the top; B is H in Swedish */                              \
+    X(MUSIC_NOTE_NAMES, "FEDCHAGFEDCHAGF", "FEDCBAGFEDCBAGF") /* from the top; B is H in Swedish */                \
     X(MUSIC_SLOW, "LUGN", "SLOW")                                                                                  \
     X(MUSIC_MEDIUM, "LAGOM", "MEDIUM")                                                                             \
     X(MUSIC_FAST, "SNABB", "FAST")                                                                                 \
+    X(MUSIC_SETTINGS, "Justera", "Adjust")                                                                         \
+    X(MUSIC_TEMPO, "Tempo", "Tempo")                                                                               \
+    X(MUSIC_LENGTH, "Längd", "Length")                                                                             \
+    X(MUSIC_BARS, "TAKTER", "BARS")                                                                                \
+    X(MUSIC_SWING, "Swing", "Swing")                                                                               \
+    X(MUSIC_SWING_OFF, "AV", "OFF")                                                                                \
+    X(MUSIC_SWING_SOME, "LITE", "A LITTLE")                                                                        \
+    X(MUSIC_SWING_LOTS, "MYCKET", "A LOT")                                                                         \
+    X(MUSIC_BEAT, "Takt", "Beat")                                                                                  \
+    X(MUSIC_BEAT_NORMAL, "VANLIG", "NORMAL")                                                                       \
+    X(MUSIC_BEAT_WALTZ, "VALS", "WALTZ")                                                                           \
+    X(MUSIC_OCTAVES, "Oktaver", "Octaves")                                                                         \
+    X(MUSIC_OCTAVES_ONE, "EN", "ONE")                                                                              \
+    X(MUSIC_OCTAVES_TWO, "TVÅ", "TWO")                                                                             \
     X(MUSIC_CHANGE, "Ändra", "Change")                                                                             \
     X(MUSIC_RENAME, "Byt namn", "Rename")                                                                          \
     X(MUSIC_NAME_HEADING, "Vad heter låten?", "What's it called?")                                                 \
@@ -108,7 +115,6 @@ enum Lang : uint8_t
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \
-    X(CLOCK_TITLE, "VILKEN KLOCKA?", "WHICH CLOCK?")                                                               \
     /* Tests */                                                                                                    \
     X(TESTS_TOUCH, "Pektest", "Touch test")                                                                        \
     X(TESTS_EDGE, "Kanttest", "Edge test")                                                                         \
@@ -237,9 +243,6 @@ enum Lang : uint8_t
     X(WEATHER_SNOW_FACT, "SNÖ", "SNOW")                                                                            \
     X(WEATHER_SUNRISE, "SOL UPP", "SUNRISE")                                                                       \
     X(WEATHER_SUNSET, "SOL NER", "SUNSET")                                                                         \
-    X(AIR_TEMP_SHORT, "TEMP", "TEMP")                                                                              \
-    X(AIR_HUMIDITY_SHORT, "FUKT", "HUMID")                                                                         \
-    X(AIR_AIR_SHORT, "LUFT", "AIR")                                                                                \
     X(AIR_LEARNING, "Lär sig…", "Learning…")                                                                       \
     X(AIR_NO_ANSWER, "Inget svar", "No answer")                                                                    \
     X(AIR_TITLE, "Luften inne", "Inside air")                                                                      \
@@ -250,6 +253,28 @@ enum Lang : uint8_t
     X(AIR_TEMP, "TEMPERATUR", "TEMPERATURE")                                                                       \
     X(AIR_HUMIDITY, "LUFTFUKT", "HUMIDITY")                                                                        \
     X(AIR_PRESSURE, "LUFTTRYCK", "PRESSURE")                                                                       \
+    X(AIR_ABOUT_TEMP, "Temperatur", "Temp")                                                                        \
+    X(AIR_TEMP_LOW, "SVALT", "COOL")                                                                               \
+    X(AIR_TEMP_OK, "LAGOM", "JUST RIGHT")                                                                          \
+    X(AIR_TEMP_HIGH, "VARMT", "WARM")                                                                              \
+    X(AIR_TEMP_1, "Så varmt är rummet.", "This is how warm it is.")                                                \
+    X(AIR_TEMP_2, "Det är lättast att sova", "A slightly cool room")                                               \
+    X(AIR_TEMP_3, "när det är lite svalt.", "is easiest to sleep in.")                                             \
+    X(AIR_ABOUT_HUMIDITY, "Luftfukt", "Humidity")                                                                  \
+    X(AIR_HUMIDITY_LOW, "TORRT", "DRY")                                                                            \
+    X(AIR_HUMIDITY_OK, "LAGOM", "JUST RIGHT")                                                                      \
+    X(AIR_HUMIDITY_HIGH, "FUKTIGT", "DAMP")                                                                        \
+    X(AIR_HUMIDITY_1, "Så fuktig är luften.", "This is how damp it is.")                                           \
+    X(AIR_HUMIDITY_2, "Vid 100% blir det dimma.", "At 100% you get fog.")                                          \
+    X(AIR_HUMIDITY_3, "På vintern är den torr.", "In winter it is dry.")                                           \
+    X(AIR_ABOUT_PRESSURE, "Lufttryck", "Pressure")                                                                 \
+    X(AIR_PRESSURE_LOW, "LÅGT", "LOW")                                                                             \
+    X(AIR_PRESSURE_OK, "NORMALT", "NORMAL")                                                                        \
+    X(AIR_PRESSURE_HIGH, "HÖGT", "HIGH")                                                                           \
+    X(AIR_PRESSURE_1, "Så hårt trycker luften.", "How hard air presses.")                                          \
+    X(AIR_PRESSURE_2, "Lågt: ofta regn.", "Low: often rain.")                                                      \
+    X(AIR_PRESSURE_3, "Högt: ofta sol.", "High: often sun.")                                                       \
+    X(AIR_OKAY, "Okej", "Okay")                                                                                    \
     X(ALARMS_EDIT, "Ändra alarm", "Edit alarm")                                                                    \
     X(ALARMS_NEW, "Nytt alarm", "New alarm")                                                                       \
     X(ALARMS_DELETE, "Ta bort", "Delete")                                                                          \
@@ -343,9 +368,9 @@ enum Lang : uint8_t
     X(UPDATE_CHECK, "Sök efter uppdatering", "Check for update")                                                   \
     X(UPDATE_INSTALL, "Installera %s", "Install %s")                                                               \
     /* Screen demo */                                                                                              \
-    X(DEMO_1BIT_TITLE, "1-bit: delvis uppdatering + rastrerat grått", "1-bit: partial updates + dithered greys")   \
+    X(DEMO_1BIT_TITLE, "1-bit: delvis, rastrerat grått", "1-bit: partial, dithered greys")   \
     X(DEMO_1BIT_FPS, "%.1f fps  (%lu ms/bild)", "%.1f fps  (%lu ms/frame)")                                        \
-    X(DEMO_3BIT_TITLE, "3-bit: 8 äkta gråtoner, bara hel uppdatering", "3-bit: 8 real greys, full refresh only")   \
+    X(DEMO_3BIT_TITLE, "3-bit: 8 gråtoner, hel uppdatering", "3-bit: 8 real greys, full refresh only")   \
     X(DEMO_3BIT_FPS, "%lu ms/bild  (%.1f fps)", "%lu ms/frame  (%.1f fps)")                                        \
     /* Sound demo */                                                                                               \
     X(SOUND_DEMO_HEADER, "Ljuddemo  %d/%d", "Sound demo  %d/%d")                                                   \

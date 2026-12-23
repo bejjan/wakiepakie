@@ -18,3 +18,4 @@ struct TouchCatch
     TouchCatch();
     ~TouchCatch();
 };
+void dropCaughtTaps(); // what they were meant for is gone

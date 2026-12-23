@@ -7,7 +7,8 @@
 #include "pixel_panel.h"
 #include "screens.h"
 #include "setup_pages.h"
-#include "sprites.h"
+#include "show_pages.h"
+#include "characters.h"
 
 static const unsigned long DONE_MS = 3000; // O7 stays this long
 
@@ -142,7 +143,7 @@ void drawSetupPage(bool full)
         break;
 
     case SCR_SETUP_DONE: // O7: both fists up, then the clock
-        pageReady(character);
+        pageUp(character, tr(S_SETUP_DONE)); // O7
         break;
 
     default:

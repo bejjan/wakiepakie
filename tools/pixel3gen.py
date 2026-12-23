@@ -15,17 +15,24 @@ Inputs, all on the design's grid of 200 x 200 cells (a cell is 3 x 3 px on the p
                                   cards; cards.json: where the head itself is in each, or its place
     art/pixel_v3/setup/*.png      first-time setup's characters and bubbles, the theremin's notes and
                                   waves; setup.json: each one's place on the screen
+    art/pixel_v3/show/*.png       the wake-up show (Update 86) and "JAG KOMMER!"; show.json: where
+                                  each one goes on (the first of) its screens
     art/pixel_v3/wear/*.png       the clothes on the weather screen (Update 75), in grays with alpha
 
-A row of a glyph or an icon is a uint16_t, its leftmost cell in the top bit. The digits and
-sprites are two cells a byte (gray 0-7, or 8 for transparent), without their empty edges. Anything that doesn't
-fit those formats stops the script.
+A row of a glyph or an icon is a uint16_t, its leftmost cell in the top bit. The digits and the
+clothes are two cells a byte (gray 0-7, or 8 for transparent), the digits without their empty edges.
+The other pictures are black and white, as runs (imageruns.py). Anything that doesn't fit those
+formats stops the script.
 """
 import glob
 import json
 import os
+import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from imageruns import encode_checked  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.path.join(ROOT, 'art', 'pixel_v3')
@@ -104,14 +111,13 @@ def pack(im, what):
 
 
 def pack_bw(im, what):
-    """Black, white or nothing: two bits a cell (0, 1, 2), the first in the lowest bits."""
-    codes = []
+    """Black, white or nothing, as runs."""
+    kinds = []
     for v, a in im.getdata():
         if a not in (0, 255) or (a and v not in (0, 255)):
             fail(f'{what}: gray {v} alpha {a}')
-        codes.append((1 if v else 0) if a else 2)
-    codes += [2] * (-len(codes) % 4)
-    return [codes[i] | codes[i + 1] << 2 | codes[i + 2] << 4 | codes[i + 3] << 6 for i in range(0, len(codes), 4)]
+        kinds.append((1 if v else 2) if a else 0)
+    return encode_checked(kinds)
 
 
 def head_place(im):
@@ -127,15 +133,15 @@ def head_place(im):
 
 def sprites(out):
     names, table, total = [], [], 0
-    placed = {'cards': load('cards/cards.json'), 'setup': load('setup/setup.json')}
-    for path in [p for d in ('special', 'heads', 'cards', 'setup') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
+    placed = {'cards': load('cards/cards.json'), 'setup': load('setup/setup.json'), 'show': load('show/show.json')}
+    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
         name = os.path.basename(path)[:-4].upper()
         im = Image.open(path).convert('LA')
         x = y = 0
         folder = os.path.basename(os.path.dirname(path))
         if folder in placed:
             x, y = placed[folder][os.path.basename(path)[:-4]]
-            name = {'cards': 'CARD_', 'setup': 'SETUP_'}[folder] + name
+            name = {'cards': 'CARD_', 'setup': 'SETUP_', 'show': 'SHOW_'}[folder] + name
         if folder == 'heads':
             name = 'BIG_' + name
             box, x, y = head_place(im)
@@ -215,7 +221,7 @@ def main():
             'struct FontData\n{\n    const Glyph *glyphs; // by code\n    const uint16_t *rows;\n    uint8_t count, cap, space; // capital height, width of a space\n};',
             '// [x0, x1) x [y0, y1): the ink in the 16 x 16.',
             'struct IconData\n{\n    uint8_t x0, y0, x1, y1;\n    uint16_t rows[16];\n};',
-            '// Black (0), white (1) or nothing (2), two bits a cell. x, y: where it goes on its screen;\n// for a head on a card, its first column and the one after its last, motion lines not counted.\nstruct Sprite\n{\n    uint8_t w, h, x, y;\n    const uint8_t *cells;\n};',
+            '// Black, white or nothing, as runs (runs.h). x, y: where it goes on its screen;\n// for a head on a card, its first column and the one after its last, motion lines not counted.\nstruct Sprite\n{\n    uint8_t w, h, x, y;\n    const uint8_t *runs;\n};',
             '// In grays, like the digits.\nstruct Garment\n{\n    uint8_t w, h;\n    const uint8_t *cells;\n};',
             '// width: how far to the next digit (plus a gap); (x, y): the art\'s place in the sprite;\n// [left, right): the columns of it that the figure itself has.',
             'struct Numeral\n{\n    uint16_t code;\n    uint8_t width, x, y, w, h, left, right;\n    const uint8_t *cells;\n};', '']

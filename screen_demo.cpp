@@ -10,6 +10,7 @@
 // Tap (or send 'x') to skip a part.
 
 #include "app.h"
+#include "pixel.h"
 
 static const int CX = 300, CY = 300;
 
@@ -60,7 +61,7 @@ static void drawCenterClock(uint16_t color)
     char buf[8];
     display.rtc.getRtcData();
     snprintf(buf, sizeof(buf), "%02d:%02d", display.rtc.getHour(), display.rtc.getMinute());
-    bigPrintCentered(BigBold48, buf, CX, CY + 30, color);
+    pxPrint(PX_TITLE, buf, CX, CY + 30, 4, color);
 }
 
 static void comet(unsigned long durationMs)
@@ -78,9 +79,7 @@ static void comet(unsigned long durationMs)
     while (millis() - start < durationMs)
     {
         display.clearDisplay();
-        display.setTextColor(BLACK);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_DEMO_1BIT_TITLE), 300, SAFE_MIN + 24);
+        pxPrint(PX_LABEL, tr(S_DEMO_1BIT_TITLE), 300, SAFE_MIN + 24, 2);
 
         drawCenterClock(BLACK);
         display.drawCircle(CX, CY, R, BLACK);
@@ -101,8 +100,7 @@ static void comet(unsigned long durationMs)
 
         char info[48];
         snprintf(info, sizeof(info), tr(S_DEMO_1BIT_FPS), fps, frameMs);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(info, 300, SAFE_MAX - 6);
+        pxPrint(PX_LABEL, info, 300, SAFE_MAX + 4, 2);
 
         display.partialUpdate(false, true);
 
@@ -141,14 +139,12 @@ static void greyRing(int frameCount)
         for (int i = 0; i < 8; i++)
             display.fillRect(60 + i * 60, 548, 60, 24, i);
 
-        display.setTextColor(0);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_DEMO_3BIT_TITLE), 300, SAFE_MIN + 24);
+        pxPrint(PX_LABEL, tr(S_DEMO_3BIT_TITLE), 300, SAFE_MIN + 24, 2, 0);
         if (frames > 0)
         {
             char info[48];
             snprintf(info, sizeof(info), tr(S_DEMO_3BIT_FPS), totalMs / frames, frames * 1000.0f / totalMs);
-            printCentered(info, 300, 538);
+            pxPrint(PX_LABEL, info, 300, 538, 2, 0);
         }
 
         unsigned long t = millis();
@@ -170,9 +166,6 @@ static void greyRing(int frameCount)
 void runEdgeTest()
 {
     display.clearDisplay();
-    display.setTextColor(BLACK);
-    display.setTextSize(1);
-    display.setFont(&FreeSans12pt8b);
     for (int inset = 0; inset <= 40; inset += 4)
     {
         display.drawRect(inset, inset, 600 - 2 * inset, 600 - 2 * inset, BLACK);
@@ -180,17 +173,15 @@ void runEdgeTest()
         char n[4];
         snprintf(n, sizeof(n), "%d", inset);
         int along = 70 + (inset / 4) * 40;
-        printCentered(n, along, inset + 52); // top
-        printCentered(n, along, 600 - inset - 34); // bottom
-        printCentered(n, inset + 60, 100 + (inset / 4) * 40); // left
-        printCentered(n, 600 - inset - 60, 100 + (inset / 4) * 40); // right
+        pxPrint(PX_LABEL, n, along, inset + 52, 2); // top
+        pxPrint(PX_LABEL, n, along, 600 - inset - 34, 2); // bottom
+        pxPrint(PX_LABEL, n, inset + 60, 100 + (inset / 4) * 40, 2); // left
+        pxPrint(PX_LABEL, n, 600 - inset - 60, 100 + (inset / 4) * 40, 2); // right
     }
-    display.setFont(&FreeSans18pt8b);
-    printCentered("Edge test", 300, 280);
-    display.setFont(&FreeSans12pt8b);
-    printCentered("Frames every 4 px from the edge.", 300, 320);
-    printCentered("Which is the outermost you can", 300, 350);
-    printCentered("see on all four sides? Tap to exit.", 300, 380);
+    pxPrint(PX_LABEL, "Edge test", 300, 280, 3);
+    pxPrint(PX_LABEL, "Frames 4 px apart. Which is", 300, 320, 2);
+    pxPrint(PX_LABEL, "the outermost you can see", 300, 350, 2);
+    pxPrint(PX_LABEL, "on all four sides? Tap to exit", 300, 380, 2);
     display.display();
     Serial.println("Edge test: frames at insets 0, 4, 8 ... 40 px. Tap or send x to exit.");
     while (!demoShouldStop())

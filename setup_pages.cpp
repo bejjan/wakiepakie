@@ -97,19 +97,6 @@ void pageFirstAlarm(int hour, int minute, bool on, PxSteps steps)
     pxTextButton(101, y, 89, 37, tr(S_SETUP_NEXT), T_SETUP_NEXT, IC_CHECK, PX_DARK);
 }
 
-// ---- O7 --------------------------------------------------------------------------------------
-
-void pageReady(int character)
-{
-    pxRect(0, 0, PX_N, PX_N, 7); // no frame
-    pxSpriteInPlace(character ? SP_SETUP_DONE_MOA : SP_SETUP_DONE_DAD);
-    pxSpriteInPlace(character ? SP_SETUP_FIST_LEFT_MOA : SP_SETUP_FIST_LEFT_DAD);
-    pxSpriteInPlace(character ? SP_SETUP_FIST_RIGHT_MOA : SP_SETUP_FIST_RIGHT_DAD);
-    pxSpriteInPlace(SP_SETUP_BURST);
-    pxText(PX_TITLE, tr(S_SETUP_DONE), 100, 181, 0, PX_CENTER);
-    pxArea(0, 0, PX_N, PX_N, T_ANYWHERE, false);
-}
-
 // ---- The theremin -----------------------------------------------------------------------------
 
 void pageTheremin(const char *const *notes, int count, int note, int waves, const char *volume)

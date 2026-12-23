@@ -11,13 +11,6 @@ void runDemo(void (*demo)()); // wakiepakie.ino
 
 // ---- Shared ------------------------------------------------------------------
 
-void titleBar(const char *title, const GFXfont *font, bool close)
-{
-    drawBackButton(20, 16, close);
-    addTarget(T_BACK, 20, 16, 80, 76);
-    outlinedText(title, 116, 75, false, font);
-}
-
 const char *wildName(uint8_t w)
 {
     return tr(w == WILD_CALM ? S_SETTINGS_WILD_CALM : w == WILD_WILD ? S_SETTINGS_WILD_WILD : S_SETTINGS_WILD_SILLY);
@@ -45,9 +38,7 @@ void drawSettingsMenu(bool full)
 const char *characterName(uint8_t ch)
 {
     static const Str NAMES[] = {S_CHARACTER_DAD, S_CHARACTER_MOA};
-    if (ch < sizeof(NAMES) / sizeof(NAMES[0]))
-        return tr(NAMES[ch]);
-    return CHARACTER_KEYS[ch % CHARACTER_COUNT]; // a character added later, before it has a string
+    return tr(NAMES[ch % CHARACTER_COUNT]);
 }
 
 void drawCharacterCards(PxSteps steps)
@@ -153,27 +144,6 @@ void drawWildPage(bool full)
     pxShow(full);
 }
 
-// ---- G2d: which clock face ---------------------------------------------------------
-
-void drawClockStylePage(bool full)
-{
-    titleBar(tr(S_CLOCK_TITLE));
-    // Six faces in a 2x3 grid, Kompis first (Update 39; Prickar is gone, Update 33).
-    static const uint8_t FACES[] = {FACE_KOMPIS, FACE_NORMAL, FACE_LED, FACE_FUN, FACE_ANALOG, FACE_VIFTA};
-    static const int16_t POS[6][2] = {{24, 108}, {312, 108}, {24, 266}, {312, 266}, {24, 424}, {312, 424}};
-    for (int k = 0; k < 6; k++)
-    {
-        uint8_t f = FACES[k];
-        int16_t x = POS[k][0], y = POS[k][1];
-        drawPanel(x, y, 264, 140, clockFace == f);
-        drawClockFacePreview(f, x, y);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(clockFaceName(f), x + 132, y + 127, 240);
-        addTarget(T_FACE_0 + f, x, y, 264, 140);
-    }
-    show(full);
-}
-
 // ---- T2: language, and the tests (both under System) ------------------------------------------
 
 void drawLanguagePage(bool full)
@@ -235,8 +205,6 @@ void settingsTarget(uint8_t id)
             goTo(SCR_TUNE);
         else if (id == T_TILE_WILD)
             goTo(SCR_WILD);
-        else if (id == T_TILE_CLOCK)
-            goTo(SCR_CLOCK_STYLE);
         else if (id == T_TILE_TECH)
             goTo(SCR_TECH);
         break;
@@ -284,15 +252,6 @@ void settingsTarget(uint8_t id)
             character = id - T_CHAR_0;
             saveSettings();
             drawScreen(false);
-        }
-        break;
-
-    case SCR_CLOCK_STYLE:
-        if (id >= T_FACE_0 && id <= T_FACE_LAST)
-        {
-            clockFace = id - T_FACE_0;
-            saveSettings();
-            goTo(homeScreen()); // see the new face right away (a full refresh, as always going home)
         }
         break;
 

@@ -286,6 +286,9 @@ void drawWeatherDayPage(bool full)
 
 // ---- W2: the air inside ----------------------------------------------------------------------
 
+static int explained = -1; // which value's popup is up; -1: none
+static bool openingPopup = false;
+
 void drawAirPage(bool full)
 {
     if (!pxBegin(true))
@@ -300,6 +303,15 @@ void drawAirPage(bool full)
         snprintf(v[2].value, sizeof(v[2].value), "%d", (int)lroundf(air.pressure));
     const char *lines[] = {tr(works ? S_AIR_LEARNING_1 : S_AIR_HMM_1), tr(works ? S_AIR_LEARNING_2 : S_AIR_HMM_2)};
     pageAir(works ? HEAD_MOA_THINKING : HEAD_DAD_THINKING, tr(works ? S_AIR_LEARNING : S_WEATHER_HMM), lines, v);
+    if (explained >= 0)
+    {
+        clearTargets(); // the page's own are under it
+        pxPlain = true; // black and white, so that it's sharp without a full refresh (its button is gray)
+        popupAir(explained, v[explained].value, explained == 2 && works ? air.pressure : NAN);
+        pxPlain = false;
+        if (openingPopup)
+            pxQuick(); // no flash; closing it brings the page's grays back
+    }
     pxShow(full);
 }
 
@@ -311,7 +323,19 @@ void openWeather()
 
 void weatherTarget(uint8_t id)
 {
-    if (id == T_BACK)
+    if (id >= T_AIR_0 && id <= T_AIR_2)
+    {
+        explained = id - T_AIR_0;
+        openingPopup = true;
+        drawScreen(false);
+        openingPopup = false;
+    }
+    else if (id == T_AIR_OKAY || id == T_AIR_OUTSIDE)
+    {
+        explained = -1;
+        drawScreen(false);
+    }
+    else if (id == T_BACK)
         goTo(screen == SCR_WEATHER ? homeScreen() : screen == SCR_WEATHER_DAY ? SCR_WEATHER_DAYS : SCR_WEATHER);
     else if (id == T_WEATHER_OUTSIDE)
         goTo(SCR_WEATHER_DAYS);
@@ -325,7 +349,10 @@ void weatherTarget(uint8_t id)
         goTo(SCR_WEATHER_DAY);
     }
     else if (id == T_WEATHER_INSIDE)
+    {
+        explained = -1;
         goTo(SCR_AIR);
+    }
     else if (id == T_WEATHER_AGAIN)
     {
         weatherRequest();

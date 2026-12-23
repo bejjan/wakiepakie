@@ -1,9 +1,7 @@
 #include "battery.h"
 
 #include "app.h"
-#include "art/images_packed.h" // the battery, run-length (tools/packimages.py)
 #include "power.h"
-#include "runs.h"
 
 #include <Preferences.h>
 
@@ -101,29 +99,6 @@ bool batteryPoll()
 BatteryIcon batteryIcon()
 {
     return icon;
-}
-
-void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon state, uint16_t ink, uint16_t paper)
-{
-    if (layoutOn())
-    {
-        LayoutOff off;
-        drawBatteryIcon(lay(x), lay(y), state, ink, paper);
-        return;
-    }
-    // The Figma "Battery" component (art/battery.h), 56x31, transparent around the ink.
-    (void)paper;
-    const uint8_t *bits = nullptr;
-    switch (state)
-    {
-    case BATTERY_1: bits = battery_25; break;
-    case BATTERY_2: bits = battery_50; break;
-    case BATTERY_3: bits = battery_75; break;
-    case BATTERY_4: bits = battery_100; break;
-    case BATTERY_LOW: bits = battery_low; break;
-    default: return; // no battery, or plugged in: no icon
-    }
-    drawRuns(bits, BATTERY_W, BATTERY_H, x, y, 1, -1, ink);
 }
 
 void batteryPrintStatus()

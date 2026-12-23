@@ -18,11 +18,10 @@
 //   I              chip, memory and storage info
 //   E              switch language (Swedish / English)
 //   G n            go to screen n (see ScreenId in app.h); "G" alone: next screen
-//   K              next clock face (Normal, LED, Prickar, Rolig, Analog, Vifta)
 //   W x y [ms]     pretend the screen was tapped at x,y (held for ms, for testing holds)
 //   F              edge calibration: nested frames to see how much the case hides
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
-//   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone resets it
+//   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone shows it, "J reset" goes back to the built-in one
 //   R              start the wake-up show now (for testing)
 //   X              stop the show / stop a demo
 //   D              screen demo
@@ -63,7 +62,7 @@
 #include "indoor.h"
 #include "pixel_panel.h"
 #include "sun.h"
-#include "sprites.h"
+#include "characters.h"
 #include "weather.h"
 #include "greetings.h"
 #include "power.h"
@@ -81,7 +80,6 @@ Preferences prefs;
 
 // ---- State -----------------------------------------------------------------
 
-uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
 uint16_t nightEndMinute = DEFAULT_WAKE_MINUTE;
 uint8_t duskMinutes = 60, dawnMinutes = 60;
@@ -112,93 +110,18 @@ String customTune; // saved from serial with 'C'; empty if none
 const Step CLICK_SOUND[] = {{2400, 14}};
 const Step MISS_SOUND[] = {{640, 45}};
 
-// ---- Text helpers ------------------------------------------------------------
-
-void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t maxWidth)
-{
-    if (layoutOn())
-    {
-        LayoutOff off;
-        printCentered(text, lay(centerX), lay(baselineY), maxWidth);
-        return;
-    }
-    char latin1[128];
-    utf8ToLatin1(text, latin1, sizeof(latin1));
-    int16_t x1, y1;
-    uint16_t w, h;
-    display.getTextBounds(latin1, 0, baselineY, &x1, &y1, &w, &h);
-    if ((int16_t)w > maxWidth)
-        Serial.printf("WARN text too wide: \"%s\" is %d px, room for %d\n", text, w, maxWidth);
-    display.setCursor(centerX - (int16_t)w / 2 - x1, baselineY);
-    display.print(latin1);
-}
-
-void printLeft(const char *text, int16_t x, int16_t baselineY)
-{
-    if (layoutOn())
-    {
-        LayoutOff off;
-        printLeft(text, lay(x), lay(baselineY));
-        return;
-    }
-    char latin1[128];
-    utf8ToLatin1(text, latin1, sizeof(latin1));
-    display.setCursor(x, baselineY);
-    display.print(latin1);
-}
-
-uint16_t textWidth(const char *text)
-{
-    char latin1[128];
-    utf8ToLatin1(text, latin1, sizeof(latin1));
-    int16_t x1, y1;
-    uint16_t w, h;
-    display.getTextBounds(latin1, 0, 0, &x1, &y1, &w, &h);
-    return w;
-}
-
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
-
-static bool shownInverted = false, shownDark = false;
-
-bool frameIsInverted()
-{
-    return shownInverted;
-}
-
-void show(bool full)
-{
-    screenUpdates++;
-    // Leaving a screen in grays: a full refresh, or they would stay behind.
-    if (kompis2GrayOnPanel() || pxOnPanel())
-    {
-        full = true;
-        kompis2Left();
-        pxLeft();
-    }
-    // At night the screens she opens are white on black; going between light
-    // and dark is always a full refresh (a partial one leaves heavy ghosting).
-    bool inverted = invertedAtNight(screen);
-    if (inverted)
-        invertFrame();
-    bool dark = inverted || screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
-    if (dark != shownDark)
-        full = true;
-    shownInverted = inverted, shownDark = dark;
-    extern unsigned long drawStartedAt;
-    unsigned long drawn = millis();
-    if (full)
-        display.display();
-    else
-        display.partialUpdate(false, false);
-    if (drawn - drawStartedAt > 250) // drawing should take a fraction of the update
-        Serial.printf("[%lu] slow draw: %lu ms (screen %d)\n", millis(), drawn - drawStartedAt, screen);
-}
 
 // ---- Touch -------------------------------------------------------------------
 
-const TouchCurve TOUCH_IDENTITY = {{0, 1, 0}};
-TouchCurve touchX = TOUCH_IDENTITY, touchY = TOUCH_IDENTITY;
+// The controller is up to 50 px off near the edges, much the same on every clock: until a clock has
+// been measured ("H"), it uses the average of the two that have been.
+#ifdef WAKIE_SIM
+static const TouchCurve TOUCH_X = {{0, 1, 0}}, TOUCH_Y = {{0, 1, 0}};
+#else
+static const TouchCurve TOUCH_X = {{0.0001148, 0.89485, 18.48}}, TOUCH_Y = {{-0.0002394, 1.23595, -69.35}};
+#endif
+TouchCurve touchX = TOUCH_X, touchY = TOUCH_Y;
 
 static float applyCurve(const TouchCurve &k, float raw)
 {
@@ -218,6 +141,20 @@ void setTouchCorrection(const TouchCurve &x, const TouchCurve &y)
     prefs.putBytes("touchx", &touchX, sizeof(touchX));
     prefs.putBytes("touchy", &touchY, sizeof(touchY));
     printTouchCorrection();
+}
+
+static bool isIdentity(const TouchCurve &k)
+{
+    return k.c[0] == 0 && k.c[1] == 1 && k.c[2] == 0;
+}
+
+// The one measured on this clock, if any. ("J" used to save "no correction" when resetting.)
+static void loadTouchCorrection()
+{
+    if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
+        prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY) ||
+        (isIdentity(touchX) && isIdentity(touchY)))
+        touchX = TOUCH_X, touchY = TOUCH_Y;
 }
 
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
@@ -245,6 +182,11 @@ static void catchTap(uint16_t x, uint16_t y, bool clicked)
 {
     if (caughtCount < CAUGHT_MAX)
         caught[caughtCount++] = {x, y, clicked};
+}
+
+void dropCaughtTaps()
+{
+    caughtCount = 0;
 }
 
 static bool takeCaught(CaughtTap *tap)
@@ -366,6 +308,27 @@ static void fakeTapsTick()
 
 static bool tapClicked = false; // the tap from pollTouchRaw() has had its click
 
+// The controller holds its line low until its report has been read, and the driver only notices the
+// line going low. If that happens just as the clock falls asleep or wakes, when the pin's interrupt
+// doesn't work, the line stays low and later taps would go unseen too. So: low for a while without the
+// driver having noticed. (The WAKE button pulls the same line: then the report is empty.)
+static bool touchMissed()
+{
+#if __has_include(<esp_sleep.h>)
+    static unsigned long lowSince = 0;
+    if (digitalRead(TOUCHSCREEN_INT) != LOW)
+        lowSince = 0;
+    else if (!lowSince)
+        lowSince = millis() | 1;
+    else if (millis() - lowSince >= 15)
+    {
+        lowSince = 0;
+        return true;
+    }
+#endif
+    return false;
+}
+
 static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 {
     fakeTapsTick();
@@ -385,14 +348,19 @@ static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
     }
     if (lifted)
         return TOUCH_UP;
-    // A touch that woke the clock from light sleep came in while the pin
-    // belonged to the RTC domain, so the driver's interrupt flag missed it.
     if (powerTouchOff())
         return TOUCH_NONE;
-    if (!display.touchscreen.available() && !powerTakeTouchWake())
-        return TOUCH_NONE;
     uint16_t xs[2], ys[2];
+    bool woke = powerTakeTouchWake(), seen = display.touchscreen.available();
+    if (!seen && !woke && !touchMissed())
+        return TOUCH_NONE;
     uint8_t n = display.touchscreen.getData(xs, ys);
+    bool empty = n && xs[0] == 599 && ys[0] == 0;
+    if (!seen)
+        Serial.printf("[%lu] Touch report %s: %s\n", millis(), woke ? "woke the clock" : "had been missed",
+                      empty ? "empty" : n ? "a finger" : "no finger");
+    if (empty)
+        return TOUCH_NONE; // what the controller says when it has nothing to report (once after a restart)
     if (n > 0)
     {
         *x = xs[0];
@@ -646,7 +614,6 @@ void saveSettings()
     uint8_t list[ALARMS_BYTES];
     prefs.putBytes("alarms", list, alarmsPack(list));
     prefs.putUChar("volume", audioGetVolume());
-    prefs.putUChar("face", clockFace);
     prefs.putUChar("wild", wildLevel);
     prefs.putBool("sun", sunriseLight);
     prefs.putBool("shake", shakeSnooze);
@@ -675,7 +642,7 @@ void printChipInfo()
                   (unsigned long)ESP.getFreeHeap() / 1024, (unsigned long)ESP.getMinFreeHeap() / 1024);
     Serial.printf("PSRAM %lu KB, free %lu KB\n", (unsigned long)ESP.getPsramSize() / 1024,
                   (unsigned long)ESP.getFreePsram() / 1024);
-    Serial.printf("Firmware %s; character: %s\n", FW_VERSION, CHARACTER_KEYS[character % CHARACTER_COUNT]);
+    Serial.printf("Firmware %s; character: %s\n", FW_VERSION, characterName(character));
     static const char *const WIFI[] = {"off", "setup", "connecting", "connected"};
     char ip[24];
     wifiIp(ip, sizeof(ip));
@@ -706,10 +673,10 @@ void printStatus()
              monthName(display.rtc.getMonth()));
     capitalizeFirst(date);
     Serial.printf("%s %d  ", date, display.rtc.getYear());
-    Serial.printf("Time %02d:%02d:%02d  Alarm %s  Volume %s  Tune %s  %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
+    Serial.printf("Time %02d:%02d:%02d  Alarm %s  Volume %s  Tune %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
                   display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), list,
                   volumeName(audioGetVolume()), name, languageName(language),
-                  clockFaceName(clockFace), WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeSnooze ? "on" : "off",
+                  WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeSnooze ? "on" : "off",
                   screen, showActive() ? "  SHOW" : "");
 }
 
@@ -848,9 +815,8 @@ static void touchLightTick()
 
 // ---- Input -------------------------------------------------------------------
 //
-// Every tap answers at once: a click, and the button pressed or (on screens that haven't been
-// redesigned yet) an outline around it, as a fast partial update; then the action's own redraw. A tap that misses
-// every target gets a low "bonk". The wake-up show handles its own taps, apart
+// Every tap answers at once: a click, and the button pressed, as a quick update; then the action's
+// own redraw. A tap that misses every target gets a low "bonk". The wake-up show handles its own taps, apart
 // from its snooze button, which answers like the rest.
 
 // How far outside a target a tap still counts for it, for the scatter that
@@ -906,10 +872,10 @@ void handleTap(uint16_t x, uint16_t y)
         if (found && found->id == T_SHOW_SNOOZE)
         {
             audioPlay(CLICK_SOUND, 1, false);
-            drawPressed(*found, BLACK);
-            display.partialUpdate(false, true); // keep the panel powered: the snooze screen follows
+            pxTap(T_SHOW_SNOOZE);
         }
-        showTarget(found ? found->id : T_NONE);
+        else
+            showTarget(found ? found->id : T_NONE);
         return;
     }
     if (!found)
@@ -940,24 +906,15 @@ void handleTap(uint16_t x, uint16_t y)
             pxTap(t.id);
         return;
     }
-    bool wholeScreen = t.w >= 500 && t.h >= 500;
-    // No outline where the answer itself is the feedback, which is then quicker too: the
-    // face Kompis makes. Its buttons have a pressed
-    // look of their own, like all buttons on the redesigned screens (pxTap() above).
-    if (kompis2Press(t.id))
-        ;
-    else if (!wholeScreen && t.id != T_KOMPIS_AVATAR)
-    {
-        drawPressed(t, frameIsInverted() ? WHITE : BLACK); // the outline shows on a dark screen too
-        display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
-    }
+    // The clock face: its buttons have a pressed look of their own, too, and Kompis answers with a laugh.
+    kompis2Press(t.id);
     heldId = t.id;
     heldRepeats = t.repeat;
 
     unsigned long updatesBefore = screenUpdates;
     onTarget(t.id);
     if (screenUpdates == updatesBefore && screen != SCR_SHOW)
-        drawScreen(false); // the action didn't redraw: take the outline away
+        drawScreen(false); // the action didn't redraw: let go of the button
     lastRepeat = millis();
 }
 
@@ -1113,17 +1070,16 @@ void handleSerial()
         {
             TouchCurve x, y;
             if (!*arg)
-                setTouchCorrection(TOUCH_IDENTITY, TOUCH_IDENTITY);
+                printTouchCorrection();
+            else if (strcasecmp(arg, "reset") == 0)
+            {
+                prefs.remove("touchx");
+                prefs.remove("touchy");
+                loadTouchCorrection();
+                printTouchCorrection();
+            }
             else if (sscanf(arg, "%f %f %f %f %f %f", &x.c[0], &x.c[1], &x.c[2], &y.c[0], &y.c[1], &y.c[2]) == 6)
                 setTouchCorrection(x, y);
-        }
-        else if (cmd == 'K' && everyday)
-        {
-            clockFace = (clockFace + 1) % FACE_COUNT;
-            if (clockFace == FACE_DOTS)
-                clockFace++; // retired
-            saveSettings();
-            redraw = true;
         }
         else if (cmd == 'G' && everyday)
         {
@@ -1369,7 +1325,6 @@ void setup()
         alarmAdd({(uint8_t)(prefs.getUChar("hour", 7) % 24), (uint8_t)(prefs.getUChar("min", 0) % 60), EVERY_DAY,
                   prefs.getBool("on", true)});
     language = prefs.getUChar("lang", LANG_SV);
-    clockFace = FACE_KOMPIS; // the only one left (design Update 52), whichever was saved
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
     shakeSnooze = prefs.getBool("shake", true);
@@ -1390,9 +1345,7 @@ void setup()
     setupDone = prefs.getBool("setup", prefs.isKey("hour"));
     prefs.remove("lat"); // the old serial-set location; places come from CITIES now
     prefs.remove("lon");
-    if (prefs.getBytes("touchx", &touchX, sizeof(touchX)) != sizeof(touchX) ||
-        prefs.getBytes("touchy", &touchY, sizeof(touchY)) != sizeof(touchY))
-        touchX = touchY = TOUCH_IDENTITY;
+    loadTouchCorrection();
 
     audioBegin();
     // "volume" is off / low / normal; before that, "vol" was 1..5 (4 and 5 were loud).

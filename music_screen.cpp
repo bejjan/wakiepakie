@@ -1,5 +1,5 @@
-// "Gör musik" (design Update 80): the list of her own songs (K1), the editor (K2), a song's page (K3)
-// and deleting it (K4). The songs themselves are in songs.h, the drawing in music_pages.cpp.
+// "Gör musik" (design Update 80): the list of her own songs (K1), the editor (K2), a song's page (K3),
+// deleting it (K4) and how it's played (K6). The songs themselves are in songs.h, the drawing in music_pages.cpp.
 
 #include "music_pages.h"
 #include "pixel_panel.h"
@@ -8,12 +8,13 @@
 
 #include <Preferences.h>
 
-static int number = 0;   // of the song on K2 - K4
+static int number = 0;   // of the song on K2 - K6
 static uint8_t page = 0; // of the list
 
 // The editor.
 static bool editing = false;
-static int part = 0;
+static int part = 0;             // which bar
+static int view = SONG_VIEW_MID; // the row at the top
 static NoteSign sign = NOTE_PLAIN;
 static bool playing = false;
 static int beat = -1; // the marker: the first of the two steps that sound
@@ -38,25 +39,31 @@ static Song *current()
 
 static const char *const STORE = "wakiesongs"; // (factoryReset() clears it)
 
+// "songs2" since the songs have settings; "songs" before that. The old one is left as it was, for a
+// clock that goes back to older firmware.
+static const char *const KEY = "songs2", *const OLD_KEY = "songs";
+static uint8_t saved[SONGS_BYTES];
+
 void songsLoad()
 {
-    static uint8_t saved[SONGS_BYTES];
     Preferences p;
     if (!p.begin(STORE, true))
         return; // none yet
-    size_t size = p.getBytesLength("songs");
-    if (size && size <= sizeof(saved))
-        songsUnpack(saved, p.getBytes("songs", saved, sizeof(saved)));
+    for (const char *key : {KEY, OLD_KEY})
+    {
+        size_t size = p.isKey(key) ? p.getBytesLength(key) : 0;
+        if (size && size <= sizeof(saved) && songsUnpack(saved, p.getBytes(key, saved, sizeof(saved))))
+            break;
+    }
     p.end();
 }
 
 static void songsSave()
 {
-    static uint8_t saved[SONGS_BYTES];
     int size = songsPack(saved);
     unsaved = false;
     Preferences p;
-    if (!p.begin(STORE, false) || p.putBytes("songs", saved, size) != (size_t)size)
+    if (!p.begin(STORE, false) || p.putBytes(KEY, saved, size) != (size_t)size)
         Serial.println("The songs couldn't be saved");
     p.end();
 }
@@ -136,7 +143,7 @@ void drawSongEditor(bool full)
     if (playing)
         pxMoreSoon(); // the marker's next move
     bool down = pxPressed == T_SONG_GRID;
-    pageEditor({s, part, sign, beat, down ? downStep : -1, down ? downRow : -1});
+    pageEditor({s, part, view, sign, beat, down ? downStep : -1, down ? downRow : -1});
     pxShow(full);
 }
 
@@ -148,6 +155,15 @@ void drawSongPage(bool full)
     char name[SONG_NAME_SIZE];
     songName(*s, name, sizeof(name));
     pageSong(name, *s, tuneIndex == SONG_TUNE + number);
+    pxShow(full);
+}
+
+void drawSongSettings(bool full)
+{
+    const Song *s = current();
+    if (!s || !pxBeginPlain())
+        return;
+    pageSongSettings(*s, playing);
     pxShow(full);
 }
 
@@ -170,11 +186,13 @@ static void openEditor()
     playing = false;
     beat = -1;
     part = 0;
+    view = SONG_VIEW_MID;
     sign = NOTE_PLAIN;
     goTo(SCR_SONG_EDIT);
 }
 
-// Left, by a button or because something else came up. A song without notes isn't kept.
+// Left, by a button or because something else came up. A song without notes isn't kept (one
+// whose notes are all hidden by its settings is).
 static void editorLeft()
 {
     editing = false;
@@ -183,7 +201,7 @@ static void editorLeft()
     playing = false;
     beat = -1;
     const Song *s = current();
-    if (s && !songNotes(*s))
+    if (s && songEmpty(*s))
         songRemove(songFind(number));
     songsSave();
     alarmTuneCheck();
@@ -197,9 +215,7 @@ static void startPlaying(const Song &s)
     beatsShown = playing;
     beatsSkipped = 0;
     latest = 0;
-    if (playing)
-        part = 0;
-    else
+    if (!playing)
         audioPlay(MISS_SOUND, 1, false); // nothing to play yet
 }
 
@@ -220,8 +236,7 @@ static long playedMs(const Song &s)
     unsigned long into;
     if (!audioPosition(tuneSteps, &step, &into))
         return -1;
-    long ms = songStepMs(s);
-    return step / 2 * ms + (step % 2 ? tuneSteps[step - 1].ms : 0) + into;
+    return songStartMs(s, step / 2) + (step % 2 ? tuneSteps[step - 1].ms : 0) + into;
 }
 
 // The marker follows the sound, never the other way round: if the panel is slow, it skips a beat.
@@ -235,20 +250,23 @@ static void playingTick()
         drawScreen(false);
         return;
     }
+    if (screen == SCR_SONG_SETTINGS)
+        return; // no marker there
+    // It moves every second step: those are as far apart with swing as without.
     const int length = songLoopLength(*s);
-    const long ms = songStepMs(*s), round = length * ms;
-    int now = (at + PANEL_MS) / ms % length & ~1;
+    const long round = songStartMs(*s, length);
+    int now = (at + PANEL_MS) % round / (2 * songStepMs(*s)) * 2;
     if (now == beat)
         return;
     beatsSkipped += (now - beat + length) % length / 2 - 1;
     beatsShown++;
     beat = now;
-    part = now / SONG_PART;
+    part = now / songBar(*s);
     TouchCatch keep; // taps while the panel is busy
     drawScreen(false);
     if ((at = playedMs(*s)) >= 0)
     {
-        long late = (at - now * ms + round) % round;
+        long late = (at - (long)songStartMs(*s, now) + round) % round;
         if (late < round / 2) // (otherwise it's early)
             latest = max(latest, late);
     }
@@ -256,7 +274,8 @@ static void playingTick()
 
 bool editorTakes(uint8_t id)
 {
-    return screen == SCR_SONG_EDIT && (id == T_SONG_GRID || (id >= T_SIGN_0 && id <= T_SIGN_2));
+    return screen == SCR_SONG_EDIT && (id == T_SONG_GRID || id == T_SONG_UP || id == T_SONG_DOWN ||
+                                       (id >= T_SIGN_0 && id <= T_SIGN_2));
 }
 
 static void editorTarget(uint8_t id)
@@ -277,12 +296,13 @@ static void editorTarget(uint8_t id)
     else if (id == T_SONG_GRID)
     {
         int step, row;
-        editorCell(tapX / 3, tapY / 3, &step, &row);
+        editorCell(*s, tapX / 3, tapY / 3, &step, &row);
         downStep = step, downRow = row;
-        if (songTap(*s, part * 8 + step, row, sign))
+        step += part * songBar(*s);
+        if (songTap(*s, step, view + row, sign))
         {
             static Step sound[1];
-            sound[0] = {songNoteHz(s->steps[part * 8 + step]), 220};
+            sound[0] = {songNoteHz(s->steps[step]), 220};
             audioPlay(sound, 1, false);
         }
         else
@@ -293,16 +313,59 @@ static void editorTarget(uint8_t id)
     {
         if (!wasPlaying)
             startPlaying(*s);
+        if (playing)
+            part = 0;
     }
     else if (id >= T_SONG_PART_0 && id <= T_SONG_PART_3)
-        part = id - T_SONG_PART_0;
-    else if (id == T_SONG_SPEED)
+        part = part / 4 * 4 + id - T_SONG_PART_0;
+    else if (id == T_SONG_BEFORE)
+        part = max(part / 4 * 4 - 4, 0);
+    else if (id == T_SONG_AFTER)
+        part = min(part / 4 * 4 + 4, songBars(*s) - 4);
+    else if (id == T_SONG_UP)
+        view = view == SONG_VIEW_LOW ? SONG_VIEW_MID : SONG_VIEW_HIGH;
+    else if (id == T_SONG_DOWN)
+        view = view == SONG_VIEW_HIGH ? SONG_VIEW_MID : SONG_VIEW_LOW;
+    else if (id == T_SONG_SETTINGS)
     {
-        s->speed = (s->speed + 1) % SONG_SPEEDS;
-        changed();
-        if (wasPlaying)
-            startPlaying(*s);
+        goTo(SCR_SONG_SETTINGS);
+        return;
     }
+    drawScreen(false);
+}
+
+// ---- K6: how it's played ---------------------------------------------------------------------
+
+static void songSettingsTarget(Song &s, uint8_t id)
+{
+    bool wasPlaying = playing;
+    stopPlaying(); // (the tap's click ended the melody already)
+    if (id == T_BACK)
+    {
+        goTo(SCR_SONG_EDIT);
+        return;
+    }
+    if (id >= T_SONG_CHOICE_0 && id <= T_SONG_CHOICE_14)
+    {
+        const int choice = (id - T_SONG_CHOICE_0) % 3;
+        const Song before = s;
+        switch ((id - T_SONG_CHOICE_0) / 3)
+        {
+        case 0: s.speed = choice; break;
+        case 1: s.length = choice; break;
+        case 2: s.swing = choice; break;
+        case 3: s.waltz = choice; break;
+        case 4: s.octaves = choice; break;
+        }
+        if (memcmp(&before, &s, sizeof(s)))
+            changed();
+        part = min(part, songBars(s) - 1);
+        if (!s.octaves)
+            view = SONG_VIEW_MID;
+    }
+    // A choice while it plays: from the beginning, so that she hears the difference.
+    if (id == T_SONG_PLAY ? !wasPlaying : wasPlaying)
+        startPlaying(s);
     drawScreen(false);
 }
 
@@ -338,6 +401,11 @@ void musicTarget(uint8_t id)
 
     case SCR_SONG_EDIT:
         editorTarget(id);
+        break;
+
+    case SCR_SONG_SETTINGS:
+        if (Song *s = current())
+            songSettingsTarget(*s, id);
         break;
 
     case SCR_SONG:
@@ -390,7 +458,7 @@ void musicTick()
 {
     if (showActive()) // it plays the alarm's tune: leave that alone
         return;
-    if (editing && screen != SCR_SONG_EDIT)
+    if (editing && screen != SCR_SONG_EDIT && screen != SCR_SONG_SETTINGS)
         editorLeft();
     if (playing)
         playingTick();

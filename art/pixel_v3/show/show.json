@@ -1,0 +1,58 @@
+{
+"wave_dad": [
+14,
+13
+],
+"wave_moa": [
+4,
+14
+],
+"laugh_dad": [
+27,
+4
+],
+"laugh_moa": [
+24,
+4
+],
+"shocked_dad": [
+19,
+4
+],
+"shocked_moa": [
+20,
+4
+],
+"sleeping_dad": [
+27,
+2
+],
+"sleeping_moa": [
+26,
+2
+],
+"hand_dad": [
+125,
+67
+],
+"hand_moa": [
+117,
+71
+],
+"ring": [
+99,
+67
+],
+"star": [
+99,
+67
+],
+"cool_dad": [
+48,
+12
+],
+"cool_moa": [
+44,
+12
+]
+}

@@ -12,6 +12,7 @@
 // Send 'x' on serial to abort; "W x y" on serial stands in for a raw tap.
 
 #include "app.h"
+#include "pixel.h"
 
 static const int16_t COLS[] = {44, 300, 556};
 static const int16_t ROWS[] = {44, 200, 380, 556};
@@ -122,16 +123,12 @@ void runTouchTest()
     {
         int16_t cx = COLS[i % N_COLS], cy = ROWS[i / N_COLS];
         display.clearDisplay();
-        display.setTextColor(BLACK);
-        display.setTextSize(1);
-        display.setFont(&FreeSans18pt8b);
         char head[32];
         snprintf(head, sizeof(head), "%d / %d", i + 1, N);
         // Keep the instructions away from the cross.
         int16_t textY = cy < 300 ? 330 : 270;
-        printCentered(head, 300, textY);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(S_TOUCH_TEST_TAP_CROSS), 300, textY + 36);
+        pxPrint(PX_LABEL, head, 300, textY, 3);
+        pxPrint(PX_LABEL, tr(S_TOUCH_TEST_TAP_CROSS), 300, textY + 36, 2);
         drawCross(cx, cy);
         display.partialUpdate(false, true);
 
@@ -217,10 +214,9 @@ void runTouchTest()
     // Box between the middle rows of crosses (their arms end at y 220 and 360).
     display.fillRect(90, 230, 420, 120, WHITE);
     display.drawRect(90, 230, 420, 120, BLACK);
-    display.setFont(&FreeSans12pt8b);
-    printCentered(before, 300, 263, 400);
-    printCentered(after, 300, 295, 400);
-    printCentered(result, 300, 327, 400);
+    pxPrint(PX_LABEL, before, 300, 263, 2);
+    pxPrint(PX_LABEL, after, 300, 295, 2);
+    pxPrint(PX_LABEL, result, 300, 327, 2);
     display.display();
 
     while (!demoShouldStop())

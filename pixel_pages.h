@@ -4,7 +4,7 @@
 
 #include "pixel.h"
 #include "special_days.h"
-#include "sprites.h"
+#include "characters.h"
 #include "weather.h"
 
 PxIcon weatherIcon(WeatherCond c, bool night); // (weather_screen.cpp)
@@ -73,6 +73,9 @@ enum PxHead : uint8_t
 void pageNoDays(PxHead head, const char *word, const char *const lines[2], bool again);
 // W2l, W2e: the air inside, while there's no telling how good it is.
 void pageAir(PxHead head, const char *word, const char *const lines[2], const PxReading values[3]);
+// W2t, W2f, W2p, W2x: over that page, what a value is and means. which: 0 - 2, as in values. number:
+// where on the scale; NAN when there's nothing to show.
+void popupAir(int which, const char *value, float number);
 
 struct SettingsPage // G2, G2n
 {

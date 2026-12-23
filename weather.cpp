@@ -453,8 +453,7 @@ void weatherTick()
     }
     if (showActive() || !wifiHasCredentials() || !setupDone)
         return;
-    // Only when it's shown: Kompis is the face (day and night).
-    if (!forced && (clockFace != FACE_KOMPIS || !(due() || (joined && !lastWorked))))
+    if (!forced && !(due() || (joined && !lastWorked)))
         return;
     forced = false;
     waiting = true;

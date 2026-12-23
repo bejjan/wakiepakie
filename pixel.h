@@ -44,7 +44,6 @@ inline uint8_t pxFaint() { return pxPlain ? pxInk() : pxNight ? 5 : 3; } // text
 
 void pxRect(int x, int y, int w, int h, uint8_t gray);
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut = 2); // with stepped corners
-void pxBoxLeft(int x, int y, int w, int h, uint8_t gray, int cut = 2); // only the left corners stepped
 void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph); // only what's inside (px, py, pw, ph)
 void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut = 2);  // only the top corners
 
@@ -54,6 +53,9 @@ int pxTextWidth(PxFont f, const char *s);
 void pxText(PxFont f, const char *s, float x, int y, uint8_t ink, PxAlign align = PX_LEFT);
 // The capitals centred on the line cy.
 void pxTextMid(PxFont f, const char *s, float x, float cy, uint8_t ink, PxAlign align = PX_CENTER);
+// Straight onto the display, for the developer tools: centred on cx, in px; a cell is zoom px.
+// The colour is the display's: 1 is black in 1-bit mode, 0 in 3-bit mode.
+void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color = 1);
 // White, outlined in black, a cell of black below: titles and the date, on the scenery.
 void pxTitle(PxFont f, const char *s, float x, int y, PxAlign align = PX_LEFT);
 // Capitals for PX_SMALL (Swedish letters too). Returns out.
@@ -75,6 +77,12 @@ void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,
 // but inside [x0, x1).
 void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1);
+
+// ---- Shapes that fit their text (pixel_shapes.cpp) --------------------------------------
+// A shout: w x h, and an outline of two cells around it, whose top is at y. In the middle of the screen.
+void pxBurst(int w, int h, int y, bool dark = false);
+// A speech bubble with a tail from its top or bottom edge at baseX to the tip.
+void pxBubble(int x, int y, int w, int h, int baseX, int tipX, int tipY);
 
 // ---- Plates ----------------------------------------------------------------------------
 struct PxFace

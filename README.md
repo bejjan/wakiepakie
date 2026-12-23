@@ -6,7 +6,7 @@
 
 wakiepakie is a home-made alarm clock for one very specific 7-year-old. Instead of a beep, she gets a pixel-art cartoon of me that whispers, shouts, pulls faces and demands high fives until she's out of bed.
 
-It runs on a little square e-paper screen that can only do black and white at about five frames a second, so it leans into that: choppy, loud, over-the-top party-game energy, with the whole screen flashing on the beat. Everything else (the clock, the settings) stays calm and big enough for small fingers.
+It runs on a little square e-paper screen. In pure black and white it manages about five frames a second, so the show leans into that: choppy, loud, over-the-top party-game energy, with the whole screen flashing on the beat. The rest is calmer: the clock and the weather come in eight shades of gray, and the menus in crisp black and white so that every tap answers quickly. All of it is pixel art on one grid of 200 by 200 fat pixels.
 
 The clock speaks Swedish by default. English is one setting away.
 
@@ -21,34 +21,52 @@ When the alarm goes off, the frontlight fades up like a sunrise and the show sta
 | <img src="docs/screenshots/show-4-high-five.png" width="260" alt="High five screen"> | <img src="docs/screenshots/show-5-snooze.png" width="260" alt="Snooze screen"> | <img src="docs/screenshots/show-6-youre-up.png" width="260" alt="Cheering reward screen"> |
 | **GE MIG 3 HIGH FIVES!** Three high fives on the bobbing hand stop it | **Snooze:** five more minutes, from the button in the corner | **DU ÄR UPPE!** Fists up, then back to a sunrise clock |
 
-How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything). Too sleepy for buttons? Shaking the clock snoozes it too.
+How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything). Too sleepy for buttons? Shaking the clock snoozes it too (that can be switched off under System → Avancerat).
 
 ## The rest of the day
 
-| | | | |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/clock-digital.png" width="190" alt="Kompis clock face with a sunny sky"> | <img src="docs/screenshots/clock-analog.png" width="190" alt="Analog clock with arms as the hands"> | <img src="docs/screenshots/night.png" width="190" alt="Night screen"> | <img src="docs/screenshots/too-early.png" width="190" alt="Too early screen"> |
-| Kompis, the everyday face: my mood (and the sky) follows the weather | Or analog, with my arms as the hands | Night mode: dark and quiet | Tap too early and I send her back to bed, with the time left |
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/clock-digital.png" width="260" alt="The clock on a sunny day: big digits, a laughing face and the Stockholm skyline"> | <img src="docs/screenshots/clock-rain.png" width="260" alt="The clock on a rainy day, with a doubtful face"> | <img src="docs/screenshots/night.png" width="260" alt="The clock at night: a sleeping face, a moon and lit windows"> |
+| The clock: the sky, and the mood, follow the real weather | A rainy afternoon in Stockholm. Set the clock to Umeå and the skyline is Umeå's | Night mode: dark, quiet and asleep |
 
-## Settings she can change herself
+On birthdays and the big days of the year, like Lucia, Christmas Eve and midsummer, the face has something to say about it, sometimes in a hat.
 
-Everything she might want to fiddle with is a chunky toy-box tile, and most choices are made by picking one of my faces.
+A tap on the weather button answers the question of every morning: what should I wear?
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
-| The toy-box menu | *How loud should I shout?* Off, a whisper, or SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
+| <img src="docs/screenshots/weather.png" width="260" alt="Weather screen: minus two degrees, snowing, with a hat, mittens, overall and boots to wear"> | <img src="docs/screenshots/weather-day.png" width="260" alt="One day's weather in four parts, with wind, rain and sunrise"> | <img src="docs/screenshots/too-early.png" width="260" alt="Too early screen: a tired face at night says it is nine hours until the alarm"> |
+| The weather in plain words, and the clothes for it | The coming days, each with a page of its own | Tap too early and I send her back to bed, with the time left |
 
-She can also write her own alarm melody. Under *Gör musik* (make music) she taps notes into a grid, with sharps and flats, listens, changes, gives the song a name and lets it wake her. There's room for eight songs.
+The clock also senses the air in the room. For now it only shows the air pressure: temperature, humidity and air quality come once it has learned to correct for its own heat.
+
+## Alarms and timers
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/alarms.png" width="260" alt="A list of three alarms with their weekdays"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Setting an alarm to seven o'clock on weekdays"> | <img src="docs/screenshots/timer.png" width="260" alt="Timer set to five minutes"> |
+| Up to nine alarms, each with its own weekdays | Big arrows for the time, one button for each day | A stopwatch and a timer live here too |
+
+## Settings she can change herself
+
+Everything she might want to fiddle with is one big tile away, and most choices are made by picking a face.
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu with six tiles"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/settings-how-wild.png" width="260" alt="How wild, as three faces: calm, silly, wild"> |
+| Six tiles, among them which of us does the shouting | *How loud?* Off, a whisper, or SHOUT | *How wild?* Calm, silly, or everything at once |
+
+She can also write her own alarm melody. Under *Gör musik* (make music) she taps notes into a grid, with sharps and flats, listens, changes, gives the song a name and lets it wake her. A song can be 4, 8 or 16 bars long, with its own tempo, with swing or as a waltz, and over one or two octaves. There's room for eight songs.
 
 The technical stuff lives behind the System tile: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, the lamp (a slow sunrise when the alarm goes off, a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on), updates over the air (which it can install by itself at night) and a factory reset.
 
-| | |
-|:---:|:---:|
-| <img src="docs/screenshots/tech-menu.png" width="260" alt="System menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi network list"> |
-| System: the technical settings | Wi-Fi: pick your network, type the password on the clock |
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/make-music.png" width="260" alt="The melody editor, playing a song"> | <img src="docs/screenshots/tech-menu.png" width="260" alt="System menu"> | <img src="docs/screenshots/wifi-setup.png" width="260" alt="Wi-Fi network list"> |
+| Make music: tap a note, hear it, change it | System: the technical settings | Wi-Fi: pick your network, type the password on the clock |
 
-The screenshots come from the design; the firmware draws the same layouts with a few simplifications (for example, the tiles aren't tilted).
+The pictures come from the design files, which the firmware follows pixel by pixel.
 
 ## The hardware
 
@@ -81,19 +99,18 @@ The UI follows the Figma design ("wakiepakie UI"): the clock with its character,
 - `timers.cpp`: the stopwatch with its laps, and the timer, which go on while other screens are open. On battery the nap ends when the timer does.
 - `screens_settings.cpp`: her settings (who wakes her, volume, tune, how wild, her own music) and the black System tile, which opens the technical settings.
 - `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, shake to snooze, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
-- `music_screen.cpp`, `music_pages.cpp`: "Gör musik", where she makes songs of her own: eight notes (each can be sharp or flat) by 32 steps, with a marker that follows the melody. It plays over and over, in whole parts of eight steps so that it keeps time, until she stops it. The marker follows the sound and never holds it up. Changes are saved after two quiet seconds and when she leaves; a song with at least four notes can wake her.
-- `songs.cpp`: the songs, up to eight (no hardware, host-tested). Each keeps its number for as long as it exists, and that's what the alarm remembers, so deleting one never changes which song another choice means.
-- `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. Its bubbles and bursts are sized to their text (bold 24 pt, else bold 18 pt, on two lines if need be).
+- `music_screen.cpp`, `music_pages.cpp`: "Gör musik", where she makes songs of her own: one note a step, eight steps to a bar, each sharp or flat if she likes, with a marker that follows the melody. The gear opens the song's settings: tempo, length (4, 8 or 16 bars), swing, waltz (six steps to a bar) and one or two octaves. It plays over and over, in whole bars so that it keeps time, until she stops it. The marker follows the sound and never holds it up. Changes are saved after two quiet seconds and when she leaves; a song with at least four notes can wake her.
+- `songs.cpp`: the songs, up to eight (no hardware, host-tested). Each keeps its number for as long as it exists, and that's what the alarm remembers, so deleting one never changes which song another choice means. A setting never erases notes: those that don't fit are silent and hidden, and come back with the setting. They are saved under a new name (`songs2`) since they have settings; the songs from before are read once and left as they were.
+- `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. `show_pages.cpp` draws it, in pure black and white, and "JAG KOMMER!" and "För tidigt!" in the clock's own scenery (Update 86). Bubbles and bursts are sized to their text, on two lines if need be (`pixel_shapes.cpp`). A tap that comes while the panel is busy with a small change counts, so a quick high five isn't missed.
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
 - `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, a city, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A change of scene, and every tenth minute, is a full gray refresh (about 1.5 s). The city is Umeå if that's the clock's city, or else Stockholm (Update 64). The art is in `art/kompis_v2/` (Figma exports); the cities are loose pieces in `city/`, placed by `city.json`. `python3 tools/kompis2gen.py` packs it all into `art/kompis2_gen.h`.
-- `pixel.cpp`, `pixel_pages.cpp`, `settings_pages.cpp`, `setup_pages.cpp`, `pixel_panel.cpp`: the pixel redesign (design Update 52), being built screen by screen; so far the clock face and the weather in grays, and the alarms, stopwatch, timer, settings, system, first-time setup and theremin screens in pure black and white (Updates 59 to 61), which only need quick updates. Their buttons have a pressed look; the screens that aren't redesigned yet show an outline instead. A screen is 200 × 200 cells of 3 × 3 px in eight grays: `pixel.cpp` draws plates, text, icons and digits, `pixel_pages.cpp` has the layouts, and `pixel_panel.cpp` puts them on the panel. Opening a screen in grays is a full refresh. A press, a digit that changes, or going from one black-and-white screen to the next only sends the cells that differ. That leaves faint shadows, so once enough cells have turned (serial `Q shadows 60000`, 0 for never) going to the next screen is a full refresh, as is letting go of a button after twice as many; it never comes by itself. The panel keeps the main loop busy meanwhile, so another task watches the touch screen (`touch_catch.h`): quick taps on an arrow are all counted, and shown in one update (serial `Q taps x y n ms` makes some). The fonts (Jersey 10, Jersey 15 and Tiny5, OFL), icons and digits are in `art/pixel_v3/`; `python3 tools/pixel3gen.py` packs them.
-- `weather_screen.cpp`: the weather, from the temperature on the clock: in words ("Snöar, känns kallare"), what to wear, the next hours, and behind the two buttons the coming days (each opens a page of its own, in four parts of the day) and the air inside (`indoor.cpp` reads the BME688; serial `Q air`; only the pressure is shown until the heat from the clock itself can be corrected for). Without a forecast the pages say why.
+- `pixel.cpp`, `pixel_pages.cpp`, `settings_pages.cpp`, `setup_pages.cpp`, `pixel_panel.cpp`: the pixel redesign (design Update 52): the clock face, the weather, "JAG KOMMER!" and "För tidigt!" in grays, and all other screens in pure black and white (Updates 59 to 61 and 86), which only need quick updates. Buttons have a pressed look. A screen is 200 × 200 cells of 3 × 3 px in eight grays: `pixel.cpp` draws plates, text, icons and digits, `pixel_pages.cpp` has the layouts, and `pixel_panel.cpp` puts them on the panel. Opening a screen in grays is a full refresh. A press, a digit that changes, or going from one black-and-white screen to the next only sends the cells that differ. That leaves faint shadows, so once enough cells have turned (serial `Q shadows 60000`, 0 for never) going to the next screen is a full refresh, as is letting go of a button after twice as many; it never comes by itself. The panel keeps the main loop busy meanwhile, so another task watches the touch screen (`touch_catch.h`): quick taps on an arrow are all counted, and shown in one update (serial `Q taps x y n ms` makes some). The fonts (Jersey 10, Jersey 15 and Tiny5, OFL), icons and digits are in `art/pixel_v3/`; `python3 tools/pixel3gen.py` packs them.
+- `weather_screen.cpp`: the weather, from the temperature on the clock: in words ("Snöar, känns kallare"), what to wear, the next hours, and behind the two buttons the coming days (each opens a page of its own, in four parts of the day) and the air inside (`indoor.cpp` reads the BME688; serial `Q air`; only the pressure is shown until the heat from the clock itself can be corrected for; a tap on a value explains it in a popup, which comes up as a quick update). Without a forecast the pages say why.
 - `clothes.cpp`: what to wear for the coldest it will feel in the next six hours, and for rain, snow or sun (no hardware, host-tested). The limits are in one table there.
 - `airlog.cpp`: a developer log of the air, to learn what the gas sensor's value does in a real room: serial `Q air log start` records a row every 15 minutes (ten readings, 22 s), on battery too, in the flash partition meant for files (room for eight weeks; restarts and firmware updates leave it alone). `Q air log` prints the rows as CSV, `Q air log stop` ends it, `Q air log clear` empties it, and `Q air test 20` takes that many readings in a row, to see if the sensor has settled.
 - `special_days.cpp`: the days Kompis makes something of, and what's said on them: birthdays, and notable days in Sweden (Easter, midsommar, mors dag, Lucia, jul and so on; add to the table there). On such a day the character moves aside for a speech bubble, a tap brings up the next line, and there are hats: a party hat on birthdays and New Year, a Santa hat on 24 and 25 December. `pageSpecial()` in `pixel_pages.cpp` draws it all (design Updates 54 and 55). The day before the bigger ones is mentioned too. `greetings.cpp` keeps the birthdays, on the clock only: type `+ Name 2019-05-03` (the year is optional) over serial, `- Name` to remove one, `+` to list them. They survive updates, and a factory reset erases them. `# 12-24` shows another day's greeting.
 - `theremin.cpp`: the theremin in the developer tools: a hand by the side sensor plays the buzzer (closer is higher, an eight-note pentatonic scale), and tilting the clock sets the volume.
-- `ui.cpp`: the design's drawing language (outlined titles, panels, stripes, bursts, icons) and the tap targets.
-- `faces.cpp`: the face bitmaps from `art/`, or drawn placeholders when `art/` is missing.
+- `ui.cpp`: the tap targets.
 
 Night mode runs from "Natten börjar" to "Natten slutar", set under System → Nattläge (default 19:30–07:00), or until the alarm if that rings first. A 2 s press on the night screen shows the normal clock for 3 minutes, so a grown-up can set the alarm at bedtime.
 
@@ -103,7 +120,7 @@ The clock works fully offline (set the time over serial with `T`). With Wi-Fi it
 
 - **Setup:** on the clock itself, in first-time setup ("JA!" on the Wi-Fi question) or under System → Wi-Fi → "Välj nätverk": a list of the networks it can see (strongest first), then the password on an on-screen keyboard with å, ä and ö. No phone or app is needed. (There used to be a phone setup through a QR code and the clock's own access point; it was removed because scanning the codes was unreliable.) A network is saved once it has worked, on the device only (Preferences), and never printed.
 - **Sync:** NTP with Europe/Stockholm time (summer time included), written to the RTC. It connects at boot, daily at 03:00 and while the Wi-Fi or update page is open, never during the wake-up show, and turns the radio off afterwards.
-- **Weather:** while Kompis is the clock face, the clock also connects every 30 minutes (every two hours at night) and fetches the weather now, by hour and by day for six days from [Open-Meteo](https://open-meteo.com) (no key, plain HTTP; only the chosen city's coordinates are sent). It also fetches when another city is chosen, and when the weather screen opens with a reading older than 15 minutes. The Plats page shows the weather now in all its cities, from one request with their coordinates when it opens. `forecast.cpp` reads the answer, and a tap on the temperature opens the weather screen (`weather_screen.cpp`). `weather.cpp` maps the code to a condition, which picks the sky and the character's face. An answer that stops halfway is dropped after 8 silent seconds (`http_body.h`). (`skies.cpp`, `tools/skygen.py` and `art/weather_sprites/` belong to the old clock faces.) Without Wi-Fi, or with data older than three hours, Kompis looks as usual. Serial `B` fetches now, `B 0`..`B 8` (or the developer tools' *Väder* row) force a condition, and `B -1` goes back to the real weather.
+- **Weather:** the clock also connects every 30 minutes (every two hours at night) and fetches the weather now, by hour and by day for six days from [Open-Meteo](https://open-meteo.com) (no key, plain HTTP; only the chosen city's coordinates are sent). It also fetches when another city is chosen, and when the weather screen opens with a reading older than 15 minutes. The Plats page shows the weather now in all its cities, from one request with their coordinates when it opens. `forecast.cpp` reads the answer, and a tap on the temperature opens the weather screen (`weather_screen.cpp`). `weather.cpp` maps the code to a condition, which picks the sky and the character's face. An answer that stops halfway is dropped after 8 silent seconds (`http_body.h`). Without Wi-Fi, or with data older than three hours, Kompis looks as usual. Serial `B` fetches now, `B 0`..`B 8` (or the developer tools' *Väder* row) force a condition, and `B -1` goes back to the real weather.
 
 ### Updates over Wi-Fi (OTA)
 
@@ -144,7 +161,7 @@ sim/run.sh --fresh               # forget saved settings first: starts like a ne
 sim/run.sh --mute                # also: --scale 1.5, --headless, --no-watch
 ```
 
-- **Always the latest code:** while it runs, it watches the firmware's sources (`*.ino`, `*.cpp`, `*.h`, `fonts/`, `art/`, and `sim/` itself). On a save it rebuilds and relaunches on the same screen, keeping the settings and the clock. If the build fails, the last good build keeps running: the errors are in the terminal and a red strip says so in the window. The Simulator menu has **Rebuild Now** (⌘R) and the **Rebuild Automatically on Save** switch. The window title shows the branch, "(modified)" for uncommitted edits, and when it was built.
+- **Always the latest code:** while it runs, it watches the firmware's sources (`*.ino`, `*.cpp`, `*.h`, `art/`, and `sim/` itself). On a save it rebuilds and relaunches on the same screen, keeping the settings and the clock. If the build fails, the last good build keeps running: the errors are in the terminal and a red strip says so in the window. The Simulator menu has **Rebuild Now** (⌘R) and the **Rebuild Automatically on Save** switch. The window title shows the branch, "(modified)" for uncommitted edits, and when it was built.
 - **Another checkout:** `--src` builds the sketch in that folder (any branch, uncommitted edits included) with this `sim/` folder's stand-ins, into its own folder under `sim/build/`. Nothing is merged or pulled.
 - **Touch:** the mouse is a finger. Holding the button holds the finger, so the repeating arrows and long presses work.
 - **Serial:** the terminal is the serial monitor; type the usual commands (`S`, `T 07:00`, `G 21`, `W x y`). `Z` saves the frame buffer as a PNG in `sim/out/`.
@@ -154,23 +171,11 @@ sim/run.sh --mute                # also: --scale 1.5, --headless, --no-watch
 
 ### Fonts and text
 
-The fonts in `fonts/` cover Latin-1 (0x20–0xFF), so å ä ö work. Strings in the code are plain UTF-8; `printCentered()` converts them with `utf8ToLatin1()` (`text.cpp`). Translations live in `strings.h` (Swedish default, English).
+All text is in Jersey 10, Jersey 15 or Tiny5 (OFL), in `art/pixel_v3/fonts/`, with the letters Swedish and English need; `python3 tools/pixel3gen.py` packs them. Strings in the code are plain UTF-8, and translations live in `strings.h` (Swedish default, English). The developer tools' own screens use the same fonts, enlarged (`pxPrint()`).
 
-To regenerate a font (needs `brew install freetype` and `brew install --cask font-freefont`):
+### Characters
 
-```bash
-FT=$(brew --prefix freetype)
-cc -O2 -w ~/Documents/Arduino/libraries/InkplateLibrary/extras/fontconvert/fontconvert.c -I$FT/include/freetype2 -L$FT/lib -lfreetype -o /tmp/fontconvert
-/tmp/fontconvert ~/Library/Fonts/FreeSans.otf 18 32 255 > fonts/FreeSans18pt8b.h
-```
-
-Fonts too big for the GFX format (the old faces' clock digits) are "big fonts": `tools/bigfontconvert.c` (build instructions at its top) writes them to `fonts/Big*.h`, drawn with `bigfont.h`.
-
-The titles and the settings menus' labels use **Born2bSporty** by JapanYoshi (BitFontMaker2, Creative Commons NonCommercial), converted at whole-number multiples of its pixel grid by `tools/pixelfontconvert.py` into `fonts/pixel/`.
-
-### Characters and the Vifta arms
-
-The character art (Johan and Moa, 18 expressions each) and the Vifta arms are generated from the PNGs and manifests in `art/sprites/` by `python3 tools/spritegen.py`. Each image is stored run-length coded (transparent, white or black pixels, about a quarter of the size of plain bitmaps), so faces cover what's under them; the icons and the battery are packed the same way by `python3 tools/packimages.py`. Every place in the UI draws a role (an expression at a size) for whoever was picked under *Vem väcker?*. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character, an expression or an arm set.
+The heads and hands (Johan and Moa) are in `art/pixel_v3/`, in black and white cells with a white edge; `python3 tools/pixel3gen.py` packs them run-length coded into `art/pixel3_gen.h`. Every screen draws whoever was picked under *Vem väcker?*. The drawings they were made from, with more expressions, are in `art/sprites/` and aren't built. [docs/sprites.md](docs/sprites.md) has the details, including how to add a character or an expression.
 
 ### Host tests
 

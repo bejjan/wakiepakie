@@ -3,7 +3,7 @@
 #include "app.h"
 #include "github_roots.h"
 
-#include <HTTPClient.h>
+#include "http_body.h"
 #include <Preferences.h>
 #include <Update.h>
 #include <WiFiClientSecure.h>
@@ -102,6 +102,7 @@ static void prepare(WiFiClientSecure &client, HTTPClient &http)
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); // GitHub redirects downloads to its file servers
     http.setUserAgent("wakiepakie/" FW_VERSION);
     http.setTimeout(15000);
+    http.useHTTP10(true); // see http_body.h
 }
 
 static void check()
@@ -124,11 +125,12 @@ static void check()
         fail(why);
         return;
     }
-    String json = http.getString();
+    String json;
+    bool all = httpBody(http, json);
     http.end();
 
     char size[16];
-    if (!jsonField(json, "version", newVersion, sizeof(newVersion)) || !jsonField(json, "url", binUrl, sizeof(binUrl)) ||
+    if (!all || !jsonField(json, "version", newVersion, sizeof(newVersion)) || !jsonField(json, "url", binUrl, sizeof(binUrl)) ||
         !jsonField(json, "sha256", binSha, sizeof(binSha)) || !jsonField(json, "size", size, sizeof(size)) ||
         strlen(binSha) != 64)
     {

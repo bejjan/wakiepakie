@@ -6,6 +6,9 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <time.h>
+#if __has_include(<esp_sntp.h>)
+#include <esp_sntp.h>
+#endif
 
 // Europe/Stockholm, with summer time.
 static const char *const TIME_ZONE = "CET-1CEST,M3.5.0,M10.5.0/3";
@@ -18,6 +21,29 @@ static unsigned long stateAt = 0;
 static bool keepUp = false, failed = false, changed = false, synced = false;
 static int lastRssi = -100;
 static uint32_t lastSync = 0;
+static String trySsid, tryPass; // typed in, and saved once it has worked
+
+// Whether the time server has answered since Wi-Fi joined. The ESP32's own time won't do: it's
+// right after the first answer, and then drifts while the clock naps.
+#if __has_include(<esp_sntp.h>)
+static volatile bool timeAnswered = false;
+static void onTime(struct timeval *)
+{
+    timeAnswered = true;
+}
+static void askTime()
+{
+    timeAnswered = false;
+    sntp_set_time_sync_notification_cb(onTime);
+    configTzTime(TIME_ZONE, "pool.ntp.org", "time.nist.gov");
+}
+#else
+static const bool timeAnswered = true;
+static void askTime()
+{
+    configTzTime(TIME_ZONE, "pool.ntp.org", "time.nist.gov");
+}
+#endif
 
 static const int MAX_SCANNED = 16;
 static String scanned[MAX_SCANNED];
@@ -35,6 +61,11 @@ static void setState(WifiState s)
     stateAt = millis();
     changed = true;
     Serial.printf("Wi-Fi: %s\n", NAMES[s]);
+}
+
+static void forgetTry()
+{
+    trySsid = tryPass = "";
 }
 
 static void radioOff()
@@ -119,8 +150,15 @@ static bool startScan()
 
 void wifiScanStart()
 {
-    if (scanning || state == WIFI_CONNECTING || state == WIFI_CONNECTED)
+    if (scanning)
         return;
+    if (state != WIFI_IDLE) // looking for another network than the one it's on, or is trying in vain
+    {
+        forgetTry();
+        keepUp = false;
+        radioOff();
+        setState(WIFI_IDLE);
+    }
     scanRetried = false;
     startScan();
 }
@@ -161,9 +199,7 @@ void wifiUseNetwork(const char *ssid, const char *pass)
 {
     radioOff();
     state = WIFI_IDLE;
-    store.putString("ssid", ssid);
-    hasCredentials = -1;
-    store.putString("pass", pass);
+    trySsid = ssid, tryPass = pass;
     Serial.println("Wi-Fi: network typed in on the clock"); // never the name or password
     wifiConnect(true);
 }
@@ -180,7 +216,7 @@ bool wifiTakeChange()
 void wifiConnect(bool keep)
 {
     keepUp = keepUp || keep;
-    if (showActive() || !wifiHasCredentials() || state == WIFI_CONNECTING ||
+    if (showActive() || !(wifiHasCredentials() || trySsid.length()) || state == WIFI_CONNECTING ||
         state == WIFI_CONNECTED)
         return;
     if (scanning)
@@ -189,7 +225,10 @@ void wifiConnect(bool keep)
     synced = false;
     WiFi.persistent(false); // the credentials live in our own Preferences only
     WiFi.mode(WIFI_STA);
-    WiFi.begin(store.getString("ssid", "").c_str(), store.getString("pass", "").c_str());
+    if (trySsid.length())
+        WiFi.begin(trySsid.c_str(), tryPass.c_str());
+    else
+        WiFi.begin(store.getString("ssid", "").c_str(), store.getString("pass", "").c_str());
     setState(WIFI_CONNECTING);
 }
 
@@ -234,6 +273,7 @@ static void collectScan(int n)
 
 void wifiForget()
 {
+    forgetTry();
     radioOff();
     store.remove("ssid");
     hasCredentials = -1;
@@ -266,6 +306,7 @@ void wifiTick()
     // Never during the wake-up show.
     if (showActive() && (state == WIFI_CONNECTING || state == WIFI_CONNECTED))
     {
+        forgetTry();
         radioOff();
         setState(WIFI_IDLE);
         return;
@@ -276,15 +317,23 @@ void wifiTick()
     case WIFI_CONNECTING:
         if (WiFi.status() == WL_CONNECTED)
         {
+            if (trySsid.length())
+            {
+                store.putString("ssid", trySsid);
+                store.putString("pass", tryPass);
+                hasCredentials = -1;
+                forgetTry();
+            }
             lastRssi = WiFi.RSSI();
             store.putInt("rssi", lastRssi);
-            configTzTime(TIME_ZONE, "pool.ntp.org", "time.nist.gov");
+            askTime();
             synced = false;
             setState(WIFI_CONNECTED);
         }
         else if (millis() - stateAt > CONNECT_TIMEOUT_MS)
         {
             failed = true;
+            forgetTry(); // the network that worked before stays
             radioOff();
             Serial.println("Wi-Fi: couldn't connect");
             setState(WIFI_IDLE);
@@ -301,7 +350,7 @@ void wifiTick()
         if (!synced)
         {
             time_t now = time(nullptr);
-            if (now > 1700000000) // NTP has answered
+            if (timeAnswered && now > 1700000000)
             {
                 if (clockAuto) // with the clock set by hand, Wi-Fi leaves it alone
                 {

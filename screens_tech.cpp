@@ -310,8 +310,11 @@ static int daysInMonth(int year, int month)
     return month == 2 && leap ? 29 : DAYS[month - 1];
 }
 
+static bool clockEdited = false;
+
 void clockEditBegin()
 {
+    clockEdited = false;
     display.rtc.getRtcData();
     edit.day = display.rtc.getDay();
     edit.month = constrain((int)display.rtc.getMonth(), 1, 12);
@@ -337,6 +340,7 @@ bool clockEditTarget(uint8_t id)
     default: edit.minute = wrap(edit.minute + d, 0, 59); break;
     }
     edit.day = min(edit.day, daysInMonth(edit.year, edit.month));
+    clockEdited = true;
     drawScreen(false);
     return true;
 }
@@ -532,7 +536,9 @@ void drawResetPage(bool full)
 
 static void resetTick()
 {
-    if (screen != SCR_RESET || !resetHoldStart)
+    if (screen != SCR_RESET)
+        resetHoldStart = 0; // the alarm came in between: the next hold starts from nothing
+    if (!resetHoldStart)
         return;
     unsigned long held = millis() - resetHoldStart;
     lastInteraction = millis();
@@ -1317,7 +1323,7 @@ void techTarget(uint8_t id)
         }
         else if (id == T_ALARM_DONE)
         {
-            if (!clockIsAuto())
+            if (!clockIsAuto() && clockEdited) // (just looking would set it back by the seconds)
                 clockEditSave();
             goTo(SCR_TECH);
         }

@@ -94,6 +94,9 @@ void showStart()
 {
     if (phase == PH_OFF)
         userVolume = audioGetVolume();
+    screen = SCR_SHOW;
+    thereminTick(); // if it was playing: it turns off the light and the sound as it ends
+    wifiRelease();  // if a Wi-Fi page was open
     display.rtc.getRtcData();
     startHour = display.rtc.getHour();
     startedAt = millis();
@@ -110,7 +113,6 @@ void showStart()
     audioSetVolume(min(userVolume, VOLUME_LOW)); // psst quietly (or not at all when the sound is off)
     audioPlay(PSST_BEEPS, sizeof(PSST_BEEPS) / sizeof(*PSST_BEEPS), true);
     Serial.println("Show: start");
-    screen = SCR_SHOW;
     enter(PH_PSST, true);
 }
 

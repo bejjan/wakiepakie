@@ -36,6 +36,8 @@
 //   Q autolight    the auto light's room reading and front light level
 //   Q soft ms      how long a note sounds at low volume (30), to try by ear; until a restart
 //   Q shake        pretend the clock was shaken (shake to snooze)
+//   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa")
+//   Q swings       there: print how much the clock moves, or stop doing that
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
 //   Q air log [start|stop|clear]  a row of the air every 15 minutes: print them, or see airlog.h
@@ -58,6 +60,7 @@
 #include "app.h"
 #include "screens.h"
 #include "games.h"
+#include "ask_game.h"
 #include "indoor.h"
 #include "pixel_panel.h"
 #include "sun.h"
@@ -885,6 +888,8 @@ void handleTap(uint16_t x, uint16_t y)
             showTarget(found ? found->id : T_NONE);
         return;
     }
+    if (!found && askBusy())
+        return;
     if (!found)
     {
         Serial.printf("Miss at X=%d Y=%d\n", x, y);
@@ -1171,6 +1176,16 @@ void handleSerial()
         else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
         {
             shakeSimulate(); // as if it had been shaken
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "swings", 6) == 0)
+        {
+            swingsPrint = !swingsPrint;
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "swing", 5) == 0)
+        {
+            swingSimulate(arg[5] ? atof(arg + 5) : 300);
             continue;
         }
         else if (cmd == 'Q' && strncasecmp(arg, "theremin", 8) == 0)

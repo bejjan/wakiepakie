@@ -195,6 +195,33 @@ void pxText(PxFont f, const char *s, float x, int y, uint8_t ink, PxAlign align)
     drawText(font(f), s, penFor(font(f), s, x, align), y, ink, false);
 }
 
+struct Extent
+{
+    int x0, y0, x1, y1;
+};
+
+static Extent extent(const FontData &f, const char *s) // of what's drawn, from the pen
+{
+    Extent e = {999, 999, -999, -999};
+    forText(f, s, 0, 0, [&e](int x, int y) {
+        e.x0 = min(e.x0, x), e.x1 = max(e.x1, x + 1), e.y0 = min(e.y0, y), e.y1 = max(e.y1, y + 1);
+    });
+    return e;
+}
+
+void pxTextSize(PxFont f, const char *s, int *w, int *h)
+{
+    const Extent e = extent(font(f), s);
+    *w = max(0, e.x1 - e.x0), *h = max(0, e.y1 - e.y0);
+}
+
+void pxTextLarge(PxFont f, const char *s, float cx, float cy, int zoom, uint8_t ink)
+{
+    const Extent e = extent(font(f), s);
+    const int left = fl(cx - (e.x1 - e.x0) * zoom / 2.0f + .5f), top = fl(cy - (e.y1 - e.y0) * zoom / 2.0f + .5f);
+    forText(font(f), s, 0, 0, [=](int x, int y) { pxRect(left + (x - e.x0) * zoom, top + (y - e.y0) * zoom, zoom, zoom, ink); });
+}
+
 void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color)
 {
     int x0 = cx - pxTextWidth(f, s) * zoom / 2, l, r;
@@ -319,6 +346,11 @@ void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
 void pxSpriteInPlace(PxSprite s, int dy, uint8_t black, uint8_t white)
 {
     pxSprite(s, SPRITES[s].x, SPRITES[s].y + dy, black, white);
+}
+
+void pxSpriteAside(PxSprite s, int dx, int dy)
+{
+    pxSprite(s, SPRITES[s].x + dx, SPRITES[s].y + dy);
 }
 
 int pxSpriteHeight(PxSprite s)

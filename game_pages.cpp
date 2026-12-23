@@ -717,26 +717,12 @@ static void sayInBall(const char *text)
     }
     for (const char *s = text; *s; s++)
         letters += (*s & 0xC0) != 0x80; // (UTF-8)
-    uint8_t *room = lines == 1 && letters <= 4 ? pxRoom() : nullptr, *canvas = pxCanvas;
-    if (room)
+    int w, h;
+    pxTextSize(PX_TITLE, text, &w, &h); // half its width and height, then
+    if (lines == 1 && letters <= 4 && hypotf(w, h) <= RADIUS - 6)
     {
-        memset(room, 255, PX_N * PX_N);
-        pxCanvas = room;
-        pxText(PX_TITLE, text, 20, 40, 0);
-        pxCanvas = canvas;
-        int x0 = PX_N, y0 = PX_N, x1 = 0, y1 = 0; // where it is
-        for (int i = 0; i < PX_N * PX_N; i++)
-            if (room[i] == 0)
-                x0 = min(x0, i % PX_N), x1 = max(x1, i % PX_N + 1), y0 = min(y0, i / PX_N), y1 = max(y1, i / PX_N + 1);
-        const int w = x1 - x0, h = y1 - y0; // half its width and height, then
-        if (hypotf(w, h) <= RADIUS - 6)
-        {
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    if (room[(y0 + y) * PX_N + x0 + x] == 0)
-                        pxRect(CX - w + 2 * x, TEXT_Y - h + 2 * y, 2, 2, 0);
-            return;
-        }
+        pxTextLarge(PX_TITLE, text, CX, TEXT_Y, 2, 0);
+        return;
     }
     for (PxFont f : {PX_TITLE, PX_LABEL})
     {
@@ -769,7 +755,35 @@ void pageAsk(int answer, int turn)
     pxSpriteInPlace(SP_ASK_HANDS);
     if (answered && ANSWERS[answer].stars)
         pxSpriteInPlace(pxNight ? SP_ASK_STARS_NIGHT : SP_ASK_STARS_DAY);
-    pxArea(48, 91, 104, 104, T_SPOT_0, true); // no pressed look: it goes dark at once
+    if (answered)
+        pxArea(48, 91, 104, 104, T_SPOT_0, true);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+}
+
+void pageAskShaking(int step, int side, int turn)
+{
+    static const int LEAN = 5; // of the head and the hat
+    static const PxSprite BALL[][ASK_TURNS] = {{SP_ASK_GROW_1_0, SP_ASK_GROW_1_1, SP_ASK_GROW_1_2},
+                                               {SP_ASK_GROW_2_0, SP_ASK_GROW_2_1, SP_ASK_GROW_2_2},
+                                               {SP_ASK_GROW_3_0, SP_ASK_GROW_3_1, SP_ASK_GROW_3_2},
+                                               {SP_ASK_GROW_4_0, SP_ASK_GROW_4_1, SP_ASK_GROW_4_2},
+                                               {SP_ASK_GROW_5_0, SP_ASK_GROW_5_1, SP_ASK_GROW_5_2},
+                                               {SP_ASK_BALL_DARK_0, SP_ASK_BALL_DARK_1, SP_ASK_BALL_DARK_2}};
+    static const PxSprite SPARKS[][2] = {{SP_ASK_SPARKS_2_LEFT, SP_ASK_SPARKS_2_RIGHT},
+                                         {SP_ASK_SPARKS_3_LEFT, SP_ASK_SPARKS_3_RIGHT},
+                                         {SP_ASK_SPARKS_4_LEFT, SP_ASK_SPARKS_4_RIGHT},
+                                         {SP_ASK_SPARKS_5_LEFT, SP_ASK_SPARKS_5_RIGHT},
+                                         {SP_ASK_SPARKS_6_LEFT, SP_ASK_SPARKS_6_RIGHT}};
+    const bool right = side > 0;
+    pxSpriteInPlace(SP_ASK_ROBE);
+    pxSpriteAside(step < 4 ? SP_ASK_HEAD_SURPRISED : SP_ASK_HEAD_SHOCKED, right ? LEAN : -LEAN, 0);
+    pxSpriteAside(SP_ASK_HAT, right ? LEAN : -LEAN, step < 4 ? 0 : -1);
+    pxSpriteInPlace(right ? SP_ASK_SWISH_LEFT : SP_ASK_SWISH_RIGHT, 0, pxInk()); // where it came from
+    pxSpriteInPlace(SP_ASK_BALL_LIGHT);
+    pxSpriteInPlace(BALL[step - 1][turn % ASK_TURNS]);
+    pxSpriteInPlace(SP_ASK_HANDS);
+    if (step > 1)
+        pxSpriteInPlace(SPARKS[step - 2][right], 0, pxInk());
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
 }
 

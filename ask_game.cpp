@@ -1,0 +1,168 @@
+#include "ask_game.h"
+
+#include "ask.h"
+#include "game_pages.h"
+#include "pixel_panel.h"
+#include "screens.h"
+#include "shake.h"
+#include "touch_catch.h"
+
+#include <mutex>
+
+static const unsigned long THINK_MS = 1500;
+static const unsigned long TURN_MS = 250; // between two pictures, at least (an update of the panel takes about as long)
+static const int ROLL_AFTER_MS = 200;     // from the last swing
+
+static int answer = ASK_WAITING, turn = 0;
+static unsigned long answerAt = 0; // 0: he isn't thinking
+static unsigned long turnAt = 0;
+static int shownStep = 0, shownSide = 0; // of the ball
+
+// The swings come from the sensor's task, and so do their sounds: the screen can take 0.3 s to change,
+// and they shouldn't wait for it.
+static std::mutex ballLock;
+static AskBall ball = {};
+static bool asking = false; // the swings count
+static Step slides[2][ASK_SLIDE], lastSound[ASK_SLIDE + ASK_ROLL_MAX]; // (one plays while the next is written)
+static int slideAt = 0;
+
+static unsigned long later(unsigned long ms) { return max(1UL, millis() + ms); }
+
+static bool due(unsigned long at) { return at && (long)(millis() - at) >= 0; }
+
+static void swung(int side, float speed)
+{
+    std::lock_guard<std::mutex> hold(ballLock);
+    const int full = ASK_STEPS * ASK_SWINGS, before = ball.swings;
+    if (!asking || before == full)
+        return;
+    askSwing(ball, millis(), side);
+    Serial.printf("Swing %d of %d: %s, %.0f degrees/s\n", ball.swings, full, side < 0 ? "left" : "right", speed);
+    slideAt = !slideAt;
+    const bool last = ball.swings == full;
+    Step *s = last ? lastSound : slides[slideAt];
+    int n = askSlide(s, ball.swings, side, speed);
+    if (last)
+        n += askRoll(s + n, ROLL_AFTER_MS - ASK_SLIDE * s[0].ms);
+    audioPlay(s, n, false);
+}
+
+static void hush() // only what's from here
+{
+    for (const Step *s : {slides[0], slides[1], lastSound})
+        if (audioPosition(s, nullptr, nullptr))
+            audioStop();
+}
+
+static AskBall ballNow()
+{
+    std::lock_guard<std::mutex> hold(ballLock);
+    askCalm(ball, millis());
+    return ball;
+}
+
+static void ask(bool on)
+{
+    std::lock_guard<std::mutex> hold(ballLock);
+    ball = {};
+    asking = on;
+}
+
+void askOpen()
+{
+    answer = ASK_WAITING, answerAt = 0;
+    shownStep = 0;
+    ask(true);
+    hush();
+}
+
+void askLeft()
+{
+    swingsWatch(nullptr); // (when this returns, none is on its way)
+    askOpen();
+}
+
+bool askBusy()
+{
+    return screen == SCR_ASK && (shownStep || answerAt);
+}
+
+void drawAsk()
+{
+    if (askBusy())
+        pxCounting(); // no full refresh in the middle of it
+    if (shownStep)
+        pageAskShaking(shownStep, shownSide, turn);
+    else
+        pageAsk(answer, turn);
+}
+
+void askTarget(uint8_t id)
+{
+    if (id == T_BACK)
+    {
+        goTo(SCR_APPS);
+        return;
+    }
+    askOpen(); // the ball, with an answer in it: she wants to ask something else
+    drawScreen(false);
+}
+
+void askTick()
+{
+    if (screen != SCR_ASK)
+        return;
+    swingsWatch(swung);
+    if (pxPressed) // one update at a time
+        return;
+    if (answerAt)
+    {
+        if (!due(answerAt) && !due(turnAt))
+            return;
+        const bool now = due(answerAt);
+        if (now)
+        {
+            answerAt = 0;
+            answer = askPick([](long n) -> long { return random(n); });
+        }
+        else
+        {
+            turn++;
+            turnAt = later(TURN_MS);
+            pxMoreSoon();
+        }
+        TouchCatch keep;
+        drawScreen(false);
+        int count;
+        const Step *sound = askAnswerSound(answer, &count);
+        if (now)
+            audioPlay(sound, count, false);
+        return;
+    }
+    if (answer != ASK_WAITING)
+        return;
+
+    // What's true right now: swings that came during the last update aren't drawn one by one.
+    const AskBall b = ballNow();
+    const int step = askStep(b);
+    const bool filled = step == ASK_STEPS && shownStep == ASK_STEPS;
+    if (!filled && step == shownStep && (!step || b.side == shownSide))
+        return;
+    if (step && !due(turnAt) && shownStep)
+        return;
+    lastInteraction = millis();
+    shownStep = step, shownSide = b.side;
+    turn++;
+    turnAt = later(TURN_MS);
+    if (filled)
+    {
+        shownStep = 0;
+        answer = ASK_THINKING;
+        answerAt = later(THINK_MS);
+        ask(false);
+    }
+    if (step)
+        pxMoreSoon();
+    TouchCatch keep;
+    drawScreen(false);
+}

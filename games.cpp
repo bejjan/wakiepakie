@@ -2,6 +2,7 @@
 
 #include "characters.h"
 #include "game_pages.h"
+#include "ask_game.h"
 #include "pixel_panel.h"
 #include "screens.h"
 #include "shake.h"
@@ -70,43 +71,6 @@ static void dressTap(int spot)
         dressed.face = FACE_HAPPY;
     }
     dressChanged = true;
-}
-
-// ---- "Fråga pappa" -------------------------------------------------------------------------------
-
-static const unsigned long THINK_MS = 1500;
-static const unsigned long SWIRL_MS = 250; // at least (an update of the panel takes about as long)
-static int answer = ASK_WAITING, swirl = 0;
-static unsigned long answerAt = 0; // 0: he isn't thinking
-static unsigned long turnAt = 0;
-
-static void askDad()
-{
-    if (answerAt)
-        return;
-    answer = ASK_THINKING, swirl = 0;
-    answerAt = later(THINK_MS), turnAt = later(SWIRL_MS);
-}
-
-// The next picture of the swirl, for as long as he's thinking, and then the answer.
-static void think()
-{
-    if (due(answerAt))
-    {
-        answerAt = 0;
-        answer = askPick([](long n) -> long { return random(n); });
-        shakeTake(); // one while he was thinking doesn't count
-    }
-    else if (due(turnAt))
-    {
-        turnAt = later(SWIRL_MS);
-        swirl++;
-        pxMoreSoon();
-    }
-    else
-        return;
-    TouchCatch keep;
-    drawScreen(false);
 }
 
 // ---- Memory --------------------------------------------------------------------------------------
@@ -474,11 +438,7 @@ void drawGame(bool full)
         pageBlocks(blocks, boardLevel + 1, chosen, block, shift, !blocksHelped);
     }
     else if (screen == SCR_ASK)
-    {
-        if (answerAt)
-            pxCounting(); // no full refresh in the middle of it
-        pageAsk(answer, swirl);
-    }
+        drawAsk();
     else
         drawWon();
     pxShow(full);
@@ -510,7 +470,7 @@ static void openGame(ScreenId s)
             newBoard();
     }
     else if (s == SCR_ASK)
-        answer = ASK_WAITING, answerAt = 0;
+        askOpen();
     goTo(s, true);
 }
 
@@ -537,6 +497,11 @@ void appsTarget(uint8_t id)
 
 void gameTarget(uint8_t id)
 {
+    if (screen == SCR_ASK)
+    {
+        askTarget(id);
+        return;
+    }
     int spot = id - T_SPOT_0;
     if (id == T_BACK)
     {
@@ -556,10 +521,8 @@ void gameTarget(uint8_t id)
         memoryTap(spot);
     else if (screen == SCR_SOLITAIRE)
         cardsTap(spot);
-    else if (screen == SCR_BLOCKS)
-        blocksTap(spot);
     else
-        askDad();
+        blocksTap(spot);
     drawHalfway();
     drawScreen(false);
     // From when it can be seen:
@@ -581,10 +544,11 @@ bool gameTakes(uint8_t id)
 
 void gamesTick()
 {
-    // Shaking the clock throws the dice, if shaking does anything at all. It always asks dad: the page
-    // itself says so.
+    askTick();
+
+    // Shaking the clock throws the dice, if shaking does anything at all.
     static bool watching = false;
-    bool watch = (screen == SCR_DRESS && shakeSnooze) || screen == SCR_ASK;
+    bool watch = screen == SCR_DRESS && shakeSnooze;
     if (watch != watching)
     {
         watching = watch;
@@ -592,17 +556,10 @@ void gamesTick()
         if (watch)
             shakeTake(); // an old one
     }
-    if (screen != SCR_ASK)
-        answerAt = 0;
-    if (answerAt)
-        think();
-    else if (watch && shakeTake())
+    if (watch && shakeTake())
     {
         lastInteraction = millis();
-        if (screen == SCR_ASK)
-            askDad();
-        else
-            throwDice();
+        throwDice();
         TouchCatch keep;
         drawScreen(false);
     }
@@ -678,6 +635,8 @@ void gamesLoad()
 
 void gameLeft()
 {
+    if (screen == SCR_ASK)
+        askLeft();
     if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged)
         return;
     Preferences p;

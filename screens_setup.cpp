@@ -19,12 +19,13 @@ bool isSetupScreen(ScreenId s)
 
 // Replayed from the developer tools: every step is shown, Wi-Fi too, even with a network saved.
 static bool rehearsing = false;
-static bool wildChosen = false; // until then no card is marked: it's the first time
+// Until one is picked, no card is marked: it's the first time.
+static bool characterChosen = false, wildChosen = false;
 
 void setupRehearse()
 {
     rehearsing = true;
-    wildChosen = false;
+    characterChosen = wildChosen = false;
 }
 
 bool setupRehearsing()
@@ -107,7 +108,7 @@ void drawSetupPage(bool full)
         break;
 
     case SCR_SETUP_CHARACTER: // O1b: "Vem väcker?"
-        drawCharacterCards(steps(1));
+        drawCharacterCards(steps(1), characterChosen);
         break;
 
     case SCR_SETUP_WIFI: // O2: "Ska vi använda Wi-Fi?" - yes (pick the network here), or no thanks
@@ -182,6 +183,7 @@ void setupTarget(uint8_t id)
         if (id >= T_CHAR_0 && id < T_CHAR_0 + CHARACTER_COUNT)
         {
             character = id - T_CHAR_0;
+            characterChosen = true;
             saveSettings();
             wifiInPath = !skipWifiStep();
             goToStep(wifiInPath ? SCR_SETUP_WIFI : SCR_SETUP_LOCATION);

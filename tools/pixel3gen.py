@@ -18,8 +18,10 @@ Inputs, all on the design's grid of 200 x 200 cells (a cell is 3 x 3 px on the p
                                   waves; setup.json: each one's place on the screen
     art/pixel_v3/show/*.png       the wake-up show (Update 86) and "JAG KOMMER!"; show.json: where
                                   each one goes on (the first of) its screens
-    art/pixel_v3/games/*.png      the games (Update 87): the figure to dress, the cards' faces and suits,
-                                  the heads for a win
+    art/pixel_v3/games/*.png      the games (Update 87): the heads and hats to dress up, the cards' faces
+                                  and suits, the heads for a win
+    art/pixel_v3/dress_up/        "Klä på" (Update 93): worn/, the body and each garment on it, and
+                                  wardrobe/, the small pictures; layout.json has their places
     art/pixel_v3/shelf/*.png      the app page (Update 89): the things on the shelf and the window in every
                                   weather (sunny_night: a clear night), in grays with alpha
     art/pixel_v3/wear/*.png       the clothes on the weather screen (Update 75), in grays with alpha
@@ -139,7 +141,8 @@ def head_place(im):
 def sprites(out):
     names, table, total = [], [], 0
     placed = {'cards': load('cards/cards.json'), 'setup': load('setup/setup.json'), 'show': load('show/show.json')}
-    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'games') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
+    dress = load('dress_up/layout.json')
+    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'games', 'dress_up/worn', 'dress_up/wardrobe') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
         name = os.path.basename(path)[:-4].upper()
         im = Image.open(path).convert('LA')
         x = y = 0
@@ -149,6 +152,12 @@ def sprites(out):
             name = {'cards': 'CARD_', 'setup': 'SETUP_', 'show': 'SHOW_'}[folder] + name
         if folder == 'games':
             name = 'GAME_' + name
+        if folder in ('worn', 'wardrobe'):
+            place = dress[folder].get(os.path.basename(path)[:-4], {'x': 0, 'y': 0}) # (the faces have none)
+            x, y = place['x'], place['y']
+            if folder == 'worn':
+                x, y = x + dress['middle_column'], y + dress['neck_row']
+            name = f'{folder.upper()}_{name}'
         if folder == 'heads':
             name = 'BIG_' + name
             box, x, y = head_place(im)

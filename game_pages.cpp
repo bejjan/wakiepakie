@@ -86,28 +86,32 @@ struct Hat
 };
 static const Hat HATS[] = {{SP_GAME_HAT_MOSSA, 22, 35}, {SP_GAME_HAT_KEPS, 22, 21}, {SP_GAME_HAT_KRONA, 22, 21},
                            {SP_GAME_HAT_PARTY, 15, 35}, {SP_GAME_HAT_TOMTE, 26, 17}};
-struct Cloth
+// What's on the body, in the order it's drawn: the first is innermost. Low shoes are under the trouser
+// legs, but trousers go down into the boots and the skirt lies over them.
+static const struct
 {
-    PxSprite picture;
-    int8_t y; // below the neck
+    Slot slot;
+    uint8_t worn;
+    PxSprite picture; // each has its place on the screen
+} LAYERS[] = {
+    {SLOT_SHOES, WORN_SKOR, SP_WORN_SKOR},          {SLOT_LEGS, WORN_BYXOR, SP_WORN_BYXOR},
+    {SLOT_LEGS, WORN_SHORTS, SP_WORN_SHORTS},       {SLOT_TOP, WORN_OVERALL, SP_WORN_OVERALL},
+    {SLOT_SHOES, WORN_KANGOR, SP_WORN_KANGOR},      {SLOT_SHOES, WORN_STOVLAR, SP_WORN_STOVLAR},
+    {SLOT_LEGS, WORN_KJOL, SP_WORN_KJOL},           {SLOT_TOP, WORN_T_SHIRT, SP_WORN_T_SHIRT},
+    {SLOT_TOP, WORN_TROJA, SP_WORN_TROJA},          {SLOT_TOP, WORN_JACKA, SP_WORN_JACKA},
+    {SLOT_TOP, WORN_REGNJACKA, SP_WORN_REGNJACKA},  {SLOT_MITTS, 1, SP_WORN_VANTAR},
+    {SLOT_SCARF, 1, SP_WORN_HALSDUK},
 };
-static const Cloth TOPS[] = {{SP_GAME_T_SHIRT, 2}, {SP_GAME_TROJA, 1}, {SP_GAME_JACKA, 1}, {SP_GAME_REGNJACKA, 1}, {SP_GAME_OVERALL, 3}};
-static const Cloth LEGS[] = {{SP_GAME_BYXOR, 38}, {SP_GAME_SHORTS, 35}, {SP_GAME_KJOL, 37}};
-static const Cloth SHOES[] = {{SP_GAME_GYMPASKOR, 74}, {SP_GAME_KANGOR, 62}, {SP_GAME_STOVLAR, 62}};
 
-// The figure is put together in pxRoom(), DOLL_W x DOLL_H cells of it, with nothing (or, later, the
-// outside) around it. At DOLL_M there is a margin for the white edge it gets at night.
-static const int DOLL_M = 2, DOLL_W = 128 + 2 * DOLL_M, DOLL_H = 168 + 2 * DOLL_M, MIDDLE = DOLL_M + 64;
+// The figure is put together in pxRoom(), where it is on the screen, with nothing (or, later, the
+// outside) around it. It has the columns from DOLL_X on, with a margin for its white edge at night.
+static const int DOLL_X = 125, DOLL_W = PX_N - DOLL_X, DOLL_H = PX_N, MIDDLE = 157, CHIN = 105;
 static const uint8_t NOTHING = 255, OUTSIDE = 254;
-
-static void wear(PxSprite s, int middle, int y)
-{
-    pxSprite(s, middle - pxSpriteWidth(s) / 2, y);
-}
 
 // The outside: the empty cells that can be reached from the corner.
 static void findOutside(uint8_t *room)
 {
+    room += DOLL_X;
     room[0] = OUTSIDE;
     for (bool more = true; more;)
     {
@@ -124,28 +128,28 @@ static void findOutside(uint8_t *room)
     }
 }
 
-// From pxRoom() to (x, y) on the canvas. At night with a white edge, a cell wide.
-static void layDoll(uint8_t *room, int x, int y)
+// From pxRoom() to the canvas. At night with a white edge, a cell wide.
+static void layDoll(uint8_t *room)
 {
     if (pxNight)
         findOutside(room);
-    for (int j = 0; j < DOLL_H; j++)
-        for (int i = 0; i < DOLL_W; i++)
+    for (int y = 0; y < DOLL_H; y++)
+        for (int x = DOLL_X; x < PX_N; x++)
         {
-            uint8_t v = room[j * PX_N + i];
+            uint8_t v = room[y * PX_N + x];
             if (v > 7)
             {
                 if (!pxNight)
                     continue;
                 bool edge = false;
-                for (int b = max(0, j - 1); b <= min(DOLL_H - 1, j + 1); b++)
-                    for (int a = max(0, i - 1); a <= min(DOLL_W - 1, i + 1); a++)
+                for (int b = max(0, y - 1); b <= min(DOLL_H - 1, y + 1); b++)
+                    for (int a = max(DOLL_X, x - 1); a <= min(PX_N - 1, x + 1); a++)
                         edge = edge || room[b * PX_N + a] != OUTSIDE;
                 if (!edge)
                     continue;
                 v = 7;
             }
-            pxRect(x + i, y + j, 1, 1, v);
+            pxCanvas[y * PX_N + x] = v;
         }
 }
 
@@ -154,12 +158,13 @@ static void drawDoll(const DressPage &p)
     uint8_t *room = pxRoom(), *canvas = pxCanvas;
     if (!room)
         return;
-    auto start = [&] { memset(room, NOTHING, PX_N * PX_N); pxCanvas = room; };
-    const Hat *hat = p.worn[SLOT_HAT] ? &HATS[p.worn[SLOT_HAT] - 1] : nullptr;
+    const uint8_t *worn = p.outfit.worn;
+    const Hat *hat = worn[SLOT_HAT] ? &HATS[worn[SLOT_HAT] - 1] : nullptr;
+    pxCanvas = room;
     int hatTop[80]; // its first row in each column
     if (hat)
     {
-        start();
+        memset(room, NOTHING, PX_N * PX_N);
         pxSprite(hat->picture, 0, 0);
         for (int i = 0; i < pxSpriteWidth(hat->picture); i++)
         {
@@ -169,73 +174,109 @@ static void drawDoll(const DressPage &p)
         }
     }
 
-    start();
-    PxSprite head = DRESS_HEAD[p.character][p.face];
-    const int top = p.worn[SLOT_TOP], legs = p.worn[SLOT_LEGS], shoes = p.worn[SLOT_SHOES], extra = p.worn[SLOT_EXTRA];
-    const int headWidth = pxSpriteWidth(head), headHeight = pxSpriteHeight(head), neck = DOLL_M + headHeight - 4;
-    const int BODY = pxSpriteWidth(SP_GAME_BODY);
-    wear(SP_GAME_BODY, MIDDLE, neck);
-    if (legs == WORN_BYXOR || top == WORN_OVERALL) // they hide its legs
-        pxRect(MIDDLE - BODY / 2, neck + 48, BODY, 26, NOTHING);
-    if (shoes == WORN_KANGOR || shoes == WORN_STOVLAR) // and these its feet
-        pxRect(MIDDLE - BODY / 2, neck + 64, BODY, 28, NOTHING);
-    if (legs && top != WORN_OVERALL)
-        wear(LEGS[legs - 1].picture, MIDDLE, neck + LEGS[legs - 1].y);
-    if (shoes)
-        wear(SHOES[shoes - 1].picture, MIDDLE, neck + SHOES[shoes - 1].y);
-    if (top)
-        wear(TOPS[top - 1].picture, MIDDLE, neck + TOPS[top - 1].y);
-    if (extra == WORN_HALSDUK)
-        wear(SP_GAME_HALSDUK, MIDDLE, neck - 2);
-    if (extra == WORN_VANTAR)
-    {
-        wear(SP_GAME_VANTE_LEFT, MIDDLE - 21, neck + 33);
-        wear(SP_GAME_VANTE_RIGHT, MIDDLE + 21, neck + 33);
-    }
-    const int headX = MIDDLE - headWidth / 2;
-    pxSprite(head, headX, DOLL_M);
-    if (extra == WORN_SOLGLASOGON)
-        wear(SP_GAME_SOLGLASOGON, headX + headWidth / 2 - (p.character ? 2 : 0), DOLL_M + headHeight * (p.character ? 40 : 42) / 100);
+    memset(room, NOTHING, PX_N * PX_N);
+    // The body without what would show beside the clothes: its shorts, and its feet.
+    static const PxSprite BODY[2][2] = {{SP_WORN_BODY, SP_WORN_BODY_SHOD}, {SP_WORN_BODY_COVERED, SP_WORN_BODY_COVERED_SHOD}};
+    pxSpriteInPlace(BODY[worn[SLOT_LEGS] || worn[SLOT_TOP] == WORN_OVERALL][worn[SLOT_SHOES] != 0]);
+    for (const auto &l : LAYERS)
+        if (worn[l.slot] == l.worn)
+            pxSpriteInPlace(l.picture);
 
-    int low = DOLL_H - 1; // the lowest row with something in it: it stands on row 189
-    auto empty = [&](int row) {
-        for (int i = 0; i < DOLL_W; i++)
-            if (room[row * PX_N + i] != NOTHING)
-                return false;
-        return true;
-    };
-    while (low > 0 && empty(low))
-        low--;
-    int y = 189 - low, hatX = hat ? MIDDLE - hat->middle : 0;
-    int hatY = hat ? max(9, y + DOLL_M + headHeight * 3 / 10 - hat->brow) : 0;
-    if (hat && p.worn[SLOT_HAT] != WORN_PARTY) // no hair above it
-        for (int i = 0; i < pxSpriteWidth(hat->picture); i++)
-            if (hatTop[i] < pxSpriteHeight(hat->picture))
-                pxRect(hatX + i, 0, 1, hatY - y + hatTop[i], NOTHING);
-    const int X = 100 - MIDDLE;
-    pxCanvas = canvas;
-    layDoll(room, X, y);
+    // Moa laughs with a tilt, and sunglasses don't.
+    const bool glasses = worn[SLOT_GLASSES], moa = p.character == CHAR_MOA;
+    PxSprite head = DRESS_HEAD[p.character][glasses && moa ? FACE_HAPPY : p.face];
+    const int height = pxSpriteHeight(head), headY = CHIN - height;
+    pxSprite(head, MIDDLE - pxSpriteWidth(head) / 2, headY);
+    if (glasses)
+        pxSprite(SP_GAME_SOLGLASOGON, MIDDLE - pxSpriteWidth(SP_GAME_SOLGLASOGON) / 2 - (moa ? 2 : 0),
+                 headY + height * (moa ? 40 : 42) / 100);
     if (hat)
     {
-        start();
-        pxSprite(hat->picture, DOLL_M, DOLL_M);
-        pxCanvas = canvas;
-        layDoll(room, X + hatX - DOLL_M, hatY - DOLL_M);
+        const int x = MIDDLE - hat->middle, y = max(9, headY + height * 3 / 10 - hat->brow);
+        if (worn[SLOT_HAT] != WORN_PARTY) // no hair above it
+            for (int i = 0; i < pxSpriteWidth(hat->picture); i++)
+                if (hatTop[i] < pxSpriteHeight(hat->picture))
+                    pxRect(x + i, 0, 1, y + hatTop[i], NOTHING);
+        pxSprite(hat->picture, x, y);
+    }
+    pxCanvas = canvas;
+    layDoll(room);
+}
+
+const Garment WARDROBE[GARMENTS_THERE] = {
+    {SLOT_HAT, WORN_MOSSA},   {SLOT_HAT, WORN_KEPS},     {SLOT_HAT, WORN_KRONA},     {SLOT_HAT, WORN_TOMTE},
+    {SLOT_HAT, WORN_PARTY},   {SLOT_GLASSES, 1},         {SLOT_SCARF, 1},            {SLOT_MITTS, 1},
+    {SLOT_TOP, WORN_T_SHIRT}, {SLOT_TOP, WORN_TROJA},    {SLOT_TOP, WORN_JACKA},     {SLOT_TOP, WORN_REGNJACKA},
+    {SLOT_TOP, WORN_OVERALL}, {SLOT_LEGS, WORN_BYXOR},   {SLOT_LEGS, WORN_SHORTS},   {SLOT_LEGS, WORN_KJOL},
+    {SLOT_SHOES, WORN_SKOR},  {SLOT_SHOES, WORN_KANGOR}, {SLOT_SHOES, WORN_STOVLAR},
+};
+
+static const int WARDROBE_X = 9, WARDROBE_Y = 39, COMPARTMENT_W = 28, COMPARTMENT_H = 30, COLUMNS = 4, ROWS = 5;
+
+int wardrobeAt(int x, int y)
+{
+    return constrain((y - WARDROBE_Y - 1) / COMPARTMENT_H, 0, ROWS - 1) * COLUMNS +
+           constrain((x - WARDROBE_X - 1) / COMPARTMENT_W, 0, COLUMNS - 1);
+}
+
+// Four by five compartments, with rails for what hangs. What's worn has its compartment turned. There's
+// no pressed look: a tap turns it at once.
+static void drawWardrobe(const Outfit &o)
+{
+    // For white compartments, and with a light edge for black ones.
+    static const PxSprite PICTURES[GARMENTS_THERE][2] = {
+        {SP_WARDROBE_MOSSA, SP_WARDROBE_MOSSA_RIM},         {SP_WARDROBE_KEPS, SP_WARDROBE_KEPS_RIM},
+        {SP_WARDROBE_KRONA, SP_WARDROBE_KRONA_RIM},         {SP_WARDROBE_TOMTE, SP_WARDROBE_TOMTE_RIM},
+        {SP_WARDROBE_PARTY, SP_WARDROBE_PARTY_RIM},         {SP_WARDROBE_SOLGLASOGON, SP_WARDROBE_SOLGLASOGON_RIM},
+        {SP_WARDROBE_HALSDUK, SP_WARDROBE_HALSDUK_RIM},     {SP_WARDROBE_VANTAR, SP_WARDROBE_VANTAR_RIM},
+        {SP_WARDROBE_T_SHIRT, SP_WARDROBE_T_SHIRT_RIM},     {SP_WARDROBE_TROJA, SP_WARDROBE_TROJA_RIM},
+        {SP_WARDROBE_JACKA, SP_WARDROBE_JACKA_RIM},         {SP_WARDROBE_REGNJACKA, SP_WARDROBE_REGNJACKA_RIM},
+        {SP_WARDROBE_OVERALL, SP_WARDROBE_OVERALL_RIM},     {SP_WARDROBE_BYXOR, SP_WARDROBE_BYXOR_RIM},
+        {SP_WARDROBE_SHORTS, SP_WARDROBE_SHORTS_RIM},       {SP_WARDROBE_KJOL, SP_WARDROBE_KJOL_RIM},
+        {SP_WARDROBE_SKOR, SP_WARDROBE_SKOR_RIM},           {SP_WARDROBE_KANGOR, SP_WARDROBE_KANGOR_RIM},
+        {SP_WARDROBE_STOVLAR, SP_WARDROBE_STOVLAR_RIM},
+    };
+    const int X = WARDROBE_X, Y = WARDROBE_Y, W = COMPARTMENT_W, H = COMPARTMENT_H;
+    pxRect(X, Y, COLUMNS * W + 2, ROWS * H + 2, pxInk());
+    pxRect(X + 2, Y + 2, COLUMNS * W - 2, ROWS * H - 2, paper());
+    for (int row = 1; row < ROWS; row++)
+        pxRect(X + 2, Y + row * H - 1, COLUMNS * W - 2, 2, pxInk());
+    pxArea(X + 1, Y + 1, COLUMNS * W, (ROWS - 1) * H, T_SPOT_0 + SPOT_WARDROBE, true);
+    pxArea(X + 1, Y + 1 + (ROWS - 1) * H, (COLUMNS - 1) * W, H, T_SPOT_0 + SPOT_WARDROBE, true); // beside the dice
+    for (int i = 0; i <= GARMENTS_THERE; i++)
+    {
+        const int row = i / COLUMNS, x = X + 1 + i % COLUMNS * W, y = Y + 1 + row * H;
+        if (i == GARMENTS_THERE)
+        {
+            pxIconButton(x + 1, y + 1, 26, 26, IC_DICE, T_SPOT_0 + SPOT_DRESS_DICE, PX_LIGHT, true);
+            break;
+        }
+        const bool worn = o.worn[WARDROBE[i].slot] == WARDROBE[i].worn, dark = worn != pxNight, hangs = row == 2 || row == 3;
+        if (hangs)
+            pxRect(max(x, X + 2), y + 3, min(W, X + COLUMNS * W - max(x, X + 2)), 1, pxInk());
+        if (worn)
+            pxBox(x + 1, y + 1, W - 2, H - 2, pxInk());
+        const PxSprite picture = PICTURES[i][dark];
+        if (hangs)
+            pxRect(x + W / 2 - 1, y + 2, 2, max(pxSpriteTop(picture) - y - 1, 2), dark ? 7 : 0);
+        pxSpriteInPlace(picture);
     }
 }
 
 void pageDress(const DressPage &p)
 {
+    static const PxSprite HEADS[CHARACTER_COUNT][2] = {{SP_WARDROBE_HEAD_DAD, SP_WARDROBE_HEAD_DAD_RIM},
+                                                       {SP_WARDROBE_HEAD_MOA, SP_WARDROBE_HEAD_MOA_RIM}};
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
-    pxIconButton(164, 10, 26, 26, IC_DICE, T_SPOT_0 + SPOT_DRESS_DICE, PX_DARK, true);
-    pxArea(51, 0, 99, 115, T_SPOT_0 + SPOT_DRESS_FACE, true);
-    drawDoll(p);
-    for (int i = 0; i < SLOT_COUNT; i++)
+    drawWardrobe(p.outfit);
+    for (int i = 0; i < CHARACTER_COUNT; i++)
     {
-        int y = 39 + i * 30 + (i ? 1 : 0);
-        pxIconButton(10, y, 26, 30, IC_BACK, T_SPOT_0 + i, PX_LIGHT, true);
-        pxIconButton(164, y, 26, 30, IC_FORWARD, T_SPOT_0 + SPOT_DRESS_NEXT + i, PX_LIGHT, true);
+        const int x = 67 + i * 29;
+        PxFace f = pxButton(x, 10, 27, 26, i == p.character ? PX_CHOSEN : PX_LIGHT, T_SPOT_0 + SPOT_DRESS_FACE + i, true);
+        PxSprite head = HEADS[i][f.ink == 7];
+        pxSprite(head, x + 13 - pxSpriteWidth(head) / 2 + (f.ink == 0), (int)(pxMid(10, 26, f.d) - pxSpriteHeight(head) / 2.0f));
     }
+    drawDoll(p);
 }
 
 // ---- L2: Memory ----------------------------------------------------------------------------------

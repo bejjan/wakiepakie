@@ -100,9 +100,10 @@ void pageSolitaire(const SolitairePage &p);
 int solitaireAt(const Solitaire &s, int x, int y, int *card, int *strip);
 
 // ---- L4: "Klossar" -------------------------------------------------------------------------------
-const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2;
+const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2, SPOT_OUT = 3, SPOT_HELP_OK = 4;
 // level from 1; the blocks: -1 for none. shift: how far (in cells) the pressed one is from its place.
-void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0);
+// help: what it's all about, on top, the first time.
+void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0, bool help = false);
 const int BLOCK_SQUARE = 25; // in cells
 void blocksCell(int x, int y, int *column, int *row);    // the square at (or nearest to) a cell
 

@@ -163,6 +163,9 @@ enum Lang : uint8_t
     X(CARDS_WON, "DU VANN!", "YOU WIN!")                                                                            \
     X(CARDS_ALL, "alla 52 korten", "all 52 cards")                                                                  \
     X(BLOCKS_LEVEL, "Nivå %d", "Level %d")                                                                          \
+    X(BLOCKS_EXIT, "UT", "OUT")                                                                                     \
+    X(BLOCKS_HELP, "Hjälp mig ut!", "Help me out!")                                                                 \
+    X(BLOCKS_OKAY, "Okej!", "Okay!")                                                                                \
     X(BLOCKS_WON, "UTE!", "OUT!")                                                                                   \
     X(BLOCKS_DONE, "nivå %d klar", "level %d done")                                                                 \
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \

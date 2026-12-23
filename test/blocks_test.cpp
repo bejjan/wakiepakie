@@ -29,7 +29,7 @@ static int fewest(const Blocks &start)
             if (blocksSolved(b))
                 return moves;
             for (int i = 0; i < b.count; i++)
-                for (int to = 0; to < BLOCKS_SIDE; to++)
+                for (int to = 0; to <= BLOCKS_SIDE; to++) // (the last one is outside)
                 {
                     Blocks n = b;
                     n.slidCount = 0;
@@ -61,13 +61,15 @@ int main()
     // "..C..." "..C.F." "..AAF." "......" "DD...B" "..EE.B"
     blocksStart(b, 0);
     int first, last;
+    assert(!blocksWayOut(b) && !blockSlide(b, 0, BLOCKS_SIDE, 2) && !blockSlide(b, 5, 4, BLOCKS_SIDE));
     blockReach(b, 0, &first, &last);
     assert(first == 0 && last == 3 && blockAt(b, 4, 2) == 5 && blockAt(b, 0, 0) == -1);
     assert(!blockSlide(b, 0, 4, 2) && !blockSlide(b, 0, 1, 1) && !blockSlide(b, 0, 2, 2)); // taken, another row, itself
     assert(blockSlide(b, 5, 4, 5) && b.block[5].y == 4); // down: its lower end comes there
     assert(blockSlide(b, 0, 4, 2) && b.block[0].x == 3 && blockSlide(b, 0, 0, 2) && b.block[0].x == 0);
-    assert(blockSlide(b, 0, 5, 2) && blocksSolved(b));
-    assert(blocksUndo(b) && b.block[0].x == 0 && blocksUndo(b) && blocksUndo(b) && b.block[0].x == 2);
+    assert(blocksWayOut(b) && blockSlide(b, 0, 5, 2) && b.block[0].x == 4 && !blocksSolved(b)); // at the door isn't out
+    assert(blocksUndo(b) && blockSlide(b, 0, BLOCKS_SIDE, 2) && b.block[0].x == 5 && blocksSolved(b));
+    assert(blocksUndo(b) && !blocksSolved(b) && b.block[0].x == 0 && blocksUndo(b) && blocksUndo(b) && b.block[0].x == 2);
     assert(blocksUndo(b) && b.block[5].y == 1 && !blocksUndo(b));
     for (int i = 0; i < BLOCKS_UNDO_MAX + 10; i++) // the latest are remembered
         assert(blockSlide(b, 0, i % 2 ? 3 : 0, 2));

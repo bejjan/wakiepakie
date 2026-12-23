@@ -76,6 +76,7 @@ enum PxIcon : uint8_t
     IC_UNDO,
     IC_BULB,
     IC_CARDS,
+    IC_RESTART,
     IC_COUNT
 };
 

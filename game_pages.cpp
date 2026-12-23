@@ -559,18 +559,67 @@ void blocksCell(int x, int y, int *column, int *row)
     *row = constrain((y - BOARD_Y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
 }
 
-void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift)
+static void drawBlock(int x, int y, const Block &k, bool smiling, bool down, bool framed)
+{
+    const int w = (k.across ? k.length : 1) * SQUARE - 1, h = (k.across ? 1 : k.length) * SQUARE - 1;
+    PxFace f = pxKey(x, y, w, h, down, smiling ? PX_DARK : PX_LIGHT);
+    if (smiling)
+        pxIcon(IC_FACE, x + w / 2.0f, pxMid(y, h, f.d), f.ink);
+    for (int n = 0; !smiling && n < h - 8; n++) // the grain of the wood
+        for (int m = 0; m < w - 6; m++)
+            if (k.across ? n % 5 == 2 && (m + n * 3) % 13 < 9 : m % 5 == 2 && (n + m * 3) % 13 < 9)
+                pxRect(x + 3 + m, y + 3 + n + f.d, 1, 1, f.ink);
+    if (framed) // an outline in the gap around it and just inside, over none of the others
+    {
+        pxFrame(x - 1, y - 1, w + 2, h + 2, 2, 1, 2, pxInk());
+        pxFrame(x, y, w, h, 2, 2, 1, f.ink);
+    }
+}
+
+static void drawExitSign(int x, int y)
+{
+    pxRect(x, y, 24, 16, pxInk());
+    pxTextMid(PX_LABEL, tr(S_BLOCKS_EXIT), x + 12.5f, y + 8, paper());
+}
+
+// Outside the door: his place there, dashed until the way is free. Then it's a button.
+static void drawWayOut(int x, int y, bool free, bool on)
+{
+    const int W = 24, H = SQUARE - 3;
+    const uint8_t id = on ? T_SPOT_0 + SPOT_OUT : 0;
+    if (free || (id && pxPressed == id))
+    {
+        PxFace f = pxButton(x, y, W, H, PX_DARK, id, true);
+        pxIcon(IC_FORWARD, x + W / 2, pxMid(y, H, f.d), f.ink);
+    }
+    else
+    {
+        for (int j = 0; j < H; j++)
+            for (int i = 0; i < W; i++)
+            {
+                const bool side = i == 0 || i == W - 1, end = j == 0 || j == H - 1;
+                if (side != end && (i + j) / 2 % 2 == 0)
+                    pxRect(x + i, y + j, 1, 1, pxInk());
+            }
+        pxIcon(IC_FACE, x + W / 2, y + H / 2.0f, pxInk());
+    }
+    if (on) // more than what's seen
+        pxArea(x - 2, y - 4, PX_N - x + 2, H + 8, id, true);
+}
+
+void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, bool help)
 {
     const uint8_t ink = pxInk();
-    const int X = BOARD_X + 2, Y = BOARD_Y + 2;
+    const int X = BOARD_X + 2, Y = BOARD_Y + 2, OUT_X = BOARD_X + BOARD, OUT_Y = Y + 2 * SQUARE;
     pxHeader(tr(S_APPS_BLOCKS), T_BACK);
     char text[24];
     snprintf(text, sizeof(text), tr(S_BLOCKS_LEVEL), level);
     pxText(PX_LABEL, text, 188, 28, ink, PX_RIGHT);
     pxBox(BOARD_X, BOARD_Y, BOARD, BOARD, ink, 2);
     pxRect(X, Y, BOARD - 4, BOARD - 4, paper());
-    pxRect(BOARD_X + BOARD - 2, Y + 2 * SQUARE + 1, 2, SQUARE - 3, paper()); // the way out
-    pxArea(BOARD_X, BOARD_Y, BOARD, BOARD, T_SPOT_0 + SPOT_BOARD, true);
+    pxRect(OUT_X - 2, OUT_Y + 1, 2, SQUARE - 3, paper()); // the door
+    if (!help)
+        pxArea(BOARD_X, BOARD_Y, BOARD, BOARD, T_SPOT_0 + SPOT_BOARD, true);
     for (int j = 0; j < BLOCKS_SIDE; j++)
         for (int i = 0; i < BLOCKS_SIDE; i++)
             pxRect(X + i * SQUARE + 11, Y + j * SQUARE + 11, 2, 2, ink);
@@ -579,7 +628,7 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift)
         const Block &k = b.block[chosen];
         int first, last;
         blockReach(b, chosen, &first, &last);
-        for (int n = first; n <= last; n++)
+        for (int n = first; n <= last && n < BLOCKS_SIDE; n++)
         {
             int at = k.across ? k.x : k.y;
             if (n >= at && n < at + k.length)
@@ -589,29 +638,39 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift)
             pxBox(x + 2, y + 2, 8, 8, paper(), 1);
         }
     }
-    for (int i = 0; i < b.count; i++)
-    {
+    const Block &smiling = b.block[0];
+    const bool out = blocksSolved(b), free = !out && blocksWayOut(b);
+    const bool stopped = !out && !free && pxPressed == T_SPOT_0 + SPOT_OUT; // those in the way show themselves
+    auto draw = [&](int i) {
         const Block &k = b.block[i];
-        int x = X + k.x * SQUARE, y = Y + k.y * SQUARE;
-        if (i == pressed)
-            (k.across ? x : y) += shift;
-        int w = (k.across ? k.length : 1) * SQUARE - 1, h = (k.across ? 1 : k.length) * SQUARE - 1;
-        PxFace f = pxKey(x, y, w, h, i == chosen, i ? PX_LIGHT : PX_DARK);
-        if (!i)
-            pxIcon(IC_FACE, x + w / 2.0f, pxMid(y, h, f.d), f.ink);
-        for (int n = 0; i && n < h - 8; n++) // the grain of the wood
-            for (int m = 0; m < w - 6; m++)
-                if (k.across ? n % 5 == 2 && (m + n * 3) % 13 < 9 : m % 5 == 2 && (n + m * 3) % 13 < 9)
-                    pxRect(x + 3 + m, y + 3 + n + f.d, 1, 1, f.ink);
-        if (i == pressed) // an outline in the gap around it and just inside, over none of the others
-        {
-            pxFrame(x - 1, y - 1, w + 2, h + 2, 2, 1, 2, ink);
-            pxFrame(x, y, w, h, 2, 2, 1, f.ink);
-        }
-    }
-    pxIcon(IC_FORWARD, BOARD_X + BOARD + 3, Y + 2 * SQUARE + 12, ink);
-    pxIconButton(166, 130, 24, 28, IC_UNDO, T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);
-    pxIconButton(166, 161, 24, 29, IC_RESET, T_SPOT_0 + SPOT_AGAIN, PX_LIGHT, true);
+        const int along = i == pressed ? shift : 0;
+        const bool inTheWay = stopped && i && k.x >= smiling.x + smiling.length &&
+                              (k.across ? k.y == smiling.y : k.y <= smiling.y && k.y + k.length > smiling.y);
+        drawBlock(X + k.x * SQUARE + (k.across ? along : 0), Y + k.y * SQUARE + (k.across ? 0 : along), k, i == 0,
+                  i == chosen || inTheWay, i == pressed || inTheWay);
+    };
+    for (int i = out; i < b.count; i++)
+        draw(i);
+    for (int y : {OUT_Y - 2, OUT_Y + SQUARE - 1}) // the passage
+        pxRect(OUT_X - 1, y, 28, 2, ink);
+    drawExitSign(OUT_X + 2, OUT_Y - 20);
+    if (out)
+        draw(0); // on his way through
+    else
+        drawWayOut(OUT_X + 2, OUT_Y + 1, free, !help);
+    pxIconButton(166, 130, 24, 28, IC_UNDO, help ? 0 : T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);
+    pxIconButton(166, 161, 24, 29, IC_RESTART, help ? 0 : T_SPOT_0 + SPOT_AGAIN, PX_LIGHT, true);
+    if (!help)
+        return;
+    pxBox(14, 48, 172, 104, paper(), 5);
+    pxBox(16, 50, 168, 100, ink, 4);
+    pxBox(18, 52, 164, 96, paper(), 3);
+    drawBlock(48, 60, {0, 0, 2, true}, true, false, false);
+    pxIcon(IC_FORWARD, 107, 71, ink);
+    drawExitSign(118, 62);
+    pxText(PX_TITLE, tr(S_BLOCKS_HELP), 100, 103, ink, PX_CENTER);
+    PxFace f = pxButton(22, 114, 156, 28, PX_DARK, T_SPOT_0 + SPOT_HELP_OK, true);
+    pxTextMid(PX_TITLE, tr(S_BLOCKS_OKAY), 100, pxMid(114, 28, f.d), f.ink);
 }
 
 // ---- L5: "Fråga pappa" ---------------------------------------------------------------------------

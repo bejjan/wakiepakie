@@ -339,6 +339,7 @@ static Blocks blocks;
 static uint8_t level = 0;      // the one to play next, from 0
 static uint8_t boardLevel = 0; // the one on the board
 static bool blocksReady = false, levelChanged = false;
+static bool blocksHelped = false, helpChanged = false; // what it's about has been shown, once
 static int chosen = -1;
 static int pressedBlock = -1; // under the finger, or the one that slid there
 static int slidFrom = 0;      // its x or y before
@@ -361,6 +362,8 @@ static void blocksTap(int spot)
 {
     if (spot == SPOT_AGAIN)
         newBoard();
+    else if (spot == SPOT_HELP_OK)
+        blocksHelped = helpChanged = true;
     else if (spot == SPOT_BLOCK_UNDO)
     {
         if (blocksUndo(blocks))
@@ -368,8 +371,15 @@ static void blocksTap(int spot)
     }
     else
     {
-        int x, y;
-        blocksCell(tapX / 3, tapY / 3, &x, &y);
+        int x = BLOCKS_SIDE, y = blocks.block[0].y; // outside the door
+        if (spot == SPOT_OUT)
+        {
+            if (!blocksWayOut(blocks))
+                return; // (the page shows what's in the way)
+            chosen = 0;
+        }
+        else
+            blocksCell(tapX / 3, tapY / 3, &x, &y);
         pressedBlock = blockAt(blocks, x, y);
         if (chosen >= 0)
             slidFrom = blockAlong(chosen);
@@ -458,8 +468,10 @@ void drawGame(bool full)
     {
         if (!blocksReady)
             newBoard();
-        int shift = pressed && halfway ? (slidFrom - blockAlong(pressedBlock)) * BLOCK_SQUARE / 2 : 0;
-        pageBlocks(blocks, boardLevel + 1, chosen, pressed ? pressedBlock : -1, shift);
+        const bool leaving = pxPressed == T_SPOT_0 + SPOT_OUT && blocksSolved(blocks);
+        const int block = pressed || leaving ? pressedBlock : -1;
+        const int shift = block >= 0 && halfway ? (slidFrom - blockAlong(block)) * BLOCK_SQUARE / 2 : 0;
+        pageBlocks(blocks, boardLevel + 1, chosen, block, shift, !blocksHelped);
     }
     else if (screen == SCR_ASK)
     {
@@ -657,6 +669,7 @@ void gamesLoad()
     if (worn && outfitUnpack(dressed.outfit, saved + 1, worn - 1))
         dressed.character = saved[0] % CHARACTER_COUNT;
     level = p.getUChar("level", 0) % blocksLevels();
+    blocksHelped = p.getBool("blocksHelp", false);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -665,7 +678,7 @@ void gamesLoad()
 
 void gameLeft()
 {
-    if (!dressChanged && !levelChanged && !cardsChanged)
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged)
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -682,8 +695,10 @@ void gameLeft()
     }
     if (levelChanged)
         p.putUChar("level", level);
+    if (helpChanged)
+        p.putBool("blocksHelp", true);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
-    dressChanged = levelChanged = cardsChanged = false;
+    dressChanged = levelChanged = helpChanged = cardsChanged = false;
     p.end();
 }

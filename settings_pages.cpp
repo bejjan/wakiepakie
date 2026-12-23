@@ -357,20 +357,16 @@ void pageUpdate(const UpdatePage &p)
 void pageCities(const CityRow *rows, int count, int chosen)
 {
     pxHeader(tr(S_TECH_LOCATION), T_BACK);
-    int name = 0, sun = 0;
-    for (int i = 0; i < count; i++)
-    {
-        name = max(name, pxTextWidth(PX_LABEL, rows[i].name));
-        sun = max(sun, pxTextWidth(PX_LABEL, rows[i].sun));
-    }
+    int widest = pxTextWidth(PX_LABEL, "-10°"); // the icons stay put when the numbers come
     for (int i = 0; i < count; i++)
     {
         int y = 39 + i * 21;
         PxFace f = pxButton(10, y, 180, 21, i == chosen ? PX_CHOSEN : PX_LIGHT, T_CITY_0 + i, true, false, 1);
         float m = pxMid(y, 21, f.d);
         pxTextMid(PX_LABEL, rows[i].name, 17, m, f.ink, PX_LEFT);
-        pxIcon(IC_SUN, (17 + name + 183 - sun) / 2.0f, m, f.ink);
-        pxTextMid(PX_LABEL, rows[i].sun, 183, m, f.ink, PX_RIGHT);
+        if (rows[i].icon >= 0)
+            pxIcon((PxIcon)rows[i].icon, 183 - widest - 6 - 8, m, f.ink);
+        pxTextMid(PX_LABEL, rows[i].temperature, 183, m, f.ink, PX_RIGHT);
     }
 }
 

@@ -147,36 +147,87 @@ enum Lang : uint8_t
     X(DEV_WEATHER_FOG, "dimma", "fog")                                                                             \
     X(DEV_WEATHER_THUNDER, "åska", "thunder")                                                                      \
     X(DEV_WEATHER_WIND, "blåsigt", "wind")                                                                         \
-    X(WEATHER_TITLE, "Väder", "Weather")                                                                           \
     X(WEATHER_DAYS_TITLE, "Vädret ute", "Outside")                                                                 \
-    X(WEATHER_NOW, "NU", "NOW")                                                                                    \
     X(WEATHER_TODAY, "I dag", "Today")                                                                             \
     X(WEATHER_OUTSIDE, "Ute", "Out")                                                                               \
     X(WEATHER_INSIDE, "Inne", "In")                                                                                \
     X(WEATHER_SUNNY, "Soligt", "Sunny")                                                                            \
     X(WEATHER_CLEAR, "Klart", "Clear")                                                                             \
-    X(WEATHER_PARTLY, "Halvklart", "Some cloud")                                                                   \
+    X(WEATHER_PARTLY, "Halvklart", "Partly cloudy")                                                                \
     X(WEATHER_CLOUDY, "Molnigt", "Cloudy")                                                                         \
-    X(WEATHER_FOG, "Dimma", "Fog")                                                                                 \
-    X(WEATHER_RAIN, "Regn", "Rain")                                                                                \
-    X(WEATHER_SNOW, "Snöfall", "Snow")                                                                             \
-    X(WEATHER_THUNDER, "Åska", "Thunder")                                                                          \
-    X(WEATHER_WIND, "Blåsigt", "Windy")                                                                            \
-    X(WEATHER_FEELS, "Känns %d°", "Feels %d°")                                                                     \
-    X(WEATHER_WIND_MS, "Vind %d m/s", "Wind %d m/s")                                                               \
+    X(WEATHER_FOG, "Dimmigt", "Foggy")                                                                             \
+    X(WEATHER_RAIN, "Regnar", "Raining")                                                                           \
+    X(WEATHER_SNOW, "Snöar", "Snowing")                                                                            \
+    X(WEATHER_THUNDER, "Åskar", "Thunder")                                                                         \
+    X(WEATHER_COLDER, ", känns kallare", ", feels colder")                                                         \
+    X(WEATHER_WINDY, ", blåsigt", ", windy")                                                                       \
+    X(WEATHER_WARM, " och varmt", " and warm")                                                                     \
+    X(WEAR_HALSDUK, "HALSDUK", "SCARF")                                                                            \
+    X(WEAR_JACKA, "JACKA", "JACKET")                                                                               \
+    X(WEAR_KANGOR, "KÄNGOR", "BOOTS")                                                                              \
+    X(WEAR_KEPS, "KEPS", "CAP")                                                                                    \
+    X(WEAR_MOSSA, "MÖSSA", "HAT")                                                                                  \
+    X(WEAR_OVERALL, "OVERALL", "SNOWSUIT")                                                                         \
+    X(WEAR_REGNJACKA, "REGNJACKA", "RAINCOAT")                                                                     \
+    X(WEAR_SHORTS, "SHORTS", "SHORTS")                                                                             \
+    X(WEAR_SKOR, "SKOR", "SHOES")                                                                                  \
+    X(WEAR_SOLGLASOGON, "SOLBRILLOR", "SHADES")                                                                    \
+    X(WEAR_STOVLAR, "STÖVLAR", "WELLIES")                                                                          \
+    X(WEAR_T_SHIRT, "T-SHIRT", "T-SHIRT")                                                                          \
+    X(WEAR_TROJA, "TRÖJA", "SWEATER")                                                                              \
+    X(WEAR_VANTAR, "VANTAR", "MITTENS")                                                                            \
     X(WEATHER_RAIN_OR_SNOW, "REGN/SNÖ", "RAIN/SNOW")                                                               \
     X(WEATHER_LOW, "LÄGST", "LOW")                                                                                 \
     X(WEATHER_HIGH, "HÖGST", "HIGH")                                                                               \
-    X(WEATHER_FETCHING_1, "Hämtar vädret…", "Getting the weather…")                                                \
-    X(WEATHER_FETCHING_2, "Vänta lite", "One moment")                                                              \
+    X(WEATHER_FETCHING_1, "Hämtar vädret", "Getting the weather")                                                  \
+    X(WEATHER_FETCHING_2, "Strax klart", "Almost ready")                                                           \
+    X(WEATHER_FETCHING_SHORT, "Hämtar…", "Loading…")                                                               \
     X(WEATHER_NO_WIFI_1, "Inget Wi-Fi just nu", "No Wi-Fi right now")                                              \
     X(WEATHER_NO_WIFI_2, "Vädret kommer sen", "Weather comes later")                                               \
-    X(WEATHER_FAILED_1, "Vädret kom inte", "No weather came")                                                      \
-    X(WEATHER_FAILED_2, "Försöker igen snart", "Trying again soon")                                                \
+    X(WEATHER_NO_WIFI_SHORT, "Inget Wi-Fi", "No Wi-Fi")                                                            \
+    X(WEATHER_FAILED_1, "Inget väder just nu", "No weather right now")                                             \
+    X(WEATHER_FAILED_2, "Försöker snart igen", "Trying again soon")                                                \
+    X(WEATHER_FAILED_SHORT, "Inget än", "Nothing yet")                                                             \
+    X(WEATHER_SOON, "Strax…", "Soon…")                                                                             \
+    X(WEATHER_SOON_1, "Hämtar", "Getting")                                                                         \
+    X(WEATHER_SOON_2, "vädret", "the weather")                                                                     \
+    X(WEATHER_OH, "Oj då!", "Uh-oh!")                                                                              \
+    X(WEATHER_OH_1, "Inget Wi-Fi", "No Wi-Fi")                                                                     \
+    X(WEATHER_OH_2, "just nu", "right now")                                                                        \
+    X(WEATHER_HMM, "Hmm…", "Hmm…")                                                                                 \
+    X(WEATHER_HMM_1, "Vädret kom", "No weather")                                                                   \
+    X(WEATHER_HMM_2, "inte fram", "this time")                                                                     \
+    X(WEATHER_AGAIN, "Försök igen", "Try again")                                                                   \
+    X(WEATHER_DAY_PARTLY, "Halvklart", "Some cloud")                                                               \
+    X(WEATHER_DAY_FOG, "Dimma", "Fog")                                                                             \
+    X(WEATHER_DAY_RAIN, "Regn", "Rain")                                                                            \
+    X(WEATHER_DAY_SNOW, "Snöfall", "Snow")                                                                         \
+    X(WEATHER_DAY_THUNDER, "Åska", "Thunder")                                                                      \
+    X(WEATHER_DAY_WIND, "Blåsigt", "Windy")                                                                        \
+    X(WEATHER_LOWEST, "Lägst %d°", "Low %d°")                                                                      \
+    X(WEATHER_WIND_MS, "Vind %d m/s", "Wind %d m/s")                                                               \
+    X(WEATHER_AT_NIGHT, "NATT", "NIGHT")                                                                           \
+    X(WEATHER_MORNING, "MORGON", "MORNING")                                                                        \
+    X(WEATHER_DAYTIME, "DAG", "DAY")                                                                               \
+    X(WEATHER_EVENING, "KVÄLL", "EVENING")                                                                         \
+    X(WEATHER_FEELS, "KÄNNS", "FEELS")                                                                             \
+    X(WEATHER_RAIN_FACT, "REGN", "RAIN")                                                                           \
+    X(WEATHER_SNOW_FACT, "SNÖ", "SNOW")                                                                            \
+    X(WEATHER_SUNRISE, "SOL UPP", "SUNRISE")                                                                       \
+    X(WEATHER_SUNSET, "SOL NER", "SUNSET")                                                                         \
     X(AIR_TEMP_SHORT, "TEMP", "TEMP")                                                                              \
     X(AIR_HUMIDITY_SHORT, "FUKT", "HUMID")                                                                         \
     X(AIR_AIR_SHORT, "LUFT", "AIR")                                                                                \
-    X(AIR_PRESSURE_SHORT, "TRYCK", "PRESS")                                                                        \
+    X(AIR_LEARNING, "Lär sig…", "Learning…")                                                                       \
+    X(AIR_NO_ANSWER, "Inget svar", "No answer")                                                                    \
+    X(AIR_TITLE, "Luften inne", "Inside air")                                                                      \
+    X(AIR_LEARNING_1, "Klar om", "Ready in")                                                                       \
+    X(AIR_LEARNING_2, "några dagar", "a few days")                                                                 \
+    X(AIR_HMM_1, "Mätaren", "The sensor")                                                                          \
+    X(AIR_HMM_2, "svarar inte", "is quiet")                                                                        \
+    X(AIR_TEMP, "TEMPERATUR", "TEMPERATURE")                                                                       \
+    X(AIR_HUMIDITY, "LUFTFUKT", "HUMIDITY")                                                                        \
+    X(AIR_PRESSURE, "LUFTTRYCK", "PRESSURE")                                                                       \
     X(ALARMS_EDIT, "Ändra alarm", "Edit alarm")                                                                    \
     X(ALARMS_NEW, "Nytt alarm", "New alarm")                                                                       \
     X(ALARMS_DELETE, "Ta bort", "Delete")                                                                          \
@@ -221,8 +272,8 @@ enum Lang : uint8_t
     X(RESET_HOLD, "Håll inne i 3 sekunder", "Hold for 3 seconds")                                                  \
     /* First-time setup (O1-O6) */                                                                                 \
     X(SETUP_WIFI_QUESTION, "Ska vi använda Wi-Fi?", "Shall we use Wi-Fi?")                                         \
-    X(SETUP_WIFI_WHY_1, "Då ställer jag klockan och", "Then I set the clock and")                                  \
-    X(SETUP_WIFI_WHY_2, "hittar var du bor, själv!", "find where you live!")                                       \
+    X(SETUP_WIFI_WHY_1, "Då ställer jag klockan", "Then I set the clock")                                          \
+    X(SETUP_WIFI_WHY_2, "och visar vädret, själv!", "and show the weather!")                                       \
     X(SETUP_WIFI_YES, "Ja!", "Yes!")                                                                               \
     X(SETUP_WIFI_YES_SUB, "välj nätverk", "pick your network")                                                     \
     X(SETUP_WIFI_NO, "Nej tack", "No thanks")                                                                      \

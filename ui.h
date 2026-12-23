@@ -21,6 +21,8 @@ struct Target
 void clearTargets();
 void addTarget(uint8_t id, int16_t x, int16_t y, int16_t w, int16_t h, bool repeat = false);
 const Target *targetAt(int16_t x, int16_t y, int16_t slop);
+const Target *targetList(int *count);
+const int MAX_TARGETS = 64; // the Wi-Fi keyboard alone has about 40
 // Outline drawn around a target while it's pressed.
 void drawPressed(const Target &t, uint16_t color);
 

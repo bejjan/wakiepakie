@@ -4,7 +4,6 @@
 
 // ---- Tap targets -------------------------------------------------------------
 
-static const int MAX_TARGETS = 64; // the Wi-Fi keyboard alone has about 40
 static Target targets[MAX_TARGETS];
 static int targetCount = 0;
 
@@ -105,6 +104,12 @@ const Target *targetAt(int16_t x, int16_t y, int16_t slop)
         }
     }
     return best;
+}
+
+const Target *targetList(int *count)
+{
+    *count = targetCount;
+    return targets;
 }
 
 void drawPressed(const Target &t, uint16_t color)

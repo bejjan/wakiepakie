@@ -5,6 +5,7 @@
 
 #include "screens.h"
 #include "weather.h"
+#include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "settings_pages.h"
 
@@ -117,22 +118,26 @@ void drawLightPage(bool full)
 
 // ---- T8: location --------------------------------------------------------------------------
 
+static uint32_t shownCities = 0; // which answers the page shows
+
 void drawLocationPage(bool full)
 {
+    weatherCitiesFreshen(15UL * 60 * 1000);
+    shownCities = weatherCitiesVersion() + weatherVersion();
     if (!pxBeginPlain())
         return;
-    display.rtc.getRtcData();
-    int year = display.rtc.getYear(), month = display.rtc.getMonth(), day = display.rtc.getDay();
     CityRow rows[CITY_COUNT];
     for (int k = 0; k < CITY_COUNT; k++)
     {
-        rows[k].name = CITIES[k].name;
-        SunTimes st = sunTimes(year, month, day, CITIES[k].latitude, CITIES[k].longitude);
-        if (st.hasRise && st.hasSet)
-            snprintf(rows[k].sun, sizeof(rows[k].sun), "%02d:%02d–%02d:%02d", st.riseMinute / 60 % 24, st.riseMinute % 60,
-                     st.setMinute / 60 % 24, st.setMinute % 60);
+        CityRow &r = rows[k];
+        CityWeather w;
+        r.name = CITIES[k].name;
+        bool known = weatherInCity(k, &w);
+        r.icon = known ? weatherIcon(w.cond, w.night) : -1;
+        if (known)
+            snprintf(r.temperature, sizeof(r.temperature), "%d°", w.temperature);
         else
-            snprintf(rows[k].sun, sizeof(rows[k].sun), "%s", st.alwaysUp ? "00:00–24:00" : "- - -");
+            strcpy(r.temperature, "-°");
     }
     pageCities(rows, CITY_COUNT, cityIndex);
     pxShow(full);
@@ -511,6 +516,12 @@ void drawWifiKeyboardPage(bool full)
     pxShow(full);
 }
 
+bool keyboardTypes(uint8_t id)
+{
+    const Key *k = screen == SCR_WIFI_KEYBOARD ? keyFor(id) : nullptr;
+    return k && k->kind != KEY_SYMBOLS && k->kind != KEY_CONNECT;
+}
+
 static void keyboardTap(uint8_t id)
 {
     const Key *k = keyFor(id);
@@ -650,6 +661,8 @@ void techTick()
     if (screen == SCR_UPDATE && otaState() != shownOta)
         drawScreen(false); // the update moved on: checking, found, failed...
     resetTick();
+    if (screen == SCR_LOCATION && weatherCitiesVersion() + weatherVersion() != shownCities)
+        drawScreen(false);
     if (screen == SCR_CLOCK_SET && clockIsAuto() && nowMinuteOfDay() != shownClockMinute)
         drawScreen(false); // T9a shows the running time
     if (screen == SCR_WIFI_LIST && shownScanning && !wifiScanning())

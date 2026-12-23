@@ -257,13 +257,20 @@ static bool takeCaught(CaughtTap *tap)
     return true;
 }
 
+// Buttons that are pressed many times in a row: the arrows, and the keyboard's keys.
+static bool isQuick(const Target &t)
+{
+    return t.repeat || keyboardTypes(t.id);
+}
+
 #if __has_include(<esp_sleep.h>)
 // The task only reads while catching is set; what it saw is handed over when it has let go
 // (catchIdle).
 static volatile bool catching = false;
 static SemaphoreHandle_t catchIdle = nullptr;
 static TaskHandle_t catchTaskHandle = nullptr;
-static Target catchAgain; // no width: none
+static Target catchQuick[MAX_TARGETS]; // the buttons for quick pressing
+static int catchQuickCount = 0;
 
 static void catchTask(void *)
 {
@@ -282,11 +289,15 @@ static void catchTask(void *)
                 {
                     uint16_t x, y;
                     correctTouch(xs[0], ys[0], &x, &y);
-                    const Target &t = catchAgain;
-                    bool same = x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h;
-                    if (same)
+                    bool quick = false;
+                    for (int i = 0; i < catchQuickCount && !quick; i++)
+                    {
+                        const Target &t = catchQuick[i];
+                        quick = x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h;
+                    }
+                    if (quick)
                         audioPlay(CLICK_SOUND, 1, false);
-                    catchTap(xs[0], ys[0], same);
+                    catchTap(xs[0], ys[0], quick);
                 }
                 caughtAny = true;
                 caughtDown = n > 0;
@@ -297,7 +308,7 @@ static void catchTask(void *)
     }
 }
 
-TouchCatch::TouchCatch(const Target *again)
+TouchCatch::TouchCatch()
 {
     if (!catchTaskHandle)
     {
@@ -311,7 +322,13 @@ TouchCatch::TouchCatch(const Target *again)
     if (caughtOn != screen)
         caughtCount = 0;
     caughtOn = screen;
-    catchAgain = again ? *again : Target{};
+    // A copy: the redraw starts the list over.
+    int count;
+    const Target *list = targetList(&count);
+    catchQuickCount = 0;
+    for (int i = 0; i < count; i++)
+        if (isQuick(list[i]))
+            catchQuick[catchQuickCount++] = list[i];
     catching = true;
     xTaskNotifyGive(catchTaskHandle);
 }
@@ -324,7 +341,7 @@ TouchCatch::~TouchCatch()
     xSemaphoreTake(catchIdle, portMAX_DELAY);
 }
 #else
-TouchCatch::TouchCatch(const Target *) {}
+TouchCatch::TouchCatch() {}
 TouchCatch::~TouchCatch() {}
 #endif
 
@@ -778,15 +795,16 @@ static void touchLightTick()
 // How far outside a target a tap still counts for it, for the scatter that
 // remains after the touch correction; the closer target wins.
 const int16_t TAP_SLOP = 10;
-const unsigned long REPEAT_DELAY_MS = 600, REPEAT_EVERY_MS = 250, LONG_PRESS_MS = 2000;
-const unsigned long REPEAT_FAST_MS = 2000; // held this long, minutes and seconds go in steps of five
+const unsigned long REPEAT_DELAY_MS = 450, REPEAT_EVERY_MS = 120, LONG_PRESS_MS = 2000; // (a redraw takes about 200)
+const int REPEAT_ONES = 4; // then minutes and seconds go five at a time
 
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
+static int heldSteps = 0; // how many times it has repeated
 static unsigned long touchedAt = 0, lastRepeat = 0;
 static bool longPressDone = false;
 
-// Quick taps on the arrows (and backspace): those that are waiting count now, and only the last one,
+// Quick taps on the arrows and the keyboard: those that are waiting count now, and only the last one,
 // which is returned, is left to redraw the screen.
 static Target tapsAtOnce(Target t)
 {
@@ -796,7 +814,7 @@ static Target tapsAtOnce(Target t)
         uint16_t x, y;
         correctTouch(caught[0].x, caught[0].y, &x, &y);
         const Target *next = targetAt(x, y, TAP_SLOP);
-        if (!next || !next->repeat || !takeCaught(&tap))
+        if (!next || !isQuick(*next) || !takeCaught(&tap))
             break;
         drawsHeld = true;
         onTarget(t.id);
@@ -813,6 +831,7 @@ void handleTap(uint16_t x, uint16_t y)
     longPressDone = false;
     heldId = T_NONE;
     heldRepeats = false;
+    heldSteps = 0;
 
     const Target *found = targetAt(x, y, TAP_SLOP);
     if (screen == SCR_SHOW)
@@ -841,15 +860,16 @@ void handleTap(uint16_t x, uint16_t y)
     tapClicked = false;
     if (pxOnPanel())
     {
-        if (t.repeat)
+        bool quick = isQuick(t);
+        if (quick)
             t = tapsAtOnce(t);
         heldId = t.id;
         heldRepeats = t.repeat;
         lastRepeat = millis();
         if (pxStays(t.id))
         {
-            TouchCatch keep(t.repeat ? &t : nullptr);
-            pxTap(t.id, t.repeat);
+            TouchCatch keep;
+            pxTap(t.id, quick);
         }
         else
             pxTap(t.id);
@@ -905,7 +925,7 @@ void handleTouch()
     {
         lastInteraction = lastRepeat = now;
         audioPlay(CLICK_SOUND, 1, false);
-        timeStep = now - touchedAt > REPEAT_FAST_MS ? 5 : 1;
+        timeStep = ++heldSteps > REPEAT_ONES ? 5 : 1;
         {
             TouchCatch keep; // it sees the finger lift, too: one tap can't count as holding
             pxHeld();

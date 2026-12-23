@@ -8,98 +8,89 @@
 
 // ---- W1: the weather ---------------------------------------------------------------------
 
-// "Ute" and "Inne": four columns to the right of the row's name.
-static const int COL_X = 47, COL_PITCH = 36;
-
-static float columnMiddle(int i)
+// "Ute" or "Inne": a button with its name and an arrow in a dark bar (light at night), and values
+// under it. Under a finger it turns black and white, and the bar the other way round.
+static void weatherBlock(int x, const char *name, uint8_t id, const PxBlock &b)
 {
-    int a = COL_X + i * COL_PITCH;
-    return (a + (i < 3 ? a + 35 : 189)) / 2.0f;
+    const int Y = 130, W = 89, BAR = 14;
+    PxFace f = pxButton(x, Y, W, 60, PX_LIGHT, id);
+    uint8_t bar = f.pressed ? (pxNight ? 0 : 7) : pxNight ? 6 : 2, ink = bar > 3 ? 0 : 7;
+    int y = f.pressed ? Y + 4 : Y + 1, in = f.pressed ? 2 : 1;
+    pxBoxTop(x + in, y, W - 2 * in, BAR, bar);
+    pxTextMid(PX_LABEL, name, x + 7, y + BAR / 2, ink, PX_LEFT);
+    pxIcon(IC_FORWARD, x + W - 9, y + BAR / 2, ink);
+
+    y = Y + f.d;
+    if (!b.count)
+    {
+        pxIcon(b.emptyIcon, x + W / 2.0f, y + 32, f.ink);
+        pxText(PX_LABEL, b.empty, x + W / 2.0f, y + 51, f.ink, PX_CENTER);
+        return;
+    }
+    int n = b.count;
+    if (id == T_WEATHER_OUTSIDE && n > 2) // -10° and colder: two hours, so the numbers don't run together
+        for (const PxReading &r : b.cells)
+            if (pxTextWidth(PX_LABEL, r.value) > 24)
+                n = 2;
+    for (int i = 0; i < n; i++)
+    {
+        const PxReading &r = b.cells[i];
+        float cx = x + 1.5f + (W - 3) / (float)n * (i + 0.5f);
+        pxText(PX_SMALL, r.label, cx, y + 23, f.ink, PX_CENTER);
+        pxIcon(r.icon, cx, y + 34, f.ink);
+        pxText(PX_LABEL, r.value, cx, y + 54, f.ink, PX_CENTER);
+    }
 }
 
-// The left end of a row that opens something: a dark key with an arrow, light at night. Under a
-// finger the row turns black and white, and the key the other way round.
-static void rowKey(int y, int h, const char *name, const PxFace &row)
+// -10° and colder: with a short minus and a small ring.
+static bool isCold(const char *t)
 {
-    uint8_t key = row.pressed ? (pxNight ? 0 : 7) : pxNight ? 6 : 2, ink = key > 3 ? 0 : 7;
-    if (row.pressed)
-        pxBoxLeft(12, y + 4, 34, h - 6, key);
-    else
-        pxBoxLeft(11, y + 1, 35, h - 4, key);
-    pxText(PX_LABEL, name, 28.5f, y + 21 + row.d, ink, PX_CENTER);
-    pxIcon(IC_FORWARD, 28.5f, y + 32 + row.d, ink);
+    return t[0] == '-' && isdigit((unsigned char)t[1]) && isdigit((unsigned char)t[2]);
+}
+
+static void bigDegrees(const char *t, int y, float cx)
+{
+    if (!isCold(t))
+    {
+        pxBigDigits(t, y, 2, cx);
+        return;
+    }
+    char cold[16];
+    snprintf(cold, sizeof(cold), "−%c%cº", t[1], t[2]);
+    pxBigDigits(cold, y, 0, cx, 3);
 }
 
 void pageWeather(const WeatherPage &p)
 {
-    // "Väder Umeå" at a title's size; "Väder Stockholm" is too long for that.
-    char title[48];
-    snprintf(title, sizeof(title), "%s %s", tr(S_WEATHER_TITLE), p.city);
-    bool fits = 43 + pxTextWidth(PX_TITLE, title) <= 189;
-    pxHeader(fits ? title : "", T_BACK);
-    if (!fits)
-        pxTitle(PX_LABEL, title, 43, 28);
-    char small[24];
-
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxTitle(PX_LABEL, p.city, 100, 20, PX_CENTER);
     if (!p.data)
     {
-        PxFace f = pxPanel(10, 40, 180, 46);
+        PxFace f = pxPanel(10, 52, 180, 46);
         int w = pxTextWidth(PX_LABEL, p.message[0]), w2 = pxTextWidth(PX_LABEL, p.message[1]);
         int x = 10 + (180 - 16 - 8 - (w > w2 ? w : w2)) / 2;
-        pxIcon(p.messageIcon, x + 8, 63, f.ink);
+        pxIcon(p.messageIcon, x + 8, 75, f.ink);
         for (int i = 0; i < 2; i++)
-            pxText(PX_LABEL, p.message[i], x + 24, 61 + i * 14, f.ink);
-        f = pxPanel(10, 89, 180, 48);
-        pxTextMid(PX_LABEL, "- - -", 100, 113, f.ink);
+            pxText(PX_LABEL, p.message[i], x + 24, 73 + i * 14, f.ink);
     }
     else
     {
-        // -10° and colder: a short minus, a small ring and a narrower panel.
-        const char *t = p.temperature;
-        bool wide = t[0] == '-' && isdigit((unsigned char)t[1]) && isdigit((unsigned char)t[2]);
-        if (wide)
-        {
-            snprintf(small, sizeof(small), "−%c%cº", t[1], t[2]);
-            pxBigDigits(small, 37, 0, 58, 3);
-        }
-        else
-            pxBigDigits(t, 37, 2, 57);
-        int w = 0;
-        for (const char *t : p.lines)
-            w = max(w, pxTextWidth(PX_LABEL, t));
-        for (int i = 0; i < 3; i++)
-            pxTitle(PX_LABEL, p.lines[i], floorf((wide ? 150 : 147) - w / 2.0f), 54 + i * 14);
+        bigDegrees(p.temperature, 21, 100);
+        pxTitle(PX_LABEL, p.words, 100, 84, PX_CENTER);
 
-        // The next hours: opens the coming days.
-        PxFace f = pxButton(10, 89, 180, 48, PX_LIGHT, T_WEATHER_OUTSIDE);
-        rowKey(89, 48, tr(S_WEATHER_OUTSIDE), f);
-        for (int i = 0; i < 4; i++)
+        // What to wear, standing in a row, each with its name on a tag (at night the sky will do).
+        for (int i = 0; i < p.clothes; i++)
         {
-            const PxHour &h = p.hours[i];
-            float cx = columnMiddle(i);
-            pxText(PX_SMALL, h.label, cx, 99 + f.d, f.ink, PX_CENTER);
-            pxIcon(h.icon, cx, 110 + f.d, f.ink);
-            pxText(PX_LABEL, h.value, cx, 130 + f.d, f.ink, PX_CENTER);
-            if (!f.pressed && i) // the key's edge is the first line
-                pxRect(COL_X - 1 + i * COL_PITCH, 94, 1, 36, pxLine());
+            float cx = 12 + 176.0f / p.clothes * (i + 0.5f);
+            pxWear(p.wear[i].what, cx, 114);
+            int w = pxTextWidth(PX_SMALL, p.wear[i].name) + 4, x = (int)floorf(cx - w / 2.0f + 0.5f);
+            if (!pxNight)
+                pxBox(x, 117, w, 9, 0, 1);
+            pxText(PX_SMALL, p.wear[i].name, x + 2, 124, 7);
         }
     }
-
-    PxFace f = p.insideOpens ? pxButton(10, 140, 180, 50, PX_LIGHT, T_WEATHER_INSIDE) : pxPanel(10, 140, 180, 50);
-    if (p.insideOpens)
-        rowKey(140, 50, tr(S_WEATHER_INSIDE), f);
-    else
-        pxTextMid(PX_LABEL, tr(S_WEATHER_INSIDE), 28.5f, 165, f.ink);
-    for (int i = 0; i < 4; i++)
-    {
-        const PxReading &r = p.inside[i];
-        float cx = columnMiddle(i);
-        pxIcon(r.icon, cx, 153 + f.d, f.ink);
-        pxText(PX_LABEL, r.value, cx, 173 + f.d, f.ink, PX_CENTER);
-        pxText(PX_SMALL, pxUpper(r.label, small, sizeof(small)), cx, 182 + f.d, f.ink, PX_CENTER);
-        if (!f.pressed && (i || !p.insideOpens))
-            pxRect(COL_X - 1 + i * COL_PITCH, 145, 1, 38, pxLine());
-    }
+    weatherBlock(10, tr(S_WEATHER_OUTSIDE), T_WEATHER_OUTSIDE, p.outside);
+    weatherBlock(101, tr(S_WEATHER_INSIDE), T_WEATHER_INSIDE, p.inside);
 }
 
 // ---- W3: the coming days -------------------------------------------------------------------
@@ -107,22 +98,132 @@ void pageWeather(const WeatherPage &p)
 void pageDays(const PxDay *days, int count)
 {
     pxHeader(tr(S_WEATHER_DAYS_TITLE), T_BACK);
-    PxFace f = pxPanel(10, 40, 180, 150);
-    const int ICON_X = 63, CHANCE_X = 97, LOW_X = 148, HIGH_X = 183;
-    pxText(PX_SMALL, tr(S_WEATHER_RAIN_OR_SNOW), CHANCE_X, 51, f.ink, PX_CENTER);
-    pxText(PX_SMALL, tr(S_WEATHER_LOW), LOW_X, 51, f.ink, PX_RIGHT);
-    pxText(PX_SMALL, tr(S_WEATHER_HIGH), HIGH_X, 51, f.ink, PX_RIGHT);
+    PxFace f = pxPanel(10, 41, 180, 149);
+    const int X = 11, W = 178, H = 21, KEY = 52, ICON_X = 75, CHANCE_X = 103, LOW_X = 151, HIGH_X = 184;
+    pxText(PX_SMALL, tr(S_WEATHER_RAIN_OR_SNOW), CHANCE_X, 52, f.ink, PX_CENTER);
+    pxText(PX_SMALL, tr(S_WEATHER_LOW), LOW_X, 52, f.ink, PX_RIGHT);
+    pxText(PX_SMALL, tr(S_WEATHER_HIGH), HIGH_X, 52, f.ink, PX_RIGHT);
+    for (int i = 0; i < 6; i++)
+        pxRect(X, 57 + i * 22, W, 1, pxLine());
     for (int i = 0; i < count && i < 6; i++)
     {
         const PxDay &d = days[i];
-        int y = 54 + i * 22;
-        float cy = y + 11.5f;
-        pxRect(15, y, 170, 1, pxLine());
-        pxTextMid(PX_LABEL, d.name, 17, cy, f.ink, PX_LEFT);
-        pxIcon(d.icon, ICON_X, cy, f.ink);
-        pxTextMid(PX_LABEL, d.chance, CHANCE_X, cy, f.ink);
-        pxTextMid(PX_LABEL, d.low, LOW_X, cy, pxNight ? 5 : 2, PX_RIGHT);
-        pxTextMid(PX_LABEL, d.high, HIGH_X, cy, f.ink, PX_RIGHT);
+        uint8_t id = T_FORECAST_0 + i;
+        int y = 58 + i * 22;
+        float cy = y + H / 2.0f;
+        bool pressed = pxPressed == id;
+        pxArea(X, y, W, H, id, false);
+        // The day in a dark key (light at night). Under a finger the row turns black, and the key
+        // the other way round. The last row follows the panel's corners.
+        uint8_t key = pressed ? (pxNight ? 0 : 7) : pxNight ? 6 : 2, onKey = key > 3 ? 0 : 7;
+        uint8_t ink = pressed ? 7 - f.ink : f.ink;
+        pxBoxPart(X, 42, W, 147, pressed ? f.ink : key, 2, X, y, pressed ? W : KEY, H);
+        if (pressed)
+            pxRect(X + 2, y + 2, KEY - 3, H - 4, key);
+        pxTextMid(PX_LABEL, d.name, min(16, 50 - pxTextWidth(PX_LABEL, d.name)), cy, onKey, PX_LEFT); // "Today"
+        pxIcon(IC_FORWARD, 57, cy, onKey);
+        pxIcon(d.icon, ICON_X, cy, ink);
+        pxTextMid(PX_LABEL, d.chance, CHANCE_X, cy, ink);
+        pxTextMid(PX_LABEL, d.low, LOW_X, cy, pressed ? ink : pxNight ? 5 : 2, PX_RIGHT);
+        pxTextMid(PX_LABEL, d.high, HIGH_X, cy, ink, PX_RIGHT);
+    }
+}
+
+// ---- W4: one day ---------------------------------------------------------------------------
+
+// A chance of rain or snow, with a small drop, centred together. y: the baseline.
+static void dropAndChance(const char *text, float cx, int y, uint8_t ink)
+{
+    static const uint8_t WIDTH[] = {1, 1, 3, 5, 5, 5, 3};
+    int x = (int)floorf(cx - (pxTextWidth(PX_LABEL, text) + 7) / 2.0f);
+    for (int i = 0; i < 7; i++)
+        pxRect(x + 2 - WIDTH[i] / 2, y - 8 + i, WIDTH[i], 1, ink);
+    pxText(PX_LABEL, text, x + 7, y, ink);
+}
+
+void pageDay(const DayPage &p)
+{
+    pxHeader(p.title, T_BACK);
+    if (43 + pxTextWidth(PX_TITLE, p.title) + 6 + pxTextWidth(PX_LABEL, p.date) <= 189)
+        pxTitle(PX_LABEL, p.date, 189, 28, PX_RIGHT);
+
+    bool cold = isCold(p.temperature);
+    bigDegrees(p.temperature, 37, cold ? 58 : 57);
+    int w = 0;
+    for (const char *t : p.lines)
+        w = max(w, pxTextWidth(PX_LABEL, t));
+    for (int i = 0; i < 3; i++)
+        pxTitle(PX_LABEL, p.lines[i], floorf((cold ? 150 : 147) - w / 2.0f), 54 + i * 14);
+
+    static const Str PARTS[] = {S_WEATHER_AT_NIGHT, S_WEATHER_MORNING, S_WEATHER_DAYTIME, S_WEATHER_EVENING};
+    PxFace f = pxPanel(10, 89, 180, 56);
+    pxPanel(10, 147, 180, 43);
+    for (int i = 0; i < 4; i++)
+    {
+        float cx = 33 + i * 44.75f;
+        if (i)
+        {
+            int x = (int)floorf(10.5f + i * 44.75f);
+            pxRect(x, 94, 1, 46, pxLine());
+            pxRect(x, 152, 1, 33, pxLine());
+        }
+        uint8_t ink = i < p.over ? (pxNight ? 5 : 3) : f.ink;
+        pxText(PX_SMALL, tr(PARTS[i]), cx, 98, ink, PX_CENTER);
+        pxIcon(p.parts[i].icon, cx, 107.5f, ink);
+        pxText(PX_LABEL, p.parts[i].temperature, cx, 127, ink, PX_CENTER);
+        dropAndChance(p.parts[i].chance, cx, 140, ink);
+
+        pxIcon(p.facts[i].icon, cx, 157, f.ink);
+        pxText(PX_LABEL, p.facts[i].value, cx, 177, f.ink, PX_CENTER);
+        pxText(PX_SMALL, p.facts[i].label, cx, 185, f.ink, PX_CENTER);
+    }
+}
+
+// ---- W3 without a forecast, and W2: the air inside -------------------------------------------
+
+// A head to the left on a panel, and what they say. first: the first line's baseline.
+static PxFace headPanel(PxHead head, const char *word, int wordY, const char *const lines[2], int first)
+{
+    PxFace f = pxPanel(10, 40, 180, 86);
+    if (!pxNight)
+        pxSpriteInPlace(head == HEAD_MOA_THINKING    ? SP_CARD_MOA_THINKING_BIG
+                        : head == HEAD_MOA_SURPRISED ? SP_CARD_MOA_SURPRISED_BIG
+                                                     : SP_CARD_DAD_THINKING_BIG);
+    else if (head == HEAD_MOA_SURPRISED)
+        pxSpriteInPlace(SP_CARD_MOA_SURPRISED_BIG_BLACK);
+    else // the clock face's, with their white edge
+        pxSprite(head == HEAD_MOA_THINKING ? SP_BIG_MOA_THINKING : SP_BIG_DAD_THINKING,
+                 head == HEAD_MOA_THINKING ? 17 : 23, head == HEAD_MOA_THINKING ? 41 : 42);
+    pxText(pxTextWidth(PX_TITLE, word) > 84 ? PX_LABEL : PX_TITLE, word, 103, wordY, f.ink); // "Learning…"
+    for (int i = 0; i < 2; i++)
+        pxText(PX_LABEL, lines[i], 103, first + i * 14, f.ink);
+    return f;
+}
+
+void pageNoDays(PxHead head, const char *word, const char *const lines[2], bool again)
+{
+    pxHeader(tr(S_WEATHER_DAYS_TITLE), T_BACK);
+    headPanel(head, word, 74, lines, 92);
+    if (again)
+        pxTextButton(40, 140, 120, 36, tr(S_WEATHER_AGAIN), T_WEATHER_AGAIN, -1, PX_DARK);
+}
+
+void pageAir(PxHead head, const char *word, const char *const lines[2], const PxReading values[3])
+{
+    pxHeader(tr(S_AIR_TITLE), T_BACK);
+    PxFace f = headPanel(head, word, 67, lines, 99);
+    for (int i = 0; i < 3; i++) // how good the air is: not known yet
+    {
+        pxBox(103 + i * 27, 73, 25, 9, f.ink, 1);
+        pxBox(104 + i * 27, 74, 23, 7, 7 - f.ink, 0);
+    }
+    for (int i = 0; i < 3; i++)
+    {
+        int x = 10 + i * 61;
+        f = pxPanel(x, 130, 58, 60);
+        pxIcon(values[i].icon, x + 29, 145, f.ink);
+        pxText(PX_TITLE, values[i].value, x + 29, 171, f.ink, PX_CENTER);
+        pxText(PX_SMALL, values[i].label, x + 29, 181, f.ink, PX_CENTER);
     }
 }
 
@@ -206,9 +307,10 @@ void pageStopwatch(int minutes, int seconds, bool running, bool zero, const LapR
     pxHeader(tr(S_STOPWATCH_TITLE), T_BACK);
     pxBigTime(minutes, seconds, 37);
     bool reset = !running && !zero;
-    pxTextButton(10, 91, 88, 28, tr(reset ? S_STOPWATCH_RESET : S_STOPWATCH_LAP), T_WATCH_LEFT,
-                 reset ? IC_RESET : IC_FLAG, PX_LIGHT, true);
-    pxTextButton(102, 91, 88, 28, tr(running ? S_STOPWATCH_STOP : S_STOPWATCH_START), T_WATCH_GO,
+    if (!zero) // before it has started there's only one thing to do
+        pxTextButton(10, 91, 88, 28, tr(reset ? S_STOPWATCH_RESET : S_STOPWATCH_LAP), T_WATCH_LEFT,
+                     reset ? IC_RESET : IC_FLAG, PX_LIGHT, true);
+    pxTextButton(zero ? 10 : 102, 91, zero ? 180 : 88, 28, tr(running ? S_STOPWATCH_STOP : S_STOPWATCH_START), T_WATCH_GO,
                  running ? IC_PAUSE : IC_PLAY, PX_DARK, true);
     pxTabs(1);
     if (!count)

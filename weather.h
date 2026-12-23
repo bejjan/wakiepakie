@@ -4,6 +4,7 @@
 // now, by hour and by day (forecast.cpp reads the answer), while Kompis is the clock face, over the
 // saved Wi-Fi: every 30 minutes, every two hours at night, and as soon as Wi-Fi
 // joins if the last attempt got nothing or another city is chosen. Only the city's coordinates are sent.
+// The page where the city is chosen shows the weather in all of them, fetched when it opens.
 // Without Wi-Fi, or with no answer for three hours, there's no weather and
 // Kompis looks as before.
 #pragma once
@@ -53,6 +54,7 @@ bool weatherTakeChange();
 struct WeatherNow
 {
     WeatherCond cond;
+    WeatherCond sky; // the same, but never COND_WIND
     bool night; // the sun is down
     int temperature, feels;
     int windMs;
@@ -61,7 +63,7 @@ struct WeatherNow
 struct WeatherHour
 {
     uint8_t hour;
-    int8_t temperature;
+    int8_t temperature, feels;
     WeatherCond cond;
     bool night;
     uint8_t rainChance; // %
@@ -73,21 +75,45 @@ struct WeatherDay
     WeatherCond cond;
     uint8_t rainChance; // %
     float rainMm;
+    float snowCm;
+    int8_t feels; // the highest
+    uint8_t windMs;
+    int16_t year;
+    uint8_t month, day;
+};
+struct WeatherPart // six hours of a day: night, morning, day, evening
+{
+    int8_t temperature;
+    WeatherCond cond;
+    bool night;
+    uint8_t rainChance; // %
 };
 bool weatherNow(WeatherNow *out);              // false without data
 int weatherHours(WeatherHour *out, int max);   // from this hour, up to 24; returns how many
 int weatherDays(WeatherDay *out, int max);     // from today, up to 6
+bool weatherParts(const WeatherDay &day, WeatherPart out[4]);
 
 enum WeatherStatus : uint8_t
 {
     WEATHER_IDLE,     // the last attempt worked
     WEATHER_FETCHING, // on its way (a few seconds)
-    WEATHER_NO_WIFI,  // no network saved
-    WEATHER_FAILED,
+    WEATHER_NO_WIFI,  // no network saved, or it can't be reached
+    WEATHER_FAILED,   // the service didn't answer
 };
 WeatherStatus weatherStatus();
 uint32_t weatherVersion();                      // changes with every new answer
 void weatherFreshen(unsigned long maxAgeMs);    // fetch, unless there's a newer answer than this
+
+// The weather now in each city (CITIES[]). False without an answer from the last three hours.
+struct CityWeather
+{
+    WeatherCond cond;
+    bool night;
+    int temperature;
+};
+bool weatherInCity(int city, CityWeather *out);
+void weatherCitiesFreshen(unsigned long maxAgeMs); // fetch, unless there's a newer answer than this
+uint32_t weatherCitiesVersion();                   // changes with every new answer
 
 // Developer tools: force a condition (a WeatherCond, -1 = the real weather). Not saved.
 extern int8_t devWeather;

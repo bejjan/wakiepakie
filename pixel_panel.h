@@ -6,7 +6,7 @@
 
 bool pxAllocate(); // the canvas exists after this (false: no memory); pxBegin() does it too
 // Start a screen: the scenery on the canvas. weather: under the sky as it is now.
-bool pxBegin(bool weather = false);
+bool pxBegin(bool weather = false, int cond = -1 /* the sky for this WeatherCond, not the weather now */);
 // Start a screen in pure black and white: only a frame on the canvas. From one of these to another,
 // and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
 // has changed, going to the next screen is a full refresh, which clears them.

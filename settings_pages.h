@@ -90,7 +90,8 @@ void pageUpdate(const UpdatePage &p);
 struct CityRow
 {
     const char *name;
-    char sun[16]; // "08:10–15:01"
+    int icon;             // the weather there; -1: not known
+    char temperature[8];
 };
 void pageCities(const CityRow *rows, int count, int chosen);
 

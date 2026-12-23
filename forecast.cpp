@@ -9,11 +9,21 @@ void forecastUrl(char *out, unsigned size, float latitude, float longitude)
     snprintf(out, size,
              "http://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
              "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation"
-             "&hourly=temperature_2m,weather_code,is_day,wind_speed_10m,precipitation_probability"
+             "&hourly=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,precipitation_probability"
              "&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,"
-             "precipitation_sum,precipitation_probability_max"
-             "&timezone=Europe%%2FStockholm&forecast_hours=%d&forecast_days=%d",
-             latitude, longitude, FORECAST_HOURS, FORECAST_DAYS);
+             "precipitation_sum,precipitation_probability_max,apparent_temperature_max,snowfall_sum"
+             "&timezone=Europe%%2FStockholm&forecast_days=%d",
+             latitude, longitude, FORECAST_DAYS);
+}
+
+void placesUrl(char *out, unsigned size, const float (*places)[2], int count)
+{
+    unsigned n = snprintf(out, size, "http://api.open-meteo.com/v1/forecast?forecast_days=1");
+    for (int k = 0; k < 2; k++)
+        for (int i = 0; i < count && n < size; i++)
+            n += snprintf(out + n, size - n, "%s%.2f", i ? "," : k ? "&longitude=" : "&latitude=", places[i][k]);
+    if (n < size)
+        snprintf(out + n, size - n, "&current=temperature_2m,weather_code,is_day,wind_speed_10m");
 }
 
 namespace
@@ -92,7 +102,7 @@ uint8_t percent(const char *at)
 
 bool parseForecast(const char *json, Forecast *out)
 {
-    Forecast f;
+    Forecast &f = *out; // (too large for the stack)
     memset(&f, 0, sizeof(f));
     float code;
 
@@ -110,12 +120,13 @@ bool parseForecast(const char *json, Forecast *out)
     {
         Forecast::Hour &h = f.hour[i];
         const char *time = hourly.element("time", i); // "2026-12-22T21:00"
-        int hour;
-        if (!time || sscanf(time, "\"%*d-%*d-%*dT%d:", &hour) != 1 || hour < 0 || hour > 23 ||
+        int day, hour;
+        if (!time || sscanf(time, "\"%*d-%*d-%dT%d:", &day, &hour) != 2 || day < 1 || day > 31 || hour < 0 || hour > 23 ||
             !number(hourly.element("temperature_2m", i), &h.temperature) ||
             !number(hourly.element("weather_code", i), &code))
             break;
-        h.hour = hour;
+        h.day = day, h.hour = hour;
+        h.feels = numberOr(hourly.element("apparent_temperature", i), h.temperature);
         h.code = (int)code;
         h.isDay = numberOr(hourly.element("is_day", i), 1) != 0;
         h.wind = numberOr(hourly.element("wind_speed_10m", i), 0);
@@ -139,8 +150,56 @@ bool parseForecast(const char *json, Forecast *out)
         d.wind = numberOr(daily.element("wind_speed_10m_max", i), 0);
         d.rain = numberOr(daily.element("precipitation_sum", i), 0);
         d.rainChance = percent(daily.element("precipitation_probability_max", i));
+        d.feels = numberOr(daily.element("apparent_temperature_max", i), d.high);
+        d.snow = numberOr(daily.element("snowfall_sum", i), 0);
         f.days++;
     }
-    *out = f;
+    return true;
+}
+
+int forecastHour(const Forecast &f, int day, int hour)
+{
+    for (int i = 0; i < f.hours; i++)
+        if (f.hour[i].day == day && f.hour[i].hour == hour)
+            return i;
+    return -1;
+}
+
+bool forecastParts(const Forecast &f, int day, DayPart out[4])
+{
+    for (int p = 0; p < 4; p++)
+    {
+        int middle = forecastHour(f, day, p * 6 + 3);
+        if (middle < 0)
+            return false;
+        DayPart &d = out[p];
+        d = {f.hour[middle].temperature, 0, 0, f.hour[middle].isDay, 0};
+        for (int i = 0; i < f.hours; i++)
+        {
+            const Forecast::Hour &h = f.hour[i];
+            if (h.day != day || h.hour / 6 != p)
+                continue;
+            d.wind = h.wind > d.wind ? h.wind : d.wind;
+            d.code = h.code > d.code ? h.code : d.code;
+            d.rainChance = h.rainChance > d.rainChance ? h.rainChance : d.rainChance;
+            d.isDay = d.isDay || (h.isDay && (p == 1 || p == 2));
+        }
+    }
+    return true;
+}
+
+bool parsePlaces(const char *json, PlaceNow *out, int count)
+{
+    for (int i = 0; i < count; i++)
+    {
+        Section now(json, "current");
+        float code;
+        if (!number(now.value("temperature_2m"), &out[i].temperature) || !number(now.value("weather_code"), &code))
+            return false;
+        out[i].code = (int)code;
+        out[i].wind = numberOr(now.value("wind_speed_10m"), 0);
+        out[i].isDay = numberOr(now.value("is_day"), 1) != 0;
+        json = now.to;
+    }
     return true;
 }

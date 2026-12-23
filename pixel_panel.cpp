@@ -88,13 +88,15 @@ void pxCounting()
     counting = true;
 }
 
-bool pxBegin(bool weather)
+bool pxBegin(bool weather, int cond)
 {
     if (!begin(false))
         return false;
     int m = nowMinuteOfDay();
-    int key = pxNight | weather << 1 | (weather ? weatherCondition() << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
-    if (key != keptScenery && kompis2MenuScenery(scenery, pxNight, weather))
+    if (cond < 0)
+        cond = weather ? weatherCondition() : COND_NONE;
+    int key = pxNight | weather << 1 | (weather ? cond << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
+    if (key != keptScenery && kompis2MenuScenery(scenery, pxNight, weather, cond))
         keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;

@@ -39,8 +39,7 @@ void pxRect(int x, int y, int w, int h, uint8_t gray)
         memset(pxCanvas + j * PX_N + x0, gray, x1 - x0);
 }
 
-// Only what's inside the part (px, py, pw, ph) of the box.
-static void boxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph)
+void pxBoxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, int py, int pw, int ph)
 {
     for (int j = max(0, py - y); j < h && y + j < py + ph; j++)
     {
@@ -52,12 +51,17 @@ static void boxPart(int x, int y, int w, int h, uint8_t gray, int cut, int px, i
 
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut)
 {
-    boxPart(x, y, w, h, gray, cut, x, y, w, h);
+    pxBoxPart(x, y, w, h, gray, cut, x, y, w, h);
+}
+
+void pxBoxTop(int x, int y, int w, int h, uint8_t gray, int cut)
+{
+    pxBoxPart(x, y, w, h + 2 * cut, gray, cut, x, y, w, h);
 }
 
 void pxBoxLeft(int x, int y, int w, int h, uint8_t gray, int cut)
 {
-    boxPart(x, y, w + cut, h, gray, cut, x, y, w, h);
+    pxBoxPart(x, y, w + cut, h, gray, cut, x, y, w, h);
 }
 
 // ---- Text -------------------------------------------------------------------------------
@@ -255,6 +259,12 @@ void pxSpriteInPlace(PxSprite s, int dy, uint8_t black, uint8_t white)
 int pxSpriteHeight(PxSprite s)
 {
     return SPRITES[s].h;
+}
+
+void pxWear(PxWear w, float cx, int bottom)
+{
+    const Garment &g = GARMENTS[w];
+    drawCells(g.cells, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);
 }
 
 void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1)
@@ -624,7 +634,7 @@ PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count
             pxTarget(id, x, top, c.width, arrows, true);
             staysIds[id / 8] |= 1 << (id % 8);
             if (pressed) // all of it, up to the lines; only the box's own corners are cut
-                boxPart(X + 1, y + 1, W - 2, h - 2, pxInk(), 2, x, top, c.width, arrows);
+                pxBoxPart(X + 1, y + 1, W - 2, h - 2, pxInk(), 2, x, top, c.width, arrows);
             PxIcon icon = through ? down ? IC_DOWN_SMALL : IC_UP_SMALL : down ? IC_DOWN : IC_UP;
             pxIcon(icon, c.middle, top + arrows / 2.0f, pressed ? 7 - pxInk() : pxInk());
         }

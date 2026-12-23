@@ -9,26 +9,6 @@
 
 static const int ICON_MIDDLE = 25, AFTER_ICON = 38; // on a row
 
-static void row(int y, int h, const PageRow &r)
-{
-    PxFace f = pxButton(10, y, 180, h, PX_LIGHT, r.id, !r.opens, false, 1);
-    float m = pxMid(y, h, f.d);
-    pxIcon(r.icon, ICON_MIDDLE, m, f.ink);
-    pxTextMid(PX_LABEL, r.label, AFTER_ICON, m, f.ink, PX_LEFT);
-    if (r.opens)
-        pxIcon(IC_FORWARD, 179.5f, m, f.ink);
-    if (r.isSwitch)
-        pxSwitch(183, m, r.on, f.ink);
-    else if (r.value)
-    {
-        int right = r.opens ? 171 : 183;
-        char value[64];
-        snprintf(value, sizeof(value), "%s", r.value);
-        pxFit(PX_LABEL, value, right - 8 - 5 - AFTER_ICON - pxTextWidth(PX_LABEL, r.label));
-        pxPill(right, m, value, f.ink == 0);
-    }
-}
-
 // Up to three lines in small capitals, the first one's baseline at y; x: the middle, or the left edge.
 static void smallLines(const char *text, float x, int y, int pitch, uint8_t ink, PxAlign align)
 {
@@ -40,6 +20,28 @@ static void smallLines(const char *text, float x, int y, int pitch, uint8_t ink,
         pxText(PX_SMALL, pxUpper(line, upper, sizeof(upper)), x, y, ink, align);
         y += pitch;
         text += n + (text[n] == '\n');
+    }
+}
+
+static void row(int y, int h, const PageRow &r)
+{
+    PxFace f = pxButton(10, y, 180, h, PX_LIGHT, r.id, !r.opens, false, 1);
+    float m = r.help ? y + 11.5f + f.d : pxMid(y, h, f.d);
+    pxIcon(r.icon, ICON_MIDDLE, m, f.ink);
+    pxTextMid(PX_LABEL, r.label, AFTER_ICON, m, f.ink, PX_LEFT);
+    if (r.help)
+        smallLines(r.help, 17, y + 28 + f.d, 8, f.ink, PX_LEFT);
+    if (r.opens)
+        pxIcon(IC_FORWARD, 179.5f, m, f.ink);
+    if (r.isSwitch)
+        pxSwitch(183, m, r.on, f.ink);
+    else if (r.value)
+    {
+        int right = r.opens ? 171 : 183;
+        char value[64];
+        snprintf(value, sizeof(value), "%s", r.value);
+        pxFit(PX_LABEL, value, right - 8 - 5 - AFTER_ICON - pxTextWidth(PX_LABEL, r.label));
+        pxPill(right, m, value, f.ink == 0);
     }
 }
 
@@ -71,8 +73,13 @@ static int card(int y, int h, int icon, const char *title, const char *const *li
 void pageRows(const char *title, const PageRow *rows, int count, int height)
 {
     pxHeader(title, T_BACK);
+    int y = 39;
     for (int i = 0; i < count; i++)
-        row(39 + i * height, height, rows[i]);
+    {
+        const int h = rows[i].help ? 43 : height;
+        row(y, h, rows[i]);
+        y += h;
+    }
 }
 
 // ---- Cards ---------------------------------------------------------------------------------
@@ -428,7 +435,7 @@ void pageReset(float held)
 
 // ---- T11: the light ------------------------------------------------------------------------------
 
-void pageLight(bool sunrise, bool automatic, bool wave)
+void pageLight(bool automatic, bool wave)
 {
     pxHeader(tr(S_TECH_LIGHT), T_BACK);
     const struct
@@ -437,10 +444,9 @@ void pageLight(bool sunrise, bool automatic, bool wave)
         Str label, help;
         bool on;
         uint8_t id;
-    } ROWS[] = {{IC_SUNRISE, S_SETTINGS_SUNRISE, S_LIGHT_SUNRISE_HELP, sunrise, T_LIGHT_SUNRISE},
-                {IC_SUN, S_LIGHT_AUTO, S_LIGHT_AUTO_HELP, automatic, T_LIGHT_AUTO},
+    } ROWS[] = {{IC_SUN, S_LIGHT_AUTO, S_LIGHT_AUTO_HELP, automatic, T_LIGHT_AUTO},
                 {IC_HAND, S_LIGHT_WAVE, S_LIGHT_WAVE_HELP, wave, T_LIGHT_WAVE}};
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 2; i++)
     {
         const auto &r = ROWS[i];
         int y = 39 + i * 51;

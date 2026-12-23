@@ -62,7 +62,10 @@ enum Lang : uint8_t
     X(SETTINGS_WILD_WILD, "VILD!", "WILD!")                                                                        \
     X(SETTINGS_LANGUAGE, "Språk", "Language")                                                                      \
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
-    X(SETTINGS_SHAKE, "Skaka = zzz", "Shake = zzz")                                                                   \
+    X(SETTINGS_ALARM, "Alarmet", "Alarm")                                                                          \
+    X(SETTINGS_SHAKE, "Skaka klockan", "Shake it")                                                                 \
+    X(SETTINGS_SHAKE_HELP, "När den ringer, så får du\nsova fem minuter till",                                     \
+      "When it rings, to sleep\nfor five more minutes")                                                            \
     X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
     X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Settings pages (G2a-G2e) */                                                                                 \
@@ -113,7 +116,7 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L4) */                                                                   \
-    X(APPS_ALARM, "Larm", "Alarm")                                                                                  \
+    X(APPS_ALARM, "Alarm", "Alarm")                                                                                 \
     X(APPS_TIMER, "Timer", "Timer")                                                                                 \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
     X(APPS_MUSIC, "Musik", "Music")                                                                                 \
@@ -178,7 +181,7 @@ enum Lang : uint8_t
     X(TECH_ADVANCED, "Avancerat", "Advanced")                                                                      \
     X(TECH_LIGHT, "Ljus", "Light")                                                                                 \
     X(LIGHT_AUTO, "Auto-ljus", "Auto light")                                                                       \
-    X(LIGHT_WAVE, "Vinka = ljus", "Wave for light")                                                                \
+    X(LIGHT_WAVE, "Vinka för ljus", "Wave for light")                                                                \
     X(LIGHT_WAVE_HELP, "Vinka vid sensorn på sidan\nså tänds lampan", "Wave by the side sensor\nto turn on the light") \
     X(LIGHT_SUNRISE_HELP, "Lampan tänds sakta när\nklockan ringer", "The light comes on slowly\nwhen the alarm rings") \
     X(LIGHT_AUTO_HELP, "Vid laddning: svagt sken\ni mörker, av i dagsljus", "Charging: soft glow in\nthe dark, off in daylight") \
@@ -329,7 +332,7 @@ enum Lang : uint8_t
     X(TIMER_AGAIN, "Igen", "Again")                                                                                \
     X(COMMON_CANCEL, "Avbryt", "Cancel")                                                                           \
     X(COMMON_DONE, "Klar!", "Done!")                                                                               \
-    X(SETTINGS_WHO_TILE, "Vem väcker", "Who wakes")                                                                \
+    X(SETTINGS_WHO, "Vem väcker", "Who wakes")                                                                     \
     X(TECH_CLOCK_VALUE_AUTO, "auto", "auto")                                                                   \
     /* Location (T8), clock (T9), reset (T10) */                                                                   \
     X(CLOCKSET_AUTO, "Automatiskt", "Automatic")                                                          \

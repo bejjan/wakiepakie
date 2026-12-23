@@ -1,6 +1,6 @@
-// System, the grown-up settings behind the System tile: the menu (T1), night mode (T3 - T3c),
+// System, the grown-up settings behind the System row: the menu (T1), night mode (T3 - T3c),
 // Wi-Fi (T4 - T6), updates (T7), location (T8), the clock (T9, T9a), factory reset (T10), light
-// (T11), advanced (T12) and the developer tools (D1). They're drawn in pure black and white
+// (T11, from her own settings), advanced (T12) and the developer tools (D1). They're drawn in pure black and white
 // (settings_pages.h). The language page (T2) lives in screens_settings.cpp.
 
 #include "screens.h"
@@ -52,7 +52,7 @@ void drawTechMenu(bool full)
         {IC_PIN, tr(S_TECH_LOCATION), CITIES[cityIndex].name, T_TECH_LOCATION, true},
         {IC_GLOBE, tr(S_SETTINGS_LANGUAGE), languageName(language), T_TECH_LANGUAGE, true},
         {IC_MOON, tr(S_TECH_NIGHT), night, T_TECH_NIGHT, true},
-        {IC_SUN, tr(S_TECH_LIGHT), nullptr, T_TECH_LIGHT, true},
+        {IC_UPDATE, tr(S_TECH_UPDATE), "v" FW_VERSION, T_TECH_UPDATE, true},
         {IC_GEAR, tr(S_TECH_ADVANCED), devMode ? "DEV" : nullptr, T_TECH_ADVANCED, true},
     };
     pageRows(tr(S_SETTINGS_TECH), ROWS, 7, 21);
@@ -112,7 +112,7 @@ void drawLightPage(bool full)
 {
     if (!pxBeginPlain())
         return;
-    pageLight(sunriseLight, autoLight, waveLight);
+    pageLight(autoLight, waveLight);
     pxShow(full);
 }
 
@@ -618,14 +618,11 @@ void drawAdvancedPage(bool full)
     if (!pxBeginPlain())
         return;
     const PageRow ROWS[] = {
-        {IC_UPDATE, tr(S_TECH_UPDATE), "v" FW_VERSION, T_TECH_UPDATE, true},
         {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
-        // On: shaking the clock snoozes the alarm.
-        {IC_SHAKE, tr(S_SETTINGS_SHAKE), nullptr, T_ADV_SHAKE, false, true, shakeSnooze},
         // On: a DEV button on the home screen opens the developer tools.
         {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
     };
-    pageRows(tr(S_TECH_ADVANCED), ROWS, 4, 30);
+    pageRows(tr(S_TECH_ADVANCED), ROWS, 2, 30);
     pxShow(full);
 }
 
@@ -738,13 +735,13 @@ void techTarget(uint8_t id)
 {
     if (id == T_BACK)
     {
-        if (screen == SCR_TECH)
+        if (screen == SCR_TECH || screen == SCR_LIGHT)
             goTo(SCR_SETTINGS);
         else if (screen == SCR_NIGHT_START || screen == SCR_NIGHT_END)
             goTo(SCR_NIGHT_MODE);
         else if (screen == SCR_WIFI_KEYBOARD)
             goTo(SCR_WIFI_LIST);
-        else if (screen == SCR_UPDATE || screen == SCR_RESET)
+        else if (screen == SCR_RESET)
             goTo(SCR_ADVANCED);
         else if (screen == SCR_DEV_TOOLS)
             goTo(homeScreen()); // they're opened from the home screen's DEV button
@@ -772,14 +769,15 @@ void techTarget(uint8_t id)
             goTo(SCR_LANGUAGE);
         else if (id == T_TECH_NIGHT)
             goTo(SCR_NIGHT_MODE);
-        else if (id == T_TECH_LIGHT)
-            goTo(SCR_LIGHT);
+        else if (id == T_TECH_UPDATE)
+        {
+            goTo(SCR_UPDATE);
+            wifiConnect(true);
+        }
         break;
 
     case SCR_LIGHT:
-        if (id == T_LIGHT_SUNRISE)
-            sunriseLight = !sunriseLight;
-        else if (id == T_LIGHT_AUTO)
+        if (id == T_LIGHT_AUTO)
             autoLight = !autoLight;
         else if (id == T_LIGHT_WAVE)
             waveLight = !waveLight;
@@ -788,19 +786,8 @@ void techTarget(uint8_t id)
         break;
 
     case SCR_ADVANCED:
-        if (id == T_TECH_UPDATE)
-        {
-            goTo(SCR_UPDATE);
-            wifiConnect(true);
-        }
-        else if (id == T_TECH_RESET)
+        if (id == T_TECH_RESET)
             goTo(SCR_RESET);
-        else if (id == T_ADV_SHAKE)
-        {
-            shakeSnooze = !shakeSnooze;
-            saveSettings();
-            drawScreen(false);
-        }
         else if (id == T_ADV_DEV_MODE)
         {
             devMode = !devMode;

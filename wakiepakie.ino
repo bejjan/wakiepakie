@@ -1092,7 +1092,7 @@ void handleSerial()
         {
             int n;
             ScreenId next = sscanf(arg, "%d", &n) == 1 ? (ScreenId)n : (ScreenId)((screen + 1) % SCR_SHOW);
-            if (next <= SCR_GAME_WON && next != SCR_SHOW)
+            if (next <= SCR_ALARM_SETTINGS && next != SCR_SHOW)
                 goTo(next);
         }
         else if (cmd == 'B')

@@ -21,7 +21,7 @@ When the alarm goes off, the frontlight fades up like a sunrise and the show sta
 | <img src="docs/screenshots/show-4-high-five.png" width="260" alt="High five screen"> | <img src="docs/screenshots/show-5-snooze.png" width="260" alt="Snooze screen"> | <img src="docs/screenshots/show-6-youre-up.png" width="260" alt="Cheering reward screen"> |
 | **GE MIG 3 HIGH FIVES!** Three high fives on the bobbing hand stop it | **Snooze:** five more minutes, from the button in the corner | **DU ÄR UPPE!** Fists up, then back to a sunrise clock |
 
-How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything). Too sleepy for buttons? Shaking the clock snoozes it too (that can be switched off under System → Avancerat).
+How wild it gets is up to her: *Lugn* (calm, no flashing), *Busig* (silly) or *VILD!* (everything). Too sleepy for buttons? Shaking the clock snoozes it too (that can be switched off in her settings).
 
 ## The rest of the day
 
@@ -69,10 +69,10 @@ Behind the gear on the shelf, most choices are made by picking a face.
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/settings.png" width="260" alt="Settings menu with five tiles: who wakes her, volume, melody, how wild, and system"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/settings-how-wild.png" width="260" alt="How wild, as three faces: calm, silly, wild"> |
-| Five tiles, among them which of us does the shouting | *How loud?* Off, a whisper, or SHOUT | *How wild?* Calm, silly, or everything at once |
+| <img src="docs/screenshots/settings.png" width="260" alt="Alarm settings: who wakes her, melody, how wild, shaking for five more minutes, and sunrise light"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/settings-how-wild.png" width="260" alt="How wild, as three faces: calm, silly, wild"> |
+| *Alarmet:* which of us does the shouting, the tune, and whether a shake buys five more minutes | *How loud?* Off, a whisper, or SHOUT | *How wild?* Calm, silly, or everything at once |
 
-The technical stuff lives behind the System tile: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, the lamp (a slow sunrise when the alarm goes off, a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on), updates over the air (which it can install by itself at night) and a factory reset.
+Everything about waking up is on one page, also the lamp that slowly lights up when the alarm goes off. The volume and the other lights have their own: a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on. The technical stuff lives behind System: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, updates over the air (which it can install by itself at night) and, under Avancerat, a factory reset.
 
 | | |
 |:---:|:---:|
@@ -110,8 +110,8 @@ The UI follows the Figma design ("wakiepakie UI"): the clock with its character,
 - `screens_everyday.cpp`: clock, alarms, night and "too early", plus the screen dispatcher and night timing.
 - `alarms.cpp`: up to nine alarms with their weekdays, and which one rings when (no hardware, host-tested). Each minute is looked at once; up to ten that the clock was too busy to see are caught up with, and it never naps on a minute it hasn't looked at.
 - `timers.cpp`: the stopwatch with its laps, and the timer, which go on while other screens are open. On battery the nap ends when the timer does.
-- `screens_settings.cpp`: her settings (who wakes her, volume, tune, how wild, her own music) and the black System tile, which opens the technical settings.
-- `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, shake to snooze, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
+- `screens_settings.cpp`: her settings: Alarmet (who wakes her, tune, how wild, shake to snooze, sunrise light) and the volume, with the way to Ljus and System.
+- `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, updates and Avancerat (factory reset, developer mode), her settings' Ljus page (auto light, wave for light), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
 - `music_screen.cpp`, `music_pages.cpp`: "Gör musik", where she makes songs of her own: one note a step, eight steps to a bar, each sharp or flat if she likes, with a marker that follows the melody. The gear opens the song's settings: tempo, length (4, 8 or 16 bars), swing, waltz (six steps to a bar) and one or two octaves. It plays over and over, in whole bars so that it keeps time, until she stops it. The marker follows the sound and never holds it up. Changes are saved after two quiet seconds and when she leaves; a song with at least four notes can wake her.
 - `songs.cpp`: the songs, up to eight (no hardware, host-tested). Each keeps its number for as long as it exists, and that's what the alarm remembers, so deleting one never changes which song another choice means. A setting never erases notes: those that don't fit are silent and hidden, and come back with the setting. They are saved under a new name (`songs2`) since they have settings; the songs from before are read once and left as they were.
 - `games.cpp`, `game_pages.cpp`: the page of apps behind the menu button, a shelf with today's weather in its window, and its four games: "Klä på", Memory, "Patiens" and "Klossar". A game waits where it was left, also when an alarm goes off in the middle of it. The clothes, the level and the card game are saved when she leaves it, so they survive a restart. What a tap moves is drawn once halfway, unless the next tap is waiting already; that takes about 0.2 s.
@@ -142,7 +142,7 @@ The clock works fully offline (set the time over serial with `T`). With Wi-Fi it
 The clock updates itself from this repo's GitHub releases. The partition scheme has two app slots (`min_spiffs` in `sketch.yaml`, 2 × 1.9 MB; the firmware is ~1.7 MB), so a new version is written next to the running one.
 
 - **The release:** `scripts/release.sh` builds the firmware, writes `manifest.json` (`version`, `url`, `size`, `sha256`) and publishes both files as release `v<FW_VERSION>` with `gh`. Bump `FW_VERSION` in `app.h` first, and commit and push.
-- **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from System → Avancerat → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
+- **On the clock:** it fetches `releases/latest/download/manifest.json` over HTTPS (with GitHub's root certificates built in, `github_roots.h`). If the version is newer, it downloads the firmware into the other slot, checks size and sha256, and restarts into it. You can do this from System → Uppdatering, or let it run at 03:00 with "automatiskt på natten" on. It never updates during the show or within an hour of the alarm.
 - **Rollback:** a new version confirms itself after a minute of running. If it crashes or restarts before then, the bootloader goes back to the previous version.
 - **Testing:** `scripts/release.sh --prerelease` publishes a release that the default "latest" check skips. Point a clock at it over serial with `U https://github.com/bejjan/wakiepakie/releases/download/v<version>/manifest.json`, then send `O install` or use the update page. `U` alone switches back.
 

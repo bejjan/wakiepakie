@@ -228,6 +228,7 @@ void drawScreen(bool full)
     case SCR_SETUP_WILD:
     case SCR_SETUP_DONE: drawSetupPage(full); break;
     case SCR_CHARACTER: drawCharacterPage(full); break;
+    case SCR_ALARM_SETTINGS: drawAlarmSettings(full); break;
     case SCR_NIGHT_START:
     case SCR_NIGHT_END: drawNightTimePage(full); break;
     case SCR_WIFI_LIST: drawWifiListPage(full); break;

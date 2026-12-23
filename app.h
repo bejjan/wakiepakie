@@ -340,6 +340,8 @@ enum TargetId : uint8_t
 extern ScreenId screen;
 void goTo(ScreenId s, bool full = false); // switch screen and draw it
 void drawScreen(bool full);              // redraw the current screen
+extern bool drawsHeld;                   // drawScreen() does nothing: more is about to change
+extern int timeStep;                     // what an arrow adds: 1, or 5 once it has been held for a while
 void onTarget(uint8_t id);                // a tap on a target of the current screen
 void screensTick();                       // time-based behaviour; called from loop()
 ScreenId homeScreen();                    // the clock, or the night screen at night

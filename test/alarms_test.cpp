@@ -109,5 +109,12 @@ int main()
         alarmRemove(0);
     CHECK(alarmsPack(saved) == 1 && alarmsUnpack(saved, 1) && alarmCount == 0); // none is remembered too
     CHECK(!alarmsUnpack(saved, 0) && !alarmsUnpack(saved, 3));
+
+    // The arrows: ones, and fives when held.
+    CHECK(stepTime(0, true, 1, 60) == 1 && stepTime(59, true, 1, 60) == 0 && stepTime(0, false, 1, 60) == 59);
+    CHECK(stepTime(7, false, 1, 24) == 6 && stepTime(99, true, 1, 100) == 0 && stepTime(0, false, 1, 100) == 99);
+    CHECK(stepTime(12, true, 5, 60) == 15 && stepTime(15, true, 5, 60) == 20 && stepTime(57, true, 5, 60) == 0);
+    CHECK(stepTime(12, false, 5, 60) == 10 && stepTime(10, false, 5, 60) == 5 && stepTime(0, false, 5, 60) == 55);
+    CHECK(stepTime(3, false, 5, 60) == 0 && stepTime(98, true, 5, 100) == 0);
     printf("alarm tests passed\n");
 }

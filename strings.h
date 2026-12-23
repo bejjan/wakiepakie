@@ -182,8 +182,7 @@ enum Lang : uint8_t
     X(ALARMS_DELETE, "Ta bort", "Delete")                                                                          \
     X(ALARMS_DAYS, "MTOTFLS", "MTWTFSS")                                                                           \
     X(ALARMS_TITLE, "Alarm", "Alarms")                                                                             \
-    X(ALARMS_EMPTY_1, "Inga alarm än", "No alarms yet")                                                            \
-    X(ALARMS_EMPTY_2, "Tryck på plus", "Tap the plus")                                                             \
+    X(ALARMS_EMPTY, "Inga alarm än", "No alarms yet")                                                              \
     X(ALARMS_ONCE, "EN GÅNG", "ONCE")                                                                              \
     X(TABS_ALARM, "ALARM", "ALARM")                                                                                \
     X(TABS_STOPWATCH, "STOPPUR", "STOPWATCH")                                                                      \

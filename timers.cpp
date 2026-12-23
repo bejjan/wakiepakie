@@ -1,5 +1,6 @@
 #include "timers.h"
 
+#include "alarms.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"
@@ -222,9 +223,9 @@ void timersTarget(uint8_t id)
     {
         int m = timerSeconds / 60, sec = timerSeconds % 60; // each goes round by itself
         if (id == T_HOUR_UP || id == T_HOUR_DOWN)
-            m = (m + (id == T_HOUR_UP ? 1 : 99)) % 100;
+            m = stepTime(m, id == T_HOUR_UP, timeStep, 100);
         else if (id == T_MIN_UP || id == T_MIN_DOWN)
-            sec = (sec + (id == T_MIN_UP ? 5 : 55)) % 60;
+            sec = stepTime(sec, id == T_MIN_UP, timeStep, 60);
         else if (id >= T_TIMER_CHOICE_0 && id <= T_TIMER_CHOICE_2)
             m = TIMER_CHOICE[id - T_TIMER_CHOICE_0], sec = 0;
         else if (id == T_TIMER_CANCEL)

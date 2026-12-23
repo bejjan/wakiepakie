@@ -20,6 +20,9 @@ extern int alarmCount;
 // Weekdays here: 0 Monday .. 6 Sunday.
 int alarmAdd(const Alarm &a); // where it ended up; -1: the list is full
 void alarmRemove(int i);
+// An arrow at an hour, a minute or a second, which goes round at count. Steps of more than one
+// stop at the multiples: 12, 15, 20.
+int stepTime(int value, bool up, int step, int count);
 int alarmChange(int i, const Alarm &a); // where it ended up
 // Minutes from now until it rings: 1 .. a week (what's due this very minute is next time's).
 // -1: it's off.

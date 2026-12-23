@@ -181,8 +181,12 @@ void everydayLongPress()
 
 unsigned long drawStartedAt = 0;
 
+bool drawsHeld = false;
+
 void drawScreen(bool full)
 {
+    if (drawsHeld)
+        return;
     drawStartedAt = millis();
     clearTargets();
     display.clearDisplay();
@@ -708,13 +712,15 @@ Alarm &firstAlarm()
     return alarms[setupAlarm];
 }
 
-// The arrows: whole hours, and minutes in steps of five.
+// The arrows.
+int timeStep = 1;
+
 static bool turnTime(Alarm &a, uint8_t id)
 {
     if (id == T_HOUR_UP || id == T_HOUR_DOWN)
         a.hour = (a.hour + (id == T_HOUR_UP ? 1 : 23)) % 24;
     else if (id == T_MIN_UP || id == T_MIN_DOWN)
-        a.minute = (a.minute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
+        a.minute = stepTime(a.minute, id == T_MIN_UP, timeStep, 60);
     else
         return false;
     return true;

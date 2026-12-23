@@ -23,7 +23,11 @@ static int turned = 0; // cells that changed in quick updates since the last ful
 // with something the user does: opening another screen once this many cells have turned, or letting
 // go of a button on the same screen after twice as many. Never by itself.
 int pxShadowCells = PX_N * PX_N * 3 / 2;
-static const unsigned long RELEASE_MS = 200; // quick taps in a row: the button stays down between them
+// Quick taps in a row: the button stays down between them, and the panel stays powered, which saves
+// time on each redraw. Longer where taps in a row are likely.
+static const unsigned long RELEASE_MS = 200, RELEASE_REPEATS_MS = 400;
+static const unsigned long POWERED_MS = 1500; // a finger that rests on a button: not for longer than this
+static bool tapRepeats = false;
 static const unsigned long RETRY_MS = 2000; // after a refresh the panel didn\'t take
 static unsigned long touchedLast = 0;        // when a finger was last on the screen
 
@@ -211,7 +215,7 @@ static int quickUpdate(bool leaveOn)
 }
 
 static const ScreenId SCREEN_UNKNOWN = (ScreenId)255;
-static bool keepPowered = false; // a press: the next screen's refresh follows right away
+static bool keepPowered = false; // more follows right away
 
 static unsigned long shownAt = 0;
 
@@ -245,6 +249,8 @@ static void show(bool full, bool leaveOn)
         changed = quickUpdate(leaveOn);
         turned += max(changed, 0);
     }
+    if (!leaveOn)
+        display.einkOff(); // (nothing if it's off already)
     onPanel = true;
     shownScreen = changed < 0 ? SCREEN_UNKNOWN : screen; // it failed: a gray refresh next time
     shownAt = millis();
@@ -257,7 +263,9 @@ static void show(bool full, bool leaveOn)
 
 void pxShow(bool full)
 {
-    show(full, keepPowered);
+    bool leaveOn = keepPowered && pxPressed;
+    keepPowered = false;
+    show(full, leaveOn);
 }
 
 bool pxOnPanel()
@@ -269,6 +277,7 @@ void pxLeft()
 {
     onPanel = false;
     pxPressed = 0;
+    display.einkOff();
 }
 
 bool pxShownNight()
@@ -283,15 +292,17 @@ static void letGo()
     lettingGo = false;
 }
 
-void pxTap(uint8_t id)
+void pxTap(uint8_t id, bool repeats)
 {
     extern unsigned long screenUpdates;
     touchedLast = millis();
+    tapRepeats = repeats;
     pxPressed = id;
     if (pxStays(id))
     {
         // The press and what it changes in one update; pxTick() lets go.
         unsigned long before = screenUpdates;
+        pxHeld();
         onTarget(id);
         if (screenUpdates == before)
             drawScreen(false);
@@ -309,13 +320,20 @@ void pxTap(uint8_t id)
     display.einkOff(); // (if nothing has yet)
 }
 
+void pxHeld()
+{
+    keepPowered = pxPressed != 0; // for the redraw that follows
+}
+
 void pxTick(bool fingerDown)
 {
     if (!onPanel)
         return;
+    if (pxPressed && millis() - shownAt > POWERED_MS)
+        display.einkOff(); // (nothing if it's off already)
     if (fingerDown)
         touchedLast = millis();
-    else if (pxPressed && millis() - touchedLast >= RELEASE_MS)
+    else if (pxPressed && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS))
     {
         pxPressed = 0;
         TouchCatch keep; // tapping quickly, the next one comes during this

@@ -43,6 +43,7 @@
 //   Q air log [start|stop|clear]  a row of the air every 15 minutes: print them, or see airlog.h
 //   Q air test n   n gas readings in a row
 //   Q shadows n    menus: a full refresh after n turned cells (0 = never)
+//   Q taps x y n ms  n taps there, one every ms, for testing quick ones
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
 //   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
 //   + Name [YYYY-]MM-DD  save a birthday (kept on the clock only); "+" alone lists them
@@ -232,14 +233,37 @@ static uint64_t stepUs[STEPS];
 static bool fingerDown = false;
 static unsigned long simulatedUntil = 0; // serial "W x y ms" holds
 
+// Taps that came while the panel was busy (touch_catch.h), oldest first.
+static const int CAUGHT_MAX = 16;
+static CaughtTap caught[CAUGHT_MAX];
+static int caughtCount = 0;
+static ScreenId caughtOn; // the screen they were meant for
+static bool caughtAny = false, caughtDown = false;
+
+static void catchTap(uint16_t x, uint16_t y, bool clicked)
+{
+    if (caughtCount < CAUGHT_MAX)
+        caught[caughtCount++] = {x, y, clicked};
+}
+
+static bool takeCaught(CaughtTap *tap)
+{
+    if (caughtCount && caughtOn != screen)
+        caughtCount = 0;
+    if (!caughtCount)
+        return false;
+    *tap = caught[0];
+    memmove(caught, caught + 1, --caughtCount * sizeof(caught[0]));
+    return true;
+}
+
 #if __has_include(<esp_sleep.h>)
-// See touch_catch.h. The task only reads while catching is set; what it saw is handed over
-// when it has let go (catchIdle).
+// The task only reads while catching is set; what it saw is handed over when it has let go
+// (catchIdle).
 static volatile bool catching = false;
 static SemaphoreHandle_t catchIdle = nullptr;
 static TaskHandle_t catchTaskHandle = nullptr;
-static bool caughtTap = false, caughtAny = false, caughtDown = false;
-static uint16_t caughtX, caughtY;
+static Target catchAgain; // no width: none
 
 static void catchTask(void *)
 {
@@ -254,8 +278,16 @@ static void catchTask(void *)
                 display.i2cLock();
                 uint8_t n = display.touchscreen.getData(xs, ys);
                 display.i2cUnlock();
-                if (n && !caughtTap && !caughtDown) // (a finger that was down already isn't a new tap)
-                    caughtTap = true, caughtX = xs[0], caughtY = ys[0];
+                if (n && !caughtDown) // (a finger that was down already isn't a new tap)
+                {
+                    uint16_t x, y;
+                    correctTouch(xs[0], ys[0], &x, &y);
+                    const Target &t = catchAgain;
+                    bool same = x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h;
+                    if (same)
+                        audioPlay(CLICK_SOUND, 1, false);
+                    catchTap(xs[0], ys[0], same);
+                }
                 caughtAny = true;
                 caughtDown = n > 0;
             }
@@ -265,17 +297,21 @@ static void catchTask(void *)
     }
 }
 
-TouchCatch::TouchCatch()
+TouchCatch::TouchCatch(const Target *again)
 {
     if (!catchTaskHandle)
     {
         catchIdle = xSemaphoreCreateBinary();
         xTaskCreatePinnedToCore(catchTask, "touch", 3072, nullptr, 1, &catchTaskHandle, 0);
     }
-    if (powerTouchOff() || !catchTaskHandle)
+    if (catching || powerTouchOff() || !catchTaskHandle)
         return;
     if (!caughtAny)
         caughtDown = fingerDown;
+    if (caughtOn != screen)
+        caughtCount = 0;
+    caughtOn = screen;
+    catchAgain = again ? *again : Target{};
     catching = true;
     xTaskNotifyGive(catchTaskHandle);
 }
@@ -288,27 +324,48 @@ TouchCatch::~TouchCatch()
     xSemaphoreTake(catchIdle, portMAX_DELAY);
 }
 #else
-static bool caughtTap = false, caughtAny = false, caughtDown = false;
-static uint16_t caughtX, caughtY;
-TouchCatch::TouchCatch() {}
+TouchCatch::TouchCatch(const Target *) {}
 TouchCatch::~TouchCatch() {}
 #endif
 
+// Serial "Q taps x y n ms": n taps, one every ms, as if by a finger. Those that are due after a
+// redraw came during it.
+static int fakeTaps = 0;
+static uint16_t fakeX, fakeY;
+static unsigned long fakeAt, fakeEvery;
+
+static void fakeTapsTick()
+{
+    for (; fakeTaps && (long)(millis() - fakeAt) >= 0; fakeTaps--, fakeAt += fakeEvery)
+    {
+        if (caughtOn != screen)
+            caughtCount = 0;
+        caughtOn = screen;
+        catchTap(fakeX, fakeY, false);
+    }
+}
+
+static bool tapClicked = false; // the tap from pollTouchRaw() has had its click
+
 static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 {
+    fakeTapsTick();
+    bool lifted = false;
     if (caughtAny)
     {
-        bool was = fingerDown, tap = caughtTap;
+        lifted = fingerDown && !caughtDown;
         fingerDown = caughtDown;
-        caughtAny = caughtTap = false;
-        if (tap)
-        {
-            Serial.println("Touch: caught during a redraw");
-            *x = caughtX, *y = caughtY;
-            return TOUCH_DOWN;
-        }
-        return was && !fingerDown ? TOUCH_UP : TOUCH_NONE;
+        caughtAny = false;
     }
+    CaughtTap tap;
+    tapClicked = false;
+    if (takeCaught(&tap))
+    {
+        *x = tap.x, *y = tap.y, tapClicked = tap.clicked;
+        return TOUCH_DOWN;
+    }
+    if (lifted)
+        return TOUCH_UP;
     // A touch that woke the clock from light sleep came in while the pin
     // belonged to the RTC domain, so the driver's interrupt flag missed it.
     if (powerTouchOff())
@@ -722,11 +779,32 @@ static void touchLightTick()
 // remains after the touch correction; the closer target wins.
 const int16_t TAP_SLOP = 10;
 const unsigned long REPEAT_DELAY_MS = 600, REPEAT_EVERY_MS = 250, LONG_PRESS_MS = 2000;
+const unsigned long REPEAT_FAST_MS = 2000; // held this long, minutes and seconds go in steps of five
 
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
-static unsigned long touchedAt = 0, lastRepeat = 0, repeatFrom = 0;
+static unsigned long touchedAt = 0, lastRepeat = 0;
 static bool longPressDone = false;
+
+// Quick taps on the arrows (and backspace): those that are waiting count now, and only the last one,
+// which is returned, is left to redraw the screen.
+static Target tapsAtOnce(Target t)
+{
+    CaughtTap tap;
+    while (caughtCount && caughtOn == screen)
+    {
+        uint16_t x, y;
+        correctTouch(caught[0].x, caught[0].y, &x, &y);
+        const Target *next = targetAt(x, y, TAP_SLOP);
+        if (!next || !next->repeat || !takeCaught(&tap))
+            break;
+        drawsHeld = true;
+        onTarget(t.id);
+        drawsHeld = false;
+        t = *next;
+    }
+    return t;
+}
 
 void handleTap(uint16_t x, uint16_t y)
 {
@@ -758,13 +836,23 @@ void handleTap(uint16_t x, uint16_t y)
     }
     Target t = *found; // the list is rebuilt by the next draw
 
-    audioPlay(CLICK_SOUND, 1, false);
+    if (!tapClicked)
+        audioPlay(CLICK_SOUND, 1, false);
+    tapClicked = false;
     if (pxOnPanel())
     {
+        if (t.repeat)
+            t = tapsAtOnce(t);
         heldId = t.id;
         heldRepeats = t.repeat;
-        pxTap(t.id);
-        lastRepeat = repeatFrom = millis(); // (see below)
+        lastRepeat = millis();
+        if (pxStays(t.id))
+        {
+            TouchCatch keep(t.repeat ? &t : nullptr);
+            pxTap(t.id, t.repeat);
+        }
+        else
+            pxTap(t.id);
         return;
     }
     bool wholeScreen = t.w >= 500 && t.h >= 500;
@@ -785,11 +873,7 @@ void handleTap(uint16_t x, uint16_t y)
     onTarget(t.id);
     if (screenUpdates == updatesBefore && screen != SCR_SHOW)
         drawScreen(false); // the action didn't redraw: take the outline away
-    // Holding repeats only once the finger has stayed down this long after the
-    // screen answered: while it redraws (about half a second) no touch reports
-    // are read, and the first one afterwards can still say "touching" even
-    // though the finger has lifted - which made one tap count twice.
-    lastRepeat = repeatFrom = millis();
+    lastRepeat = millis();
 }
 
 void handleTouch()
@@ -817,12 +901,17 @@ void handleTouch()
         longPressDone = true;
         everydayLongPress();
     }
-    if (heldRepeats && heldId != T_NONE && now - repeatFrom > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
+    if (heldRepeats && heldId != T_NONE && now - touchedAt > REPEAT_DELAY_MS && now - lastRepeat > REPEAT_EVERY_MS)
     {
-        lastInteraction = now;
+        lastInteraction = lastRepeat = now;
         audioPlay(CLICK_SOUND, 1, false);
-        onTarget(heldId);
-        lastRepeat = millis(); // from the end of the redraw, for the same reason as above
+        timeStep = now - touchedAt > REPEAT_FAST_MS ? 5 : 1;
+        {
+            TouchCatch keep; // it sees the finger lift, too: one tap can't count as holding
+            pxHeld();
+            onTarget(heldId);
+        }
+        timeStep = 1;
     }
 }
 
@@ -857,7 +946,7 @@ void handleSerial()
             arg++;
         bool everyday = !showActive();
         bool redraw = false;
-        int h, m, s = 0;
+        int h, m, s = 0, every;
         if (cmd == 'T' && sscanf(arg, "%d:%d:%d", &h, &m, &s) >= 2)
         {
             display.rtc.setTime(h, m, s);
@@ -1099,6 +1188,11 @@ void handleSerial()
         {
             airLogCommand(arg + 4);
             continue;
+        }
+        else if (cmd == 'Q' && sscanf(arg, "taps %d %d %d %d", &h, &m, &s, &every) == 4)
+        {
+            fakeX = h, fakeY = m, fakeTaps = constrain(s, 0, 100), fakeEvery = max(every, 1);
+            fakeAt = millis();
         }
         else if (cmd == 'Q' && strncasecmp(arg, "air", 3) == 0)
             indoorPrint();

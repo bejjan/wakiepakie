@@ -278,45 +278,6 @@ void popupAir(int which, const char *value, float number)
     pxArea(X + W, Y, PX_N - X - W, H, T_AIR_OUTSIDE, false);
 }
 
-// ---- M2: settings --------------------------------------------------------------------------
-
-void pageSettings(const SettingsPage &p)
-{
-    pxHeader(tr(S_SETTINGS_MENU_TITLE), T_BACK);
-    // A pill that's on is white on black; on a plate that turns black it's the other way round.
-    auto pillOn = [](bool on, const PxFace &f) { return on != (f.pressed || pxNight); };
-
-    char tune[sizeof(p.tune)];
-    strcpy(tune, p.tune);
-    pxFit(PX_LABEL, tune, 53);
-    const struct
-    {
-        PxIcon icon;
-        Str label;
-        const char *value; // nullptr: an arrow
-        bool on;
-        uint8_t id;
-    } TILES[] = {
-        {IC_FACE, S_SETTINGS_WHO_TILE, p.character, true, T_TILE_CHARACTER},
-        {IC_SPEAKER, S_SETTINGS_VOLUME, p.volume, p.volumeOn, T_TILE_VOLUME},
-        {IC_NOTE, S_SETTINGS_TUNE, tune, true, T_TILE_TUNE},
-        {IC_BOLT, S_SETTINGS_WILD, p.wild, true, T_TILE_WILD},
-        {IC_GEAR, S_SETTINGS_TECH, nullptr, true, T_TILE_TECH},
-    };
-    for (int i = 0; i < 5; i++)
-    {
-        const auto &t = TILES[i];
-        int x = 10 + (i % 2) * 91, y = 39 + (i / 2) * 51, w = i < 4 ? 89 : 180;
-        PxFace f = pxButton(x, y, w, 49, PX_LIGHT, t.id);
-        pxIcon(t.icon, x + 7 + pxIconWidth(t.icon) / 2.0f, y + 15.5f + f.d, f.ink);
-        pxText(PX_LABEL, tr(t.label), x + 7, y + 39 + f.d, f.ink);
-        if (t.value)
-            pxPill(x + w - 7, y + 15.5f + f.d, t.value, pillOn(t.on, f));
-        else
-            pxIcon(IC_FORWARD, x + w - 10.5f, y + 15.5f + f.d, f.ink);
-    }
-}
-
 // ---- A1: the alarms --------------------------------------------------------------------------
 
 void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)

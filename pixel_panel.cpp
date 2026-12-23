@@ -2,6 +2,7 @@
 #include "touch_catch.h"
 
 #include "graypanel.h"
+#include "ripple.h"
 #include "screens.h"
 #include "ui.h"
 #include "weather.h"
@@ -294,6 +295,16 @@ static bool leftPowered = false;
 
 static unsigned long shownAt = 0;
 
+void pxFullRefresh()
+{
+    const bool toHome = screen == SCR_CLOCK || screen == SCR_NIGHT, fromHome = !onPanel; // (that isn't drawn here)
+    const bool toApps = screen == SCR_APPS && shownScreen != SCR_APPS;
+    const bool tapped = touchedAt && millis() - touchedAt < 3000; // it didn't change by itself
+    if (tapped && (toHome != fromHome || toApps) && rippleRefresh(tapX, tapY))
+        return;
+    display.display();
+}
+
 static void show(bool full, bool leaveOn)
 {
     extern unsigned long screenUpdates, drawStartedAt;
@@ -311,7 +322,7 @@ static void show(bool full, bool leaveOn)
         grayFromCells(pxCanvas);
         if (panelPowerUp())
         {
-            display.display();
+            pxFullRefresh();
             memcpy(shown, pxCanvas, PX_N * PX_N);
         }
         else

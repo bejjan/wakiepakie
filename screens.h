@@ -71,6 +71,7 @@ void drawTunePage(bool full);
 void drawWildPage(bool full);
 const char *wildName(uint8_t w);
 void drawCharacterPage(bool full);   // G2e: Vem väcker?
+void drawAlarmSettings(bool full);   // M3: Alarmet
 const char *characterName(uint8_t ch);
 void drawLanguagePage(bool full);
 void drawTests(bool full);

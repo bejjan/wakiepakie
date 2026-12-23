@@ -77,14 +77,6 @@ void pageAir(PxHead head, const char *word, const char *const lines[2], const Px
 // where on the scale; NAN when there's nothing to show.
 void popupAir(int which, const char *value, float number);
 
-struct SettingsPage // M2
-{
-    bool volumeOn; // off: an outlined pill
-    const char *character, *volume, *wild;
-    char tune[40]; // shortened if it's too long
-};
-void pageSettings(const SettingsPage &p);
-
 struct AlarmRow
 {
     char time[8];

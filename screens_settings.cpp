@@ -1,6 +1,6 @@
-// Her everyday settings, from the app page's gear: the menu (M2) and its pages (G2a - G2e), in pure black and white
-// (settings_pages.h). System leads to the technical settings (screens_tech.cpp), which also
-// lead to the language page (T2) and the tests here.
+// Her everyday settings, from the app page's gear: the menu (M2), the alarm's own (M3) and their
+// pages (G2a - G2e), in pure black and white (settings_pages.h). System leads to the technical
+// settings (screens_tech.cpp), which also lead to the language page (T2) and the tests here.
 
 #include "screens.h"
 #include "pixel_pages.h"
@@ -22,13 +22,32 @@ void drawSettingsMenu(bool full)
 {
     if (!pxBeginPlain())
         return;
-    SettingsPage p;
-    p.character = characterName(character);
-    p.volume = volumeName(audioGetVolume());
-    p.volumeOn = audioGetVolume() != VOLUME_OFF;
-    p.wild = wildName(wildLevel);
-    tuneName(tuneIndex, p.tune, sizeof(p.tune));
-    pageSettings(p);
+    const PageRow ROWS[] = {
+        {IC_BELL, tr(S_SETTINGS_ALARM), nullptr, T_SET_ALARM, true},
+        {IC_SPEAKER, tr(S_SETTINGS_VOLUME), volumeName(audioGetVolume()), T_SET_VOLUME, true},
+        {IC_SUN, tr(S_TECH_LIGHT), nullptr, T_SET_LIGHT, true},
+        {IC_GEAR, tr(S_SETTINGS_TECH), nullptr, T_SET_TECH, true},
+    };
+    pageRows(tr(S_SETTINGS_MENU_TITLE), ROWS, 4, 30);
+    pxShow(full);
+}
+
+// ---- M3: how the alarm wakes her ---------------------------------------------------
+
+void drawAlarmSettings(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    char tune[40];
+    tuneName(tuneIndex, tune, sizeof(tune));
+    const PageRow ROWS[] = {
+        {IC_FACE, tr(S_SETTINGS_WHO), characterName(character), T_SET_CHARACTER, true},
+        {IC_NOTE, tr(S_SETTINGS_TUNE), tune, T_SET_TUNE, true},
+        {IC_BOLT, tr(S_SETTINGS_WILD), wildName(wildLevel), T_SET_WILD, true},
+        {IC_SHAKE, tr(S_SETTINGS_SHAKE), nullptr, T_SET_SHAKE, false, true, shakeSnooze, tr(S_SETTINGS_SHAKE_HELP)},
+        {IC_SUNRISE, tr(S_SETTINGS_SUNRISE), nullptr, T_LIGHT_SUNRISE, false, true, sunriseLight, tr(S_LIGHT_SUNRISE_HELP)},
+    };
+    pageRows(tr(S_SETTINGS_ALARM), ROWS, 5, 21);
     pxShow(full);
 }
 
@@ -178,7 +197,10 @@ static ScreenId parentOf(ScreenId s)
     {
     case SCR_SETTINGS: return SCR_APPS;
     case SCR_THEREMIN: return thereminParent();
-    case SCR_LANGUAGE:
+    case SCR_LANGUAGE: return SCR_TECH;
+    case SCR_CHARACTER:
+    case SCR_TUNE:
+    case SCR_WILD: return SCR_ALARM_SETTINGS;
     case SCR_TESTS: return SCR_DEV_TOOLS;
     default: return SCR_SETTINGS;
     }
@@ -194,16 +216,30 @@ void settingsTarget(uint8_t id)
     switch (screen)
     {
     case SCR_SETTINGS:
-        if (id == T_TILE_CHARACTER)
-            goTo(SCR_CHARACTER);
-        else if (id == T_TILE_VOLUME)
+        if (id == T_SET_ALARM)
+            goTo(SCR_ALARM_SETTINGS);
+        else if (id == T_SET_VOLUME)
             goTo(SCR_VOLUME);
-        else if (id == T_TILE_TUNE)
-            goTo(SCR_TUNE);
-        else if (id == T_TILE_WILD)
-            goTo(SCR_WILD);
-        else if (id == T_TILE_TECH)
+        else if (id == T_SET_LIGHT)
+            goTo(SCR_LIGHT);
+        else if (id == T_SET_TECH)
             goTo(SCR_TECH);
+        break;
+
+    case SCR_ALARM_SETTINGS:
+        if (id == T_SET_CHARACTER)
+            goTo(SCR_CHARACTER);
+        else if (id == T_SET_TUNE)
+            goTo(SCR_TUNE);
+        else if (id == T_SET_WILD)
+            goTo(SCR_WILD);
+        else if (id == T_SET_SHAKE || id == T_LIGHT_SUNRISE)
+        {
+            bool &on = id == T_SET_SHAKE ? shakeSnooze : sunriseLight;
+            on = !on;
+            saveSettings();
+            drawScreen(false);
+        }
         break;
 
     case SCR_VOLUME:

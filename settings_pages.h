@@ -4,7 +4,7 @@
 
 #include "pixel.h"
 
-// ---- Rows: T1, T12, D1, the tests -------------------------------------------------------------
+// ---- Rows: M2, M3, T1, T12, D1, the tests -------------------------------------------------------------
 struct PageRow
 {
     PxIcon icon;
@@ -13,6 +13,7 @@ struct PageRow
     uint8_t id;
     bool opens;           // an arrow: another page. Otherwise a tap changes the value here
     bool isSwitch, on;    // a switch instead of a value
+    const char *help;     // two lines of small print below; the row is taller then, 43
 };
 void pageRows(const char *title, const PageRow *rows, int count, int height);
 
@@ -106,4 +107,4 @@ struct ClockPage
 void pageClock(const ClockPage &p);
 void clockColumns(int y, int h, int arrows, const char value[5][8]); // date and time in one box, with arrows
 void pageReset(float held); // 0 - 1
-void pageLight(bool sunrise, bool automatic, bool wave);
+void pageLight(bool automatic, bool wave);

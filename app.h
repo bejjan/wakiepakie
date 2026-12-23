@@ -186,9 +186,9 @@ enum ScreenId : uint8_t
     SCR_NIGHT_END,     // T3c
     SCR_WIFI_LIST,     // T5b: pick a network to type in on the clock
     SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
-    SCR_ADVANCED,      // System -> Avancerat: update, reset, developer mode
+    SCR_ADVANCED,      // System -> Avancerat: reset, developer mode
     SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
-    SCR_LIGHT,         // System -> Ljus: sunrise light, auto light
+    SCR_LIGHT,         // Ljus: auto light, wave for light
     SCR_THEREMIN,      // the theremin: the proximity sensor plays the buzzer
     SCR_WEATHER,       // W1: the weather, from the temperature on the Kompis clock
     SCR_WEATHER_DAYS,  // W3: the coming days
@@ -211,6 +211,7 @@ enum ScreenId : uint8_t
     SCR_SOLITAIRE,     // L3: "Patiens"
     SCR_BLOCKS,        // L4: "Klossar"
     SCR_GAME_WON,      // L2c, L3c, L4c
+    SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
 };
 
 // Tap target ids (see ui.h). One namespace for all screens.
@@ -227,17 +228,19 @@ enum TargetId : uint8_t
     T_MIN_DOWN,
     T_ALARM_SWITCH,
     T_ALARM_DONE,
-    T_TILE_VOLUME,
-    T_TILE_TUNE,
-    T_TILE_WILD,
-    T_TILE_TECH,
-    T_TILE_CHARACTER,
+    T_SET_VOLUME,
+    T_SET_TUNE,
+    T_SET_WILD,
+    T_SET_TECH,
+    T_SET_CHARACTER,
+    T_SET_ALARM,
+    T_SET_SHAKE,
+    T_SET_LIGHT,
     T_CHAR_0, // .. + CHARACTER_COUNT - 1
     T_CHAR_LAST = T_CHAR_0 + 7,
     T_TECH_WIFI,
     T_TECH_LANGUAGE,
     T_TECH_NIGHT,
-    T_TECH_LIGHT,
     T_LIGHT_SUNRISE,
     T_LIGHT_AUTO,
     T_LIGHT_WAVE,
@@ -258,7 +261,6 @@ enum TargetId : uint8_t
     T_TECH_RESET,
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
-    T_ADV_SHAKE,
     T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,
@@ -359,6 +361,7 @@ enum TargetId : uint8_t
 extern ScreenId screen;
 void goTo(ScreenId s, bool full = false); // switch screen and draw it
 void drawScreen(bool full);              // redraw the current screen
+extern unsigned long touchedAt;           // millis() of the last tap
 extern int16_t tapX, tapY;               // where the tap that onTarget() is told about was, in px
 extern bool drawsHeld;                   // drawScreen() does nothing: more is about to change
 extern int timeStep;                     // what an arrow adds: 1, or 5 once it has been held for a while

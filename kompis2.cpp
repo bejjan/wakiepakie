@@ -664,7 +664,7 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     if (gray)
     {
         if (powered)
-            display.display(); // the full 3-bit refresh
+            pxFullRefresh();
         memcpy(onPanel, grayBuffer(), GRAY_BYTES);
         bandUpdates = 0;
         display.selectDisplayMode(INKPLATE_1BIT); // (the simulator's panel keeps the picture)

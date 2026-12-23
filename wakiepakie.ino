@@ -73,6 +73,7 @@
 #include "moved.h"
 #include "shake.h"
 #include "autolight.h"
+#include "ripple.h"
 #include "wave.h"
 #include <Preferences.h>
 
@@ -837,7 +838,8 @@ int16_t tapX, tapY;
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
 static int heldSteps = 0; // how many times it has repeated
-static unsigned long touchedAt = 0, lastRepeat = 0;
+unsigned long touchedAt = 0;
+static unsigned long lastRepeat = 0;
 static bool longPressDone = false;
 
 // Quick taps on the arrows and the keyboard: those that are waiting count now, and only the last one,
@@ -1092,7 +1094,7 @@ void handleSerial()
         {
             int n;
             ScreenId next = sscanf(arg, "%d", &n) == 1 ? (ScreenId)n : (ScreenId)((screen + 1) % SCR_SHOW);
-            if (next <= SCR_GAME_WON && next != SCR_SHOW)
+            if (next <= SCR_ALARM_SETTINGS && next != SCR_SHOW)
                 goTo(next);
         }
         else if (cmd == 'B')
@@ -1237,6 +1239,14 @@ void handleSerial()
             if (arg[7])
                 pxShadowCells = strtoul(arg + 7, nullptr, 10);
             Serial.printf("Menus: a full refresh after %d cells\n", pxShadowCells);
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "ripple", 6) == 0)
+        {
+            // The refresh that grows from the finger: how slowly, and how long it flashes.
+            int grow = rippleGrow, flash = rippleFlash;
+            sscanf(arg + 6, "%d %d", &grow, &flash);
+            rippleGrow = constrain(grow, 0, RIPPLE_MOST), rippleFlash = constrain(flash, 5, 15);
+            Serial.printf("Circle: grows for %d passes, black and white for %d\n", rippleGrow, rippleFlash);
         }
         else if (cmd == 'Q' && strncasecmp(arg, "wipe", 4) == 0)
         {

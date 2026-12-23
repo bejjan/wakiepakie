@@ -2,7 +2,7 @@
 // (I1), then shouts (I2), strobing to an inverted grimace (I3) on the beat.
 // A tap asks for high fives (I4): three hits on the bobbing hand and she's up
 // (I6). "Snooza" snoozes (I5) for five minutes, at most twice - and so does
-// shaking the clock, while it's calling her (I1-I4), if "Skaka = snooza" is on.
+// shaking the clock, while it's calling her (I1-I4), if "Skaka klockan" is on.
 //
 // "Hur vild?" sets how far it escalates:
 //   Lugn  - I1, then I2 only, slower, no inverted strobe

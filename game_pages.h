@@ -7,6 +7,7 @@
 #include "blocks.h"
 #include "pixel.h"
 #include "solitaire.h"
+#include "weather.h"
 
 // ---- M1: the apps. T_SPOT_0 + App ----------------------------------------------------------------
 enum App : uint8_t
@@ -22,7 +23,7 @@ enum App : uint8_t
     APP_SETTINGS,
     APP_COUNT,
 };
-void pageApps();
+void pageApps(WeatherCond weather);
 
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 enum Slot : uint8_t

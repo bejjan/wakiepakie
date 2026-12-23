@@ -13,6 +13,8 @@ bool pxBeginScene();
 // and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
 // has changed, going to the next screen is a full refresh, which clears them.
 bool pxBeginPlain();
+// Start the app page: striped wallpaper in grays, and the frame.
+bool pxBeginWallpaper();
 void pxCounting(); // after that: something changes every second, so no such refresh now
 // Before pxShow(): the next update is less than a second away. The panel stays powered until then,
 // which saves the time it takes to switch it off and on (about 0.2 s).

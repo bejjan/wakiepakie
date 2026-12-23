@@ -495,15 +495,22 @@ bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond)
     return true;
 }
 
-bool kompis2LineFrame(uint8_t *cells, uint8_t paper, uint8_t ink)
+bool kompis2Frame(uint8_t *cells)
 {
     if (!ensureBuffers())
         return false;
     uint8_t *kept = native;
     native = cells;
-    memset(cells, 0, N * N);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
     native = kept;
+    return true;
+}
+
+bool kompis2LineFrame(uint8_t *cells, uint8_t paper, uint8_t ink)
+{
+    memset(cells, 0, N * N);
+    if (!kompis2Frame(cells))
+        return false;
     for (int i = 0; i < N * N; i++)
         cells[i] = cells[i] == 7 ? ink : paper; // the white line in it
     return true;

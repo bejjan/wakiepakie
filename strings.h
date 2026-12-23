@@ -113,7 +113,6 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L4) */                                                                   \
-    X(APPS_TITLE, "Appar", "Apps")                                                                                  \
     X(APPS_ALARM, "Larm", "Alarm")                                                                                  \
     X(APPS_TIMER, "Timer", "Timer")                                                                                 \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \

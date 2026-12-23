@@ -91,6 +91,30 @@ bool pxBeginPlain()
     return true;
 }
 
+bool pxBeginWallpaper()
+{
+    if (!begin(false))
+        return false;
+    int key = 1 << 21 | pxNight;
+    if (key != keptScenery)
+    {
+        const int STRIPE = 10;
+        const uint8_t odd = pxNight ? 2 : 6, cross = pxNight ? 3 : 7;
+        for (int y = 0, i = 0; y < PX_N; y++)
+            for (int x = 0; x < PX_N; x++, i++)
+            {
+                int dx = abs(x % (2 * STRIPE) - 14), dy = abs(y % 14 - 6);
+                scenery[i] = dx + dy < 2 ? cross : x / STRIPE % 2 ? odd : odd - 1;
+            }
+        keptScenery = -1;
+        if (!kompis2Frame(scenery))
+            return false;
+        keptScenery = key;
+    }
+    memcpy(pxCanvas, scenery, PX_N * PX_N);
+    return true;
+}
+
 bool pxBeginScene()
 {
     return begin(false) && kompis2Scenery(pxCanvas, screen == SCR_TOO_EARLY);

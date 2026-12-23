@@ -107,3 +107,4 @@ bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond /
 bool kompis2Scenery(uint8_t *cells, bool nightScreen);
 // A plain page with only the frame, as a line.
 bool kompis2LineFrame(uint8_t *cells, uint8_t paper, uint8_t ink);
+bool kompis2Frame(uint8_t *cells); // the frame in its grays, over what's there

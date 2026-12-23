@@ -80,6 +80,7 @@ void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 
 int pxSpriteHeight(PxSprite s);
 int pxSpriteWidth(PxSprite s);
 void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on the row above bottom
+void pxThing(PxThing t, float cx, int bottom); // the same for what's on the app page
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,
 // but inside [x0, x1).
 void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1);

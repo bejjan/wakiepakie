@@ -32,15 +32,13 @@ static void rowKey(int y, int h, const char *name, const PxFace &row)
 
 void pageWeather(const WeatherPage &p)
 {
-    // The city beside the title, or as the title where they don't both fit ("Weather" is long).
-    const char *title = tr(S_WEATHER_TITLE);
-    if (43 + pxTextWidth(PX_TITLE, title) + 4 <= 189 - pxTextWidth(PX_LABEL, p.city))
-    {
-        pxHeader(title, T_BACK);
-        pxTitle(PX_LABEL, p.city, 189, 28, PX_RIGHT);
-    }
-    else
-        pxHeader(p.city, T_BACK);
+    // "Väder Umeå" at a title's size; "Väder Stockholm" is too long for that.
+    char title[48];
+    snprintf(title, sizeof(title), "%s %s", tr(S_WEATHER_TITLE), p.city);
+    bool fits = 43 + pxTextWidth(PX_TITLE, title) <= 189;
+    pxHeader(fits ? title : "", T_BACK);
+    if (!fits)
+        pxTitle(PX_LABEL, title, 43, 28);
     char small[24];
 
     if (!p.data)
@@ -173,16 +171,16 @@ void pageSettings(const SettingsPage &p)
 void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
 {
     pxHeader(tr(S_ALARMS_TITLE), T_BACK);
-    if (canAdd)
+    if (canAdd && count)
         pxIconButton(164, 10, 26, 26, IC_PLUS, T_ALARM_NEW, PX_DARK);
     if (page)
         pxTextButton(117, 10, 43, 26, page, T_ALARM_PAGE, -1, PX_DARK, true);
     if (!count)
     {
-        PxFace f = pxPanel(10, 60, 180, 64);
-        pxIcon(IC_BELLOFF, 100, 78, f.ink);
-        pxText(PX_LABEL, tr(S_ALARMS_EMPTY_1), 100, 100, f.ink, PX_CENTER);
-        pxText(PX_LABEL, tr(S_ALARMS_EMPTY_2), 100, 114, f.ink, PX_CENTER);
+        PxFace f = pxPanel(10, 39, 180, 115); // as tall as three alarms
+        pxIcon(IC_BELLOFF, 100, 64, f.ink);
+        pxText(PX_LABEL, tr(S_ALARMS_EMPTY), 100, 88, f.ink, PX_CENTER);
+        pxTextButton(40, 103, 120, 36, tr(S_ALARMS_NEW), T_ALARM_NEW, IC_PLUS, PX_DARK);
     }
     for (int i = 0; i < count; i++)
     {

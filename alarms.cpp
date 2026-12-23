@@ -149,3 +149,9 @@ bool alarmsUnpack(const uint8_t *in, int size)
                   (uint8_t)(in[n + 3] != 0)});
     return true;
 }
+
+int stepTime(int value, bool up, int step, int count)
+{
+    int next = up ? (value / step + 1) * step : (value + step - 1) / step * step - step;
+    return next >= count ? 0 : next < 0 ? (count - 1) / step * step : next;
+}

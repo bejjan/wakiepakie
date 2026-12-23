@@ -22,8 +22,9 @@ void pxLeft();    // another kind of screen has been drawn
 bool pxShownNight();
 
 // A tap on target id of a pixel screen, instead of the outline other screens draw.
-// Does the action too (onTarget).
-void pxTap(uint8_t id);
+// Does the action too (onTarget). repeats: more taps on it are likely.
+void pxTap(uint8_t id, bool repeats = false);
+void pxHeld(); // the button is being held, and is about to count again
 // From loop(): lets go of the button when the finger is up.
 void pxTick(bool fingerDown);
 

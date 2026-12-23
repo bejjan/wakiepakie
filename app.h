@@ -208,6 +208,14 @@ enum ScreenId : uint8_t
     SCR_SOLITAIRE,     // L3: "Patiens"
     SCR_BLOCKS,        // L4: "Klossar"
     SCR_ASK,           // L5: "Fråga pappa"
+    SCR_MATHS,         // L6: "Matte"
+    SCR_MATHS_PRACTICE, // L6b-L6i: "Öva"
+    SCR_MATHS_READY,   // L6k: 3, 2, 1
+    SCR_MATHS_BLITZ,   // L6l, L6m: "Blixt"
+    SCR_MATHS_DUEL,    // L6q: "Duell"
+    SCR_MATHS_END,     // L6j, L6n-L6r
+    SCR_MATHS_LEVEL,   // L6s: a cup, and a new level
+    SCR_MATHS_PRIZES,  // L6t: all the cups
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
 };

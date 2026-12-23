@@ -2,6 +2,7 @@
 
 #include "characters.h"
 #include "game_pages.h"
+#include "maths_game.h"
 #include "ask_game.h"
 #include "pixel_panel.h"
 #include "screens.h"
@@ -407,6 +408,11 @@ void drawAppsPage(bool full)
 
 void drawGame(bool full)
 {
+    if (mathsScreen(screen))
+    {
+        drawMaths(full);
+        return;
+    }
     if (!pxBeginPlain())
         return;
     const bool pressed = pxPressed == T_SPOT_0; // on the table or on the board
@@ -483,7 +489,7 @@ void appsTarget(uint8_t id)
     }
     switch (id - T_SPOT_0)
     {
-    case APP_ALARM: openAlarms(); break;
+    case APP_MATHS: mathsOpen(); break;
     case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
@@ -497,6 +503,11 @@ void appsTarget(uint8_t id)
 
 void gameTarget(uint8_t id)
 {
+    if (mathsScreen(screen))
+    {
+        mathsTarget(id);
+        return;
+    }
     if (screen == SCR_ASK)
     {
         askTarget(id);
@@ -544,6 +555,7 @@ bool gameTakes(uint8_t id)
 
 void gamesTick()
 {
+    mathsTick();
     askTick();
 
     // Shaking the clock throws the dice, if shaking does anything at all.
@@ -627,6 +639,7 @@ void gamesLoad()
         dressed.character = saved[0] % CHARACTER_COUNT;
     level = p.getUChar("level", 0) % blocksLevels();
     blocksHelped = p.getBool("blocksHelp", false);
+    mathsLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -637,7 +650,7 @@ void gameLeft()
 {
     if (screen == SCR_ASK)
         askLeft();
-    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged)
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -656,6 +669,8 @@ void gameLeft()
         p.putUChar("level", level);
     if (helpChanged)
         p.putBool("blocksHelp", true);
+    if (mathsChanged())
+        mathsSave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
     dressChanged = levelChanged = helpChanged = cardsChanged = false;

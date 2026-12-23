@@ -14,7 +14,7 @@
 // ---- M1: the apps. T_SPOT_0 + App ----------------------------------------------------------------
 enum App : uint8_t
 {
-    APP_ALARM,
+    APP_MATHS,
     APP_ASK,
     APP_WEATHER,
     APP_MUSIC,

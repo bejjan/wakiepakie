@@ -42,7 +42,7 @@ static void drawPlank(int y)
 void pageApps(WeatherCond weather)
 {
     static const struct { int thing; Str name; uint8_t x, w; } APPS[APP_COUNT] = {
-        {THING_ALARM, S_APPS_ALARM, 38, 47}, {THING_ASK, S_APPS_ASK, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
+        {THING_MATHS, S_APPS_MATHS, 38, 47}, {THING_ASK, S_APPS_ASK, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
         {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_DRESS, S_APPS_DRESS, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
         {THING_SOLITAIRE, S_APPS_SOLITAIRE, 10, 60}, {THING_BLOCKS, S_APPS_BLOCKS, 70, 60}, {THING_SETTINGS, S_APPS_SETTINGS, 130, 60},
     };

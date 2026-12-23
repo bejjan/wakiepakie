@@ -114,7 +114,7 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L5) */                                                                   \
-    X(APPS_ALARM, "Alarm", "Alarm")                                                                                 \
+    X(APPS_MATHS, "Matte", "Maths")                                                                                 \
     X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
     X(APPS_MUSIC, "Musik", "Music")                                                                                 \
@@ -160,6 +160,39 @@ enum Lang : uint8_t
     X(CARDS_NEW, "Ny giv", "New game")                                                                              \
     X(CARDS_WON, "DU VANN!", "YOU WIN!")                                                                            \
     X(CARDS_ALL, "alla 52 korten", "all 52 cards")                                                                  \
+    X(MATHS_RECORD_IS, "Rekord: %d", "Record: %d")                                                                  \
+    X(MATHS_PRACTICE, "Öva", "Practice")                                                                            \
+    X(MATHS_PRACTICE_IS, "10 frågor", "10 questions")                                                               \
+    X(MATHS_BLITZ, "Blixt", "Lightning")                                                                            \
+    X(MATHS_BLITZ_IS, "60 sek", "60 sec")                                                                           \
+    X(MATHS_DUEL, "Duell", "Duel")                                                                                  \
+    X(MATHS_DUEL_US, "slå oss!", "beat us!")                                                                        \
+    X(MATHS_DUEL_THEM, "slå de andra!", "beat them!")                                                               \
+    X(MATHS_HOW_MANY, "Hur många?", "How many?")                                                                    \
+    X(MATHS_ALMOST, "Nästan!", "Almost!")                                                                           \
+    X(MATHS_RIGHT_OF, "%d AV 10!", "%d OF 10!")                                                                     \
+    X(MATHS_READY, "Klara, färdiga...", "Ready, steady...")                                                         \
+    X(MATHS_FIRST_HOME, "Först i mål!", "First home!")                                                              \
+    X(MATHS_UM, "öh...", "um...")                                                                                   \
+    X(MATHS_NEW_RECORD, "NYTT REKORD!", "NEW RECORD!")                                                              \
+    X(MATHS_YOU_WIN, "DU VANN!", "YOU WIN!")                                                                        \
+    X(MATHS_SO_CLOSE, "SÅ NÄRA!", "SO CLOSE!")                                                                      \
+    X(MATHS_WELL_PLAYED, "BRA KÄMPAT!", "WELL PLAYED!")                                                             \
+    X(MATHS_NEW_LEVEL, "NIVÅ %d!", "LEVEL %d!")                                                                     \
+    X(MATHS_ALL_TEN, "ALLA TIO!", "ALL TEN!")                                                                       \
+    X(MATHS_NEW_IS, "Nytt: %s", "New: %s")                                                                          \
+    X(MATHS_GO_ON, "Vidare!", "Go on!")                                                                             \
+    X(MATHS_PRIZES, "Priser", "Prizes")                                                                             \
+    X(MATHS_LEVEL_1, "Räkna", "Counting")                                                                           \
+    X(MATHS_LEVEL_2, "Plus till 10", "Plus to 10")                                                                  \
+    X(MATHS_LEVEL_3, "Minus till 10", "Minus to 10")                                                                \
+    X(MATHS_LEVEL_4, "Plus till 20", "Plus to 20")                                                                  \
+    X(MATHS_LEVEL_5, "Minus till 20", "Minus to 20")                                                                \
+    X(MATHS_LEVEL_6, "Tiokompisar", "Make ten")                                                                     \
+    X(MATHS_LEVEL_7, "Upp till 100", "Up to 100")                                                                   \
+    X(MATHS_LEVEL_8, "Gånger", "Times")                                                                             \
+    X(MATHS_LEVEL_9, "Delat", "Sharing")                                                                            \
+    X(MATHS_LEVEL_10, "Allt möjligt", "Mixed")                                                                      \
     X(BLOCKS_LEVEL, "Nivå %d", "Level %d")                                                                          \
     X(BLOCKS_EXIT, "UT", "OUT")                                                                                     \
     X(BLOCKS_HELP, "Hjälp mig ut!", "Help me out!")                                                                 \

@@ -75,7 +75,7 @@ void pxKeyWidths(const int *ink, int n, int total, int gap, int *width);
 
 void pxIcon(PxIcon i, float cx, float cy, uint8_t ink); // the drawing centred, not its 16 x 16
 int pxIconWidth(PxIcon i);
-void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink); // twice as large, its edges smoothed
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth = true); // twice as large, its edges smoothed
 
 // Its top left corner; black and white: the grays its cells get.
 void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);

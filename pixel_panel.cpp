@@ -335,7 +335,7 @@ static void show(bool full, bool leaveOn)
         changed = 0;
         for (int i = wipeCount ? pxWipeSteps : 0; i > 0 && changed >= 0; i--) // white last
             changed = quickUpdate(true, i % 2 ? 7 : 0), turned += max(changed, 0);
-        if (changed >= 0)
+        if (changed >= 0 && (wipeCount || differs())) // (the panel takes 0.16 s even for nothing)
             changed = quickUpdate(leaveOn);
         turned += max(changed, 0);
     }

@@ -280,16 +280,16 @@ void pxIcon(PxIcon i, float cx, float cy, uint8_t ink)
                 put(x + k, y + j, ink);
 }
 
-void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink)
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth)
 {
     const int N = 16;
     const uint16_t *rows = ICONS[i].rows;
     auto on = [rows](int x, int y) { return rows[constrain(y, 0, N - 1)] >> (N - 1 - constrain(x, 0, N - 1)) & 1; };
     // A quarter of a cell takes after the two beside it when they are alike, and the cell's other two aren't.
-    auto quarter = [on](int x, int y) {
+    auto quarter = [on, smooth](int x, int y) {
         int c = x / 2, r = y / 2, up = on(c, r - 1), down = on(c, r + 1), left = on(c - 1, r), right = on(c + 1, r);
         int side = x % 2 ? right : left;
-        return up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
+        return smooth && up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
     };
     int x0 = 2 * N, y0 = 2 * N, x1 = 0, y1 = 0; // what's drawn of it
     for (int pass = 0; pass < 2; pass++)

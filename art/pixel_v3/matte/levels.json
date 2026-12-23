@@ -1,0 +1,112 @@
+{
+ "levels": [
+  {
+   "n": 1,
+   "sv": "Räkna",
+   "en": "Counting",
+   "points_needed": 300,
+   "seconds_per_question": 4,
+   "blixt_dad": 300,
+   "blixt_moa": 40
+  },
+  {
+   "n": 2,
+   "sv": "Plus till 10",
+   "en": "Plus to 10",
+   "points_needed": 300,
+   "seconds_per_question": 5,
+   "blixt_dad": 300,
+   "blixt_moa": 40
+  },
+  {
+   "n": 3,
+   "sv": "Minus till 10",
+   "en": "Minus to 10",
+   "points_needed": 300,
+   "seconds_per_question": 5,
+   "blixt_dad": 300,
+   "blixt_moa": 40
+  },
+  {
+   "n": 4,
+   "sv": "Plus till 20",
+   "en": "Plus to 20",
+   "points_needed": 500,
+   "seconds_per_question": 7,
+   "blixt_dad": 280,
+   "blixt_moa": 40
+  },
+  {
+   "n": 5,
+   "sv": "Minus till 20",
+   "en": "Minus to 20",
+   "points_needed": 500,
+   "seconds_per_question": 8,
+   "blixt_dad": 260,
+   "blixt_moa": 40
+  },
+  {
+   "n": 6,
+   "sv": "Tiokompisar",
+   "en": "Make ten",
+   "points_needed": 500,
+   "seconds_per_question": 5,
+   "blixt_dad": 260,
+   "blixt_moa": 40
+  },
+  {
+   "n": 7,
+   "sv": "Upp till 100",
+   "en": "Up to 100",
+   "points_needed": 700,
+   "seconds_per_question": 14,
+   "blixt_dad": 200,
+   "blixt_moa": 40
+  },
+  {
+   "n": 8,
+   "sv": "Gånger",
+   "en": "Times",
+   "points_needed": 700,
+   "seconds_per_question": 9,
+   "blixt_dad": 220,
+   "blixt_moa": 40
+  },
+  {
+   "n": 9,
+   "sv": "Delat",
+   "en": "Sharing",
+   "points_needed": 700,
+   "seconds_per_question": 9,
+   "blixt_dad": 220,
+   "blixt_moa": 40
+  },
+  {
+   "n": 10,
+   "sv": "Allt möjligt",
+   "en": "Mixed",
+   "points_needed": 1000,
+   "seconds_per_question": 10,
+   "blixt_dad": 220,
+   "blixt_moa": 40
+  }
+ ],
+ "points": {
+  "right": 10,
+  "from_3_in_a_row": 20,
+  "from_6_in_a_row": 30,
+  "duel_first": 50,
+  "duel_second": 20
+ },
+ "race": {
+  "start": 1.15,
+  "win": -0.05,
+  "lose": 0.1,
+  "low": 1,
+  "high": 1.4,
+  "dad_spread": 0.4,
+  "moa": 2.6,
+  "moa_spread": 0.6,
+  "steps": 10
+ }
+}

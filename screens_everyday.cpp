@@ -254,11 +254,19 @@ void drawScreen(bool full)
     case SCR_SOLITAIRE:
     case SCR_BLOCKS:
     case SCR_ASK:
+    case SCR_MATHS:
+    case SCR_MATHS_PRACTICE:
+    case SCR_MATHS_READY:
+    case SCR_MATHS_BLITZ:
+    case SCR_MATHS_DUEL:
+    case SCR_MATHS_END:
+    case SCR_MATHS_LEVEL:
+    case SCR_MATHS_PRIZES:
     case SCR_GAME_WON: drawGame(full); break;
     }
 }
 
-// The alarms and the weather go back to where they were opened: the app page or home.
+// The weather goes back to where it was opened: the app page or home.
 static bool fromApps = false;
 
 void rememberWayBack()
@@ -535,7 +543,6 @@ void drawAlarmsPage(bool full)
 
 void openAlarms()
 {
-    rememberWayBack();
     alarmsPage = 0;
     goTo(SCR_ALARMS);
 }
@@ -547,7 +554,7 @@ void openTab(int tab)
 
 void leaveTabs()
 {
-    goTo(wayBack());
+    goTo(homeScreen());
 }
 
 // ---- A2: one of them ------------------------------------------------------------------------

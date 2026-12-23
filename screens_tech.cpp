@@ -1,13 +1,12 @@
-// TEKNIK, the grown-up settings behind the Teknik tile: the menu (T1), night
-// mode (T3/T3b), Wi-Fi (T4-T6), updates (T7), location (T8), the clock
-// (T9/T9a) and factory reset (T10). The language page (T2) lives in
-// screens_settings.cpp; first-time setup (screens_setup.cpp) reuses several of
-// these pieces.
+// System, the grown-up settings behind the System tile: the menu (T1), night mode (T3 - T3c),
+// Wi-Fi (T4 - T6), updates (T7), location (T8), the clock (T9, T9a), factory reset (T10), light
+// (T11), advanced (T12) and the developer tools (D1). They're drawn in pure black and white
+// (settings_pages.h). The language page (T2) lives in screens_settings.cpp.
 
 #include "screens.h"
 #include "weather.h"
-#include "art/images_packed.h" // the QR codes, run-length (tools/packimages.py)
-#include "runs.h"
+#include "pixel_panel.h"
+#include "settings_pages.h"
 
 #include <time.h>
 
@@ -29,37 +28,6 @@ static void openWifi();
 
 // ---- T1: the TEKNIK menu ------------------------------------------------------------
 
-static void iconWifiRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconWifi(cx, cy, s, c); }
-static void iconMoonRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconMoon(cx, cy, s, c, WHITE); }
-static void iconSunRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSun(cx, cy, s, c); }
-static void iconWaveRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconHand(cx, cy, s, c); }
-
-// One menu row; value nullptr: no pill.
-// One row at y (design coordinates); chevron: it opens another page.
-static void techRowAt(int16_t y, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label, const char *value,
-                      uint8_t id, bool chevron = true)
-{
-    drawPanel(24, y, 544, 58, false, 6);
-    icon(58, y + 29, 30, BLACK);
-    display.setFont(&PixelLabel);
-    printLeft(tr(label), 90, y + 40);
-    if (value)
-    {
-        display.setFont(&FreeSans12pt8b);
-        char v[40];
-        fitText(value, v, sizeof(v), 190);
-        int16_t pw = textWidth(v) + 28;
-        drawPill((chevron ? 520 : 554) - pw, y + 12, pw, 34, v);
-    }
-    if (chevron)
-        iconForward(547, y + 29, 22, BLACK); // lands at x 540, as in the design
-    addTarget(id, 24, y, 544, 58);
-}
-
-static void techRow(int k, void (*icon)(int16_t, int16_t, int16_t, uint16_t), Str label, const char *value, uint8_t id)
-{
-    techRowAt(102 + 70 * k, icon, label, value, id);
-}
 
 // The clock follows Wi-Fi only when that's on and there's a network to use.
 static bool clockIsAuto()
@@ -69,36 +37,28 @@ static bool clockIsAuto()
 
 void drawTechMenu(bool full)
 {
-    titleBar(tr(S_TECH_TITLE));
-
-    char wifi[40], night[24];
+    if (!pxBeginPlain())
+        return;
+    char wifi[40], night[8];
     if (wifiHasCredentials())
         wifiSsid(wifi, sizeof(wifi));
     else
         snprintf(wifi, sizeof(wifi), "%s", tr(S_WIFI_NOT_CONNECTED));
-    {
-        char from[8], to[8];
-        snprintf(from, sizeof(from), "%02d:%02d", nightStartMinute / 60, nightStartMinute % 60);
-        snprintf(to, sizeof(to), "%02d:%02d", nightEndMinute / 60, nightEndMinute % 60);
-        snprintf(night, sizeof(night), tr(S_TECH_NIGHT_VALUE), from, to); // "19:30–07:00"
-    }
-    techRow(0, iconWifiRow, S_TECH_WIFI, wifi, T_TECH_WIFI);
-    techRow(1, iconClock, S_TECH_CLOCK, tr(clockIsAuto() ? S_TECH_CLOCK_VALUE_AUTO : S_TECH_CLOCK_MANUAL),
-            T_TECH_CLOCK);
-    techRow(2, iconPin, S_TECH_LOCATION, CITIES[cityIndex].name, T_TECH_LOCATION);
-    techRow(3, iconGlobe, S_SETTINGS_LANGUAGE, languageName(language), T_TECH_LANGUAGE);
-    techRow(4, iconMoonRow, S_TECH_NIGHT, night, T_TECH_NIGHT);
-    techRow(5, iconSunRow, S_TECH_LIGHT, nullptr, T_TECH_LIGHT);
-    techRow(6, iconGear, S_TECH_ADVANCED, devMode ? "DEV" : nullptr, T_TECH_ADVANCED);
-    show(full);
+    snprintf(night, sizeof(night), "%02d:%02d", nightStartMinute / 60 % 24, nightStartMinute % 60);
+    const PageRow ROWS[] = {
+        {IC_WIFI, tr(S_TECH_WIFI), wifi, T_TECH_WIFI, true},
+        {IC_CLOCK, tr(S_TECH_CLOCK), tr(clockIsAuto() ? S_TECH_CLOCK_VALUE_AUTO : S_TECH_CLOCK_MANUAL), T_TECH_CLOCK, true},
+        {IC_PIN, tr(S_TECH_LOCATION), CITIES[cityIndex].name, T_TECH_LOCATION, true},
+        {IC_GLOBE, tr(S_SETTINGS_LANGUAGE), languageName(language), T_TECH_LANGUAGE, true},
+        {IC_MOON, tr(S_TECH_NIGHT), night, T_TECH_NIGHT, true},
+        {IC_SUN, tr(S_TECH_LIGHT), nullptr, T_TECH_LIGHT, true},
+        {IC_GEAR, tr(S_TECH_ADVANCED), devMode ? "DEV" : nullptr, T_TECH_ADVANCED, true},
+    };
+    pageRows(tr(S_SETTINGS_TECH), ROWS, 7, 21);
+    pxShow(full);
 }
 
 // ---- T3 / T3b / T3c: night mode (design Update 31) ----------------------------------------
-
-static void timeText(char *out, size_t size, int minuteOfDay)
-{
-    snprintf(out, size, "%02d:%02d", minuteOfDay / 60 % 24, minuteOfDay % 60);
-}
 
 // "1 tim", "30 min"... for the dusk and dawn lengths.
 static const char *durationText(uint8_t minutes)
@@ -118,180 +78,64 @@ static uint8_t nextDuration(uint8_t minutes)
     return minutes == 0 ? 30 : minutes == 30 ? 60 : minutes == 60 ? 120 : 0;
 }
 
-static void sunsetSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, false, c); }
-static void sunriseSmall(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconSunEvent(cx, cy, s, true, c); }
-
-// ---- System -> Ljus: the sunrise light and the auto light ---------------------------
-
-void drawLightPage(bool full)
-{
-    titleBar(tr(S_LIGHT_TITLE));
-    // T11 (design Update 46): each switch with its explanation right under it.
-    // Rows at 108 / 258 / 408 in final coordinates (102 / 257 / 411 here), the
-    // text from 70 px below the row's top.
-    techRowAt(102, sunriseSmall, S_SETTINGS_SUNRISE, tr(sunriseLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_SUNRISE,
-              false);
-    techRowAt(257, iconSunRow, S_LIGHT_AUTO, tr(autoLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_AUTO, false);
-    techRowAt(411, iconWaveRow, S_LIGHT_WAVE, tr(waveLight ? S_COMMON_ON : S_COMMON_OFF), T_LIGHT_WAVE, false);
-    LayoutOff off;
-    display.setFont(&FreeSans12pt8b);
-    const Str HELP[] = {S_LIGHT_SUNRISE_HELP, S_LIGHT_AUTO_HELP, S_LIGHT_WAVE_HELP};
-    const int16_t ROW_Y[] = {108, 258, 408};
-    for (int i = 0; i < 3; i++)
-        textWrapped(tr(HELP[i]), 44, ROW_Y[i] + 70 + 17, 512, 28, 2); // + the font's ascent: a baseline
-    show(full);
-}
-
-// The timeline card: noon to noon, night black, dusk and dawn dithered.
-static void drawNightTimeline()
-{
-    LayoutOff off; // final coordinates from the design
-    drawPanel(32, 110, 536, 150);
-    const int16_t bx = 56, by = 172, bw = 488, bh = 36;
-    auto xAt = [&](int minute) { return (int16_t)(bx + ((minute - 720 + 1440) % 1440) * (long)bw / 1440); };
-    int start = nightStartMinute, end = nightEndMinute;
-    fillRoundRectF(bx, by, bw, bh, 10, BLACK);
-    fillRoundRectF(bx + 3, by + 3, bw - 6, bh - 6, 7, WHITE);
-    auto span = [&](int from, int to, int8_t kind) { // kind: 1 black, 0 dither
-        int16_t x0 = xAt(from), x1 = xAt(to);
-        if (x1 < x0)
-            x1 = bx + bw; // doesn't happen with a noon-to-noon bar unless the night crosses noon
-        if (kind)
-            fillRectF(x0, by + 3, x1 - x0, bh - 6, BLACK);
-        else
-            fillDither(x0, by + 3, x1 - x0, bh - 6, 4);
-    };
-    if (duskMinutes)
-        span(start - duskMinutes, start, 0);
-    span(start, end, 1);
-    if (dawnMinutes)
-        span(end, end + dawnMinutes, 0);
-    // Icons above, times below.
-    iconSunEvent(xAt(start - duskMinutes / 2), 150, 30, false, BLACK);
-    int mid = start + ((end - start + 1440) % 1440) / 2;
-    iconMoon(xAt(mid), 150, 26, BLACK, WHITE);
-    iconSunEvent(xAt(end + dawnMinutes / 2), 150, 30, true, BLACK);
-    char t[8];
-    display.setFont(&FreeSans12pt8b);
-    timeText(t, sizeof(t), start);
-    printCentered(t, xAt(start), 236, 90);
-    timeText(t, sizeof(t), end);
-    printCentered(t, xAt(end), 236, 90);
-    printCentered("12", bx + 12, 236, 40);
-    printCentered("12", bx + bw - 12, 236, 40);
-}
 
 void drawNightModePage(bool full)
 {
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_NIGHT_TITLE));
-    drawNightTimeline();
-    char from[8], to[8], dusk[24], dawn[24];
-    timeText(from, sizeof(from), nightStartMinute);
-    timeText(to, sizeof(to), nightEndMinute);
-    if (duskMinutes)
-        snprintf(dusk, sizeof(dusk), tr(S_NIGHT_DUSK_VALUE), durationText(duskMinutes));
-    else
-        snprintf(dusk, sizeof(dusk), "%s", tr(S_NIGHT_DURATION_OFF));
-    if (dawnMinutes)
-        snprintf(dawn, sizeof(dawn), tr(S_NIGHT_DAWN_VALUE), durationText(dawnMinutes));
-    else
-        snprintf(dawn, sizeof(dawn), "%s", tr(S_NIGHT_DURATION_OFF));
-    // Rows at y 286 + 70 i (final) = 285 + 72 i in the layout's coordinates.
-    techRowAt(285, iconMoonRow, S_NIGHT_START, from, T_NIGHT_START_ROW);
-    techRowAt(357, iconSun, S_NIGHT_END, to, T_NIGHT_END_ROW);
-    techRowAt(429, sunsetSmall, S_NIGHT_DUSK, dusk, T_DUSK_ROW, false);
-    techRowAt(501, sunriseSmall, S_NIGHT_DAWN, dawn, T_DAWN_ROW, false);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    char dusk[24], dawn[24];
+    snprintf(dusk, sizeof(dusk), duskMinutes ? tr(S_NIGHT_DUSK_VALUE) : "%s", durationText(duskMinutes));
+    snprintf(dawn, sizeof(dawn), dawnMinutes ? tr(S_NIGHT_DAWN_VALUE) : "%s", durationText(dawnMinutes));
+    pageNight({nightStartMinute, nightEndMinute, duskMinutes, dawnMinutes, dusk, dawn});
+    pxShow(full);
 }
 
-// T3b / T3c: the start or the end of the night, as hour and minute cards.
+// T3b / T3c: the start or the end of the night, and what happens around it.
 void drawNightTimePage(bool full)
 {
-    bool startPage = screen == SCR_NIGHT_START;
-    uint16_t minute = startPage ? nightStartMinute : nightEndMinute;
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_NIGHT_TITLE));
-    {
-        LayoutOff off;
-        drawPanel(32, 118, 536, 64, false, 0);
-        display.setFont(&FreeSans18pt8b);
-        printLeft(tr(startPage ? S_NIGHT_START : S_NIGHT_END), 52, 162);
-    }
-    drawNumberCard(24, 200, 262, minute / 60);
-    drawNumberCard(340, 200, 262, minute % 60);
-    fillRoundRectF(288, 300, 26, 26, 7, BLACK);
-    fillRoundRectF(288, 350, 26, 26, 7, BLACK);
-    addTarget(T_HOUR_UP, 24, 200, 236, 120, true);
-    addTarget(T_HOUR_DOWN, 24, 342, 236, 120, true);
-    addTarget(T_MIN_UP, 340, 200, 236, 120, true);
-    addTarget(T_MIN_DOWN, 340, 342, 236, 120, true);
+    if (!pxBeginPlain())
+        return;
+    bool start = screen == SCR_NIGHT_START;
+    uint8_t around = start ? duskMinutes : dawnMinutes;
+    Str text = start ? (around == 60 ? S_NIGHT_NOTE_DUSK_HOUR : around ? S_NIGHT_NOTE_DUSK : S_NIGHT_NOTE_NO_DUSK)
+                     : (around == 60 ? S_NIGHT_NOTE_DAWN_HOUR : around ? S_NIGHT_NOTE_DAWN : S_NIGHT_NOTE_NO_DAWN);
+    char note[64];
+    snprintf(note, sizeof(note), tr(text), durationText(around));
+    pageNightTime(tr(start ? S_NIGHT_START : S_NIGHT_END), start ? nightStartMinute : nightEndMinute, note);
+    pxShow(full);
+}
 
-    // What happens around it: when dusk starts, or how long dawn lasts.
-    drawPanel(24, 488, 270, 84, false, 6);
-    iconSunEvent(50, 526, 26, !startPage, BLACK);
-    uint8_t around = startPage ? duskMinutes : dawnMinutes;
-    char info[64];
-    if (around)
-        snprintf(info, sizeof(info), tr(startPage ? S_NIGHT_START_INFO : S_NIGHT_END_INFO), durationText(around));
-    else
-        snprintf(info, sizeof(info), "%s", tr(startPage ? S_NIGHT_NO_DUSK : S_NIGHT_NO_DAWN));
-    display.setFont(&FreeSans12pt8b);
-    textLines(info, 70, 522, 26, false); // "Sen kommer gryningen" just fits from here
-    drawDoneButton(T_ALARM_DONE);
-    show(full);
+// ---- T11: the sunrise light, the auto light and the wave ----------------------------------------
+
+void drawLightPage(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    pageLight(sunriseLight, autoLight, waveLight);
+    pxShow(full);
 }
 
 // ---- T8: location --------------------------------------------------------------------------
 
-void drawCityRows(int16_t y0, int16_t pitch, int16_t h)
-{
-    display.rtc.getRtcData();
-    int year = display.rtc.getYear(), month = display.rtc.getMonth(), day = display.rtc.getDay();
-    for (int k = 0; k < CITY_COUNT; k++)
-    {
-        int16_t y = y0 + pitch * k;
-        bool chosen = k == cityIndex;
-        uint16_t ink = chosen ? WHITE : BLACK;
-        if (chosen)
-        {
-            fillRoundRectF(30, y + 6, 544, h, 12, BLACK); // shadow
-            fillRoundRectF(24, y, 544, h, 12, BLACK);
-        }
-        else
-            drawPanel(24, y, 544, h, false, 6);
-        display.setFont(&FreeSans18pt8b);
-        display.setTextColor(ink);
-        int16_t base = y + h / 2 + 9;
-        printLeft(CITIES[k].name, 44, base);
-
-        SunTimes st = sunTimes(year, month, day, CITIES[k].latitude, CITIES[k].longitude);
-        char times[24];
-        if (st.hasRise && st.hasSet)
-            snprintf(times, sizeof(times), "%02d:%02d-%02d:%02d", st.riseMinute / 60, st.riseMinute % 60,
-                     st.setMinute / 60, st.setMinute % 60);
-        else
-            snprintf(times, sizeof(times), st.alwaysUp ? "00:00-24:00" : "--:--");
-        iconSun(390, y + h / 2, 28, ink);
-        display.setFont(&FreeSans12pt8b);
-        printLeft(times, 414, base - 1);
-        display.setTextColor(BLACK);
-        addTarget(T_CITY_0 + k, 24, y, 544, h);
-    }
-}
-
 void drawLocationPage(bool full)
 {
-    titleBar(tr(S_LOCATION_TITLE));
-    drawCityRows(100, 64, 52);
-    gDrawRoundRect(24, 552, 552, 36, 8, BLACK);
-    gDrawRoundRect(25, 553, 550, 34, 7, BLACK);
-    display.setFont(&FreeSans12pt8b);
-    const char *tz = tr(S_LOCATION_TIMEZONE);
-    if (textWidth(tz) > 524)
-        tz = tr(S_LOCATION_TIMEZONE_SHORT);
-    printLeft(tz, 40, 578);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    display.rtc.getRtcData();
+    int year = display.rtc.getYear(), month = display.rtc.getMonth(), day = display.rtc.getDay();
+    CityRow rows[CITY_COUNT];
+    for (int k = 0; k < CITY_COUNT; k++)
+    {
+        rows[k].name = CITIES[k].name;
+        SunTimes st = sunTimes(year, month, day, CITIES[k].latitude, CITIES[k].longitude);
+        if (st.hasRise && st.hasSet)
+            snprintf(rows[k].sun, sizeof(rows[k].sun), "%02d:%02d–%02d:%02d", st.riseMinute / 60 % 24, st.riseMinute % 60,
+                     st.setMinute / 60 % 24, st.setMinute % 60);
+        else
+            snprintf(rows[k].sun, sizeof(rows[k].sun), "%s", st.alwaysUp ? "00:00–24:00" : "- - -");
+    }
+    pageCities(rows, CITY_COUNT, cityIndex);
+    pxShow(full);
 }
 
 // ---- T9 / T9a: the clock ---------------------------------------------------------------------
@@ -353,147 +197,41 @@ void clockEditSave()
                   edit.minute);
 }
 
-void drawClockColumns(int16_t labelY, int16_t colY, int16_t colH)
+void clockEditValues(char value[5][8])
 {
     if (!edit.month)
         clockEditBegin(); // opened without clockEditBegin() (serial G)
-    static const Str LABELS[5] = {S_CLOCKSET_COL_DAY, S_CLOCKSET_COL_MONTH, S_CLOCKSET_COL_YEAR, S_CLOCKSET_COL_HOUR,
-                                  S_CLOCKSET_COL_MINUTE};
-    for (int k = 0; k < 5; k++)
-    {
-        int16_t x = 24 + 112 * k;
-        drawPanel(x, labelY - 6, 104, 34, false, 4);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(tr(LABELS[k]), x + 52, labelY + 19, 96);
-
-        drawPanel(x, colY, 104, colH, false, 6);
-        fillRoundRectF(x + 10, colY + 10, 84, 56, 12, BLACK);
-        iconChevron(x + 52, colY + 38, 38, true, WHITE);
-        fillRoundRectF(x + 10, colY + colH - 66, 84, 56, 12, BLACK);
-        iconChevron(x + 52, colY + colH - 38, 38, false, WHITE);
-
-        char v[8];
-        int value[5] = {edit.day, edit.month, edit.year, edit.hour, edit.minute};
-        if (k == 1)
-            snprintf(v, sizeof(v), "%s", monthShortName(edit.month));
-        else
-            snprintf(v, sizeof(v), k == 0 || k == 2 ? "%d" : "%02d", value[k]);
-        display.setFont(&FreeSansBold24pt8b);
-        if (textWidth(v) > 92)
-            display.setFont(&FreeSans18pt8b);
-        printCentered(v, x + 52, colY + colH / 2 + 14, 100);
-
-        addTarget(T_SET_UP_0 + k, x, colY, 104, colH / 2, true);
-        addTarget(T_SET_DOWN_0 + k, x, colY + colH / 2, 104, colH - colH / 2, true);
-    }
-}
-
-// The full-width KLAR! (T9).
-static void wideDoneButton(uint8_t id)
-{
-    fillRoundRectF(32, 478, 552, 106, 18, BLACK); // shadow
-    fillRoundRectF(24, 470, 552, 106, 18, BLACK);
-    gDrawRoundRect(26, 472, 548, 102, 16, WHITE);
-    display.setFont(&FreeSansBold24pt8b);
-    const char *label = tr(S_ALARM_DONE_BUTTON);
-    int16_t total = 66 + textWidth(label), left = 300 - total / 2;
-    iconCheck(left + 22, 522, 44, WHITE);
-    display.setTextColor(WHITE);
-    printLeft(label, left + 66, 539);
-    display.setTextColor(BLACK);
-    addTarget(id, 24, 470, 552, 106);
-}
-
-static void autoSwitch(bool on)
-{
-    // PÅ: black with the knob on the right; AV: outlined with the knob on the left.
-    display.setFont(&FreeSans12pt8b);
-    fillRoundRectF(454, 116, 104, 40, 20, BLACK);
-    if (on)
-    {
-        display.setTextColor(WHITE);
-        printLeft(tr(S_COMMON_ON), 468, 144);
-        display.setTextColor(BLACK);
-        gFillCircle(536, 136, 15, WHITE);
-    }
-    else
-    {
-        fillRoundRectF(457, 119, 98, 34, 17, WHITE);
-        gFillCircle(476, 136, 15, BLACK);
-        printLeft(tr(S_COMMON_OFF), 502, 144);
-    }
+    snprintf(value[0], 8, "%d", edit.day);
+    snprintf(value[1], 8, "%s", monthShortName(edit.month));
+    snprintf(value[2], 8, "%d", edit.year);
+    snprintf(value[3], 8, "%02d", edit.hour);
+    snprintf(value[4], 8, "%02d", edit.minute);
 }
 
 void drawClockSetPage(bool full)
 {
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_CLOCKSET_TITLE));
-    bool hasWifi = wifiHasCredentials(), automatic = clockIsAuto();
-
-    drawPanel(24, 104, 552, 64, false, 6);
-    if (hasWifi)
+    if (!pxBeginPlain())
+        return;
+    ClockPage p = {};
+    char date[48], when[40], synced[64];
+    p.hasWifi = wifiHasCredentials();
+    p.automatic = clockIsAuto();
+    if (p.automatic)
     {
-        iconWifi(60, 136, 30, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        printLeft(tr(S_CLOCKSET_AUTO_WIFI), 92, 148);
-        autoSwitch(automatic);
-        addTarget(T_CLOCK_AUTO, 24, 104, 552, 64);
-    }
-    else
-    {
-        // No network: the switch can't be used. Hatched, and a tap opens Wi-Fi setup.
-        drawStripes(28, 108, 544, 56, 12, 2, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        const char *label = tr(S_CLOCKSET_NO_WIFI);
-        int16_t w = 56 + textWidth(label);
-        fillRoundRectF(40, 116, w + 20, 40, 12, WHITE);
-        iconWifi(68, 136, 28, BLACK, true);
-        printLeft(label, 96, 148);
-        fillRoundRectF(526, 116, 36, 40, 12, WHITE);
-        printLeft(">", 536, 148);
-        addTarget(T_CLOCK_AUTO, 24, 104, 552, 64);
-    }
-
-    if (automatic)
-    {
-        drawPanel(24, 192, 552, 244);
         display.rtc.getRtcData();
-        int h = display.rtc.getHour(), m = display.rtc.getMinute();
-        shownClockMinute = h * 60 + m;
-        char hh[4], mm[4];
-        snprintf(hh, sizeof(hh), "%02d", h);
-        snprintf(mm, sizeof(mm), "%02d", m);
-        // BigCardDigits has no colon: two squares between the halves.
-        int16_t hhLeft, mmLeft, hhW = bigTextWidth(BigCardDigits, hh, &hhLeft);
-        bigTextWidth(BigCardDigits, mm, &mmLeft);
-        bigPrint(BigCardDigits, hh, 300 - 26 - hhW - hhLeft, 312, BLACK);
-        bigPrint(BigCardDigits, mm, 300 + 26 - mmLeft, 312, BLACK);
-        fillRoundRectF(291, 242, 18, 18, 5, BLACK);
-        fillRoundRectF(291, 284, 18, 18, 5, BLACK);
-
-        char date[48];
+        p.hour = display.rtc.getHour(), p.minute = display.rtc.getMinute();
+        shownClockMinute = p.hour * 60 + p.minute;
         snprintf(date, sizeof(date), "%s %d %s %d", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
-                 monthName(display.rtc.getMonth()), display.rtc.getYear());
+                 monthShortName(display.rtc.getMonth()), display.rtc.getYear());
         capitalizeFirst(date);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(date, 300, 366, 520);
-
-        char when[40], line[64];
-        if (wifiLastSync())
-        {
-            formatLastSync(when, sizeof(when));
-            snprintf(line, sizeof(line), tr(S_CLOCKSET_SYNCED), when);
-        }
-        else
-            snprintf(line, sizeof(line), "%s", tr(S_CLOCKSET_NOT_SYNCED));
-        display.setFont(&FreeSans12pt8b);
-        printCentered(line, 300, 408, 520);
+        formatLastSync(when, sizeof(when));
+        snprintf(synced, sizeof(synced), tr(wifiLastSync() ? S_CLOCKSET_SYNCED : S_CLOCKSET_NOT_SYNCED), when);
+        p.date = date, p.synced = synced;
     }
     else
-        drawClockColumns(184, 224, 230);
-
-    wideDoneButton(T_ALARM_DONE);
-    show(full);
+        clockEditValues(p.value);
+    pageClock(p);
+    pxShow(full);
 }
 
 // ---- T10: factory reset -----------------------------------------------------------------------
@@ -501,43 +239,20 @@ void drawClockSetPage(bool full)
 static const unsigned long RESET_HOLD_MS = 3000;
 static unsigned long resetHoldStart = 0, resetDrawnAt = 0;
 
+// Hold for 3 s; the bar fills while the finger stays down.
 void drawResetPage(bool full)
 {
-    titleBar(tr(S_RESET_TITLE));
-    drawPanel(24, 112, 552, 196);
-    display.setFont(&FreeSansBold24pt8b);
-    printLeft(tr(S_RESET_WARNING_TITLE), 48, 166);
-    display.setFont(&FreeSans12pt8b);
-    textWrapped(tr(S_RESET_WARNING), 48, 206, 500, 29, 3);
-
-    // Hold for 3 s; the bar fills while the finger stays down.
-    fillRoundRectF(36, 353, 544, 98, 16, BLACK); // shadow
-    fillRoundRectF(28, 345, 544, 98, 16, BLACK);
-    gDrawRoundRect(30, 347, 540, 94, 14, WHITE);
-    display.setFont(&FreeSans18pt8b);
-    display.setTextColor(WHITE);
-    printCentered(tr(S_RESET_HOLD), 300, 390, 500);
-    display.setTextColor(BLACK);
-    fillRoundRectF(68, 408, 464, 22, 11, WHITE);
-    fillRoundRectF(71, 411, 458, 16, 8, BLACK);
-    if (resetHoldStart)
-    {
-        unsigned long held = min(millis() - resetHoldStart, RESET_HOLD_MS);
-        int16_t w = 458 * held / RESET_HOLD_MS;
-        if (w >= 16)
-            fillRoundRectF(71, 411, w, 16, 8, WHITE);
-    }
+    if (!pxBeginPlain())
+        return;
+    pageReset(resetHoldStart ? min(millis() - resetHoldStart, RESET_HOLD_MS) / (float)RESET_HOLD_MS : 0);
     resetDrawnAt = millis();
-    addTarget(T_RESET_HOLD, 28, 345, 544, 98);
-
-    outlinedButton(24, 486, 552, 86, nullptr, tr(S_RESET_CANCEL), T_RESET_CANCEL);
-    show(full);
+    pxShow(full);
 }
 
 static void resetTick()
 {
     if (screen != SCR_RESET)
-        resetHoldStart = 0; // the alarm came in between: the next hold starts from nothing
+        resetHoldStart = 0; // an alarm or the timer came in between: the next hold starts from nothing
     if (!resetHoldStart)
         return;
     unsigned long held = millis() - resetHoldStart;
@@ -558,62 +273,15 @@ static void resetTick()
 
 // ---- T4: Wi-Fi, not connected ------------------------------------------------------------
 
-static void statusPanel(bool crossed, const char *title)
-{
-    drawPanel(24, 118, 544, 222);
-    iconWifi(95, 184, 80, BLACK, crossed);
-    display.setFont(&FreeSansBold24pt8b);
-    printLeft(title, 164, 190);
-}
-
-// T4's status panel and its "pick a network" button (the list and keyboard, T5b/T5c).
-void drawWifiOffBody()
-{
-    Str title = wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING
-                : wifiLastAttemptFailed()      ? S_WIFI_FAILED
-                                               : S_WIFI_NOT_CONNECTED;
-    statusPanel(true, tr(title));
-    display.setFont(&FreeSans12pt8b);
-    textWrapped(tr(S_WIFI_WHY), 164, 230, 380, 28, 3);
-
-    fillRoundRectF(24, 384, 552, 96, 18, BLACK);
-    display.setFont(&FreeSansBold24pt8b);
-    const char *label = tr(S_WIFI_CONNECT_PICK);
-    if (52 + textWidth(label) > 500)
-        display.setFont(&FreeSans18pt8b);
-    int16_t total = 52 + textWidth(label), left = 300 - total / 2;
-    iconWifi(left + 16, 432, 40, WHITE);
-    display.setTextColor(WHITE);
-    printLeft(label, left + 52, 448);
-    display.setTextColor(BLACK);
-    addTarget(T_WIFI_CONNECT, 24, 384, 552, 96);
-}
-
 void drawWifiOffPage(bool full)
 {
-    titleBar(tr(S_WIFI_TITLE));
-    drawWifiOffBody();
-    display.setFont(&FreeSans12pt8b);
-    printCentered(tr(S_WIFI_OFFLINE_OK), 300, 540);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    pageWifiOff(tr(wifiState() == WIFI_CONNECTING ? S_WIFI_CONNECTING
+                   : wifiLastAttemptFailed()      ? S_WIFI_FAILED
+                                                  : S_WIFI_NOT_CONNECTED));
+    pxShow(full);
 }
-
-// ---- Buttons ---------------------------------------------------------------------------------
-
-void outlinedButton(int16_t x, int16_t y, int16_t w, int16_t h, void (*icon)(int16_t, int16_t, int16_t, uint16_t),
-                           const char *label, uint8_t id)
-{
-    fillRoundRectF(x, y, w, h, 18, BLACK);
-    fillRoundRectF(x + 4, y + 4, w - 8, h - 8, 15, WHITE);
-    display.setFont(&FreeSans18pt8b); // one font for all of these, so neighbours match
-    int16_t total = (icon ? 48 : 0) + textWidth(label), left = x + (w - total) / 2;
-    if (icon)
-        icon(left + 16, y + h / 2, 38, BLACK);
-    printLeft(label, left + (icon ? 48 : 0), y + h / 2 + 12);
-    addTarget(id, x, y, w, h);
-}
-
-static void iconWifiCrossed(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconWifi(cx, cy, s, c, true); }
 
 // ---- T6: Wi-Fi, connected -------------------------------------------------------------------
 
@@ -647,56 +315,19 @@ void formatLastSync(char *out, size_t size)
 
 void drawWifiOnPage(bool full)
 {
-    titleBar(tr(S_WIFI_TITLE));
+    if (!pxBeginPlain())
+        return;
     WifiState st = wifiState();
-    bool up = st == WIFI_CONNECTED;
-    Str title = up ? S_WIFI_CONNECTED : st == WIFI_CONNECTING ? S_WIFI_CONNECTING
-                                      : wifiLastAttemptFailed() ? S_WIFI_FAILED
-                                                                : S_WIFI_CONNECTED;
-    statusPanel(false, tr(title));
-    if (title == S_WIFI_CONNECTED)
-    {
-        display.setFont(&FreeSansBold24pt8b);
-        iconCheck(164 + textWidth(tr(title)) + 26, 176, 30, BLACK);
-    }
-
-    char ssid[40];
+    char ssid[40], when[40], synced[56];
     wifiSsid(ssid, sizeof(ssid));
-    display.setFont(&FreeSans18pt8b);
-    char fitted[40];
-    fitText(ssid, fitted, sizeof(fitted), 280);
-    printLeft(fitted, 164, 228);
-
-    // Signal bars.
-    int bars = wifiBars();
-    for (int i = 0; i < 4; i++)
-    {
-        int16_t h = 8 + i * 7, x = 466 + i * 13;
-        if (i < bars)
-            fillRectF(x, 234 - h, 9, h, BLACK);
-        else
-            gDrawRect(x, 234 - h, 9, h, BLACK);
-    }
-
-    display.setFont(&FreeSans12pt8b);
-    printLeft(tr(S_WIFI_TIME_AUTO), 164, 272);
-    char when[40], line[56];
     formatLastSync(when, sizeof(when));
-    snprintf(line, sizeof(line), tr(S_WIFI_LAST_SYNC), when);
-    printLeft(line, 164, 302);
-
-    outlinedButton(24, 384, 266, 82, iconWifiRow, tr(S_WIFI_CHANGE), T_WIFI_CHANGE);
-    outlinedButton(310, 384, 266, 82, iconWifiCrossed, tr(S_WIFI_FORGET), T_WIFI_FORGET);
-
-    char ip[24];
-    wifiIp(ip, sizeof(ip));
-    if (ip[0])
-    {
-        snprintf(line, sizeof(line), "IP %s", ip);
-        display.setFont(&FreeSans12pt8b);
-        printCentered(line, 300, 538);
-    }
-    show(full);
+    snprintf(synced, sizeof(synced), tr(S_WIFI_LAST_SYNC), when);
+    pageWifiOn(tr(st == WIFI_CONNECTED                               ? S_WIFI_CONNECTED
+                  : st == WIFI_CONNECTING                            ? S_WIFI_CONNECTING
+                  : wifiLastAttemptFailed()                          ? S_WIFI_FAILED
+                                                                     : S_WIFI_CONNECTED),
+               ssid, st == WIFI_CONNECTED ? wifiBars() : -1, synced);
+    pxShow(full);
 }
 
 // ---- T7: updates over Wi-Fi (ota.cpp) -------------------------------------------------------
@@ -710,86 +341,41 @@ static void updateProgress(int percent)
 
 void drawUpdatePage(bool full)
 {
-    titleBar(tr(S_UPDATE_TITLE));
-    drawPanel(24, 110, 544, 240);
-    iconDownload(80, 170, 54, BLACK);
-
+    if (!pxBeginPlain())
+        return;
     OtaState st = otaState();
     shownOta = st;
     shownProgress = otaProgress();
-    char heading[64], sub[96];
-    snprintf(sub, sizeof(sub), tr(S_UPDATE_CURRENT), FW_VERSION);
-    switch (st)
-    {
-    case OTA_WAITING_WIFI:
-    case OTA_CHECKING:
-        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_CHECKING));
-        break;
-    case OTA_UP_TO_DATE:
-        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_UP_TO_DATE));
-        break;
-    case OTA_AVAILABLE:
-    case OTA_INSTALLING:
-        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_AVAILABLE));
-        snprintf(sub, sizeof(sub), tr(S_UPDATE_VERSIONS), FW_VERSION, otaNewVersion());
-        break;
-    case OTA_RESTARTING:
-        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_RESTARTING));
-        snprintf(sub, sizeof(sub), tr(S_UPDATE_VERSIONS), FW_VERSION, otaNewVersion());
-        break;
-    case OTA_FAILED:
-        snprintf(heading, sizeof(heading), "%s", tr(S_UPDATE_FAILED));
-        snprintf(sub, sizeof(sub), "%s", otaError());
-        break;
-    default:
-        snprintf(heading, sizeof(heading), tr(S_UPDATE_CURRENT), FW_VERSION);
-        sub[0] = 0;
-        break;
-    }
-    display.setFont(&FreeSansBold24pt8b);
-    if (textWidth(heading) > 410)
-        display.setFont(&FreeSans18pt8b);
-    printLeft(heading, 132, 176);
-    display.setFont(&FreeSans12pt8b);
-    textWrapped(sub, 132, 214, 410, 26, 2);
+    char heading[64], text[96], install[40];
+    snprintf(heading, sizeof(heading), "%s",
+             tr(st == OTA_WAITING_WIFI || st == OTA_CHECKING ? S_UPDATE_CHECKING
+                : st == OTA_UP_TO_DATE                       ? S_UPDATE_UP_TO_DATE
+                : st == OTA_RESTARTING                       ? S_UPDATE_RESTARTING
+                : st == OTA_FAILED                           ? S_UPDATE_FAILED
+                                                             : S_UPDATE_AVAILABLE));
+    snprintf(text, sizeof(text), tr(S_UPDATE_CURRENT), FW_VERSION);
+    if (st == OTA_IDLE) // only which version it is
+        strcpy(heading, text), text[0] = 0;
+    else if (st == OTA_FAILED)
+        snprintf(text, sizeof(text), "%s", otaError());
+    else if (st == OTA_AVAILABLE || st == OTA_INSTALLING || st == OTA_RESTARTING)
+        snprintf(text, sizeof(text), tr(S_UPDATE_VERSIONS), FW_VERSION, otaNewVersion());
+    snprintf(install, sizeof(install), tr(S_UPDATE_INSTALL), otaNewVersion());
 
-    if (st == OTA_INSTALLING || st == OTA_RESTARTING)
+    // The button: check, or install what the check found. Not while it's busy.
+    bool installing = st == OTA_INSTALLING || st == OTA_RESTARTING;
+    UpdatePage p = {heading, text};
+    p.percent = st == OTA_RESTARTING ? 100 : installing ? otaProgress() : -1;
+    p.atNight = otaAtNight;
+    if (installing)
+        p.note = tr(S_UPDATE_DONT_UNPLUG);
+    else if (st != OTA_WAITING_WIFI && st != OTA_CHECKING)
     {
-        // Progress bar.
-        int pct = st == OTA_RESTARTING ? 100 : otaProgress();
-        fillRoundRectF(44, 238, 504, 40, 20, BLACK);
-        fillRoundRectF(48, 242, 496, 32, 16, WHITE);
-        if (pct > 0)
-            fillRoundRectF(48, 242, max(32, 496 * pct / 100), 32, 16, BLACK);
-        char line[40];
-        snprintf(line, sizeof(line), tr(S_UPDATE_INSTALLING), pct);
-        display.setFont(&FreeSans12pt8b);
-        printLeft(line, 44, 312);
-        const char *unplug = tr(S_UPDATE_DONT_UNPLUG);
-        printLeft(unplug, 548 - textWidth(unplug), 312);
+        p.button = st == OTA_AVAILABLE ? install : tr(S_UPDATE_CHECK);
+        p.buttonId = st == OTA_AVAILABLE ? T_UPDATE_INSTALL : T_UPDATE_CHECK;
     }
-
-    drawPanel(24, 384, 544, 66, false, 6);
-    iconMoon(60, 417, 30, BLACK, WHITE);
-    display.setFont(&FreeSans12pt8b);
-    printLeft(tr(S_UPDATE_AUTO_NIGHT), 92, 425);
-    drawPill(478, 399, 76, 36, tr(otaAtNight ? S_COMMON_ON : S_COMMON_OFF), otaAtNight);
-    addTarget(T_UPDATE_AUTO, 24, 384, 544, 66);
-
-    // The main button: check, or install what the check found. Hidden while busy.
-    bool busy = st == OTA_WAITING_WIFI || st == OTA_CHECKING || st == OTA_INSTALLING || st == OTA_RESTARTING;
-    if (!busy)
-    {
-        if (st == OTA_AVAILABLE)
-        {
-            char label[40];
-            snprintf(label, sizeof(label), tr(S_UPDATE_INSTALL), otaNewVersion());
-            outlinedButton(24, 490, 552, 82, iconDownload, label, T_UPDATE_INSTALL);
-        }
-        else
-            outlinedButton(24, 490, 552, 82, iconDownload, tr(S_UPDATE_CHECK), T_UPDATE_CHECK);
-    }
-    show(full);
+    pageUpdate(p);
+    pxShow(full);
 }
 
 // ---- T5b / T5c: typing the network in on the clock (the fallback) ---------------------------
@@ -798,8 +384,6 @@ static char typedSsid[33];
 static char typedPass[64];
 static uint8_t keyLayer = 0;     // 0 small letters, 1 capitals, 2 digits and symbols
 static bool connectTried = false; // "Anslut" was pressed: show how it went
-static int8_t pressedKey = -1;    // drawn inverted until a moment after the tap
-static unsigned long pressedAt = 0;
 
 enum KeyKind : uint8_t
 {
@@ -864,107 +448,67 @@ static void openWifiList()
     goTo(SCR_WIFI_LIST);
 }
 
+// First-time setup's steps, when the network is picked from there: its Wi-Fi step.
+static PxSteps steps()
+{
+    PxSteps s = {0, 0};
+    if (fromSetup)
+        setupSteps(2, &s.at, &s.count), s.at++; // this one too
+    return s;
+}
+
 void drawWifiListPage(bool full)
 {
-    titleBar(tr(S_WIFI_TITLE));
-    if (fromSetup)
-        setupProgressDots(2); // still in first-time setup: its Wi-Fi step, as on O2
-    display.setFont(&FreeSans18pt8b);
-    printLeft(tr(S_WIFI_PICK_QUESTION), 24, 128);
-    int n = min(wifiScannedCount(), 6);
-    for (int k = 0; k < n; k++)
-    {
-        int16_t y = 150 + 56 * k;
-        drawPanel(24, y, 544, 48, false, 6);
-        iconWifi(56, y + 24, 28, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        char name[40];
-        fitText(wifiScannedName(k), name, sizeof(name), 450);
-        printLeft(name, 84, y + 35);
-        addTarget(T_NET_0 + k, 24, y, 544, 48);
-    }
-    bool looking = wifiScanning();
-    if (n == 0)
-    {
-        if (looking)
-            iconWifi(300, 262, 72, BLACK);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(tr(looking ? S_WIFI_LOOKING : S_WIFI_NO_NETWORKS), 300, looking ? 340 : 300);
-    }
-    if (looking) // the button says what's happening, and does nothing until the scan is done
-    {
-        fillRoundRectF(24, 500, 552, 76, 18, BLACK); // outlinedButton's look, with no target
-        fillRoundRectF(28, 504, 544, 68, 15, WHITE);
-        display.setFont(&FreeSans18pt8b);
-        printCentered(tr(S_WIFI_LOOKING_BUTTON), 300, 550);
-    }
-    else
-        outlinedButton(24, 500, 552, 76, nullptr, tr(S_WIFI_RESCAN_BUTTON), T_NET_RESCAN);
-    shownScanning = looking;
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    const char *names[NET_ROWS]; // the strongest
+    int n = min(wifiScannedCount(), NET_ROWS);
+    for (int i = 0; i < n; i++)
+        names[i] = wifiScannedName(i);
+    shownScanning = wifiScanning();
+    pageWifiList(names, n, shownScanning, steps());
+    pxShow(full);
 }
 
 void drawWifiKeyboardPage(bool full)
 {
-    titleBar(tr(S_WIFI_TITLE));
-    if (fromSetup)
-        setupProgressDots(2);
-    LayoutOff off; // final coordinates: the keyboard uses the whole padded width
-    char line[80];
-    snprintf(line, sizeof(line), tr(S_WIFI_PASSWORD_FOR), typedSsid);
-    char fitted[80];
-    display.setFont(&FreeSans12pt8b);
-    fitText(line, fitted, sizeof(fitted), 536);
-    printLeft(fitted, 32, 128);
-
-    // The password field, showing the end of what's typed if it gets long.
-    fillRoundRectF(32, 138, 536, 58, 12, BLACK);
-    fillRoundRectF(35, 141, 530, 52, 10, WHITE);
-    display.setFont(&FreeSans18pt8b);
-    const char *shown = typedPass;
-    while (*shown && textWidth(shown) > 500)
-    {
-        shown++;
-        while ((*shown & 0xC0) == 0x80)
-            shown++; // a whole UTF-8 character at a time
-    }
-    printLeft(shown, 46, 180);
-    fillRectF(48 + textWidth(shown), 150, 3, 36, BLACK); // the cursor
-
-    display.setFont(&FreeSans12pt8b);
+    if (!pxBeginPlain())
+        return;
+    char heading[80];
     WifiState st = wifiState();
     if (connectTried && st == WIFI_CONNECTING)
-        printLeft(tr(S_WIFI_CONNECTING), 32, 224);
+        snprintf(heading, sizeof(heading), "%s", tr(S_WIFI_CONNECTING));
     else if (connectTried && st == WIFI_IDLE && wifiLastAttemptFailed())
-        printLeft(tr(S_WIFI_WRONG_PASSWORD), 32, 224);
+        snprintf(heading, sizeof(heading), "%s", tr(S_WIFI_WRONG_PASSWORD));
+    else
+        snprintf(heading, sizeof(heading), tr(S_WIFI_PASSWORD_FOR), typedSsid);
 
-    // The keys: 11 per row, 44 px wide with 5 px gaps.
     const Key(*rows)[12] = keyRows();
-    for (int row = 0; row < 4; row++)
-    {
-        int16_t x = 33, y = 236 + 74 * row;
-        for (int col = 0; col < 12 && rows[row][col].halfUnits; col++)
-        {
-            const Key &k = rows[row][col];
-            int16_t w = k.halfUnits * 49 / 2 - 5;
-            bool dark = k.kind == KEY_CONNECT || (k.kind == KEY_CAPS && keyLayer == 1);
-            if (row * 12 + col == pressedKey)
-                dark = !dark; // the key just tapped, inverted
-            fillRoundRectF(x, y, w, 66, 10, BLACK);
-            if (!dark)
-                fillRoundRectF(x + 3, y + 3, w - 6, 60, 8, WHITE);
-            display.setTextColor(dark ? WHITE : BLACK);
-            const char *label = k.kind == KEY_CONNECT ? tr(S_WIFI_CONNECT_BUTTON)
-                                : k.kind == KEY_SPACE ? tr(S_KEY_SPACE)
-                                                      : k.text;
-            display.setFont(k.kind == KEY_CHAR || k.kind == KEY_BACK ? &FreeSans18pt8b : &FreeSans12pt8b);
-            printCentered(label, x + w / 2, y + 44, w - 4);
-            display.setTextColor(BLACK);
-            addTarget(T_KEY_0 + row * 12 + col, x, y, w, 66, k.kind == KEY_BACK);
-            x += w + 5;
-        }
-    }
-    show(full);
+    auto key = [&](int row, int col) {
+        const Key &k = rows[row][col];
+        PageKey p = {k.text, IC_BACKSPACE, (uint8_t)(T_KEY_0 + row * 12 + col), k.kind == KEY_BACK};
+        if (k.kind == KEY_BACK)
+            p.text = nullptr;
+        else if (k.kind == KEY_CAPS)
+            p.text = nullptr, p.icon = IC_SHIFT;
+        else if (k.kind == KEY_SPACE)
+            p.text = tr(S_KEY_SPACE);
+        else if (k.kind == KEY_CONNECT)
+            p.text = tr(S_WIFI_CONNECT_BUTTON);
+        return p;
+    };
+    KeyboardPage p = {heading, typedPass};
+    for (int row = 0; row < 2; row++)
+        for (int col = 0; col < 11; col++)
+            p.rows[row][col] = key(row, col);
+    p.shift = key(2, 0);
+    for (int col = 1; rows[2][col].kind == KEY_CHAR; col++)
+        p.letters[p.letterCount++] = key(2, col);
+    p.erase = key(2, p.letterCount + 1);
+    p.layer = key(3, 0), p.space = key(3, 1), p.dot = key(3, 2), p.connect = key(3, 3);
+    p.steps = steps();
+    pageKeyboard(p);
+    pxShow(full);
 }
 
 static void keyboardTap(uint8_t id)
@@ -972,8 +516,6 @@ static void keyboardTap(uint8_t id)
     const Key *k = keyFor(id);
     if (!k)
         return;
-    pressedKey = id - T_KEY_0; // shown inverted in this redraw, together with the character
-    pressedAt = millis();
     size_t len = strlen(typedPass);
     switch (k->kind)
     {
@@ -1020,14 +562,16 @@ __attribute__((weak)) void wifiUseNetwork(const char *, const char *) {}
 
 void drawAdvancedPage(bool full)
 {
-    titleBar(tr(S_ADVANCED_TITLE));
-    char version[16];
-    snprintf(version, sizeof(version), "v%s", FW_VERSION);
-    techRow(0, iconDownload, S_TECH_UPDATE, version, T_TECH_UPDATE);
-    techRow(1, iconReset, S_TECH_RESET, nullptr, T_TECH_RESET);
-    // On: a DEV button on the home screen opens the developer tools.
-    techRowAt(102 + 70 * 2, iconGear, S_DEV_MODE, tr(devMode ? S_COMMON_ON : S_COMMON_OFF), T_ADV_DEV_MODE, false);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    const PageRow ROWS[] = {
+        {IC_UPDATE, tr(S_TECH_UPDATE), "v" FW_VERSION, T_TECH_UPDATE, true},
+        {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
+        // On: a DEV button on the home screen opens the developer tools.
+        {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
+    };
+    pageRows(tr(S_TECH_ADVANCED), ROWS, 3, 30);
+    pxShow(full);
 }
 
 static const char *phaseName(int8_t p)
@@ -1041,22 +585,24 @@ static const char *weatherName(int8_t w)
     static const Str NAMES[COND_COUNT] = {S_DEV_WEATHER_NONE,  S_DEV_WEATHER_SUN,  S_DEV_WEATHER_PARTLY,
                                           S_DEV_WEATHER_CLOUDS, S_DEV_WEATHER_FOG,  S_DEV_WEATHER_RAIN,
                                           S_DEV_WEATHER_SNOW,   S_DEV_WEATHER_THUNDER, S_DEV_WEATHER_WIND};
-    return w < 0 ? tr(S_DEV_PHASE_AUTO) : tr(NAMES[w]);
+    return w < 0 ? tr(S_DEV_WEATHER_REAL) : tr(NAMES[w]);
 }
 
-static void iconFaceRow(int16_t cx, int16_t cy, int16_t s, uint16_t c) { iconFace(cx, cy, s, c); }
 
 void drawDevToolsPage(bool full)
 {
-    titleBar(tr(S_DEV_TITLE));
-    techRow(0, iconFaceRow, S_DEV_RUN_SETUP, nullptr, T_DEV_RUN_SETUP);
-    techRowAt(102 + 70, iconMoonRow, S_DEV_PHASE, phaseName(devPhase), T_DEV_PHASE, false);
-    techRow(2, iconBell, S_DEV_START_ALARM, nullptr, T_DEV_START_ALARM);
-    techRow(3, iconSpeaker, S_DEV_TESTS, nullptr, T_DEV_TESTS);
-    // Kompis's weather moods (Update 40), without waiting for the weather.
-    techRowAt(102 + 70 * 4, iconSun, S_DEV_WEATHER, weatherName(devWeather), T_DEV_WEATHER, false);
-    techRow(5, iconNote, S_DEV_THEREMIN, nullptr, T_DEV_THEREMIN);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    const PageRow ROWS[] = {
+        {IC_FACE, tr(S_DEV_RUN_SETUP), nullptr, T_DEV_RUN_SETUP, true},
+        {IC_MOON, tr(S_DEV_PHASE), phaseName(devPhase), T_DEV_PHASE, false},
+        {IC_BELL, tr(S_DEV_START_ALARM), nullptr, T_DEV_START_ALARM, true},
+        {IC_SPEAKER, tr(S_DEV_TESTS), nullptr, T_DEV_TESTS, true},
+        {IC_SUN, tr(S_DEV_WEATHER), weatherName(devWeather), T_DEV_WEATHER, false},
+        {IC_NOTE, tr(S_DEV_THEREMIN), nullptr, T_DEV_THEREMIN, true},
+    };
+    pageRows(tr(S_DEV_TITLE), ROWS, 6, 25);
+    pxShow(full);
 }
 
 // ---- Navigation and taps -----------------------------------------------------------------------
@@ -1104,12 +650,6 @@ void techTick()
     if (screen == SCR_UPDATE && otaState() != shownOta)
         drawScreen(false); // the update moved on: checking, found, failed...
     resetTick();
-    // The tapped key goes back to normal shortly after (unless it's being held).
-    if (screen == SCR_WIFI_KEYBOARD && pressedKey >= 0 && millis() - pressedAt > 250 && !touchIsDown())
-    {
-        pressedKey = -1;
-        drawScreen(false);
-    }
     if (screen == SCR_CLOCK_SET && clockIsAuto() && nowMinuteOfDay() != shownClockMinute)
         drawScreen(false); // T9a shows the running time
     if (screen == SCR_WIFI_LIST && shownScanning && !wifiScanning())
@@ -1213,7 +753,6 @@ void techTarget(uint8_t id)
         {
             // The first-time setup as after a reset, but nothing is erased: it ends on the clock.
             setupDone = false;
-            saveSettings();
             setupRehearse(); // with the Wi-Fi step, even though a network is saved
             goTo(SCR_SETUP_LANGUAGE);
         }
@@ -1285,7 +824,6 @@ void techTarget(uint8_t id)
         {
             snprintf(typedSsid, sizeof(typedSsid), "%s", wifiScannedName(id - T_NET_0));
             typedPass[0] = 0;
-            pressedKey = -1;
             keyLayer = 0;
             connectTried = false;
             goTo(SCR_WIFI_KEYBOARD);
@@ -1366,6 +904,16 @@ void techTarget(uint8_t id)
         }
         else if (id == T_UPDATE_INSTALL)
         {
+            // It takes minutes, and ends with a restart: not with an alarm about to ring.
+            int until;
+            if (nextAlarm(&until) && until <= 10)
+            {
+                static const Step NOT_NOW[] = {{640, 45}};
+                audioPlay(NOT_NOW, 1, false);
+                Serial.println("Update: not now, an alarm rings soon");
+                drawScreen(false);
+                return;
+            }
             otaOnProgress = updateProgress;
             otaInstall(); // blocks while downloading; the bar redraws as it goes
             drawScreen(false);

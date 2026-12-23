@@ -1,0 +1,106 @@
+{
+"bubble_left": [
+10,
+23
+],
+"bubble_right": [
+101,
+23
+],
+"bubble_wifi": [
+10,
+40
+],
+"burst": [
+12,
+154
+],
+"done_dad": [
+24,
+8
+],
+"done_moa": [
+32,
+8
+],
+"fist_left_dad": [
+6,
+114
+],
+"fist_left_moa": [
+6,
+118
+],
+"fist_right_dad": [
+151,
+114
+],
+"fist_right_moa": [
+148,
+118
+],
+"hand_left_dad": [
+8,
+127
+],
+"hand_left_moa": [
+3,
+127
+],
+"hand_right_dad": [
+145,
+127
+],
+"hand_right_moa": [
+145,
+127
+],
+"hello_dad": [
+61,
+90
+],
+"hello_moa": [
+58,
+90
+],
+"note_a": [
+90,
+61
+],
+"note_c": [
+90,
+61
+],
+"note_d": [
+90,
+61
+],
+"note_e": [
+90,
+61
+],
+"note_g": [
+90,
+61
+],
+"thinking_dad": [
+8,
+110
+],
+"thinking_moa": [
+8,
+110
+],
+"waves_1": [
+168,
+71
+],
+"waves_2": [
+161,
+67
+],
+"waves_3": [
+154,
+62
+]
+}

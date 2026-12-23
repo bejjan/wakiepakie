@@ -5,6 +5,7 @@
 #include "power.h"
 #include "proximity.h"
 #include "screens.h"
+#include "timers.h"
 
 #if __has_include(<esp_sleep.h>)
 #include <esp_sleep.h>
@@ -151,9 +152,11 @@ static bool onBattery()
     return battery;
 }
 
+// ("Q sleep always" acts as if on battery all the way: the night light that's on while
+// charging would keep it awake.)
 bool powerOnBattery()
 {
-    return onBattery();
+    return onBattery() || mode == SLEEP_ALWAYS;
 }
 
 static bool allowed()
@@ -206,10 +209,15 @@ void powerSleepIfIdle(bool idle)
     // a fraction of a second over a minute; waking early just naps again.)
     display.rtc.getRtcData();
     uint32_t napMs = (60 - min((int)display.rtc.getSecond(), 59)) * 1000UL + NAP_PAST_MINUTE_MS;
-    // In this order: if a new minute has begun since the alarm was looked at, a nap would skip
-    // all of it, and the alarm in it.
+    // In this order: if a new minute has begun since the alarms were looked at, a nap would skip
+    // all of it, and an alarm in it.
     if (!alarmsCheckedNow())
         return;
+    // And for the end of the timer.
+    uint32_t timerLeft = timerMsLeft();
+    if (timerLeft < 50)
+        return;
+    napMs = min(napMs, timerLeft);
     Serial.flush();
     esp_sleep_enable_timer_wakeup((uint64_t)napMs * 1000);
     bool watch = proxWatching();

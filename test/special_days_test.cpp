@@ -80,22 +80,23 @@ int main(int argc, char **argv)
     assert(says(on(2027, 3, 25), "Våffeldagen!"));
     // The day before, over a year's end too; an ordinary day says nothing.
     first(2026, 12, 23, "I morgon är det julafton!");
-    assert(!on(2026, 12, 23).partyHat);
+    assert(on(2026, 12, 23).hat == HAT_NONE);
     first(2026, 12, 22, "");
     first(2026, 7, 14, "");
-    assert(on(2026, 12, 31).partyHat && on(2027, 1, 1).partyHat && !on(2026, 12, 24).partyHat);
+    assert(on(2026, 12, 31).hat == HAT_PARTY && on(2027, 1, 1).hat == HAT_PARTY);
+    assert(on(2026, 12, 24).hat == HAT_SANTA && on(2026, 12, 25).hat == HAT_SANTA && on(2026, 12, 26).hat == HAT_NONE);
 
     // Birthdays: both people congratulated first, then ages, a hat, and the day before.
     SpecialToday t = on(2027, 5, 3, 4);
-    assert(t.partyHat && !strcmp(t.line[0], "Grattis Alva!") && !strcmp(t.line[1], "Grattis Bo!"));
+    assert(t.hat == HAT_PARTY && !strcmp(t.line[0], "Grattis Alva!") && !strcmp(t.line[1], "Grattis Bo!"));
     assert(says(t, "Alva fyller 8 år!") && says(t, "Bo fyller 47 år!"));
-    assert(says(on(2027, 5, 2, 4), "I morgon fyller Alva år!") && !on(2027, 5, 2, 4).partyHat);
+    assert(says(on(2027, 5, 2, 4), "I morgon fyller Alva år!") && on(2027, 5, 2, 4).hat == HAT_NONE);
     // The character's own, in either case; and in English.
     assert(!strcmp(on(2027, 5, 3, 1, "ALVA").line[0], "Jag fyller år i dag!"));
     assert(!strcmp(on(2027, 5, 3, 1, nullptr, 1).line[0], "Happy birthday Alva!"));
     // Before Christmas, which is still said; no year, so no age.
     t = on(2026, 12, 24, 4);
-    assert(!strcmp(t.line[0], "Grattis Åke!") && says(t, "Ho ho ho! God jul!") && t.partyHat && t.mood == MOOD_EXCITED);
+    assert(!strcmp(t.line[0], "Grattis Åke!") && says(t, "Ho ho ho! God jul!") && t.hat == HAT_PARTY && t.mood == MOOD_EXCITED);
     for (int i = 0; i < t.lines; i++)
         assert(!strstr(t.line[i], "Åke fyller"));
     // A name that starts with a small letter gets a capital at the start of a sentence only.
@@ -103,7 +104,7 @@ int main(int argc, char **argv)
     specialDay(2027, 7, 1, 0, granny, 1, nullptr, &t);
     assert(!strcmp(t.line[0], "Grattis farmor Åsa!") && !strcmp(t.line[1], "Farmor Åsa fyller 77 år!"));
     // 29 February.
-    assert(on(2027, 2, 28, 4).partyHat && !on(2028, 2, 28, 4).partyHat && on(2028, 2, 29, 4).partyHat);
+    assert(on(2027, 2, 28, 4).hat == HAT_PARTY && on(2028, 2, 28, 4).hat == HAT_NONE && on(2028, 2, 29, 4).hat == HAT_PARTY);
     assert(says(on(2028, 2, 28, 4), "I morgon fyller Skott år!"));
 
     // Typed in.

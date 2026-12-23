@@ -44,32 +44,11 @@ void gFillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c)
     display.fillCircle(cx, cy, r, c);
 }
 
-void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c)
-{
-    if (layoutOn())
-        cx = lay(cx), cy = lay(cy), r = layR(r);
-    display.drawCircle(cx, cy, r, c);
-}
-
 void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c)
 {
     if (layoutOn())
         x0 = lay(x0), y0 = lay(y0), x1 = lay(x1), y1 = lay(y1), x2 = lay(x2), y2 = lay(y2);
     display.fillTriangle(x0, y0, x1, y1, x2, y2, c);
-}
-
-void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c)
-{
-    if (layoutOn())
-        w = layLen(x, w), h = layLen(y, h), x = lay(x), y = lay(y);
-    display.drawRoundRect(x, y, w, h, r, c);
-}
-
-void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c)
-{
-    if (layoutOn())
-        w = layLen(x, w), h = layLen(y, h), x = lay(x), y = lay(y);
-    display.drawRect(x, y, w, h, c);
 }
 
 void gDrawPixel(int16_t x, int16_t y, uint16_t c)
@@ -126,14 +105,6 @@ const Target *targetAt(int16_t x, int16_t y, int16_t slop)
         }
     }
     return best;
-}
-
-const Target *findTarget(uint8_t id)
-{
-    for (int i = 0; i < targetCount; i++)
-        if (targets[i].id == id)
-            return &targets[i];
-    return nullptr;
 }
 
 void drawPressed(const Target &t, uint16_t color)

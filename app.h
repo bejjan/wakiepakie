@@ -23,7 +23,6 @@ extern const GFXfont FreeSansBold24pt8b;
 extern const GFXfont FreeSans18pt8b;
 extern const GFXfont FreeSans12pt8b;
 extern const GFXfont PixelTitle; // Born2bSporty 4x: the outlined screen titles
-extern const GFXfont PixelLabel; // Born2bSporty 3x: the labels in the settings and System menus
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
@@ -42,7 +41,6 @@ void printCentered(const char *text, int16_t centerX, int16_t baselineY, int16_t
 void printLeft(const char *text, int16_t x, int16_t baselineY);
 uint16_t textWidth(const char *text); // in the current font
 // Cuts text to fit maxWidth in the current font, ending it with "..." if cut.
-void fitText(const char *text, char *out, size_t size, int16_t maxWidth);
 
 // Sends the frame buffer to the panel: partial update, or a full refresh.
 void show(bool full);
@@ -131,25 +129,16 @@ enum WildLevel : uint8_t
     WILD_WILD,
 };
 
-extern uint8_t alarmHour, alarmMinute;
-extern bool alarmEnabled;
 extern uint8_t clockFace;
 extern uint16_t nightStartMinute; // "Egen tid": minute of the day night mode starts (default 19:30)
 
-// Night mode: follow the sun (default: sunset to sunrise at the chosen place),
-// or a fixed start time that ends at the alarm.
-enum NightMode : uint8_t
-{
-    NIGHT_SUN_RETIRED, // "Följ solen" is gone (design Update 31); kept so the enum doesn't renumber
-    NIGHT_CUSTOM,
-};
 extern uint16_t nightEndMinute;      // night ends here (or at the alarm, if that comes first)
 extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and after the night (0 = off)
 extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
 extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
-extern bool setupDone;
+extern bool setupDone;   // the first-time setup has been completed
 extern bool devMode;     // developer mode: a DEV button on the home screen opens the developer tools
-extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved    // the first-time setup has been completed
+extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved
 
 // Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
 void factoryReset();
@@ -170,6 +159,7 @@ extern int previewStepCount;
 // The frontlight comes on with a touch and goes off after a quiet while
 // (wakiepakie.ino); the wake-up show's sunrise light takes over while it runs.
 void touchLight();
+const unsigned long TOUCH_LIGHT_MS = 15000;
 
 void saveSettings(); // alarm, volume, clock face, wild level, sunrise light, night start, OTA at night
 void setLanguage(uint8_t lang);
@@ -225,6 +215,12 @@ enum ScreenId : uint8_t
     SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
     SCR_LIGHT,         // System -> Ljus: sunrise light, auto light
     SCR_THEREMIN,      // the theremin: the proximity sensor plays the buzzer
+    SCR_WEATHER,       // W1: the weather, from the temperature on the Kompis clock
+    SCR_WEATHER_DAYS,  // W3: the coming days
+    SCR_ALARMS,        // A1: the alarms
+    SCR_STOPWATCH,     // S1-S3
+    SCR_TIMER,         // R1, R2
+    SCR_TIMER_UP,      // R3: time's up
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -246,10 +242,7 @@ enum TargetId : uint8_t
     T_TILE_TUNE,
     T_TILE_WILD,
     T_TILE_CLOCK,
-    T_TILE_LANGUAGE,
     T_TILE_SHAKE,
-    T_TILE_ALARM_TIME,
-    T_TILE_ALARM_ONOFF,
     T_TILE_TECH,
     T_TILE_CHARACTER,
     T_CHAR_0, // .. + CHARACTER_COUNT - 1
@@ -263,7 +256,6 @@ enum TargetId : uint8_t
     T_LIGHT_WAVE,
     T_TECH_CLOCK,
     T_TECH_UPDATE,
-    T_TECH_TEST,
     T_WIFI_CONNECT,
     T_NET_0,      // .. + 7: the networks in the list
     T_NET_LAST = T_NET_0 + 7,
@@ -319,6 +311,28 @@ enum TargetId : uint8_t
     T_TEST_SOUND_DEMO,
     T_TEST_TOUCH,
     T_TEST_EDGE,
+    T_WEATHER_CARD,   // the Kompis clock's temperature plate
+    T_WEATHER_OUTSIDE, // the weather screen: the coming days
+    T_WEATHER_INSIDE,  // the air inside
+    T_DAY_0,          // .. + 6: an alarm's weekdays, Monday first
+    T_DAY_6 = T_DAY_0 + 6,
+    T_ALARM_DELETE,
+    T_TAB_0,          // .. + 2: alarms, stopwatch, timer
+    T_TAB_2 = T_TAB_0 + 2,
+    T_ALARM_NEW,
+    T_ALARM_PAGE,
+    T_ALARM_ROW_0,    // .. + 2: the alarms on this page: edit
+    T_ALARM_ROW_2 = T_ALARM_ROW_0 + 2,
+    T_ALARM_ONOFF_0,  // .. + 2: and their switches
+    T_ALARM_ONOFF_2 = T_ALARM_ONOFF_0 + 2,
+    T_WATCH_LEFT,     // the stopwatch: lap / reset
+    T_WATCH_GO,       // start / stop
+    T_TIMER_CHOICE_0, // .. + 2
+    T_TIMER_CHOICE_2 = T_TIMER_CHOICE_0 + 2,
+    T_TIMER_CANCEL,
+    T_TIMER_GO,       // start / pause / resume
+    T_TIMER_AGAIN,
+    T_TIMER_DONE,
     T_SHOW_RING,
     T_SHOW_SNOOZE,
 };
@@ -351,10 +365,7 @@ int16_t layR(int16_t r);                 // a radius
 bool layoutOn();                         // false inside a helper that already moved its shape
 // GFX shapes that move with the padding, for screens that draw them directly.
 void gFillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
-void gDrawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c);
 void gFillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c);
-void gDrawRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, uint16_t c);
-void gDrawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c);
 void gDrawPixel(int16_t x, int16_t y, uint16_t c);
 void gDrawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c);
 struct LayoutOff                         // draw as is, for the lifetime of this object

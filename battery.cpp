@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "art/images_packed.h" // the battery, run-length (tools/packimages.py)
+#include "power.h"
 #include "runs.h"
 
 #include <Preferences.h>
@@ -9,7 +10,6 @@
 // The 4TEMPERA's battery; the gauge uses it to compute the state of charge.
 static const uint16_t BATTERY_CAPACITY_MAH = 1200;
 static const unsigned long POLL_MS = 60000;
-static const int CHARGING_MA = 10;  // average current above this: charging
 static const int HYSTERESIS_PCT = 2; // so the segments don't flicker at a boundary
 
 static bool present = false;
@@ -61,9 +61,11 @@ static BatteryIcon levelFor(int soc, BatteryIcon previous)
 
 bool batteryPoll()
 {
-    if (polledOnce && millis() - lastPoll < POLL_MS)
+    static bool wasOnBattery = false;
+    if (polledOnce && millis() - lastPoll < POLL_MS && powerOnBattery() == wasOnBattery)
         return false;
     polledOnce = true;
+    wasOnBattery = powerOnBattery();
     lastPoll = millis();
     BatteryIcon next = BATTERY_NONE;
     if (!present && (present = findGauge()))
@@ -75,8 +77,12 @@ bool batteryPoll()
         int mv = display.battery.voltage();
         int ma = display.battery.current(AVG);
         display.i2cUnlock();
+        // The same rule as power.cpp's: 0 mA (a full cell on USB, or asleep) says nothing new.
+        bool plugged = ma > 0 || (ma == 0 && !powerOnBattery());
         if (mv < 2500)
             next = BATTERY_NONE; // no cell connected
+        else if (plugged)
+            next = BATTERY_PLUGGED;
         else if (soc == 0 && mv > 3600)
         {
             // Not a real reading (a full-voltage battery at 0 %): the gauge is
@@ -84,8 +90,6 @@ bool batteryPoll()
             lastPoll = millis() - POLL_MS + 5000;
             return false;
         }
-        else if (ma > CHARGING_MA)
-            next = BATTERY_CHARGING;
         else
             next = levelFor(soc, icon);
     }
@@ -117,8 +121,7 @@ void drawBatteryIcon(int16_t x, int16_t y, BatteryIcon state, uint16_t ink, uint
     case BATTERY_3: bits = battery_75; break;
     case BATTERY_4: bits = battery_100; break;
     case BATTERY_LOW: bits = battery_low; break;
-    case BATTERY_CHARGING: bits = battery_charging; break;
-    default: return; // BATTERY_NONE: no icon
+    default: return; // no battery, or plugged in: no icon
     }
     drawRuns(bits, BATTERY_W, BATTERY_H, x, y, 1, -1, ink);
 }
@@ -133,7 +136,7 @@ void batteryPrintStatus()
     display.i2cLock();
     int soc = display.battery.soc(), mv = display.battery.voltage(), ma = display.battery.current(AVG);
     display.i2cUnlock();
-    static const char *const NAMES[] = {"none", "charging", "low", "1/4", "2/4", "3/4", "4/4"};
+    static const char *const NAMES[] = {"none", "plugged in (not shown)", "low", "1/4", "2/4", "3/4", "4/4"};
     Serial.printf("Battery: %d %%, %d mV, %d mA, icon %s\n", soc, mv, ma, NAMES[icon]);
 }
 

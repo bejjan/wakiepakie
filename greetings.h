@@ -8,7 +8,7 @@
 
 void greetingsBegin();
 
-// Today's lines, party hat and mood; lines is 0 on an ordinary day.
+// Today's lines, hat and mood; lines is 0 on an ordinary day.
 const SpecialToday &greetingToday();
 // The line to say: the day's first, or while tapped the one that tap brought up.
 int greetingLine(bool tapped);

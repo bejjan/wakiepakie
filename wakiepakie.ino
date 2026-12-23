@@ -38,6 +38,8 @@
 //   Q prox [s] [normal|wide|high|max]  stream the proximity sensor's readings for s seconds (default 20)
 //   Q autolight    the auto light's room reading and front light level
 //   Q shake        pretend the clock was shaken (shake to snooze)
+//   Q air          the air inside (temperature, humidity, pressure)
+//   Q shadows n    menus: a full refresh after n turned cells (0 = never)
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
 //   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
 //   + Name [YYYY-]MM-DD  save a birthday (kept on the clock only); "+" alone lists them
@@ -52,12 +54,16 @@
 
 #include "app.h"
 #include "screens.h"
+#include "indoor.h"
+#include "pixel_panel.h"
 #include "sun.h"
 #include "sprites.h"
 #include "weather.h"
 #include "greetings.h"
 #include "power.h"
 #include "proximity.h"
+#include "timers.h"
+#include "touch_catch.h"
 #include "shake.h"
 #include "autolight.h"
 #include "wave.h"
@@ -68,9 +74,6 @@ Preferences prefs;
 
 // ---- State -----------------------------------------------------------------
 
-uint8_t alarmHour = 7;
-uint8_t alarmMinute = 0;
-bool alarmEnabled = true;
 uint8_t clockFace = FACE_NORMAL;
 uint16_t nightStartMinute = DEFAULT_NIGHT_START_MINUTE;
 uint16_t nightEndMinute = DEFAULT_WAKE_MINUTE;
@@ -147,29 +150,6 @@ uint16_t textWidth(const char *text)
     return w;
 }
 
-void fitText(const char *text, char *out, size_t size, int16_t maxWidth)
-{
-    snprintf(out, size, "%s", text);
-    if (textWidth(out) <= (uint16_t)maxWidth)
-        return;
-    size_t n = strlen(out);
-    while (n > 0)
-    {
-        // Step back over a whole UTF-8 character.
-        do
-            n--;
-        while (n > 0 && ((uint8_t)out[n] & 0xC0) == 0x80);
-        char trial[96];
-        snprintf(trial, sizeof(trial), "%.*s...", (int)n, out);
-        if (textWidth(trial) <= (uint16_t)maxWidth)
-        {
-            snprintf(out, size, "%s", trial);
-            return;
-        }
-    }
-    out[0] = 0;
-}
-
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
 
 static bool shownInverted = false, shownDark = false;
@@ -182,11 +162,12 @@ bool frameIsInverted()
 void show(bool full)
 {
     screenUpdates++;
-    // Leaving Kompis v2's gray frame: a full refresh, or its grays would stay behind.
-    if (kompis2GrayOnPanel())
+    // Leaving a screen in grays: a full refresh, or they would stay behind.
+    if (kompis2GrayOnPanel() || pxOnPanel())
     {
         full = true;
         kompis2Left();
+        pxLeft();
     }
     // At night the screens she opens are white on black; going between light
     // and dark is always a full refresh (a partial one leaves heavy ghosting).
@@ -230,8 +211,6 @@ void setTouchCorrection(const TouchCurve &x, const TouchCurve &y)
     prefs.putBytes("touchx", &touchX, sizeof(touchX));
     prefs.putBytes("touchy", &touchY, sizeof(touchY));
     printTouchCorrection();
-    batteryPrintStatus();
-    Serial.printf("Updates: manifest %s%s\n", otaManifestUrl(), otaPendingConfirm() ? " (this version not confirmed yet)" : "");
 }
 
 void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
@@ -241,14 +220,90 @@ void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
 }
 
 // Time spent in each loop() step, for "Q sleep" (see timed()).
-static const char *stepNames[8];
-static uint64_t stepUs[8];
+static const int STEPS = 12;
+static const char *stepNames[STEPS];
+static uint64_t stepUs[STEPS];
 
 static bool fingerDown = false;
 static unsigned long simulatedUntil = 0; // serial "W x y ms" holds
 
+#if __has_include(<esp_sleep.h>)
+// See touch_catch.h. The task only reads while catching is set; what it saw is handed over
+// when it has let go (catchIdle).
+static volatile bool catching = false;
+static SemaphoreHandle_t catchIdle = nullptr;
+static TaskHandle_t catchTaskHandle = nullptr;
+static bool caughtTap = false, caughtAny = false, caughtDown = false;
+static uint16_t caughtX, caughtY;
+
+static void catchTask(void *)
+{
+    for (;;)
+    {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        while (catching)
+        {
+            if (display.touchscreen.available())
+            {
+                uint16_t xs[2], ys[2];
+                display.i2cLock();
+                uint8_t n = display.touchscreen.getData(xs, ys);
+                display.i2cUnlock();
+                if (n && !caughtTap && !caughtDown) // (a finger that was down already isn't a new tap)
+                    caughtTap = true, caughtX = xs[0], caughtY = ys[0];
+                caughtAny = true;
+                caughtDown = n > 0;
+            }
+            vTaskDelay(pdMS_TO_TICKS(8));
+        }
+        xSemaphoreGive(catchIdle);
+    }
+}
+
+TouchCatch::TouchCatch()
+{
+    if (!catchTaskHandle)
+    {
+        catchIdle = xSemaphoreCreateBinary();
+        xTaskCreatePinnedToCore(catchTask, "touch", 3072, nullptr, 1, &catchTaskHandle, 0);
+    }
+    if (powerTouchOff() || !catchTaskHandle)
+        return;
+    if (!caughtAny)
+        caughtDown = fingerDown;
+    catching = true;
+    xTaskNotifyGive(catchTaskHandle);
+}
+
+TouchCatch::~TouchCatch()
+{
+    if (!catching)
+        return;
+    catching = false;
+    xSemaphoreTake(catchIdle, portMAX_DELAY);
+}
+#else
+static bool caughtTap = false, caughtAny = false, caughtDown = false;
+static uint16_t caughtX, caughtY;
+TouchCatch::TouchCatch() {}
+TouchCatch::~TouchCatch() {}
+#endif
+
 static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 {
+    if (caughtAny)
+    {
+        bool was = fingerDown, tap = caughtTap;
+        fingerDown = caughtDown;
+        caughtAny = caughtTap = false;
+        if (tap)
+        {
+            Serial.println("Touch: caught during a redraw");
+            *x = caughtX, *y = caughtY;
+            return TOUCH_DOWN;
+        }
+        return was && !fingerDown ? TOUCH_UP : TOUCH_NONE;
+    }
     // A touch that woke the clock from light sleep came in while the pin
     // belonged to the RTC domain, so the driver's interrupt flag missed it.
     if (powerTouchOff())
@@ -272,7 +327,9 @@ static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 
 bool touchIsDown()
 {
-    return fingerDown || (simulatedUntil && (long)(millis() - simulatedUntil) < 0);
+    if (simulatedUntil && (long)(millis() - simulatedUntil) >= 0)
+        simulatedUntil = 0;
+    return fingerDown || simulatedUntil;
 }
 
 bool pollTapRaw(uint16_t *x, uint16_t *y)
@@ -446,9 +503,8 @@ void factoryReset()
 
 void saveSettings()
 {
-    prefs.putUChar("hour", alarmHour);
-    prefs.putUChar("min", alarmMinute);
-    prefs.putBool("on", alarmEnabled);
+    uint8_t list[ALARMS_BYTES];
+    prefs.putBytes("alarms", list, alarmsPack(list));
     prefs.putUChar("volume", audioGetVolume());
     prefs.putUChar("face", clockFace);
     prefs.putUChar("wild", wildLevel);
@@ -463,7 +519,7 @@ void saveSettings()
     prefs.putUChar("dawn", dawnMinutes);
     prefs.putUChar("city", cityIndex);
     prefs.putBool("clockauto", clockAuto);
-    prefs.putBool("setup", setupDone);
+    prefs.putBool("setup", setupDone || setupRehearsing());
     prefs.putUChar("char", character);
     prefs.putBool("dev", devMode);
 }
@@ -496,14 +552,23 @@ void printStatus()
     static const char *const WILD[] = {"calm", "silly", "wild"};
     char name[32], date[40];
     tuneName(tuneIndex, name, sizeof(name));
+    char list[ALARMS_MAX * 20 + 8] = "none";
+    for (int i = 0, n = 0; i < alarmCount; i++)
+    {
+        const Alarm &a = alarms[i];
+        char days[8] = "once";
+        for (int d = 0; a.days && d < 7; d++)
+            days[d] = a.days >> d & 1 ? "MTWTFSS"[d] : '-', days[d + 1] = 0;
+        n += snprintf(list + n, sizeof(list) - n, "%s%02d:%02d %s %s", i ? ", " : "", a.hour, a.minute, days, a.on ? "ON" : "OFF");
+    }
     display.rtc.getRtcData();
     snprintf(date, sizeof(date), "%s %d %s", weekdayName(display.rtc.getWeekday()), display.rtc.getDay(),
              monthName(display.rtc.getMonth()));
     capitalizeFirst(date);
     Serial.printf("%s %d  ", date, display.rtc.getYear());
-    Serial.printf("Time %02d:%02d:%02d  Alarm %02d:%02d %s  Volume %s  Tune %s  %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
-                  display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), alarmHour, alarmMinute,
-                  alarmEnabled ? "ON" : "OFF", volumeName(audioGetVolume()), name, languageName(language),
+    Serial.printf("Time %02d:%02d:%02d  Alarm %s  Volume %s  Tune %s  %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
+                  display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), list,
+                  volumeName(audioGetVolume()), name, languageName(language),
                   clockFaceName(clockFace), WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeSnooze ? "on" : "off",
                   screen, showActive() ? "  SHOW" : "");
 }
@@ -518,7 +583,6 @@ void runDemo(void (*demo)())
 
 // ---- Touch light --------------------------------------------------------------
 
-const unsigned long TOUCH_LIGHT_MS = 15000;
 const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
 // Fading out: the eye sees steps near the top much less than near the bottom, so
 // an even drop looked slow, then fast. A cubic ease-out drops quickly first and
@@ -644,8 +708,8 @@ static void touchLightTick()
 
 // ---- Input -------------------------------------------------------------------
 //
-// Every tap answers at once: a click and an outline around the tapped target
-// (a fast partial update), then the action's own redraw. A tap that misses
+// Every tap answers at once: a click, and the button pressed or (on screens that haven't been
+// redesigned yet) an outline around it, as a fast partial update; then the action's own redraw. A tap that misses
 // every target gets a low "bonk". The wake-up show handles its own taps, apart
 // from its snooze button, which answers like the rest.
 
@@ -690,9 +754,21 @@ void handleTap(uint16_t x, uint16_t y)
     Target t = *found; // the list is rebuilt by the next draw
 
     audioPlay(CLICK_SOUND, 1, false);
+    if (pxOnPanel())
+    {
+        heldId = t.id;
+        heldRepeats = t.repeat;
+        pxTap(t.id);
+        lastRepeat = repeatFrom = millis(); // (see below)
+        return;
+    }
     bool wholeScreen = t.w >= 500 && t.h >= 500;
-    // On the keyboard the typed character is the feedback: no outline, so typing is quicker.
-    if (!wholeScreen && screen != SCR_WIFI_KEYBOARD)
+    // No outline where the answer itself is the feedback, which is then quicker too: the
+    // face Kompis makes. Its buttons have a pressed
+    // look of their own, like all buttons on the redesigned screens (pxTap() above).
+    if (kompis2Press(t.id))
+        ;
+    else if (!wholeScreen && t.id != T_KOMPIS_AVATAR)
     {
         drawPressed(t, frameIsInverted() ? WHITE : BLACK); // the outline shows on a dark screen too
         display.partialUpdate(false, true); // keep the panel powered: the action's redraw follows right away
@@ -724,6 +800,7 @@ void handleTouch()
     }
 
     bool down = touchIsDown();
+    pxTick(down);
     if (!down)
     {
         heldId = T_NONE;
@@ -745,6 +822,8 @@ void handleTouch()
 }
 
 // ---- Serial ------------------------------------------------------------------
+
+static const char *busyWith(); // what keeps the clock from sleeping, below
 
 void handleSerial()
 {
@@ -781,15 +860,15 @@ void handleSerial()
         }
         else if (cmd == 'A' && (strcasecmp(arg, "on") == 0 || strcasecmp(arg, "off") == 0))
         {
-            alarmEnabled = strcasecmp(arg, "on") == 0;
+            if (alarmCount) // the first one
+                alarms[0].on = strcasecmp(arg, "on") == 0;
             saveSettings();
             redraw = everyday;
         }
         else if (cmd == 'A' && sscanf(arg, "%d:%d", &h, &m) == 2)
         {
-            alarmHour = h % 24;
-            alarmMinute = m % 60;
-            alarmEnabled = true;
+            Alarm a = {(uint8_t)(h % 24), (uint8_t)(m % 60), alarmCount ? alarms[0].days : EVERY_DAY, true};
+            alarmChange(0, a); // the first one
             saveSettings();
             redraw = everyday;
         }
@@ -990,7 +1069,8 @@ void handleSerial()
             else if (!strcasecmp(m, "always"))
                 powerSetMode(SLEEP_ALWAYS);
             powerPrint();
-            for (int i = 0; i < 8 && stepNames[i]; i++)
+            Serial.printf("Kept awake by: %s\n", busyWith() ? busyWith() : "nothing here");
+            for (int i = 0; i < STEPS && stepNames[i]; i++)
             {
                 Serial.printf("  %s %.0f ms", stepNames[i], stepUs[i] / 1000.0);
                 stepUs[i] = 0;
@@ -998,6 +1078,15 @@ void handleSerial()
             Serial.println();
             continue;
         }
+        else if (cmd == 'Q' && strncasecmp(arg, "shadows", 7) == 0)
+        {
+            // After how many turned cells going to the next menu is a full refresh (0: never).
+            if (arg[7])
+                pxShadowCells = strtoul(arg + 7, nullptr, 10);
+            Serial.printf("Menus: a full refresh after %d cells\n", pxShadowCells);
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "air", 3) == 0)
+            indoorPrint();
         else if (cmd == 'Q' && strncasecmp(arg, "stats", 5) == 0)
         {
             audioPrintPitchStats();
@@ -1075,16 +1164,12 @@ void setup()
         Serial.println("Touchscreen init failed");
 
     prefs.begin("wakiepakie", false);
-    alarmHour = prefs.getUChar("hour", 7);
-    alarmMinute = prefs.getUChar("min", 0);
-    alarmEnabled = prefs.getBool("on", true);
+    uint8_t list[ALARMS_BYTES];
+    if (!alarmsUnpack(list, prefs.getBytes("alarms", list, sizeof(list)))) // before that there was one, for every day
+        alarmAdd({(uint8_t)(prefs.getUChar("hour", 7) % 24), (uint8_t)(prefs.getUChar("min", 0) % 60), EVERY_DAY,
+                  prefs.getBool("on", true)});
     language = prefs.getUChar("lang", LANG_SV);
-    // One clock-face setting; it replaced a digital/analog flag ("clock": 1 = analog).
-    clockFace = prefs.isKey("face") ? prefs.getUChar("face", FACE_NORMAL) % FACE_COUNT
-                                    : prefs.isKey("clock") ? (prefs.getUChar("clock", 0) == 1 ? FACE_ANALOG : FACE_NORMAL)
-                                                           : FACE_KOMPIS; // new and reset clocks: Kompis (Update 39)
-    if (clockFace == FACE_DOTS)
-        clockFace = FACE_NORMAL; // Prickar is retired (Update 33)
+    clockFace = FACE_KOMPIS; // the only one left (design Update 52), whichever was saved
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
     shakeSnooze = prefs.getBool("shake", true);
@@ -1150,12 +1235,12 @@ static void timed(const char *what, void (*step)())
     int i = 0;
     while (i < n && stepNames[i] != what)
         i++;
-    if (i == n && n < 8)
+    if (i == n && n < STEPS)
         stepNames[n++] = what;
     unsigned long us = micros();
     unsigned long t0 = millis();
     step();
-    if (i < 8)
+    if (i < STEPS)
         stepUs[i] += micros() - us;
     unsigned long took = millis() - t0;
     if (took > 400)
@@ -1165,15 +1250,17 @@ static void timed(const char *what, void (*step)())
 // Nothing going on that needs the processor between the once-a-second checks:
 // the clock or night screen, untouched for a few seconds, no light, sound,
 // show or Wi-Fi. Other screens stay awake; they go home after two idle minutes.
-static bool idleForSleep()
+static const char *busyWith() // nullptr: nothing
 {
     if (!setupDone || (screen != SCR_CLOCK && screen != SCR_NIGHT))
-        return false;
-    if (showActive() || audioBusy() || touchIsDown() || millis() - lastInteraction < 5000)
-        return false;
+        return "a screen that isn't the clock";
+    if (showActive() || audioBusy())
+        return "a show or sound";
+    if (touchIsDown() || millis() - lastInteraction < 5000)
+        return "touch";
     if (touchLightUntil || touchLightFading || touchLightLevel > 0)
-        return false;
-    return wifiState() == WIFI_IDLE;
+        return "the front light";
+    return wifiState() == WIFI_IDLE ? nullptr : "Wi-Fi";
 }
 
 void loop()
@@ -1188,5 +1275,5 @@ void loop()
     timed("wave", waveTick);
     timed("autolight", autoLightTick);
     timed("light", touchLightTick);
-    powerSleepIfIdle(idleForSleep());
+    powerSleepIfIdle(!busyWith());
 }

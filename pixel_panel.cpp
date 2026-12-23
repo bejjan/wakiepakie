@@ -1,0 +1,326 @@
+#include "pixel_panel.h"
+#include "touch_catch.h"
+
+#include "graypanel.h"
+#include "screens.h"
+#include "ui.h"
+#include "weather.h"
+
+// What the panel shows, by cell: a gray 0-7, or DOTS + a gray that's there as a dot pattern.
+static const uint8_t DOTS = 8;
+static uint8_t *shown = nullptr;
+static uint8_t *scenery = nullptr; // the background, kept from one draw to the next
+static bool onPanel = false;
+static ScreenId shownScreen;
+static bool shownNight = false;
+static int dottedCells = 0;
+static bool lettingGo = false; // this draw only ends a press
+static bool shownPlain = false; // pure black and white
+static bool counting = false;
+static int turned = 0; // cells that changed in quick updates since the last full refresh
+
+// Quick updates leave faint shadows. A full refresh clears them, but it flashes, so it only comes
+// with something the user does: opening another screen once this many cells have turned, or letting
+// go of a button on the same screen after twice as many. Never by itself.
+int pxShadowCells = PX_N * PX_N * 3 / 2;
+static const unsigned long RELEASE_MS = 200; // quick taps in a row: the button stays down between them
+static const unsigned long RETRY_MS = 2000; // after a refresh the panel didn\'t take
+static unsigned long touchedLast = 0;        // when a finger was last on the screen
+
+static uint8_t *cellBuffer()
+{
+#if GRAY_DEVICE
+    return (uint8_t *)ps_malloc(PX_N * PX_N);
+#else
+    return (uint8_t *)malloc(PX_N * PX_N);
+#endif
+}
+
+void pxTarget(uint8_t id, int x, int y, int w, int h, bool repeats)
+{
+    LayoutOff off;
+    addTarget(id, x * 3, y * 3, w * 3, h * 3, repeats);
+}
+
+bool pxAllocate()
+{
+    if (pxCanvas)
+        return true;
+    pxCanvas = cellBuffer(), shown = cellBuffer(), scenery = cellBuffer();
+    if (pxCanvas && shown && scenery)
+        return true;
+    free(pxCanvas), free(shown), free(scenery);
+    pxCanvas = nullptr;
+    Serial.println("Pixel screens: out of memory");
+    return false;
+}
+
+static int keptScenery = -1; // what's in scenery
+
+static bool begin(bool plain)
+{
+    counting = false;
+    if (!pxAllocate())
+        return false;
+    pxPlain = plain;
+    pxNight = setupDone && !isSetupScreen(screen) && isNight(nowMinuteOfDay());
+    pxClear();
+    return true;
+}
+
+bool pxBeginPlain()
+{
+    if (!begin(true))
+        return false;
+    int key = 1 << 20 | pxNight;
+    if (key != keptScenery && kompis2LineFrame(scenery, 7 - pxInk(), pxInk()))
+        keptScenery = key;
+    memcpy(pxCanvas, scenery, PX_N * PX_N);
+    return true;
+}
+
+void pxCounting()
+{
+    counting = true;
+}
+
+bool pxBegin(bool weather)
+{
+    if (!begin(false))
+        return false;
+    int m = nowMinuteOfDay();
+    int key = pxNight | weather << 1 | (weather ? weatherCondition() << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
+    if (key != keptScenery && kompis2MenuScenery(scenery, pxNight, weather))
+        keptScenery = key;
+    memcpy(pxCanvas, scenery, PX_N * PX_N);
+    return true;
+}
+
+static bool inGrays(uint8_t v)
+{
+    return v != 0 && v != 7;
+}
+
+void grayFromCells(const uint8_t *cells)
+{
+    const int N = PX_N;
+#if GRAY_DEVICE
+    if (display.getRotation() == 0)
+    {
+        // Straight into the panel's rows (screen columns, bottom to top), three alike at a time.
+        const size_t rowBytes = E_INK_WIDTH / 2;
+        for (int nx = 0; nx < N; nx++)
+        {
+            uint8_t line[E_INK_WIDTH / 2];
+            for (int i = 0; i < N; i += 2) // two native pixels: six on the panel, three bytes
+            {
+                uint8_t a = cells[(N - 1 - i) * N + nx], b = cells[(N - 2 - i) * N + nx];
+                uint8_t *p = line + i / 2 * 3;
+                p[0] = a << 4 | a, p[1] = a << 4 | b, p[2] = b << 4 | b;
+            }
+            for (int k = 0; k < 3; k++)
+                memcpy(display.DMemory4Bit + rowBytes * (nx * 3 + k), line, rowBytes);
+        }
+        return;
+    }
+#endif
+    for (int y = 0; y < E_INK_HEIGHT; y++)
+    {
+        const uint8_t *row = cells + (y / 3) * N;
+        for (int x = 0; x < E_INK_WIDTH; x++)
+            gset(x, y, row[x / 3]);
+    }
+}
+
+static bool differs() // is there anything to update?
+{
+    for (int i = 0; i < PX_N * PX_N; i++)
+        if (pxCanvas[i] != shown[i])
+            return true;
+    return false;
+}
+
+static bool shadowsShow()
+{
+    if (!pxShadowCells || counting || pxPressed)
+        return false;
+    return shownScreen != screen ? turned > pxShadowCells : lettingGo && turned > 2 * pxShadowCells;
+}
+
+// The cells that differ from what's on the panel, as a 1-bit update. A gray can't be reached
+// that way: it becomes its dot pattern. Cells that are right already aren't touched.
+static int quickUpdate(bool leaveOn)
+{
+    int changed = 0;
+#if GRAY_DEVICE
+    display.selectDisplayMode(INKPLATE_1BIT);
+    const size_t bitBytes = E_INK_WIDTH * E_INK_HEIGHT / 8;
+    memset(display.DMemoryNew, 0, bitBytes);
+    memset(display._partial, 0, bitBytes);
+#endif
+    dottedCells = 0;
+    for (int cy = 0; cy < PX_N; cy++)
+        for (int cx = 0; cx < PX_N; cx++)
+        {
+            uint8_t want = pxCanvas[cy * PX_N + cx], &is = shown[cy * PX_N + cx];
+            if (inGrays(want) && want != is)
+                want += DOTS;
+            if (want != is)
+            {
+                changed++;
+#if GRAY_DEVICE
+                for (int y = cy * 3; y < cy * 3 + 3; y++)
+                    for (int x = cx * 3; x < cx * 3 + 3; x++)
+                    {
+                        uint8_t from = is >= DOTS ? grayDots(x, y, is - DOTS) : is;
+                        uint8_t to = want >= DOTS ? grayDots(x, y, want - DOTS) : want;
+                        if (from == to)
+                            continue;
+                        // Black before for a pixel turning white, black after for one turning
+                        // black; all others are the same in both, and the library leaves them.
+                        int px = x, py = y;
+                        toPanel(px, py);
+                        (to ? display.DMemoryNew : display._partial)[E_INK_WIDTH / 8 * py + px / 8] |= 1 << (px % 8);
+                    }
+#endif
+                is = want;
+            }
+            dottedCells += is >= DOTS;
+        }
+#if GRAY_DEVICE
+    if (changed)
+    {
+        display._blockPartial = 0;
+        if (!panelPowerUp())
+            return -1;
+        display.partialUpdate(true, leaveOn);
+    }
+#else
+    // The simulator: the panel as it would look.
+    display.selectDisplayMode(INKPLATE_3BIT);
+    for (int y = 0; y < E_INK_HEIGHT; y++)
+        for (int x = 0; x < E_INK_WIDTH; x++)
+        {
+            uint8_t v = shown[y / 3 * PX_N + x / 3];
+            gset(x, y, v >= DOTS ? grayDots(x, y, v - DOTS) : v);
+        }
+    display.partialUpdate();
+    display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)
+#endif
+    return changed;
+}
+
+static const ScreenId SCREEN_UNKNOWN = (ScreenId)255;
+static bool keepPowered = false; // a press: the next screen's refresh follows right away
+
+static unsigned long shownAt = 0;
+
+static void show(bool full, bool leaveOn)
+{
+    extern unsigned long screenUpdates, drawStartedAt;
+    screenUpdates++;
+    unsigned long drawn = millis();
+    bool plain = pxPlain && shownPlain;
+    bool gray = full || !onPanel || shownScreen == SCREEN_UNKNOWN || (shownScreen != screen && !plain) || shownNight != pxNight;
+    // On a gray screen only a press is quick: anything else would leave dots instead of grays.
+    if (!gray)
+        gray = plain ? shadowsShow() : !pxPressed && differs();
+    int changed = PX_N * PX_N;
+    if (gray)
+    {
+        display.selectDisplayMode(INKPLATE_3BIT);
+        grayFromCells(pxCanvas);
+        if (panelPowerUp())
+        {
+            display.display();
+            memcpy(shown, pxCanvas, PX_N * PX_N);
+        }
+        else
+            changed = -1;
+        dottedCells = turned = 0;
+        display.selectDisplayMode(INKPLATE_1BIT);
+    }
+    else
+    {
+        changed = quickUpdate(leaveOn);
+        turned += max(changed, 0);
+    }
+    onPanel = true;
+    shownScreen = changed < 0 ? SCREEN_UNKNOWN : screen; // it failed: a gray refresh next time
+    shownAt = millis();
+    shownNight = pxNight;
+    shownPlain = pxPlain;
+    kompis2Left();
+    Serial.printf("[%lu] Pixel screen %d: %s, %d cells (%d dotted), %lu + %lu ms\n", millis(), screen,
+                  gray ? "gray refresh" : "quick update", changed, dottedCells, drawn - drawStartedAt, millis() - drawn);
+}
+
+void pxShow(bool full)
+{
+    show(full, keepPowered);
+}
+
+bool pxOnPanel()
+{
+    return onPanel;
+}
+
+void pxLeft()
+{
+    onPanel = false;
+    pxPressed = 0;
+}
+
+bool pxShownNight()
+{
+    return shownNight;
+}
+
+static void letGo()
+{
+    lettingGo = true;
+    drawScreen(false);
+    lettingGo = false;
+}
+
+void pxTap(uint8_t id)
+{
+    extern unsigned long screenUpdates;
+    touchedLast = millis();
+    pxPressed = id;
+    if (pxStays(id))
+    {
+        // The press and what it changes in one update; pxTick() lets go.
+        unsigned long before = screenUpdates;
+        onTarget(id);
+        if (screenUpdates == before)
+            drawScreen(false);
+        return;
+    }
+    keepPowered = true;
+    drawScreen(false); // pressed; the next screen's refresh follows
+    keepPowered = false;
+    pxPressed = 0;
+    ScreenId from = screen;
+    unsigned long before = screenUpdates;
+    onTarget(id);
+    if (screenUpdates == before && screen == from)
+        letGo(); // nothing came of it
+    display.einkOff(); // (if nothing has yet)
+}
+
+void pxTick(bool fingerDown)
+{
+    if (!onPanel)
+        return;
+    if (fingerDown)
+        touchedLast = millis();
+    else if (pxPressed && millis() - touchedLast >= RELEASE_MS)
+    {
+        pxPressed = 0;
+        TouchCatch keep; // tapping quickly, the next one comes during this
+        letGo();
+    }
+    else if (!pxPressed && shownScreen == SCREEN_UNKNOWN && millis() - shownAt >= RETRY_MS)
+        drawScreen(false); // the refresh failed: once more
+}

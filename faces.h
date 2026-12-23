@@ -22,18 +22,7 @@ enum ArtId : uint8_t
     ART_HEAD_ASLEEP_300,  // E3 night: sleeping
     ART_HEAD_SCRUNCH_300, // E4 too early: tired
     ART_HEAD_ASLEEP_160,
-    ART_HEAD_THINKING, // O2 "Ska vi använda Wi-Fi?": thinking
     // Small faces.
-    ART_VOL_OFF, // G2a: off, low, normal
-    ART_VOL_LOW,
-    ART_VOL_NORMAL,
-    ART_WILD_LUGN,
-    ART_WILD_BUSIG,
-    ART_WILD_VILD,
-    ART_LANG_SV,
-    ART_LANG_EN,
-    ART_KNOB_ON,
-    ART_KNOB_OFF,
     // Idle clock: the avatar that opens the alarm settings.
     ART_AVATAR_ON,
     ART_AVATAR_OFF,
@@ -43,7 +32,6 @@ enum ArtId : uint8_t
     ART_VIFTA_HEAD_ON,
     ART_VIFTA_HEAD_OFF,
     ART_VIFTA_PREVIEW,
-    ART_FACE_PRESENT, // O1: both hands up, presenting the languages
     ART_COUNT,
 };
 

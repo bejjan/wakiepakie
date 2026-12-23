@@ -1,0 +1,910 @@
+{
+ "far_table": {
+  "Day": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "Dawn": [
+   0,
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6
+  ],
+  "Dusk": [
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "Night": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ]
+ },
+ "windows_lit": {
+  "Day": 0,
+  "Dawn": 1,
+  "Dusk": 2,
+  "Night": 2
+ },
+ "note": "role -> gray: terrain table of kompis_v2/palettes.json, except the piece far, which uses far_table. early, late, snow and glow are plain grays. Order in the list = back to front.",
+ "places": {
+  "sthlm": {
+   "name": "Stockholm",
+   "pieces": [
+    {
+     "piece": "far",
+     "layers": {
+      "art": {
+       "file": "sthlm_far.png",
+       "x": 0,
+       "y": 113,
+       "w": 200,
+       "h": 87
+      }
+     }
+    },
+    {
+     "piece": "water",
+     "layers": {
+      "art": {
+       "file": "sthlm_water.png",
+       "x": 0,
+       "y": 146,
+       "w": 200,
+       "h": 54
+      }
+     }
+    },
+    {
+     "piece": "tyska_kyrkan",
+     "layers": {
+      "art": {
+       "file": "sthlm_tyska_kyrkan.png",
+       "x": 145,
+       "y": 80,
+       "w": 11,
+       "h": 64
+      },
+      "snow": {
+       "file": "sthlm_tyska_kyrkan_snow.png",
+       "x": 145,
+       "y": 80,
+       "w": 11,
+       "h": 32
+      }
+     }
+    },
+    {
+     "piece": "riddarholmskyrkan",
+     "layers": {
+      "art": {
+       "file": "sthlm_riddarholmskyrkan.png",
+       "x": 177,
+       "y": 80,
+       "w": 11,
+       "h": 64
+      },
+      "snow": {
+       "file": "sthlm_riddarholmskyrkan_snow.png",
+       "x": 177,
+       "y": 80,
+       "w": 11,
+       "h": 35
+      }
+     }
+    },
+    {
+     "piece": "storkyrkan",
+     "layers": {
+      "art": {
+       "file": "sthlm_storkyrkan.png",
+       "x": 163,
+       "y": 103,
+       "w": 11,
+       "h": 41
+      },
+      "snow": {
+       "file": "sthlm_storkyrkan_snow.png",
+       "x": 163,
+       "y": 103,
+       "w": 11,
+       "h": 18
+      }
+     }
+    },
+    {
+     "piece": "hus_0",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_0.png",
+       "x": 56,
+       "y": 128,
+       "w": 14,
+       "h": 16
+      },
+      "early": {
+       "file": "sthlm_hus_0_early.png",
+       "x": 62,
+       "y": 134,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "sthlm_hus_0_late.png",
+       "x": 58,
+       "y": 134,
+       "w": 10,
+       "h": 3
+      },
+      "snow": {
+       "file": "sthlm_hus_0_snow.png",
+       "x": 56,
+       "y": 128,
+       "w": 14,
+       "h": 6
+      }
+     }
+    },
+    {
+     "piece": "hus_1",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_1.png",
+       "x": 70,
+       "y": 128,
+       "w": 13,
+       "h": 16
+      },
+      "early": {
+       "file": "sthlm_hus_1_early.png",
+       "x": 77,
+       "y": 136,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "sthlm_hus_1_late.png",
+       "x": 73,
+       "y": 136,
+       "w": 2,
+       "h": 3
+      },
+      "snow": {
+       "file": "sthlm_hus_1_snow.png",
+       "x": 70,
+       "y": 128,
+       "w": 13,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_2",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_2.png",
+       "x": 83,
+       "y": 130,
+       "w": 12,
+       "h": 14
+      },
+      "early": {
+       "file": "sthlm_hus_2_early.png",
+       "x": 90,
+       "y": 138,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "sthlm_hus_2_late.png",
+       "x": 86,
+       "y": 138,
+       "w": 2,
+       "h": 3
+      },
+      "snow": {
+       "file": "sthlm_hus_2_snow.png",
+       "x": 83,
+       "y": 130,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_3",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_3.png",
+       "x": 95,
+       "y": 127,
+       "w": 13,
+       "h": 17
+      },
+      "snow": {
+       "file": "sthlm_hus_3_snow.png",
+       "x": 95,
+       "y": 127,
+       "w": 13,
+       "h": 6
+      }
+     }
+    },
+    {
+     "piece": "hus_4",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_4.png",
+       "x": 108,
+       "y": 129,
+       "w": 12,
+       "h": 15
+      },
+      "early": {
+       "file": "sthlm_hus_4_early.png",
+       "x": 115,
+       "y": 137,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "sthlm_hus_4_late.png",
+       "x": 111,
+       "y": 137,
+       "w": 2,
+       "h": 3
+      },
+      "snow": {
+       "file": "sthlm_hus_4_snow.png",
+       "x": 108,
+       "y": 129,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_5",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_5.png",
+       "x": 120,
+       "y": 128,
+       "w": 12,
+       "h": 16
+      },
+      "early": {
+       "file": "sthlm_hus_5_early.png",
+       "x": 127,
+       "y": 136,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "sthlm_hus_5_late.png",
+       "x": 123,
+       "y": 136,
+       "w": 2,
+       "h": 3
+      },
+      "snow": {
+       "file": "sthlm_hus_5_snow.png",
+       "x": 120,
+       "y": 128,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_6",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_6.png",
+       "x": 132,
+       "y": 122,
+       "w": 13,
+       "h": 22
+      },
+      "snow": {
+       "file": "sthlm_hus_6_snow.png",
+       "x": 132,
+       "y": 122,
+       "w": 13,
+       "h": 6
+      }
+     }
+    },
+    {
+     "piece": "hus_7",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_7.png",
+       "x": 145,
+       "y": 125,
+       "w": 12,
+       "h": 19
+      },
+      "early": {
+       "file": "sthlm_hus_7_early.png",
+       "x": 152,
+       "y": 133,
+       "w": 2,
+       "h": 8
+      },
+      "late": {
+       "file": "sthlm_hus_7_late.png",
+       "x": 148,
+       "y": 133,
+       "w": 2,
+       "h": 8
+      },
+      "snow": {
+       "file": "sthlm_hus_7_snow.png",
+       "x": 145,
+       "y": 125,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_8",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_8.png",
+       "x": 156,
+       "y": 121,
+       "w": 13,
+       "h": 23
+      },
+      "early": {
+       "file": "sthlm_hus_8_early.png",
+       "x": 163,
+       "y": 129,
+       "w": 2,
+       "h": 8
+      },
+      "late": {
+       "file": "sthlm_hus_8_late.png",
+       "x": 159,
+       "y": 129,
+       "w": 2,
+       "h": 8
+      },
+      "snow": {
+       "file": "sthlm_hus_8_snow.png",
+       "x": 156,
+       "y": 121,
+       "w": 13,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_9",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_9.png",
+       "x": 168,
+       "y": 123,
+       "w": 12,
+       "h": 21
+      },
+      "snow": {
+       "file": "sthlm_hus_9_snow.png",
+       "x": 168,
+       "y": 123,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_10",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_10.png",
+       "x": 179,
+       "y": 125,
+       "w": 13,
+       "h": 19
+      },
+      "early": {
+       "file": "sthlm_hus_10_early.png",
+       "x": 186,
+       "y": 133,
+       "w": 2,
+       "h": 8
+      },
+      "late": {
+       "file": "sthlm_hus_10_late.png",
+       "x": 182,
+       "y": 133,
+       "w": 2,
+       "h": 8
+      },
+      "snow": {
+       "file": "sthlm_hus_10_snow.png",
+       "x": 179,
+       "y": 125,
+       "w": 13,
+       "h": 6
+      }
+     }
+    },
+    {
+     "piece": "hus_11",
+     "layers": {
+      "art": {
+       "file": "sthlm_hus_11.png",
+       "x": 191,
+       "y": 122,
+       "w": 9,
+       "h": 22
+      },
+      "snow": {
+       "file": "sthlm_hus_11_snow.png",
+       "x": 191,
+       "y": 122,
+       "w": 9,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_12",
+     "layers": {}
+    },
+    {
+     "piece": "stadshuset",
+     "layers": {
+      "art": {
+       "file": "sthlm_stadshuset.png",
+       "x": 4,
+       "y": 80,
+       "w": 52,
+       "h": 64
+      },
+      "early": {
+       "file": "sthlm_stadshuset_early.png",
+       "x": 12,
+       "y": 110,
+       "w": 36,
+       "h": 24
+      },
+      "late": {
+       "file": "sthlm_stadshuset_late.png",
+       "x": 8,
+       "y": 110,
+       "w": 44,
+       "h": 23
+      },
+      "snow": {
+       "file": "sthlm_stadshuset_snow.png",
+       "x": 4,
+       "y": 80,
+       "w": 52,
+       "h": 46
+      }
+     }
+    },
+    {
+     "piece": "kaj",
+     "layers": {
+      "art": {
+       "file": "sthlm_kaj.png",
+       "x": 0,
+       "y": 143,
+       "w": 200,
+       "h": 3
+      }
+     }
+    },
+    {
+     "piece": "farja",
+     "layers": {
+      "art": {
+       "file": "sthlm_farja.png",
+       "x": 137,
+       "y": 132,
+       "w": 27,
+       "h": 18
+      },
+      "early": {
+       "file": "sthlm_farja_early.png",
+       "x": 144,
+       "y": 141,
+       "w": 13,
+       "h": 2
+      },
+      "late": {
+       "file": "sthlm_farja_late.png",
+       "x": 142,
+       "y": 141,
+       "w": 13,
+       "h": 2
+      }
+     }
+    },
+    {
+     "piece": "glow",
+     "layers": {
+      "art": {
+       "file": "sthlm_glow.png",
+       "x": 8,
+       "y": 147,
+       "w": 180,
+       "h": 49
+      }
+     }
+    }
+   ]
+  },
+  "umea": {
+   "name": "Umeå",
+   "pieces": [
+    {
+     "piece": "far",
+     "layers": {
+      "art": {
+       "file": "umea_far.png",
+       "x": 0,
+       "y": 120,
+       "w": 200,
+       "h": 80
+      }
+     }
+    },
+    {
+     "piece": "alven",
+     "layers": {
+      "art": {
+       "file": "umea_alven.png",
+       "x": 0,
+       "y": 145,
+       "w": 200,
+       "h": 55
+      }
+     }
+    },
+    {
+     "piece": "hus_0",
+     "layers": {
+      "art": {
+       "file": "umea_hus_0.png",
+       "x": 84,
+       "y": 127,
+       "w": 13,
+       "h": 17
+      },
+      "snow": {
+       "file": "umea_hus_0_snow.png",
+       "x": 84,
+       "y": 127,
+       "w": 13,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_1",
+     "layers": {
+      "art": {
+       "file": "umea_hus_1.png",
+       "x": 97,
+       "y": 130,
+       "w": 14,
+       "h": 14
+      },
+      "early": {
+       "file": "umea_hus_1_early.png",
+       "x": 103,
+       "y": 138,
+       "w": 2,
+       "h": 3
+      },
+      "late": {
+       "file": "umea_hus_1_late.png",
+       "x": 99,
+       "y": 138,
+       "w": 10,
+       "h": 3
+      },
+      "snow": {
+       "file": "umea_hus_1_snow.png",
+       "x": 97,
+       "y": 130,
+       "w": 14,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_2",
+     "layers": {
+      "art": {
+       "file": "umea_hus_2.png",
+       "x": 111,
+       "y": 127,
+       "w": 12,
+       "h": 17
+      },
+      "snow": {
+       "file": "umea_hus_2_snow.png",
+       "x": 111,
+       "y": 127,
+       "w": 12,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "hus_3",
+     "layers": {
+      "art": {
+       "file": "umea_hus_3.png",
+       "x": 123,
+       "y": 129,
+       "w": 14,
+       "h": 15
+      },
+      "snow": {
+       "file": "umea_hus_3_snow.png",
+       "x": 123,
+       "y": 129,
+       "w": 14,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "stadskyrkan",
+     "layers": {
+      "art": {
+       "file": "umea_stadskyrkan.png",
+       "x": 152,
+       "y": 79,
+       "w": 42,
+       "h": 65
+      },
+      "early": {
+       "file": "umea_stadskyrkan_early.png",
+       "x": 161,
+       "y": 109,
+       "w": 27,
+       "h": 30
+      },
+      "late": {
+       "file": "umea_stadskyrkan_late.png",
+       "x": 155,
+       "y": 109,
+       "w": 29,
+       "h": 30
+      },
+      "snow": {
+       "file": "umea_stadskyrkan_snow.png",
+       "x": 152,
+       "y": 79,
+       "w": 42,
+       "h": 49
+      }
+     }
+    },
+    {
+     "piece": "radhuset",
+     "layers": {
+      "art": {
+       "file": "umea_radhuset.png",
+       "x": 134,
+       "y": 81,
+       "w": 40,
+       "h": 63
+      },
+      "early": {
+       "file": "umea_radhuset_early.png",
+       "x": 137,
+       "y": 114,
+       "w": 36,
+       "h": 25
+      },
+      "late": {
+       "file": "umea_radhuset_late.png",
+       "x": 139,
+       "y": 92,
+       "w": 34,
+       "h": 47
+      },
+      "snow": {
+       "file": "umea_radhuset_snow.png",
+       "x": 134,
+       "y": 81,
+       "w": 40,
+       "h": 42
+      }
+     }
+    },
+    {
+     "piece": "vaven",
+     "layers": {
+      "art": {
+       "file": "umea_vaven.png",
+       "x": 40,
+       "y": 89,
+       "w": 47,
+       "h": 55
+      },
+      "early": {
+       "file": "umea_vaven_early.png",
+       "x": 45,
+       "y": 91,
+       "w": 38,
+       "h": 52
+      },
+      "late": {
+       "file": "umea_vaven_late.png",
+       "x": 42,
+       "y": 91,
+       "w": 41,
+       "h": 52
+      },
+      "snow": {
+       "file": "umea_vaven_snow.png",
+       "x": 40,
+       "y": 89,
+       "w": 47,
+       "h": 26
+      }
+     }
+    },
+    {
+     "piece": "hamnmagasinet",
+     "layers": {
+      "art": {
+       "file": "umea_hamnmagasinet.png",
+       "x": 3,
+       "y": 113,
+       "w": 84,
+       "h": 31
+      },
+      "early": {
+       "file": "umea_hamnmagasinet_early.png",
+       "x": 7,
+       "y": 132,
+       "w": 77,
+       "h": 5
+      },
+      "late": {
+       "file": "umea_hamnmagasinet_late.png",
+       "x": 7,
+       "y": 125,
+       "w": 61,
+       "h": 5
+      },
+      "snow": {
+       "file": "umea_hamnmagasinet_snow.png",
+       "x": 3,
+       "y": 113,
+       "w": 84,
+       "h": 10
+      }
+     }
+    },
+    {
+     "piece": "strand",
+     "layers": {
+      "art": {
+       "file": "umea_strand.png",
+       "x": 0,
+       "y": 143,
+       "w": 200,
+       "h": 2
+      }
+     }
+    },
+    {
+     "piece": "bjork_0",
+     "layers": {
+      "art": {
+       "file": "umea_bjork_0.png",
+       "x": 84,
+       "y": 119,
+       "w": 11,
+       "h": 25
+      },
+      "snow": {
+       "file": "umea_bjork_0_snow.png",
+       "x": 84,
+       "y": 119,
+       "w": 11,
+       "h": 7
+      }
+     }
+    },
+    {
+     "piece": "bjork_1",
+     "layers": {
+      "art": {
+       "file": "umea_bjork_1.png",
+       "x": 125,
+       "y": 119,
+       "w": 13,
+       "h": 25
+      },
+      "snow": {
+       "file": "umea_bjork_1_snow.png",
+       "x": 125,
+       "y": 119,
+       "w": 13,
+       "h": 8
+      }
+     }
+    },
+    {
+     "piece": "bjork_2",
+     "layers": {
+      "art": {
+       "file": "umea_bjork_2.png",
+       "x": 170,
+       "y": 122,
+       "w": 9,
+       "h": 22
+      },
+      "snow": {
+       "file": "umea_bjork_2_snow.png",
+       "x": 170,
+       "y": 122,
+       "w": 9,
+       "h": 6
+      }
+     }
+    },
+    {
+     "piece": "bron",
+     "layers": {
+      "art": {
+       "file": "umea_bron.png",
+       "x": 0,
+       "y": 142,
+       "w": 200,
+       "h": 15
+      }
+     }
+    },
+    {
+     "piece": "glow",
+     "layers": {
+      "art": {
+       "file": "umea_glow.png",
+       "x": 7,
+       "y": 147,
+       "w": 181,
+       "h": 50
+      }
+     }
+    }
+   ]
+  }
+ }
+}

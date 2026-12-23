@@ -4,6 +4,9 @@
 
 #include "screens.h"
 #include "greetings.h"
+#include "pixel_pages.h"
+#include "pixel_panel.h"
+#include "timers.h"
 #include "wave.h"
 #include "sprites.h"
 #include "weather.h"
@@ -14,44 +17,35 @@ unsigned long lastInteraction = 0;
 static unsigned long enteredAt = 0; // millis() when the current screen was entered
 static unsigned long nightOverrideUntil = 0;
 static int lastMinute = -1;
-static int alarmCheckedAt = -1; // the minute the alarm was last looked at
 
 // ---- Time --------------------------------------------------------------------
 
+static int weekdayThen = 0;
+
 // Each of the RTC's numbers is read on its own: if the hour turned in between, 07:59 would
-// come out as 07:00, so then once more.
+// come out as 07:00 (and yesterday's weekday with today's time), so then once more.
 int nowMinuteOfDay()
 {
     int h, m, tries = 0;
     do
     {
         display.rtc.getRtcData();
+        weekdayThen = (display.rtc.getWeekday() + 6) % 7;
         h = display.rtc.getHour();
         m = display.rtc.getMinute();
     } while (display.rtc.getHour() != h && ++tries < 3);
     return h * 60 + m;
 }
 
-// Is it time to ring? Looks at every minute since the last time, once each, so one that the
-// clock was too busy to see isn't lost. Not after the clock was set to another time.
-static bool alarmDue(int m)
+static int weekdayNow() // 0 Monday; as of the last nowMinuteOfDay()
 {
-    static const int DAY = 24 * 60, CATCH_UP = 10;
-    if (m == alarmCheckedAt)
-        return false;
-    int minutes = (m - alarmCheckedAt + DAY) % DAY;
-    if (alarmCheckedAt >= 0 && minutes > DAY - CATCH_UP)
-        return false; // set back a little (the time server does): these have been looked at
-    if (alarmCheckedAt < 0 || minutes > CATCH_UP)
-        minutes = 1;
-    alarmCheckedAt = m;
-    int ago = (m - (alarmHour * 60 + alarmMinute) + DAY) % DAY;
-    return alarmEnabled && ago < minutes;
+    return weekdayThen;
 }
 
-bool alarmsCheckedNow()
+const Alarm *nextAlarm(int *until)
 {
-    return nowMinuteOfDay() == alarmCheckedAt;
+    int m = nowMinuteOfDay(), i = alarmNext(weekdayNow(), m, until);
+    return i < 0 ? nullptr : &alarms[i];
 }
 
 static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
@@ -64,13 +58,6 @@ static WeatherMood clockWeather(DayPhase phase)
     return clockFace == FACE_KOMPIS && phase == PHASE_DAY ? weatherMood() : WEATHER_NONE;
 }
 
-int wakeMinuteOfDay()
-{
-    int start, end;
-    nightWindow(&start, &end);
-    return end;
-}
-
 // m within [from, to) on a 24-hour circle.
 static bool inSpan(int m, int from, int to)
 {
@@ -79,13 +66,13 @@ static bool inSpan(int m, int from, int to)
 }
 
 // Night (design Update 31): from "Natten börjar" to "Natten slutar", or until
-// the alarm if that rings first.
+// the first alarm of that night, if that rings before.
 bool nightWindow(int *start, int *end)
 {
     *start = nightStartMinute;
     *end = nightEndMinute;
-    int alarm = alarmHour * 60 + alarmMinute;
-    if (alarmEnabled && inSpan(alarm, *start, *end) && alarm != *start)
+    int m = nowMinuteOfDay(), alarm = alarmInNight(*start, *end, weekdayNow(), m);
+    if (alarm >= 0)
         *end = alarm;
     return *start != *end;
 }
@@ -165,6 +152,23 @@ ScreenId homeScreen()
     return isNight(nowMinuteOfDay()) ? SCR_NIGHT : SCR_CLOCK;
 }
 
+// A tap on the sleeping face at night: awake for as long as the tap's light is on.
+static unsigned long wokenUntil = 0;
+
+bool nightAwake()
+{
+    return waveAwake() || (wokenUntil && (long)(millis() - wokenUntil) < 0);
+}
+
+// Awake as after a tap, for the clock being moved (moved.cpp).
+void nightFaceWake()
+{
+    bool was = nightAwake();
+    wokenUntil = millis() + TOUCH_LIGHT_MS;
+    if (screen == SCR_NIGHT && !was)
+        drawScreen(false);
+}
+
 void everydayLongPress()
 {
     if (screen != SCR_NIGHT && screen != SCR_TOO_EARLY)
@@ -189,6 +193,10 @@ void drawScreen(bool full)
     case SCR_CLOCK: drawClock(full); break;
     case SCR_SET_ALARM: drawSetAlarm(full); break;
     case SCR_ALARM_CONFIRM: drawAlarmConfirm(full); break;
+    case SCR_ALARMS: drawAlarmsPage(full); break;
+    case SCR_STOPWATCH: drawStopwatchPage(full); break;
+    case SCR_TIMER: drawTimerPage(full); break;
+    case SCR_TIMER_UP: drawTimerUpPage(full); break;
     case SCR_NIGHT: drawNight(full); break;
     case SCR_TOO_EARLY: drawTooEarly(full); break;
     case SCR_SETTINGS: drawSettingsMenu(full); break;
@@ -222,6 +230,8 @@ void drawScreen(bool full)
     case SCR_ADVANCED: drawAdvancedPage(full); break;
     case SCR_LIGHT: drawLightPage(full); break;
     case SCR_THEREMIN: drawThereminPage(full); break;
+    case SCR_WEATHER: drawWeatherPage(full); break;
+    case SCR_WEATHER_DAYS: drawWeatherDaysPage(full); break;
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     }
@@ -255,10 +265,28 @@ void onTarget(uint8_t id)
         setupTarget(id);
     else if (isTechScreen(screen))
         techTarget(id);
-    else if (screen <= SCR_TOO_EARLY)
+    else if (screen <= SCR_TOO_EARLY || screen == SCR_ALARMS)
         everydayTarget(id);
+    else if (screen == SCR_STOPWATCH || screen == SCR_TIMER || screen == SCR_TIMER_UP)
+        timersTarget(id);
+    else if (screen == SCR_WEATHER || screen == SCR_WEATHER_DAYS)
+        weatherTarget(id);
     else
         settingsTarget(id);
+}
+
+// True if an alarm is due (see alarmsLook()).
+static bool alarmsCheck(int m)
+{
+    bool changed = false, due = alarmsLook(weekdayNow(), m, &changed);
+    if (changed) // one that rings once is off now
+        saveSettings();
+    return due;
+}
+
+bool alarmsCheckedNow()
+{
+    return nowMinuteOfDay() == alarmsLookedAt();
 }
 
 void screensTick()
@@ -266,11 +294,19 @@ void screensTick()
     thereminTick();
     if (showActive())
     {
+        // She's being woken already: another alarm now only counts as rung.
+        static unsigned long lastCheck = 0;
+        if (millis() - lastCheck >= 5000)
+        {
+            lastCheck = millis();
+            alarmsCheck(nowMinuteOfDay());
+        }
         showTick();
         return;
     }
     techTick();
     setupTick();
+    timersTick();
 
     static unsigned long lastPoll = 0;
     if (millis() - lastPoll < 500)
@@ -283,13 +319,14 @@ void screensTick()
     if (batteryPoll() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
         drawScreen(false);
 
-    // The alarm.
-    if (setupDone && alarmDue(m))
+    if ((setupDone || setupRehearsing()) && alarmsCheck(m))
     {
+        setupRehearsalOver();
         showStart();
         return;
     }
 
+    weatherScreenTick();
     if (weatherTakeChange() && (screen == SCR_CLOCK || screen == SCR_NIGHT) && clockFace == FACE_KOMPIS)
         drawScreen(clockWeather(dayPhase(m)) != shownWeather);
 
@@ -300,14 +337,22 @@ void screensTick()
             drawScreen(false); // back to the everyday face
     }
 
+    if (wokenUntil && (long)(millis() - wokenUntil) >= 0)
+    {
+        wokenUntil = 0;
+        if (screen == SCR_NIGHT)
+            drawScreen(false); // back to sleep
+    }
+
     unsigned long inScreen = millis() - enteredAt;
     if (screen == SCR_ALARM_CONFIRM && inScreen > 2500)
         goTo(homeScreen());
     else if (screen == SCR_TOO_EARLY && inScreen > 10000)
         goTo(SCR_NIGHT);
     else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY &&
-             !isSetupScreen(screen) && setupDone && millis() - lastInteraction > 120000)
-        goTo(homeScreen()); // two idle minutes on any other screen: back home (not during setup,
+             !isSetupScreen(screen) && setupDone && millis() - lastInteraction > (timersShowing() ? 600000 : 120000))
+        goTo(homeScreen()); // two idle minutes on any other screen (ten while a stopwatch or timer
+                            // is counting on it): back home (not during setup,
                             // whose Wi-Fi list and keyboard would lose their way back to it)
 
     if (m != lastMinute)
@@ -316,7 +361,8 @@ void screensTick()
         {
             wifiConnect(false); // the daily clock sync, at 03:00
             // And the nightly update, if it's on and the alarm isn't within the hour.
-            bool alarmSoon = alarmEnabled && (alarmHour * 60 + alarmMinute - m + 1440) % 1440 <= 60;
+            int until;
+            bool alarmSoon = (nextAlarm(&until) && until <= 60) || timerMsLeft() != UINT32_MAX;
             if (otaAtNight && !alarmSoon)
                 otaRequest(true);
         }
@@ -334,7 +380,7 @@ void screensTick()
                                                     clockWeather(dayPhase(m)) != shownWeather)) ||
                            (newHour && millis() - lastInteraction > 20000));
         }
-        else if (!showActive() && invertedAtNight(screen) != frameIsInverted())
+        else if (!showActive() && invertedAtNight(screen) != (pxOnPanel() ? pxShownNight() : frameIsInverted()))
             drawScreen(false); // night began or ended on another screen: flip it (show() makes it a full refresh)
     }
 }
@@ -344,6 +390,16 @@ void screensTick()
 static void formatTime(char *buf, size_t size, int h, int m)
 {
     snprintf(buf, size, "%02d:%02d", h, m);
+}
+
+bool nextAlarmText(char *out, size_t size)
+{
+    const Alarm *a = nextAlarm();
+    if (a)
+        formatTime(out, size, a->hour, a->minute);
+    else
+        snprintf(out, size, "%s", tr(S_COMMON_OFF_TILE));
+    return a;
 }
 
 // The date centred in the top bar (Updates 26, 30: final coordinates, centred on y 62),
@@ -362,7 +418,6 @@ static void drawDateCentered()
     printCentered(buf, 300, baseline, 376);
 }
 
-// The settings button (a hamburger), top right; white on black at night.
 // The settings button (a hamburger) in the top-left corner, the same size and
 // place as every back / close button (Updates 26, 29, 30: final coordinates).
 static void drawMenuButton(uint16_t ink = BLACK, uint16_t paper = WHITE)
@@ -410,10 +465,9 @@ static void drawBottomAlarmPill()
     fillRoundRectF(199, 508, 202, 70, 35, BLACK);
     fillRoundRectF(202, 511, 196, 64, 32, WHITE);
     display.setFont(&FreeSansBold24pt8b);
-    if (alarmEnabled)
+    char t[8];
+    if (nextAlarmText(t, sizeof(t)))
     {
-        char t[8];
-        formatTime(t, sizeof(t), alarmHour, alarmMinute);
         int16_t left = 300 - (34 + textWidth(t)) / 2; // the bell and the time, centred
         iconBell(left + 13, 543, 32, BLACK);
         printLeft(t, left + 34, 560);
@@ -539,10 +593,9 @@ static void drawAlarmPill()
     fillRoundRectF(202, 528, 196, 56, 28, BLACK);
     fillRoundRectF(207, 533, 186, 46, 23, WHITE);
     display.setFont(&FreeSansBold24pt8b);
-    if (alarmEnabled)
+    char t[8];
+    if (nextAlarmText(t, sizeof(t)))
     {
-        char t[8];
-        formatTime(t, sizeof(t), alarmHour, alarmMinute);
         iconBell(242, 556, 32, BLACK);
         printLeft(t, 264, 572);
     }
@@ -642,105 +695,156 @@ void drawClock(bool full)
 
 // ---- E2: set alarm -------------------------------------------------------------
 
-void drawNumberCard(int16_t x, int16_t y, int16_t h, int value)
+// First-time setup sets the first alarm (every day; the days are in "Ändra alarm"). In a replay
+// there may be more, and the one being set can end up after another.
+static int setupAlarm = 0;
+
+Alarm &firstAlarm()
 {
-    const int16_t w = 236, inset = 20, bar = 60;
-    drawPanel(x, y, w, h);
-    fillRoundRectF(x + inset, y + 16, w - 2 * inset, bar, 12, BLACK);
-    iconChevron(x + w / 2, y + 16 + bar / 2, 50, true, WHITE);
-    fillRoundRectF(x + inset, y + h - 20 - bar, w - 2 * inset, bar, 12, BLACK);
-    iconChevron(x + w / 2, y + h - 20 - bar / 2, 50, false, WHITE);
-    char v[4];
-    snprintf(v, sizeof(v), "%02d", value);
-    // Centred between the bars; a shorter card (T3b) gets the smaller digits.
-    int16_t mid = y + (16 + bar + h - 20 - bar) / 2;
-    if (h >= 290)
-        bigPrintCentered(BigCardDigits, v, x + w / 2, mid + 52, BLACK);
-    else
-        bigPrintCentered(BigBold48, v, x + w / 2, mid + 34, BLACK);
+    if (!alarmCount)
+        alarmAdd({7, 0, EVERY_DAY, false});
+    if (setupAlarm >= alarmCount)
+        setupAlarm = 0;
+    return alarms[setupAlarm];
 }
 
-void drawAlarmEditor()
+// The arrows: whole hours, and minutes in steps of five.
+static bool turnTime(Alarm &a, uint8_t id)
 {
-    // Number cards, taller now that the subtitle is gone (design Update 8).
-    drawNumberCard(24, 112, 330, alarmHour);
-    drawNumberCard(340, 112, 330, alarmMinute);
-    fillRoundRectF(288, 242, 26, 26, 7, BLACK);
-    fillRoundRectF(288, 302, 26, 26, 7, BLACK);
-    addTarget(T_HOUR_UP, 24, 112, 236, 150, true);
-    addTarget(T_HOUR_DOWN, 24, 292, 236, 150, true);
-    addTarget(T_MIN_UP, 340, 112, 236, 150, true);
-    addTarget(T_MIN_DOWN, 340, 292, 236, 150, true);
-
-    // PÅ / AV switch; the knob is the parent's face, awake or asleep.
-    fillRoundRectF(32, 478, 270, 100, 50, BLACK); // shadow
-    fillRoundRectF(24, 470, 270, 100, 50, BLACK);
-    display.setFont(&FreeSansBold24pt8b);
-    if (alarmEnabled)
-    {
-        display.setTextColor(WHITE);
-        printLeft(tr(S_COMMON_ON), 54, 537);
-        display.setTextColor(BLACK);
-        gFillCircle(244, 520, 43, WHITE);
-        drawArt(ART_KNOB_ON, 200, 476, BLACK);
-    }
+    if (id == T_HOUR_UP || id == T_HOUR_DOWN)
+        a.hour = (a.hour + (id == T_HOUR_UP ? 1 : 23)) % 24;
+    else if (id == T_MIN_UP || id == T_MIN_DOWN)
+        a.minute = (a.minute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
     else
-    {
-        fillRoundRectF(29, 475, 260, 90, 45, WHITE);
-        printLeft(tr(S_COMMON_OFF), 190, 537);
-        gFillCircle(74, 520, 46, BLACK);
-        gFillCircle(74, 520, 43, WHITE);
-        drawArt(ART_KNOB_OFF, 30, 476, BLACK);
-    }
-    addTarget(T_ALARM_SWITCH, 24, 470, 270, 100);
+        return false;
+    return true;
 }
 
 bool alarmEditTarget(uint8_t id)
 {
-    if (id == T_HOUR_UP || id == T_HOUR_DOWN)
-        alarmHour = (alarmHour + (id == T_HOUR_UP ? 1 : 23)) % 24;
-    else if (id == T_MIN_UP || id == T_MIN_DOWN)
-        alarmMinute = (alarmMinute / 5 * 5 + (id == T_MIN_UP ? 5 : 55)) % 60;
-    else if (id == T_ALARM_SWITCH)
-        alarmEnabled = !alarmEnabled;
-    else
+    Alarm a = firstAlarm();
+    if (id == T_ALARM_SWITCH)
+        a.on = !a.on;
+    else if (!turnTime(a, id))
         return false;
+    setupAlarm = alarmChange(setupAlarm, a);
     saveSettings();
     drawScreen(false);
     return true;
 }
 
+// ---- A1: the alarms, three to a page --------------------------------------------------------
+
+static const int PER_PAGE = 3;
+static int alarmsPage = 0;
+
+void drawAlarmsPage(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    int pages = max(1, (alarmCount + PER_PAGE - 1) / PER_PAGE);
+    if (alarmsPage >= pages)
+        alarmsPage = pages - 1;
+    AlarmRow rows[PER_PAGE];
+    int n = 0;
+    for (int i = alarmsPage * PER_PAGE; i < alarmCount && n < PER_PAGE; i++, n++)
+    {
+        formatTime(rows[n].time, sizeof(rows[n].time), alarms[i].hour, alarms[i].minute);
+        rows[n].days = alarms[i].days;
+        rows[n].on = alarms[i].on;
+    }
+    char page[8];
+    snprintf(page, sizeof(page), "%d/%d", alarmsPage + 1, pages);
+    pageAlarms(rows, n, pages > 1 ? page : nullptr, alarmCount < ALARMS_MAX);
+    pxShow(full);
+}
+
+void openAlarms()
+{
+    alarmsPage = 0;
+    goTo(SCR_ALARMS);
+}
+
+void openTab(int tab)
+{
+    goTo(tab == 0 ? SCR_ALARMS : tab == 1 ? SCR_STOPWATCH : SCR_TIMER);
+}
+
+void leaveTabs()
+{
+    goTo(homeScreen());
+}
+
+// ---- A2: one of them ------------------------------------------------------------------------
+
+static Alarm edited;         // what's changed counts from "Klar!"
+static int editedIndex = -1; // -1: a new one
+
+static void openEditor(int index)
+{
+    editedIndex = index;
+    edited = index < 0 ? Alarm{7, 0, WEEKDAYS, true} : alarms[index];
+    goTo(SCR_SET_ALARM);
+}
+
+static void alarmsTarget(uint8_t id)
+{
+    if (id == T_BACK)
+        leaveTabs();
+    else if (id >= T_TAB_0 && id <= T_TAB_2)
+        openTab(id - T_TAB_0);
+    else if (id == T_ALARM_NEW)
+        openEditor(-1);
+    else if (id >= T_ALARM_ROW_0 && id <= T_ALARM_ROW_2)
+        openEditor(alarmsPage * PER_PAGE + id - T_ALARM_ROW_0);
+    else
+    {
+        if (id == T_ALARM_PAGE)
+            alarmsPage = (alarmsPage + 1) * PER_PAGE < alarmCount ? alarmsPage + 1 : 0;
+        else if (id >= T_ALARM_ONOFF_0 && id <= T_ALARM_ONOFF_2)
+        {
+            Alarm &a = alarms[alarmsPage * PER_PAGE + id - T_ALARM_ONOFF_0];
+            a.on = !a.on;
+            saveSettings();
+        }
+        drawScreen(false);
+    }
+}
+
 void drawSetAlarm(bool full)
 {
-    drawStripes(0, 0, 600, 600, 26, 2, BLACK);
-    titleBar(tr(S_ALARM_TITLE));
-    drawAlarmEditor();
-    drawDoneButton(T_ALARM_DONE);
-    show(full);
+    if (!pxBeginPlain())
+        return;
+    pageEditAlarm(edited.hour, edited.minute, edited.days, editedIndex < 0);
+    pxShow(full);
 }
 
-void drawDoneButton(uint8_t id, Str label)
+static void setAlarmTarget(uint8_t id)
 {
-    fillRoundRectF(324, 478, 260, 100, 18, BLACK); // shadow
-    fillRoundRectF(316, 470, 260, 100, 18, BLACK);
-    gDrawRoundRect(318, 472, 256, 96, 16, WHITE);
-    display.setFont(&FreeSansBold24pt8b);
-    const char *text = tr(label);
-    // Check and label centred together (KLAR! fits as before; NÄSTA / NEXT too).
-    int16_t total = 54 + textWidth(text), left = 446 - total / 2;
-    iconCheck(left + 22, 520, 44, WHITE);
-    display.setTextColor(WHITE);
-    printLeft(text, left + 54, 537);
-    display.setTextColor(BLACK);
-    addTarget(id, 316, 470, 260, 100);
-}
-
-static ScreenId alarmReturn = SCR_CLOCK;
-
-void openSetAlarm(ScreenId returnTo)
-{
-    alarmReturn = returnTo;
-    goTo(SCR_SET_ALARM);
+    if (id >= T_DAY_0 && id <= T_DAY_6)
+        edited.days ^= 1 << (id - T_DAY_0); // none left: it rings once
+    else if (id == T_ALARM_DONE)
+    {
+        edited.on = true;
+        int i = editedIndex < 0 ? alarmAdd(edited) : alarmChange(editedIndex, edited);
+        alarmsPage = max(0, i) / PER_PAGE;
+        saveSettings();
+        goTo(SCR_ALARM_CONFIRM);
+        return;
+    }
+    else if (id == T_BACK || id == T_ALARM_DELETE) // (on a new one, that button says "Avbryt")
+    {
+        if (id == T_ALARM_DELETE && editedIndex >= 0)
+        {
+            alarmRemove(editedIndex);
+            saveSettings();
+        }
+        goTo(SCR_ALARMS);
+        return;
+    }
+    else if (!turnTime(edited, id))
+        return;
+    drawScreen(false);
 }
 
 // ---- E2c: confirmation -----------------------------------------------------------
@@ -762,7 +866,7 @@ void drawAlarmConfirm(bool full)
 {
     drawArt2x(ART_FACE_COOL, 0, 0, BLACK); // "JAG KOMMER!": cool
     char t[8], line[48];
-    formatTime(t, sizeof(t), alarmHour, alarmMinute);
+    formatTime(t, sizeof(t), edited.hour, edited.minute);
     snprintf(line, sizeof(line), tr(S_ALARM_CONFIRM_SHOUT), t);
     burstText(line, 300, 548, 280, 44, WHITE, BLACK);
     addTarget(T_ANYWHERE, 0, 0, 600, 600);
@@ -809,10 +913,7 @@ void drawNight(bool full)
     drawArt(waveAwake() ? ART_HEAD_SCRUNCH_300 : ART_HEAD_ASLEEP_300, 150, 130, WHITE);
 
     // The alarm, as an outlined button that opens set-alarm (E2).
-    if (alarmEnabled)
-        formatTime(t, sizeof(t), alarmHour, alarmMinute);
-    else
-        snprintf(t, sizeof(t), "%s", tr(S_COMMON_OFF));
+    nextAlarmText(t, sizeof(t));
     display.setFont(&FreeSansBold24pt8b);
     int16_t inner = 44 + textWidth(t), left = 300 - inner / 2, pillW = inner + 52;
     fillRoundRectF(left - 26, 514, pillW, 72, 36, WHITE);
@@ -829,15 +930,9 @@ void drawNight(bool full)
 
 // ---- E4: too early -----------------------------------------------------------------
 
-// Time until the alarm, rounded up to whole minutes ("9 tim 26 min").
-static void formatTimeLeft(char *out, size_t size)
+// Time until the next alarm in whole minutes ("9 tim 26 min").
+static void formatTimeLeft(char *out, size_t size, int minutes)
 {
-    display.rtc.getRtcData();
-    long now = display.rtc.getHour() * 3600L + display.rtc.getMinute() * 60L + display.rtc.getSecond();
-    long left = ((alarmHour * 60L + alarmMinute) * 60L - now + 86400L) % 86400L;
-    int minutes = (int)((left + 59) / 60);
-    if (minutes == 0)
-        minutes = 1440;
     int h = minutes / 60, m = minutes % 60;
     if (h && m)
         snprintf(out, size, tr(S_TIME_LEFT_HM), h, m);
@@ -876,10 +971,11 @@ void drawTooEarly(bool full)
     // "För tidigt! Tillbaka i säng!", then how long until the alarm.
     display.setFont(&FreeSans18pt8b);
     textLines(tr(S_NIGHT_TOO_EARLY), 444, 192, 36, true);
-    if (alarmEnabled)
+    int until;
+    if (nextAlarm(&until))
     {
         char left[32], line[64];
-        formatTimeLeft(left, sizeof(left));
+        formatTimeLeft(left, sizeof(left), until);
         snprintf(line, sizeof(line), tr(S_NIGHT_TIME_LEFT), left);
         textLines(line, 444, 282, 34, true);
     }
@@ -909,16 +1005,17 @@ void everydayTarget(uint8_t id)
         else if (id == T_GEAR)
             goTo(SCR_SETTINGS);
         else if (id == T_ALARM_CARD)
-            openSetAlarm(SCR_CLOCK);
+            openAlarms();
+        else if (id == T_WEATHER_CARD)
+            openWeather();
+        break;
+
+    case SCR_ALARMS:
+        alarmsTarget(id);
         break;
 
     case SCR_SET_ALARM:
-        if (id == T_BACK)
-            goTo(alarmReturn == SCR_CLOCK ? homeScreen() : alarmReturn);
-        else if (alarmEditTarget(id))
-            break;
-        else if (id == T_ALARM_DONE)
-            goTo(alarmEnabled ? SCR_ALARM_CONFIRM : homeScreen());
+        setAlarmTarget(id);
         break;
 
     case SCR_ALARM_CONFIRM:
@@ -931,7 +1028,14 @@ void everydayTarget(uint8_t id)
         else if (id == T_GEAR)
             goTo(SCR_SETTINGS);
         else if (id == T_ALARM_CARD)
-            openSetAlarm(SCR_CLOCK); // back and KLAR! return home, which is night again
+            openAlarms();
+        else if (id == T_WEATHER_CARD)
+            openWeather();
+        else if (id == T_KOMPIS_AVATAR)
+        {
+            wokenUntil = millis() + TOUCH_LIGHT_MS;
+            drawScreen(false);
+        }
         else
             goTo(SCR_TOO_EARLY); // anywhere else: it's too early (the touch light comes on by itself)
         break;

@@ -42,17 +42,6 @@ static const Role ROLES[ART_COUNT] = {
     {300, 300, EXPR_SLEEPING, 1, LIMBS_DEFAULT, FIT_CANVAS},    // ART_HEAD_ASLEEP_300
     {300, 300, EXPR_TIRED, 1, LIMBS_DEFAULT, FIT_CANVAS},    // ART_HEAD_SCRUNCH_300
     {160, 160, EXPR_SLEEPING, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_HEAD_ASLEEP_160
-    {250, 300, EXPR_THINKING, 1, LIMBS_DEFAULT, FIT_BOTTOM},    // ART_HEAD_THINKING
-    {126, 150, EXPR_SLEEPING, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_VOL_OFF
-    {125, 150, EXPR_NEUTRAL, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_VOL_LOW
-    {125, 150, EXPR_LAUGH, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_VOL_NORMAL
-    {126, 150, EXPR_HAPPY, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_WILD_LUGN
-    {125, 150, EXPR_LAUGH, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_WILD_BUSIG
-    {125, 150, EXPR_SHOCKED, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_WILD_VILD
-    {108, 130, EXPR_HAPPY, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_LANG_SV
-    {108, 130, EXPR_EXCITED, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_LANG_EN
-    {88, 88, EXPR_NEUTRAL, 4, LIMBS_DEFAULT, FIT_CENTER},    // ART_KNOB_ON
-    {88, 88, EXPR_SLEEPING, 4, LIMBS_DEFAULT, FIT_CENTER},    // ART_KNOB_OFF
     {125, 150, EXPR_NEUTRAL, 2, LIMBS_DEFAULT, FIT_BOTTOM},    // ART_AVATAR_ON
     {126, 150, EXPR_SLEEPING, 2, LIMBS_DEFAULT, FIT_BOTTOM},    // ART_AVATAR_OFF
     {125, 150, EXPR_TIRED, 2, LIMBS_DEFAULT, FIT_BOTTOM},       // ART_AVATAR_DUSK
@@ -60,8 +49,6 @@ static const Role ROLES[ART_COUNT] = {
     {93, 112, EXPR_NEUTRAL, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_VIFTA_HEAD_ON
     {94, 112, EXPR_SLEEPING, 2, LIMBS_DEFAULT, FIT_CENTER},    // ART_VIFTA_HEAD_OFF
     {100, 100, EXPR_NEUTRAL, 0, 0, FIT_CANVAS},    // ART_VIFTA_PREVIEW (a bitmap)
-    // O1 has no "both hands up" pose: the wave head with its hand, and the same hand mirrored.
-    {440, 300, EXPR_WAVE, 1, (1u << LIMB_WAVE_RIGHT) | (1u << LIMB_WAVE_LEFT), FIT_CANVAS},    // ART_FACE_PRESENT
 };
 
 const Art &art(ArtId id)
@@ -96,15 +83,6 @@ static void drawRole(ArtId id, int16_t x, int16_t y, uint16_t ink, int s)
             cx = x + (r.w * s - cw) / 2 - head->x * s;
             cy = (r.fit == FIT_BOTTOM ? y + r.h * s - ch : y + (r.h * s - ch) / 2) - head->y * s;
         }
-    }
-    if (id == ART_FACE_PRESENT)
-    {
-        // Both hands up beside the face: the wave hand and its mirror image, moved out
-        // so they hold up the speech bubbles instead of covering the eyes.
-        drawCharacter(r.expression, r.divisor, cx, cy, s, ink == WHITE, 0);
-        drawHand(LIMB_WAVE_RIGHT, r.divisor, cx, cy, 50 * s, -10 * s, s, ink == WHITE);
-        drawHand(LIMB_WAVE_LEFT, r.divisor, cx, cy, -50 * s, -10 * s, s, ink == WHITE);
-        return;
     }
     drawCharacter(r.expression, r.divisor, cx, cy, s, ink == WHITE, r.limbs);
 }

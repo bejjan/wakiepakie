@@ -193,7 +193,7 @@ static PxFace headPanel(PxHead head, const char *word, int wordY, const char *co
         pxSpriteInPlace(SP_CARD_MOA_SURPRISED_BIG_BLACK);
     else // the clock face's, with their white edge
         pxSprite(head == HEAD_MOA_THINKING ? SP_BIG_MOA_THINKING : SP_BIG_DAD_THINKING,
-                 head == HEAD_MOA_THINKING ? 17 : 23, head == HEAD_MOA_THINKING ? 41 : 42);
+                 head == HEAD_MOA_THINKING ? 17 : 21, head == HEAD_MOA_THINKING ? 41 : 42);
     pxText(pxTextWidth(PX_TITLE, word) > 84 ? PX_LABEL : PX_TITLE, word, 103, wordY, f.ink); // "Learning…"
     for (int i = 0; i < 2; i++)
         pxText(PX_LABEL, lines[i], 103, first + i * 14, f.ink);
@@ -278,11 +278,11 @@ void popupAir(int which, const char *value, float number)
     pxArea(X + W, Y, PX_N - X - W, H, T_AIR_OUTSIDE, false);
 }
 
-// ---- G2: settings --------------------------------------------------------------------------
+// ---- M2: settings --------------------------------------------------------------------------
 
 void pageSettings(const SettingsPage &p)
 {
-    pxHeader(tr(S_SETTINGS_MENU_TITLE), T_BACK, true);
+    pxHeader(tr(S_SETTINGS_MENU_TITLE), T_BACK);
     // A pill that's on is white on black; on a plate that turns black it's the other way round.
     auto pillOn = [](bool on, const PxFace &f) { return on != (f.pressed || pxNight); };
 
@@ -301,20 +301,19 @@ void pageSettings(const SettingsPage &p)
         {IC_SPEAKER, S_SETTINGS_VOLUME, p.volume, p.volumeOn, T_TILE_VOLUME},
         {IC_NOTE, S_SETTINGS_TUNE, tune, true, T_TILE_TUNE},
         {IC_BOLT, S_SETTINGS_WILD, p.wild, true, T_TILE_WILD},
-        {IC_KEYS, S_MUSIC_TITLE, nullptr, true, T_TILE_MUSIC},
         {IC_GEAR, S_SETTINGS_TECH, nullptr, true, T_TILE_TECH},
     };
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 5; i++)
     {
         const auto &t = TILES[i];
-        int x = 10 + (i % 2) * 91, y = 39 + (i / 2) * 51;
-        PxFace f = pxButton(x, y, 89, 49, PX_LIGHT, t.id);
+        int x = 10 + (i % 2) * 91, y = 39 + (i / 2) * 51, w = i < 4 ? 89 : 180;
+        PxFace f = pxButton(x, y, w, 49, PX_LIGHT, t.id);
         pxIcon(t.icon, x + 7 + pxIconWidth(t.icon) / 2.0f, y + 15.5f + f.d, f.ink);
         pxText(PX_LABEL, tr(t.label), x + 7, y + 39 + f.d, f.ink);
         if (t.value)
-            pxPill(x + 82, y + 15.5f + f.d, t.value, pillOn(t.on, f));
+            pxPill(x + w - 7, y + 15.5f + f.d, t.value, pillOn(t.on, f));
         else
-            pxIcon(IC_FORWARD, x + 78.5f, y + 15.5f + f.d, f.ink);
+            pxIcon(IC_FORWARD, x + w - 10.5f, y + 15.5f + f.d, f.ink);
     }
 }
 
@@ -578,9 +577,9 @@ void pageSpecial(uint8_t character, DayMood mood, DayHat hat, const char *text)
         uint8_t x, y, partyX, partyY, santaX, santaY;
     } HEADS[2][3] = {
         // happy, excited, laugh (DayMood)
-        {{SP_HEAD_DAD_HAPPY, 124, 87, 151, 77, 127, 77},
-         {SP_HEAD_DAD_EXCITED, 125, 87, 151, 77, 128, 77},
-         {SP_HEAD_DAD_LAUGH, 124, 89, 151, 78, 127, 79}},
+        {{SP_HEAD_DAD_HAPPY, 122, 88, 151, 77, 127, 78},
+         {SP_HEAD_DAD_EXCITED, 122, 88, 151, 77, 127, 78},
+         {SP_HEAD_DAD_LAUGH, 124, 89, 151, 78, 128, 79}},
         {{SP_HEAD_MOA_HAPPY, 121, 89, 152, 77, 127, 79},
          {SP_HEAD_MOA_EXCITED, 121, 90, 153, 78, 128, 80},
          {SP_HEAD_MOA_LAUGH, 121, 89, 152, 77, 127, 79}},

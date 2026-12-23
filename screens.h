@@ -47,8 +47,12 @@ void everydayTarget(uint8_t id);
 const Alarm *nextAlarm(int *until = nullptr);
 bool nextAlarmText(char *out, size_t size);
 void drawAlarmsPage(bool full); // A1
-// Opens the alarms (A1); their back button, and the other two tabs', goes home.
+// Opens the alarms (A1), or the timer beside them; the back button of all three goes where they were
+// opened: the app page or home.
 void openAlarms();
+void openTimer();
+void rememberWayBack(); // the screen that's about to open goes back to this one, if it's the app page
+ScreenId wayBack();
 void openTab(int tab); // 0 alarms, 1 the stopwatch, 2 the timer (timers.cpp)
 void leaveTabs();
 // The alarm that first-time setup sets (O5), and its arrows and switch.

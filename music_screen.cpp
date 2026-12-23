@@ -377,7 +377,7 @@ void musicTarget(uint8_t id)
     {
     case SCR_MUSIC:
         if (id == T_BACK)
-            goTo(SCR_SETTINGS);
+            goTo(SCR_APPS);
         else if (id == T_SONG_PAGE)
         {
             page++;

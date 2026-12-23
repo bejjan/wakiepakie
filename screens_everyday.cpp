@@ -4,6 +4,7 @@
 
 #include "touch_catch.h"
 #include "screens.h"
+#include "games.h"
 #include "greetings.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
@@ -246,7 +247,26 @@ void drawScreen(bool full)
     case SCR_SONG_SETTINGS: drawSongSettings(full); break;
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
+    case SCR_APPS: drawAppsPage(full); break;
+    case SCR_DRESS:
+    case SCR_MEMORY:
+    case SCR_SOLITAIRE:
+    case SCR_BLOCKS:
+    case SCR_GAME_WON: drawGame(full); break;
     }
+}
+
+// The alarms, the timer and the weather go back to where they were opened: the app page or home.
+static bool fromApps = false;
+
+void rememberWayBack()
+{
+    fromApps = screen == SCR_APPS;
+}
+
+ScreenId wayBack()
+{
+    return fromApps ? SCR_APPS : homeScreen();
 }
 
 void goTo(ScreenId s, bool full)
@@ -256,6 +276,10 @@ void goTo(ScreenId s, bool full)
     { return p == SCR_WIFI_ON || p == SCR_UPDATE || p == SCR_WIFI_LIST || p == SCR_WIFI_KEYBOARD; };
     if (wifiPage(screen) && !wifiPage(s))
         wifiRelease();
+    if (gameScreen(screen) && !gameScreen(s))
+        gameLeft();
+    if (s == SCR_CLOCK || s == SCR_NIGHT)
+        fromApps = false;
     // Coming back to the idle clock from another screen: a full refresh, so the
     // face is clean of traces from the screens before (partial updates leave some).
     // The night screen too: at night the screens before it are dark as well,
@@ -285,6 +309,10 @@ void onTarget(uint8_t id)
         weatherTarget(id);
     else if (screen >= SCR_MUSIC && screen <= SCR_SONG_SETTINGS)
         musicTarget(id);
+    else if (screen == SCR_APPS)
+        appsTarget(id);
+    else if (gameScreen(screen))
+        gameTarget(id);
     else
         settingsTarget(id);
 }
@@ -314,6 +342,7 @@ void screensTick()
 {
     thereminTick();
     musicTick();
+    gamesTick();
     if (showActive())
     {
         // She's being woken already: another alarm now only counts as rung.
@@ -372,9 +401,10 @@ void screensTick()
     else if (screen == SCR_TOO_EARLY && inScreen > 10000)
         goTo(SCR_NIGHT);
     else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY &&
-             !isSetupScreen(screen) && setupDone && millis() - lastInteraction > (timersShowing() ? 600000 : 120000))
+             !isSetupScreen(screen) && setupDone &&
+             millis() - lastInteraction > (timersShowing() ? 600000 : gameScreen(screen) ? 300000 : 120000))
         goTo(homeScreen()); // two idle minutes on any other screen (ten while a stopwatch or timer
-                            // is counting on it): back home (not during setup,
+                            // is counting on it, five in a game): back home (not during setup,
                             // whose Wi-Fi list and keyboard would lose their way back to it)
 
     if (m != lastMinute)
@@ -503,6 +533,7 @@ void drawAlarmsPage(bool full)
 
 void openAlarms()
 {
+    rememberWayBack();
     alarmsPage = 0;
     goTo(SCR_ALARMS);
 }
@@ -512,9 +543,15 @@ void openTab(int tab)
     goTo(tab == 0 ? SCR_ALARMS : tab == 1 ? SCR_STOPWATCH : SCR_TIMER);
 }
 
+void openTimer()
+{
+    rememberWayBack();
+    openTab(2);
+}
+
 void leaveTabs()
 {
-    goTo(homeScreen());
+    goTo(wayBack());
 }
 
 // ---- A2: one of them ------------------------------------------------------------------------
@@ -669,7 +706,7 @@ void everydayTarget(uint8_t id)
         else if (id == T_ADV_DEV_TOOLS)
             goTo(SCR_DEV_TOOLS);
         else if (id == T_GEAR)
-            goTo(SCR_SETTINGS);
+            goTo(SCR_APPS);
         else if (id == T_ALARM_CARD)
             openAlarms();
         else if (id == T_WEATHER_CARD)
@@ -692,7 +729,7 @@ void everydayTarget(uint8_t id)
         if (id == T_ADV_DEV_TOOLS)
             goTo(SCR_DEV_TOOLS);
         else if (id == T_GEAR)
-            goTo(SCR_SETTINGS);
+            goTo(SCR_APPS);
         else if (id == T_ALARM_CARD)
             openAlarms();
         else if (id == T_WEATHER_CARD)

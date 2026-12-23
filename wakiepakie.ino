@@ -1,8 +1,8 @@
 // wakiepakie — an alarm clock for a 7-year-old on the Inkplate 4TEMPERA.
 //
 // The UI follows the Figma design "wakiepakie UI": the clock (E1/E1b) with a
-// sleeping head, a toy-box alarm screen (E2), night screens (E3/E4), fun
-// settings the child can change herself (G2-G2e), and the wake-up show
+// sleeping head, a toy-box alarm screen (E2), night screens (E3/E4), a page of
+// apps (M1) with four games (L1-L4) and the settings she can change herself, and the wake-up show
 // (I1-I6) starring an illustrated parent. See screens_*.cpp and show.cpp.
 //
 // Serial commands (115200 baud, one per line):
@@ -59,6 +59,7 @@
 #include "airlog.h"
 #include "app.h"
 #include "screens.h"
+#include "games.h"
 #include "indoor.h"
 #include "pixel_panel.h"
 #include "sun.h"
@@ -200,11 +201,11 @@ static bool takeCaught(CaughtTap *tap)
     return true;
 }
 
-// Buttons that are pressed many times in a row: the arrows, the keyboard's keys, and the notes in
-// the music editor.
+// Buttons that are pressed many times in a row: the arrows, the keyboard's keys, the notes in the
+// music editor, and the cards in "Patiens".
 static bool isQuick(const Target &t)
 {
-    return t.repeat || keyboardTypes(t.id) || editorTakes(t.id);
+    return t.repeat || keyboardTypes(t.id) || editorTakes(t.id) || gameTakes(t.id);
 }
 
 #if __has_include(<esp_sleep.h>)
@@ -589,7 +590,8 @@ void factoryReset()
 {
     audioStop();
     TouchCurve x = touchX, y = touchY;
-    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair", "wakiesongs"};
+    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair", "wakiesongs",
+                                             "wakiegames"};
     for (const char *ns : NAMESPACES)
     {
         Preferences p;
@@ -1085,7 +1087,7 @@ void handleSerial()
         {
             int n;
             ScreenId next = sscanf(arg, "%d", &n) == 1 ? (ScreenId)n : (ScreenId)((screen + 1) % SCR_SHOW);
-            if (next < SCR_SHOW)
+            if (next <= SCR_GAME_WON && next != SCR_SHOW)
                 goTo(next);
         }
         else if (cmd == 'B')
@@ -1356,6 +1358,7 @@ void setup()
 
     customTune = prefs.getString("custom", "");
     songsLoad();
+    gamesLoad();
     tuneIndex = prefs.getUChar("tune", 0);
     if (!tuneExists(tuneIndex))
         tuneIndex = 0;

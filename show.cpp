@@ -16,6 +16,7 @@
 
 #include "characters.h"
 #include "pixel_panel.h"
+#include "games.h"
 #include "screens.h"
 #include "shake.h"
 #include "show_pages.h"
@@ -103,6 +104,8 @@ void showStart()
 {
     if (phase == PH_OFF)
         userVolume = audioGetVolume();
+    if (gameScreen(screen))
+        gameLeft(); // it's still there afterwards
     screen = SCR_SHOW;
     thereminTick(); // if it was playing: it turns off the light and the sound as it ends
     wifiRelease();  // if a Wi-Fi page was open

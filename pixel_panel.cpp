@@ -59,6 +59,14 @@ bool pxAllocate()
     return false;
 }
 
+uint8_t *pxRoom()
+{
+    static uint8_t *room = nullptr;
+    if (!room)
+        room = cellBuffer();
+    return room;
+}
+
 static int keptScenery = -1; // what's in scenery
 
 static bool begin(bool plain)

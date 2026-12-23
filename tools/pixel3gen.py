@@ -5,7 +5,8 @@
 
 Inputs, all on the design's grid of 200 x 200 cells (a cell is 3 x 3 px on the panel):
     art/pixel_v3/fonts/*.json     Jersey 10, Jersey 15 and Tiny5 (SIL Open Font License 1.1, Google
-                                  Fonts) as rows of cells, taken from the fonts by the design's tools
+                                  Fonts) as rows of cells, taken from the fonts by the design's tools;
+                                  wakie7, the names on the app page, is the design's own (Update 87)
     art/pixel_v3/icons.json       the icons, 16 x 16, one colour
     art/pixel_v3/numerals/*.png   the clock's own digits, in the palette's grays with alpha
     art/pixel_v3/numerals.json    how wide each digit counts when they're set in a row
@@ -17,6 +18,8 @@ Inputs, all on the design's grid of 200 x 200 cells (a cell is 3 x 3 px on the p
                                   waves; setup.json: each one's place on the screen
     art/pixel_v3/show/*.png       the wake-up show (Update 86) and "JAG KOMMER!"; show.json: where
                                   each one goes on (the first of) its screens
+    art/pixel_v3/games/*.png      the app page and the games (Update 87): the apps' icons, the figure to
+                                  dress, the cards' faces and suits, the heads for a win
     art/pixel_v3/wear/*.png       the clothes on the weather screen (Update 75), in grays with alpha
 
 A row of a glyph or an icon is a uint16_t, its leftmost cell in the top bit. The digits and the
@@ -134,7 +137,7 @@ def head_place(im):
 def sprites(out):
     names, table, total = [], [], 0
     placed = {'cards': load('cards/cards.json'), 'setup': load('setup/setup.json'), 'show': load('show/show.json')}
-    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
+    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'games') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
         name = os.path.basename(path)[:-4].upper()
         im = Image.open(path).convert('LA')
         x = y = 0
@@ -142,6 +145,8 @@ def sprites(out):
         if folder in placed:
             x, y = placed[folder][os.path.basename(path)[:-4]]
             name = {'cards': 'CARD_', 'setup': 'SETUP_', 'show': 'SHOW_'}[folder] + name
+        if folder == 'games':
+            name = 'GAME_' + name
         if folder == 'heads':
             name = 'BIG_' + name
             box, x, y = head_place(im)
@@ -201,7 +206,7 @@ def main():
     if missing:
         fail(f'no numerals in {SRC}')
     body = []
-    size = sum(font(n, body) for n in ('jersey10', 'jersey15', 'tiny5'))
+    size = sum(font(n, body) for n in ('jersey10', 'jersey15', 'tiny5', 'wakie7'))
     names, n = icons(body)
     icon_names = [x.replace(' ', '_') for x in names]
     sprite_names, m = sprites(body)
@@ -227,7 +232,7 @@ def main():
             'struct Numeral\n{\n    uint16_t code;\n    uint8_t width, x, y, w, h, left, right;\n    const uint8_t *cells;\n};', '']
     open(OUT, 'w', encoding='utf-8').write('\n'.join(head + body + ['} // namespace pixel3', '']))
     open(os.path.join(ROOT, 'art', 'pixel3_icons.h'), 'w').write('\n'.join(names_h))
-    print(f'{os.path.relpath(OUT, ROOT)}: 3 fonts, {len(names)} icons, {len(sprite_names)} sprites, {len(wear_names)} clothes, {len(load("numerals.json")["width"])} numerals ({size} bytes)')
+    print(f'{os.path.relpath(OUT, ROOT)}: 4 fonts, {len(names)} icons, {len(sprite_names)} sprites, {len(wear_names)} clothes, {len(load("numerals.json")["width"])} numerals ({size} bytes)')
 
 
 if __name__ == '__main__':

@@ -115,9 +115,9 @@ enum Lang : uint8_t
     X(MUSIC_DELETE_2, "för alltid", "forever")                                                                     \
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
-    /* The app page (M1) and its games (L1-L4) */                                                                   \
+    /* The app page (M1) and its games (L1-L5) */                                                                   \
     X(APPS_ALARM, "Alarm", "Alarm")                                                                                 \
-    X(APPS_TIMER, "Timer", "Timer")                                                                                 \
+    X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
     X(APPS_MUSIC, "Musik", "Music")                                                                                 \
     X(APPS_DRESS, "Klä på", "Dress up")                                                                             \
@@ -125,6 +125,27 @@ enum Lang : uint8_t
     X(APPS_SOLITAIRE, "Patiens", "Solitaire")                                                                       \
     X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
     X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
+    X(ASK_IDLE, "Ställ en\nfråga och\nskaka mig!", "Ask me a\nquestion\nand shake!")                                \
+    X(ANSWER_YES, "Ja!", "Yes!")                                                                                    \
+    X(ANSWER_ABSOLUTELY, "Absolut!", "Absolutely!")                                                                 \
+    X(ANSWER_YOU_BET, "Jajjavovve!", "You bet!")                                                                    \
+    X(ANSWER_100_PERCENT, "100\nprocent!", "100\npercent!")                                                         \
+    X(ANSWER_PROMISE, "Jag\nlovar!", "I\npromise!")                                                                 \
+    X(ANSWER_SURE, "Klart du\nfår!", "Sure you\ncan!")                                                              \
+    X(ANSWER_NO, "Nej!", "No!")                                                                                     \
+    X(ANSWER_NEVER, "Aldrig\ni livet!", "Not in a\nmillion\nyears!")                                                \
+    X(ANSWER_NO_WAY, "Nix pix!", "No way!")                                                                         \
+    X(ANSWER_ABSOLUTELY_NOT, "Absolut\ninte.", "Absolutely\nnot.")                                                  \
+    X(ANSWER_WHAT_NO, "VA?!\nNej!", "WHAT?!\nNo!")                                                                  \
+    X(ANSWER_MAYBE, "Kanske", "Maybe")                                                                              \
+    X(ANSWER_MUM, "Fråga\nmamma!", "Ask\nmum!")                                                                     \
+    X(ANSWER_TOMORROW, "Fråga\nimorgon", "Ask me\ntomorrow")                                                        \
+    X(ANSWER_TIDY, "Om du\nstädar", "If you\ntidy up")                                                              \
+    X(ANSWER_DINNER, "Efter\nmaten", "After\ndinner")                                                               \
+    X(ANSWER_HUG, "Får jag\nen kram\nförst?", "Can I\nhave a hug\nfirst?")                                          \
+    X(ANSWER_WHAT_QUESTION, "Vad var\nfrågan?", "What was\nthe\nquestion?")                                         \
+    X(ANSWER_ZZZ, "Zzz", "Zzz")                                                                                     \
+    X(ANSWER_HMM, "Oj, hmm,\nja du...", "Oh, hmm,\nwell...")                                                        \
     X(GAMES_AGAIN, "Igen!", "Again!")                                                                               \
     X(MEMORY_PAIR, "Ett par!", "A pair!")                                                                           \
     X(MEMORY_WON, "ALLA PAR!", "ALL PAIRS!")                                                                        \

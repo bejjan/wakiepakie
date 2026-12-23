@@ -72,6 +72,43 @@ static void dressTap(int spot)
     dressChanged = true;
 }
 
+// ---- "Fråga pappa" -------------------------------------------------------------------------------
+
+static const unsigned long THINK_MS = 1500;
+static const unsigned long SWIRL_MS = 250; // at least (an update of the panel takes about as long)
+static int answer = ASK_WAITING, swirl = 0;
+static unsigned long answerAt = 0; // 0: he isn't thinking
+static unsigned long turnAt = 0;
+
+static void askDad()
+{
+    if (answerAt)
+        return;
+    answer = ASK_THINKING, swirl = 0;
+    answerAt = later(THINK_MS), turnAt = later(SWIRL_MS);
+}
+
+// The next picture of the swirl, for as long as he's thinking, and then the answer.
+static void think()
+{
+    if (due(answerAt))
+    {
+        answerAt = 0;
+        answer = askPick([](long n) -> long { return random(n); });
+        shakeTake(); // one while he was thinking doesn't count
+    }
+    else if (due(turnAt))
+    {
+        turnAt = later(SWIRL_MS);
+        swirl++;
+        pxMoreSoon();
+    }
+    else
+        return;
+    TouchCatch keep;
+    drawScreen(false);
+}
+
 // ---- Memory --------------------------------------------------------------------------------------
 
 static MemoryPage memory;
@@ -424,6 +461,12 @@ void drawGame(bool full)
         int shift = pressed && halfway ? (slidFrom - blockAlong(pressedBlock)) * BLOCK_SQUARE / 2 : 0;
         pageBlocks(blocks, boardLevel + 1, chosen, pressed ? pressedBlock : -1, shift);
     }
+    else if (screen == SCR_ASK)
+    {
+        if (answerAt)
+            pxCounting(); // no full refresh in the middle of it
+        pageAsk(answer, swirl);
+    }
     else
         drawWon();
     pxShow(full);
@@ -454,6 +497,8 @@ static void openGame(ScreenId s)
         if (blocksReady && blocksSolved(blocks))
             newBoard();
     }
+    else if (s == SCR_ASK)
+        answer = ASK_WAITING, answerAt = 0;
     goTo(s, true);
 }
 
@@ -467,7 +512,7 @@ void appsTarget(uint8_t id)
     switch (id - T_SPOT_0)
     {
     case APP_ALARM: openAlarms(); break;
-    case APP_TIMER: openTimer(); break;
+    case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
     case APP_DRESS: openGame(SCR_DRESS); break;
@@ -499,8 +544,10 @@ void gameTarget(uint8_t id)
         memoryTap(spot);
     else if (screen == SCR_SOLITAIRE)
         cardsTap(spot);
-    else
+    else if (screen == SCR_BLOCKS)
         blocksTap(spot);
+    else
+        askDad();
     drawHalfway();
     drawScreen(false);
     // From when it can be seen:
@@ -522,9 +569,10 @@ bool gameTakes(uint8_t id)
 
 void gamesTick()
 {
-    // Shaking the clock throws the dice, if shaking does anything at all.
+    // Shaking the clock throws the dice, if shaking does anything at all. It always asks dad: the page
+    // itself says so.
     static bool watching = false;
-    bool watch = screen == SCR_DRESS && shakeSnooze;
+    bool watch = (screen == SCR_DRESS && shakeSnooze) || screen == SCR_ASK;
     if (watch != watching)
     {
         watching = watch;
@@ -532,10 +580,17 @@ void gamesTick()
         if (watch)
             shakeTake(); // an old one
     }
-    if (watch && shakeTake())
+    if (screen != SCR_ASK)
+        answerAt = 0;
+    if (answerAt)
+        think();
+    else if (watch && shakeTake())
     {
         lastInteraction = millis();
-        throwDice();
+        if (screen == SCR_ASK)
+            askDad();
+        else
+            throwDice();
         TouchCatch keep;
         drawScreen(false);
     }

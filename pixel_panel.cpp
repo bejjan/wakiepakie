@@ -298,9 +298,9 @@ static unsigned long shownAt = 0;
 void pxFullRefresh()
 {
     const bool toHome = screen == SCR_CLOCK || screen == SCR_NIGHT, fromHome = !onPanel; // (that isn't drawn here)
-    const bool toApps = screen == SCR_APPS && shownScreen != SCR_APPS;
+    const bool toApps = screen == SCR_APPS, fromApps = onPanel && shownScreen == SCR_APPS;
     const bool tapped = touchedAt && millis() - touchedAt < 3000; // it didn't change by itself
-    if (tapped && (toHome != fromHome || toApps) && rippleRefresh(tapX, tapY))
+    if (tapped && (toHome != fromHome || toApps != fromApps) && rippleRefresh(tapX, tapY))
         return;
     display.display();
 }

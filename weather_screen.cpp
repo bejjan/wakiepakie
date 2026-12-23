@@ -69,13 +69,14 @@ static void insideReadings(PxReading *r)
     for (int i = 0; i < 4; i++)
     {
         r[i].icon = ICONS[i], r[i].label = tr(LABELS[i]);
-        strcpy(r[i].value, "-"); // how good the air is needs a learned baseline: not yet
+        // Dashes until they can be trusted (Update 70). The clock warms its own sensor: about 31 C
+        // in a normal room, which makes the humidity too low as well. How good the air is needs a
+        // learned baseline.
+        strcpy(r[i].value, "-");
     }
     IndoorAir air;
     if (!indoorRead(&air, INDOOR_AGE_MS))
         return;
-    putDegrees(r[0].value, sizeof(r[0].value), (int)lroundf(air.temperature));
-    snprintf(r[1].value, sizeof(r[1].value), "%d%%", (int)lroundf(air.humidity));
     snprintf(r[3].value, sizeof(r[3].value), "%d", (int)lroundf(air.pressure));
 }
 

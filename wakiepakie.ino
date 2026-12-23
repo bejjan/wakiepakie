@@ -38,6 +38,7 @@
 //   Q prox [s] [normal|wide|high|max]  stream the proximity sensor's readings for s seconds (default 20)
 //   Q autolight    the auto light's room reading and front light level
 //   Q shake        pretend the clock was shaken (shake to snooze)
+//   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
 //   Q shadows n    menus: a full refresh after n turned cells (0 = never)
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
@@ -64,6 +65,7 @@
 #include "proximity.h"
 #include "timers.h"
 #include "touch_catch.h"
+#include "moved.h"
 #include "shake.h"
 #include "autolight.h"
 #include "wave.h"
@@ -1015,6 +1017,11 @@ void handleSerial()
             display.frontlight.setState(false);
             continue;
         }
+        else if (cmd == 'Q' && strncasecmp(arg, "move", 4) == 0)
+        {
+            moveCommand(arg + 4);
+            continue;
+        }
         else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
         {
             shakeSimulate(); // as if it had been shaken
@@ -1273,6 +1280,7 @@ void loop()
     timed("weather", weatherTick);
     timed("battery", batteryDrainTick);
     timed("wave", waveTick);
+    timed("moved", moveTick);
     timed("autolight", autoLightTick);
     timed("light", touchLightTick);
     powerSleepIfIdle(!busyWith());

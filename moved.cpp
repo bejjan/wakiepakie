@@ -1,0 +1,215 @@
+// Wake when moved (see moved.h).
+
+#include "app.h"
+#include "moved.h"
+#include "screens.h"
+#include "shake.h"
+
+static const unsigned long LOOK_EVERY_MS = 100;
+static const unsigned long AFTER_TOUCH_MS = 1000; // a tap jolts the clock too, and has its own light
+// Carried around in a bag it would never go dark: after a minute of moving, no more for a while.
+static const unsigned long STILL_MS = 10000, MOVING_MAX_MS = 60000, IGNORE_MS = 5 * 60000UL;
+
+static unsigned long noticed = 0, lit = 0;
+static bool ignoring = false;
+static unsigned long ignoringSince = 0, movingSince = 0, lastMovedAt = 0;
+
+static void moved()
+{
+    extern unsigned long lastInteraction;
+    noticed++;
+    unsigned long now = millis();
+    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy())
+        return;
+    if (!lastMovedAt || now - lastMovedAt > STILL_MS)
+        movingSince = now;
+    lastMovedAt = now;
+    if (now - movingSince > MOVING_MAX_MS)
+    {
+        Serial.println("Moved: keeps moving, no light for five minutes");
+        moveRelease();
+        ignoring = true;
+        ignoringSince = now;
+        return;
+    }
+    lit++;
+    touchLight();
+    nightFaceWake();
+}
+
+#if __has_include(<esp_sleep.h>)
+
+static const uint8_t EXPANDER_INT_PIN = 34; // (shared with proximity.cpp)
+static const unsigned long SETTLE_MS = 6000; // the filter starts from zero, so gravity looks like a movement
+// Registers (ST AN4650, 4.3).
+static const uint8_t CTRL1_XL = 0x10, CTRL3_C = 0x12, CTRL6_C = 0x15, CTRL8_XL = 0x17, WAKE_UP_SRC = 0x1B,
+                     TAP_CFG = 0x58, WAKE_UP_THS = 0x5B, WAKE_UP_DUR = 0x5C, MD1_CFG = 0x5E;
+
+static bool watching = false, settled = false;
+static unsigned long watchingSince = 0, lastLook = 0;
+static uint8_t threshold = 2; // of 2 g / 64: 62 mg
+static enum { NO_TEST, TEST_NEXT_NAP, TEST_NAPPED } napTest = NO_TEST;
+
+static void watch()
+{
+    display.i2cLock();
+    auto &s = display.lsm6ds3;
+    uint8_t v = 0;
+    s.writeRegister(MD1_CFG, 0);
+    s.writeRegister(CTRL6_C, 0x10);  // low power
+    s.writeRegister(CTRL1_XL, 0x10); // 13 looks a second, up to 2 g
+    s.writeRegister(CTRL8_XL, 0x20); // high-pass at 13/100 Hz: a tilt counts for a second or so, resting never
+    s.writeRegister(TAP_CFG, 0x11);  // wake on the high-passed signal; latched until WAKE_UP_SRC is read
+    s.writeRegister(WAKE_UP_DUR, 0);
+    s.writeRegister(WAKE_UP_THS, threshold);
+    s.readRegister(&v, CTRL3_C);
+    s.writeRegister(CTRL3_C, v | 0x20); // INT1 low when it goes off
+    display.expander1.pinMode(INT1_LSM, INPUT_PULLUP);
+    display.expander1.setIntPin(INT1_LSM, FALLING);
+    s.writeRegister(MD1_CFG, 0x20); // wake-up on INT1
+    s.readRegister(&v, WAKE_UP_SRC);
+    display.expander1.digitalRead(INT1_LSM); // clears the expander's latch
+    display.i2cUnlock();
+    pinMode(EXPANDER_INT_PIN, INPUT);
+    watching = true;
+    settled = false;
+    watchingSince = millis();
+}
+
+void moveRelease()
+{
+    if (!watching)
+        return;
+    watching = false;
+    display.i2cLock();
+    auto &s = display.lsm6ds3;
+    uint8_t v = 0;
+    s.writeRegister(MD1_CFG, 0);
+    s.writeRegister(CTRL1_XL, 0); // off
+    s.writeRegister(TAP_CFG, 0);
+    s.writeRegister(CTRL8_XL, 0);
+    s.writeRegister(CTRL6_C, 0);
+    s.readRegister(&v, WAKE_UP_SRC);
+    display.expander1.removeIntPin(INT1_LSM);
+    display.expander1.digitalRead(INT1_LSM);
+    display.i2cUnlock();
+}
+
+bool moveWatching()
+{
+    return watching;
+}
+
+bool moveWakePending()
+{
+    return watching && digitalRead(EXPANDER_INT_PIN) == LOW;
+}
+
+// "Q move nap": at threshold 0 the sensor goes off by its own noise, a few times a second.
+// Turned down only as the clock falls asleep, it has to wake it by itself.
+void moveBeforeNap()
+{
+    if (napTest != TEST_NEXT_NAP || !watching || !settled)
+        return;
+    napTest = TEST_NAPPED;
+    display.i2cLock();
+    display.lsm6ds3.writeRegister(WAKE_UP_THS, 0);
+    display.i2cUnlock();
+}
+
+void moveTick()
+{
+    if (!setupDone || showActive() || thereminActive() || motionInUse())
+    {
+        moveRelease();
+        return;
+    }
+    if (ignoring && millis() - ignoringSince < IGNORE_MS)
+        return;
+    ignoring = false;
+    if (!watching)
+    {
+        watch();
+        return;
+    }
+    bool woke = moveWakePending();
+    if (!woke && millis() - lastLook < LOOK_EVERY_MS)
+        return;
+    lastLook = millis();
+    uint8_t src = 0;
+    display.i2cLock();
+    display.lsm6ds3.readRegister(&src, WAKE_UP_SRC); // lets go of INT1
+    if (woke)
+        display.expander1.digitalRead(INT1_LSM); // and the expander of GPIO34
+    display.i2cUnlock();
+    if (napTest == TEST_NAPPED)
+    {
+        napTest = NO_TEST;
+        display.i2cLock();
+        display.lsm6ds3.writeRegister(WAKE_UP_THS, threshold);
+        display.i2cUnlock();
+        Serial.printf("Moved: test nap over, %s by the sensor\n", src & 0x08 ? "ended" : "not ended"); // (wave.cpp may have cleared GPIO34 already)
+    }
+    if (!settled) // (what was latched meanwhile has been read away by the look that says so)
+        settled = millis() - watchingSince > SETTLE_MS;
+    else if (src & 0x08)
+        moved();
+}
+
+static void printSensor()
+{
+    display.i2cLock();
+    uint8_t who = 0, src = 0;
+    display.lsm6ds3.readRegister(&who, 0x0F);
+    display.lsm6ds3.readRegister(&src, WAKE_UP_SRC);
+    display.i2cUnlock();
+    Serial.printf("Moved: sensor %02X, %s, threshold %d (%d mg), GPIO34 %s, ", who, watching ? "watching" : "off",
+                  threshold, threshold * 2000 / 64, digitalRead(EXPANDER_INT_PIN) ? "high" : "low");
+}
+
+static void testNextNap()
+{
+    napTest = TEST_NEXT_NAP;
+}
+
+static void setThreshold(int t)
+{
+    threshold = constrain(t, 0, 63);
+    moveRelease(); // starts again with it
+}
+
+#else
+// The simulator has no accelerometer: "Q move now".
+void moveTick() {}
+void moveRelease() {}
+bool moveWatching()
+{
+    return false;
+}
+bool moveWakePending()
+{
+    return false;
+}
+static void printSensor()
+{
+    Serial.print("Moved: no sensor, ");
+}
+static void setThreshold(int) {}
+static void testNextNap() {}
+void moveBeforeNap() {}
+#endif
+
+void moveCommand(const char *arg)
+{
+    while (*arg == ' ')
+        arg++;
+    if (!strncasecmp(arg, "now", 3))
+        moved();
+    else if (!strncasecmp(arg, "nap", 3))
+        testNextNap();
+    else if (isdigit((unsigned char)*arg))
+        setThreshold(atoi(arg));
+    printSensor();
+    Serial.printf("noticed %lu times, lit up %lu\n", noticed, lit);
+    noticed = lit = 0;
+}

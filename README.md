@@ -119,6 +119,7 @@ The clock runs about 8–9 days on its 1200 mAh battery (measured: 6 mA on avera
 - `shake.cpp`: shake to snooze. While the alarm is calling her, a task samples the LSM6DS3 accelerometer fifty times a second; four jolts past 0.8 g within 1.5 s count as a shake. Serial `Q shake` pretends one.
 - `proximity.cpp`: the APDS9960 on the side of the clock (proximity and ambient light). Its interrupt reaches the ESP32 through the I/O expander, on GPIO34.
 - `wave.cpp`: wave for light: a hand by the side sensor turns the front light on at once; it stays on while the hand is there, then 2 s and a quick fade. At night the sleeping face wakes up meanwhile (a tap on it does the same, for as long as the tap's light is on).
+- `moved.cpp`: wake when moved: picking the clock up or tilting it turns the light on for 15 s, as a tap does, and at night wakes the face. The LSM6DS3 watches by itself (0.024 mA) and its interrupt wakes the clock from its nap through the I/O expander, on GPIO34. After a minute of non-stop moving (in a bag, say) it gives up for five. Serial `Q move` says what it noticed, `Q move 3` sets the threshold (steps of 31 mg), `Q move now` pretends.
 - `autolight.cpp`: auto light, on USB only: the front light follows the room (a glow in the dark, the most in a dim room, off in daylight). Serial `Q autolight` shows the reading.
 - `tools/proxview.py`: a live view of the side sensor in a browser (`python3 tools/proxview.py`, needs pyserial), with the sensitivity presets and a button that starts the theremin.
 

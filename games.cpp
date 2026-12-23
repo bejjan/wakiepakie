@@ -11,6 +11,11 @@
 
 static const unsigned long WON_AFTER_MS = 900;     // the finished board is seen first
 static const unsigned long FINISH_EVERY_MS = 450;  // the last cards go up by themselves
+static const unsigned long TURN_BACK_MS = 3000;    // two cards that don't match turn back
+
+static const unsigned long PAIR_AFTER_MS = 500;    // both faces are seen first, then...
+static const unsigned long PAIR_SHOWN_MS = 1500;   // ..."Ett par!"
+static const Step PAIR_SOUND[] = {{1047, 70}, {1319, 70}, {1568, 70}, {2093, 160}};
 
 static unsigned long wonAt = 0;    // when to say so; 0: not won
 static unsigned long finishAt = 0; // when the next card goes up; 0: none does
@@ -23,6 +28,21 @@ static unsigned long later(unsigned long ms)
 static bool due(unsigned long at)
 {
     return at && (long)(millis() - at) >= 0;
+}
+
+// Set by a tap that moves something: it's drawn halfway first (that takes about a quarter of a second,
+// so there's just the one), unless the next tap is waiting already.
+static bool halfway = false;
+
+static void drawHalfway()
+{
+    if (halfway && !drawsHeld && !tapsWaiting())
+    {
+        pxMoreSoon();
+        drawScreen(false);
+        pxHeld();
+    }
+    halfway = false;
 }
 
 // ---- "Klä på" ------------------------------------------------------------------------------------
@@ -70,6 +90,8 @@ static void dressTap(int spot)
 static MemoryPage memory;
 static int memoryTries = 0;
 static bool memoryReady = false;
+static unsigned long turnBackAt = 0; // when the two that don't match do; 0: there are none
+static unsigned long pairAt = 0;     // when to cheer about a pair just found, and then when to stop
 
 template <typename T> static void shuffle(T *list, int n)
 {
@@ -94,32 +116,60 @@ static void newMemory()
     }
     shuffle(memory.face, MEMORY_CARDS);
     memory.found = memoryTries = 0;
+    memory.pair = -1;
     memoryReady = true;
+}
+
+static int memoryChosen(int chosen[2])
+{
+    int n = 0;
+    for (int i = 0; i < MEMORY_CARDS; i++)
+        if (memory.card[i] == CARD_CHOSEN)
+            chosen[n++] = i;
+    return n;
+}
+
+// The two that don't match, without a shadow of their faces that would give them away.
+static bool turnBack()
+{
+    int chosen[2];
+    turnBackAt = 0;
+    if (memoryChosen(chosen) < 2)
+        return false;
+    for (int card : chosen)
+    {
+        int x, y, w, h;
+        memoryCardPlace(card, &x, &y, &w, &h);
+        pxWipe(x - 1, y - 1, w + 2, h + 2);
+        memory.card[card] = CARD_DOWN;
+    }
+    return true;
 }
 
 static void memoryTap(int card)
 {
+    memory.pair = -1, pairAt = 0;
     if (memory.card[card] == CARD_FOUND)
         return;
-    int chosen[2], n = 0;
-    for (int i = 0; i < MEMORY_CARDS; i++)
-        if (memory.card[i] == CARD_CHOSEN)
-            chosen[n++] = i;
     bool wasUp = memory.card[card] == CARD_CHOSEN;
-    if (n == 2) // they didn't match, and she has looked at them for as long as she liked
-    {
-        memory.card[chosen[0]] = memory.card[chosen[1]] = CARD_DOWN;
-        n = 0;
-    }
+    bool wipes = turnBack(); // she needn't wait for it
+    int chosen[2], n = memoryChosen(chosen);
     if (wasUp)
         return;
     memory.card[card] = CARD_CHOSEN;
+    halfway = !wipes; // (that is movement enough)
     if (!n)
         return;
     memoryTries++;
     if (memory.face[card] != memory.face[chosen[0]])
+    {
+        turnBackAt = later(TURN_BACK_MS);
         return;
+    }
     memory.card[card] = memory.card[chosen[0]] = CARD_FOUND;
+    memory.pair = memory.face[card];
+    memory.cheer = false;
+    pairAt = later(PAIR_AFTER_MS);
     if (++memory.found == MEMORY_PAIRS)
         wonAt = later(WON_AFTER_MS);
 }
@@ -156,12 +206,42 @@ static void cardsMoved()
         wonAt = later(WON_AFTER_MS);
 }
 
+// What's outlined while the finger is on the table: the card it's on or, once that has moved, the
+// card where it is now. So a card that stays where it is answers, too.
+static int pressedAt = -1, pressedCard = 0;
+static int fromX = 0, fromY = 0; // where it was
+
+static void moveCard(const SolMove &m)
+{
+    solitairePlace(cards, m.from, m.card, &fromX, &fromY);
+    halfway = true;
+    pressedAt = m.to;
+    pressedCard = m.to < SOL_PILES ? cards.pile[m.to].count : 0;
+    solDo(cards, m);
+}
+
 static bool place(int from, int card)
 {
     SolMove m;
     if (!solPlace(cards, from, card, &m))
         return false;
-    solDo(cards, m);
+    moveCard(m);
+    return true;
+}
+
+static bool takeDown(int suit)
+{
+    int card = suit * 13 + cards.up[suit] - 1;
+    solitairePlace(cards, SOL_SUIT + suit, 0, &fromX, &fromY);
+    if (!solTakeDown(cards, suit))
+        return false;
+    halfway = true;
+    for (int i = 0; i < SOL_PILES; i++)
+    {
+        const SolPile &p = cards.pile[i];
+        if (p.count && p.cards[p.count - 1] == card)
+            pressedAt = i, pressedCard = p.count - 1;
+    }
     return true;
 }
 
@@ -171,12 +251,16 @@ static void tableTap()
     // The framed card goes where the frame is.
     bool tipped = tipMove && tip.from == at && (at == SOL_TURNED || card >= tip.card), moved = false;
     tipMove = tipStock = false;
+    bool empty = at == SOL_STOCK    ? !cards.stockCount && !cards.turnedCount
+                 : at == SOL_TURNED ? !cards.turnedCount
+                                    : at >= SOL_SUIT && !cards.up[at - SOL_SUIT];
+    pressedAt = empty ? -1 : at, pressedCard = card;
     if (tipped)
-        solDo(cards, tip), moved = true;
+        moveCard(tip), moved = true;
     else if (at == SOL_STOCK)
         moved = solTurn(cards);
     else if (at >= SOL_SUIT)
-        moved = solTakeDown(cards, at - SOL_SUIT);
+        moved = takeDown(at - SOL_SUIT);
     else if (at == SOL_TURNED)
         moved = place(at, 0);
     else if (at >= 0)
@@ -232,6 +316,8 @@ static uint8_t level = 0;      // the one to play next, from 0
 static uint8_t boardLevel = 0; // the one on the board
 static bool blocksReady = false, levelChanged = false;
 static int chosen = -1;
+static int pressedBlock = -1; // under the finger, or the one that slid there
+static int slidFrom = 0;      // its x or y before
 
 static void newBoard()
 {
@@ -239,6 +325,12 @@ static void newBoard()
     blocksStart(blocks, level);
     chosen = -1;
     blocksReady = true;
+}
+
+static int blockAlong(int block) // where it is on its line
+{
+    const Block &b = blocks.block[block];
+    return b.across ? b.x : b.y;
 }
 
 static void blocksTap(int spot)
@@ -254,8 +346,13 @@ static void blocksTap(int spot)
     {
         int x, y;
         blocksCell(tapX / 3, tapY / 3, &x, &y);
+        pressedBlock = blockAt(blocks, x, y);
+        if (chosen >= 0)
+            slidFrom = blockAlong(chosen);
         if (chosen >= 0 && blockSlide(blocks, chosen, x, y))
         {
+            halfway = true;
+            pressedBlock = chosen;
             chosen = -1;
             if (blocksSolved(blocks))
             {
@@ -265,8 +362,7 @@ static void blocksTap(int spot)
             }
             return;
         }
-        int at = blockAt(blocks, x, y);
-        chosen = at == chosen ? -1 : at;
+        chosen = pressedBlock == chosen ? -1 : pressedBlock;
     }
 }
 
@@ -311,25 +407,31 @@ void drawGame(bool full)
 {
     if (!pxBeginPlain())
         return;
+    const bool pressed = pxPressed == T_SPOT_0; // on the table or on the board
     if (screen == SCR_DRESS)
         pageDress(dressed);
     else if (screen == SCR_MEMORY)
     {
         if (!memoryReady)
             newMemory();
+        int card = pxPressed - T_SPOT_0;
+        memory.pressed = card >= 0 && card < MEMORY_CARDS ? card : -1;
+        memory.turning = halfway ? memory.pressed : -1;
         pageMemory(memory);
     }
     else if (screen == SCR_SOLITAIRE)
     {
         if (!cardsReady)
             newDeal();
-        pageSolitaire({&cards, tipMove ? &tip : nullptr, tipStock, ask});
+        pageSolitaire({&cards, tipMove ? &tip : nullptr, tipStock, ask, pressed ? pressedAt : -1, pressedCard,
+                       pressed && halfway, fromX, fromY});
     }
     else if (screen == SCR_BLOCKS)
     {
         if (!blocksReady)
             newBoard();
-        pageBlocks(blocks, boardLevel + 1, chosen);
+        int shift = pressed && halfway ? (slidFrom - blockAlong(pressedBlock)) * BLOCK_SQUARE / 2 : 0;
+        pageBlocks(blocks, boardLevel + 1, chosen, pressed ? pressedBlock : -1, shift);
     }
     else
         drawWon();
@@ -340,8 +442,13 @@ void drawGame(bool full)
 static void openGame(ScreenId s)
 {
     wonAt = finishAt = 0;
-    if (s == SCR_MEMORY && memory.found == MEMORY_PAIRS)
-        newMemory();
+    if (s == SCR_MEMORY)
+    {
+        turnBack();
+        memory.pair = -1, pairAt = 0;
+        if (memory.found == MEMORY_PAIRS)
+            newMemory();
+    }
     else if (s == SCR_SOLITAIRE)
     {
         tipMove = tipStock = false;
@@ -403,9 +510,15 @@ void gameTarget(uint8_t id)
         cardsTap(spot);
     else
         blocksTap(spot);
+    drawHalfway();
     drawScreen(false);
+    // From when it can be seen:
+    if (pairAt)
+        pairAt = later(PAIR_AFTER_MS);
     if (wonAt)
-        wonAt = later(WON_AFTER_MS); // from when it can be seen
+        wonAt = later(pairAt ? PAIR_AFTER_MS + PAIR_SHOWN_MS : WON_AFTER_MS);
+    if (turnBackAt)
+        turnBackAt = later(TURN_BACK_MS);
 }
 
 bool gameTakes(uint8_t id)
@@ -437,7 +550,24 @@ void gamesTick()
     }
 
     if (!gameScreen(screen) || screen == SCR_GAME_WON)
-        wonAt = finishAt = 0;
+        wonAt = finishAt = turnBackAt = pairAt = 0;
+    if (due(turnBackAt) && !pxPressed)
+    {
+        TouchCatch keep;
+        turnBack();
+        drawScreen(false);
+    }
+    if (due(pairAt) && !pxPressed && (!memory.cheer || !wonAt))
+    {
+        memory.cheer = !memory.cheer;
+        if (memory.cheer)
+            audioPlay(PAIR_SOUND, 4, false);
+        else
+            memory.pair = -1;
+        pairAt = memory.cheer ? later(PAIR_SHOWN_MS) : 0;
+        TouchCatch keep;
+        drawScreen(false);
+    }
     if (due(wonAt))
     {
         wonAt = 0;
@@ -454,6 +584,7 @@ void gamesTick()
             return;
         }
         cardsChanged = true;
+        pressedAt = -1; // that one may be on its way, too
         bool won = solWon(cards);
         if (won)
             finishAt = 0;

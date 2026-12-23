@@ -69,9 +69,14 @@ struct MemoryPage
 {
     uint8_t face[MEMORY_CARDS];
     MemoryCard card[MEMORY_CARDS];
-    int found; // pairs
+    int found;        // pairs
+    int pressed = -1; // the card under the finger
+    int turning = -1; // the card seen from the side, halfway over
+    int pair = -1;    // the face of a pair found just now
+    bool cheer = false; // about that one, once both cards have been looked at
 };
 void pageMemory(const MemoryPage &p);
+void memoryCardPlace(int card, int *x, int *y, int *w, int *h); // in cells
 
 // ---- L3: "Patiens" -------------------------------------------------------------------------------
 enum SolitaireAsk : uint8_t
@@ -86,7 +91,12 @@ struct SolitairePage
     const SolMove *tip; // framed: the card and the place
     bool tipStock;      // framed: the stock
     SolitaireAsk ask;
+    int pressed;     // under the finger, or where that card went: as solitaireAt() says it; -1 for nothing
+    int pressedCard; // in a pile: this one and those on it
+    bool halfway;    // those are halfway here from (x, y)
+    int x, y;
 };
+void solitairePlace(const Solitaire &s, int at, int card, int *x, int *y); // where it is, in cells
 const uint8_t SPOT_TABLE = 0, SPOT_UNDO = 1, SPOT_TIP = 2, SPOT_NEW = 3, SPOT_NO = 4, SPOT_YES = 5;
 void pageSolitaire(const SolitairePage &p);
 // Which card is at a cell on the table: a pile, SOL_TURNED, SOL_STOCK or SOL_SUIT + suit; -1: nothing.
@@ -95,7 +105,9 @@ int solitaireAt(const Solitaire &s, int x, int y, int *card, int *strip);
 
 // ---- L4: "Klossar" -------------------------------------------------------------------------------
 const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2;
-void pageBlocks(const Blocks &b, int level, int chosen); // level from 1; chosen: -1 for none
+// level from 1; the blocks: -1 for none. shift: how far (in cells) the pressed one is from its place.
+void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0);
+const int BLOCK_SQUARE = 25; // in cells
 void blocksCell(int x, int y, int *column, int *row);    // the square at (or nearest to) a cell
 
 // ---- L2c, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------

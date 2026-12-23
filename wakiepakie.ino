@@ -190,6 +190,11 @@ void dropCaughtTaps()
     caughtCount = 0;
 }
 
+bool tapsWaiting()
+{
+    return caughtCount && caughtOn == screen;
+}
+
 static bool takeCaught(CaughtTap *tap)
 {
     if (caughtCount && caughtOn != screen)
@@ -1232,6 +1237,13 @@ void handleSerial()
             if (arg[7])
                 pxShadowCells = strtoul(arg + 7, nullptr, 10);
             Serial.printf("Menus: a full refresh after %d cells\n", pxShadowCells);
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "wipe", 4) == 0)
+        {
+            // How many times a card in Memory turns black and white on its way back.
+            if (arg[4])
+                pxWipeSteps = constrain(atoi(arg + 4), 0, 4);
+            Serial.printf("Memory: %d steps to wipe a card\n", pxWipeSteps);
         }
         else if (cmd == 'Q' && (strncasecmp(arg, "air log", 7) == 0 || strncasecmp(arg, "air test", 8) == 0))
         {

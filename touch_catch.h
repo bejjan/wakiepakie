@@ -19,3 +19,4 @@ struct TouchCatch
     ~TouchCatch();
 };
 void dropCaughtTaps(); // what they were meant for is gone
+bool tapsWaiting();    // there is one for this screen

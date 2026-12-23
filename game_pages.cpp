@@ -203,30 +203,62 @@ static const PxSprite MEMORY_FACE[MEMORY_FACES] = {
     SP_GAME_MEMORY_DAD_LAUGH,   SP_GAME_MEMORY_MOA_EXCITED, SP_GAME_MEMORY_DAD_SLEEPING, SP_GAME_MEMORY_MOA_SLEEPING,
     SP_GAME_MEMORY_DAD_SHOCKED, SP_GAME_MEMORY_MOA_LAUGH,   SP_GAME_MEMORY_DAD_EXCITED,  SP_GAME_MEMORY_MOA_SURPRISED};
 
+void memoryCardPlace(int card, int *x, int *y, int *w, int *h)
+{
+    *x = 10 + card % 4 * 45 + (card % 4 > 1 ? 1 : 0), *y = 39 + card / 4 * 51;
+    *w = 44, *h = 49;
+}
+
+// The thick outline of the card that's pressed: in the gap around it and inside, not on its neighbours.
+static void frameMemory(int x, int y, int w, int h, uint8_t inside)
+{
+    pxFrame(x - 1, y - 1, w + 2, h + 2, 3, 1, 3, pxInk());
+    pxFrame(x, y, w, h, 3, 4, 2, inside);
+}
+
 void pageMemory(const MemoryPage &p)
 {
-    const int W = 44, H = 49;
-    pxHeader(tr(S_APPS_MEMORY), T_BACK);
+    const bool pair = p.pair >= 0, cheer = pair && p.cheer;
+    pxHeader(tr(cheer ? S_MEMORY_PAIR : S_APPS_MEMORY), T_BACK);
     char found[8];
-    snprintf(found, sizeof(found), "%d/%d", p.found, MEMORY_PAIRS);
+    snprintf(found, sizeof(found), "%d/%d", p.found - (pair && !cheer), MEMORY_PAIRS);
     pxText(PX_LABEL, found, 188, 28, pxInk(), PX_RIGHT);
     for (int i = 0; i < MEMORY_CARDS; i++)
     {
-        int x = 10 + i % 4 * 45 + (i % 4 > 1 ? 1 : 0), y = 39 + i / 4 * 51;
+        int x, y, W, H;
+        memoryCardPlace(i, &x, &y, &W, &H);
         pxArea(x, y, W, H, T_SPOT_0 + i, true);
+        if (i == p.turning)
+        {
+            pxBox(x + W / 2 - 5, y, 10, H, pxInk(), 2);
+            pxRect(x + W / 2 - 1, y + 2, 4, H - 4, paper());
+            continue;
+        }
         if (p.card[i] == CARD_DOWN)
         {
             // Black with a sun on it, twice as large as the icon.
             PxFace f = pxKey(x, y, W, H, false, pxNight ? PX_LIGHT : PX_DARK);
             pxIconTwice(IC_SUN, x + W / 2, y + 23, f.ink);
+            if (i == p.pressed)
+                frameMemory(x, y, W, H, f.ink);
             continue;
         }
         pxBox(x, y, W, H, pxInk(), 3);
         pxBox(x + 1, y + 1, W - 2, H - 2, 7, 2);
         PxSprite face = MEMORY_FACE[p.face[i]];
         pxSprite(face, x + W / 2 - pxSpriteWidth(face) / 2, y + 25 - pxSpriteHeight(face) / 2);
-        if (p.card[i] == CARD_CHOSEN)
+        const bool ofPair = pair && p.card[i] == CARD_FOUND && p.face[i] == p.pair;
+        if (p.card[i] == CARD_CHOSEN || (ofPair && !cheer))
             pxFrame(x + 1, y + 1, W - 2, H - 2, 2, 2, 2, 0);
+        if (i == p.pressed)
+            frameMemory(x, y, W, H, 0);
+        if (p.card[i] == CARD_FOUND && (cheer || !ofPair)) // ticked off, a new pair with a large one
+        {
+            const int size = ofPair ? 30 : 16, cx = x + W - 2 - size / 2, cy = y + H - 2 - size / 2;
+            pxBox(cx - size / 2 - 1, cy - size / 2 - 1, size + 2, size + 2, 7, ofPair ? 9 : 6);
+            pxBox(cx - size / 2, cy - size / 2, size, size, 0, ofPair ? 8 : 5);
+            ofPair ? pxIconTwice(IC_CHECK, cx, cy, 7) : pxIcon(IC_CHECK, cx, cy, 7);
+        }
     }
 }
 
@@ -321,6 +353,37 @@ static void frameCard(int x, int y, int h)
         pxFrame(x, y, CARD_W, h, 2, 1, 1, 0);
 }
 
+void solitairePlace(const Solitaire &s, int at, int card, int *x, int *y)
+{
+    *x = pileX(at < SOL_PILES ? at : at == SOL_STOCK ? 0 : at == SOL_TURNED ? 1 : 3 + at - SOL_SUIT);
+    *y = at < SOL_PILES ? cardY(s.pile[at], card, nullptr) : TOP_Y;
+}
+
+// What's pressed: as thick, but the cards under it stay readable. On its way it's drawn here, too.
+static void drawPressed(const SolitairePage &p)
+{
+    const Solitaire &s = *p.game;
+    const int at = p.pressed, card = p.pressedCard;
+    int x, y, h = CARD_H;
+    solitairePlace(s, at, card, &x, &y);
+    if (at < SOL_PILES)
+        h += cardY(s.pile[at], s.pile[at].count - 1, nullptr) - y;
+    const bool covers = at < SOL_PILES && card > 0 && !p.halfway;
+    if (p.halfway)
+    {
+        const int top = y;
+        x = (x + p.x) / 2, y = (y + p.y) / 2;
+        if (at >= SOL_SUIT)
+            drawCard((at - SOL_SUIT) * 13 + s.up[at - SOL_SUIT] - 1, x, y, false);
+        else
+            for (int k = card; k < s.pile[at].count; k++)
+                drawCard(s.pile[at].cards[k], x, y + cardY(s.pile[at], k, nullptr) - top, k < s.pile[at].count - 1);
+    }
+    pxFrame(x - 2, y - 2 + covers, CARD_W + 4, h + 4 - covers, 3, 2, 2, pxInk());
+    if (pxNight)
+        pxFrame(x, y + covers, CARD_W, h - covers, 2, 1, 1, 0);
+}
+
 static void drawPopup(const char *line)
 {
     const int X = 14, Y = 55, W = 172, H = 90;
@@ -346,20 +409,24 @@ void pageSolitaire(const SolitairePage &p)
     else
         drawPlace(pileX(1), TOP_Y, -1);
     for (int i = 0; i < SOL_SUITS; i++)
-        if (s.up[i])
-            drawCard(i * 13 + s.up[i] - 1, pileX(3 + i), TOP_Y, false);
+    {
+        int up = s.up[i] - (p.halfway && p.pressed == SOL_SUIT + i);
+        if (up)
+            drawCard(i * 13 + up - 1, pileX(3 + i), TOP_Y, false);
         else
             drawPlace(pileX(3 + i), TOP_Y, i);
+    }
     for (int i = 0; i < SOL_PILES; i++)
     {
         const SolPile &pile = s.pile[i];
-        if (!pile.count)
+        const int count = p.halfway && p.pressed == i ? p.pressedCard : pile.count;
+        if (!count)
             drawPlace(pileX(i), PILES_Y, -1);
-        for (int k = 0; k < pile.count; k++)
+        for (int k = 0; k < count; k++)
             if (k < pile.hidden)
                 drawBack(pileX(i), cardY(pile, k, nullptr));
             else
-                drawCard(pile.cards[k], pileX(i), cardY(pile, k, nullptr), k < pile.count - 1);
+                drawCard(pile.cards[k], pileX(i), cardY(pile, k, nullptr), k < count - 1);
     }
     if (p.tipStock)
         frameCard(pileX(0), TOP_Y, CARD_H);
@@ -379,6 +446,8 @@ void pageSolitaire(const SolitairePage &p)
         else
             frameCard(pileX(to), last(to), CARD_H);
     }
+    if (p.pressed >= 0)
+        drawPressed(p);
 
     const int Y = 177, H = 22;
     static const struct { PxIcon icon; int text; uint8_t id; int x, w; bool stays; } BUTTONS[] = {
@@ -400,7 +469,7 @@ void pageSolitaire(const SolitairePage &p)
 
 // ---- L4: "Klossar" -------------------------------------------------------------------------------
 
-static const int BOARD_X = 10, BOARD_Y = 37, SQUARE = 25, BOARD = 6 * SQUARE + 3; // with its frame of two cells
+static const int BOARD_X = 10, BOARD_Y = 37, SQUARE = BLOCK_SQUARE, BOARD = 6 * SQUARE + 3; // with its frame of two cells
 
 void blocksCell(int x, int y, int *column, int *row)
 {
@@ -408,7 +477,7 @@ void blocksCell(int x, int y, int *column, int *row)
     *row = constrain((y - BOARD_Y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
 }
 
-void pageBlocks(const Blocks &b, int level, int chosen)
+void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift)
 {
     const uint8_t ink = pxInk();
     const int X = BOARD_X + 2, Y = BOARD_Y + 2;
@@ -442,17 +511,21 @@ void pageBlocks(const Blocks &b, int level, int chosen)
     {
         const Block &k = b.block[i];
         int x = X + k.x * SQUARE, y = Y + k.y * SQUARE;
+        if (i == pressed)
+            (k.across ? x : y) += shift;
         int w = (k.across ? k.length : 1) * SQUARE - 1, h = (k.across ? 1 : k.length) * SQUARE - 1;
         PxFace f = pxKey(x, y, w, h, i == chosen, i ? PX_LIGHT : PX_DARK);
         if (!i)
-        {
             pxIcon(IC_FACE, x + w / 2.0f, pxMid(y, h, f.d), f.ink);
-            continue;
-        }
-        for (int n = 0; n < h - 8; n++) // the grain of the wood
+        for (int n = 0; i && n < h - 8; n++) // the grain of the wood
             for (int m = 0; m < w - 6; m++)
                 if (k.across ? n % 5 == 2 && (m + n * 3) % 13 < 9 : m % 5 == 2 && (n + m * 3) % 13 < 9)
                     pxRect(x + 3 + m, y + 3 + n + f.d, 1, 1, f.ink);
+        if (i == pressed) // an outline in the gap around it and just inside, over none of the others
+        {
+            pxFrame(x - 1, y - 1, w + 2, h + 2, 2, 1, 2, ink);
+            pxFrame(x, y, w, h, 2, 2, 1, f.ink);
+        }
     }
     pxIcon(IC_FORWARD, BOARD_X + BOARD + 3, Y + 2 * SQUARE + 12, ink);
     pxIconButton(166, 130, 24, 28, IC_UNDO, T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);

@@ -12,22 +12,34 @@
 //   top). The library's straight-line formula is wrong, and above ~1200 Hz it
 //   gives negative settings that the driver silently ignores.
 //
-// There is no hardware volume control, so "low" volume is done by switching
-// the tone on and off in a short cycle (CHOP_PERIOD_MS), on half the time.
-// Every switch-on restarts the pitch chip at its middle setting until the
-// pitch is written again, so each pulse starts with a short blip at the wrong
-// pitch: with shorter on-times (there used to be five levels) that blip
-// became most of the sound. Half on is as quiet as it gets while staying a
-// tune. Off plays nothing at all.
+// There is no hardware volume control: the buzzer is on or off. "Low" plays
+// each note once, whole and at the right pitch, but short (softOnMs()), like a
+// music box: a sound much shorter than about 0.2 s is heard as softer. The
+// steps keep their length, so the rhythm is the same. (Low used to switch the
+// tone on and off every 3 ms. That added a 167 Hz buzz of its own, and every
+// switch-on starts with a blip at the pitch chip's middle setting, so it
+// sounded distorted.) Off plays nothing at all.
 //
 // A FreeRTOS task owns the buzzer and plays Step sequences, so the rest of the
 // app never blocks on sound.
 
 #include "app.h"
 
-static const uint8_t CHOP_PERIOD_MS = 6;
-// On-time per period for off, low and normal (normal = continuous).
-static const uint8_t CHOP_ON_MS[VOLUME_NORMAL + 1] = {0, 3, 6};
+static volatile uint16_t softMs = 30; // the longest a note sounds at low volume
+static const uint16_t SLIDE_MS = 10;   // steps this short belong to a slide: left whole
+
+// How long a step sounds at low volume.
+static uint16_t softOnMs(uint16_t ms)
+{
+    if (ms <= SLIDE_MS)
+        return ms;
+    return min((int)softMs, ms / 2); // half of a click, so that it's softer too
+}
+
+void audioSetSoftMs(uint16_t ms)
+{
+    softMs = constrain(ms, 5, 1000);
+}
 
 static portMUX_TYPE audioMux = portMUX_INITIALIZER_UNLOCKED;
 static const Step *pendingSeq = nullptr;
@@ -35,6 +47,8 @@ static int pendingLen = 0;
 static bool pendingLoop = false;
 static volatile uint32_t pendingGen = 0;
 static volatile bool playing = false;
+static int nowStep = -1; // of pendingSeq; -1: about to begin
+static unsigned long nowSince = 0;
 static volatile uint8_t volume = VOLUME_NORMAL;
 
 static bool enabled = false;
@@ -122,7 +136,7 @@ static void audioTask(void *)
     int len = 0, idx = -1;
     bool loop = false;
     uint32_t gen = 0;
-    unsigned long stepEnd = 0;
+    unsigned long stepEnd = 0, softEnd = 0;
 
     for (;;)
     {
@@ -163,6 +177,11 @@ static void audioTask(void *)
             }
             setTone(volume == VOLUME_OFF ? 0 : seq[idx].hz); // off: the steps still take their time
             stepEnd = now + seq[idx].ms;
+            softEnd = millis() + softOnMs(seq[idx].ms); // from when it began to sound
+            portENTER_CRITICAL(&audioMux);
+            if (gen == pendingGen)
+                nowStep = idx, nowSince = now;
+            portEXIT_CRITICAL(&audioMux);
         }
 
         if (currentHz == 0 || volume == VOLUME_OFF)
@@ -173,19 +192,11 @@ static void audioTask(void *)
             continue;
         }
 
-        uint8_t on = CHOP_ON_MS[volume];
-        if (on >= CHOP_PERIOD_MS)
-        {
+        if (volume == VOLUME_NORMAL)
             setEnabled(true);
-            vTaskDelay(1);
-        }
-        else
-        {
-            setEnabled(true);
-            vTaskDelay(on);
+        else if (seq[idx].ms > SLIDE_MS && (long)(millis() - softEnd) >= 0)
             setEnabled(false);
-            vTaskDelay(CHOP_PERIOD_MS - on);
-        }
+        vTaskDelay(1);
     }
 }
 
@@ -264,6 +275,7 @@ void audioPlay(const Step *steps, int count, bool loop)
     pendingSeq = steps;
     pendingLen = count;
     pendingLoop = loop;
+    nowStep = -1;
     pendingGen++;
     portEXIT_CRITICAL(&audioMux);
     playing = steps != nullptr;
@@ -277,6 +289,20 @@ void audioStop()
 bool audioBusy()
 {
     return playing;
+}
+
+bool audioPosition(const Step *steps, int *step, unsigned long *into)
+{
+    portENTER_CRITICAL(&audioMux);
+    bool on = playing && pendingSeq == steps;
+    int at = nowStep;
+    unsigned long since = nowSince;
+    portEXIT_CRITICAL(&audioMux);
+    if (step)
+        *step = max(at, 0);
+    if (into)
+        *into = at < 0 ? 0 : millis() - since;
+    return on;
 }
 
 bool audioPlayAndWait(const Step *steps, int count)

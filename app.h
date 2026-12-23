@@ -3,6 +3,7 @@
 
 #include "Inkplate.h"
 #include "rtttl.h"
+#include "songs.h"
 #include "strings.h"
 #include "text.h"
 #include "faces.h"
@@ -92,11 +93,14 @@ int buzzerReadWiper();                           // framedump.cpp: read the sett
 void audioPrintPitchStats();                     // serial: how pitch writes are going
 void audioSetVolume(uint8_t level); // VOLUME_OFF..VOLUME_NORMAL
 uint8_t audioGetVolume();
+void audioSetSoftMs(uint16_t ms); // how long a note sounds at low volume (to try by ear; not saved)
 
 // Play a sequence in the background. The steps must stay valid while playing.
 void audioPlay(const Step *steps, int count, bool loop);
 void audioStop();
 bool audioBusy();
+// Is this sequence playing? Which of its steps, and for how many ms (either may be null).
+bool audioPosition(const Step *steps, int *step, unsigned long *into);
 
 // Blocks until the sequence is done; returns false if demoShouldStop() fired.
 bool audioPlayAndWait(const Step *steps, int count);
@@ -150,7 +154,11 @@ extern bool autoLight;   // on USB, the front light follows the room (autolight.
 extern bool waveLight;   // a hand by the side sensor turns the light on (wave.cpp)
 void touchLightFor(unsigned long ms, unsigned long fadeMs = 1300); // the light on at once for at least ms, then a fade
 bool thereminActive();   // theremin.cpp: the theremin screen has the side sensor
+// The alarm's tune: a built-in one, then the one added over serial, or SONG_TUNE + the number of
+// one of her own songs, which stays the same when others are deleted.
 extern uint8_t tuneIndex;
+const int SONG_TUNE = 200;
+extern Step tuneSteps[]; // what playTune() and playSong() play
 extern Step alarmSteps[];
 extern int alarmStepCount;
 extern Step previewSteps[];
@@ -163,12 +171,15 @@ const unsigned long TOUCH_LIGHT_MS = 15000;
 
 void saveSettings(); // alarm, volume, clock face, wild level, sunrise light, night start, OTA at night
 void setLanguage(uint8_t lang);
-int tuneCount();
-const char *tuneText(int i);
+bool tuneExists(int i);
+int tuneCount();         // how many there are to choose from
+int tuneAt(int position); // and in which order: her own songs first
+int tuneNotes(int i, Step *out, int max);
 void tuneName(int i, char *out, size_t size);
 void chooseTune(int i);
-bool playTune(const char *text);
-bool isCustomTune(int i);
+bool playTune(const char *text); // RTTTL
+bool playTuneAt(int i);
+bool playSong(const Song &s, bool loop = false); // false: it has no notes
 
 // Sounds for tap feedback.
 extern const Step CLICK_SOUND[];
@@ -223,6 +234,11 @@ enum ScreenId : uint8_t
     SCR_TIMER_UP,      // R3: time's up
     SCR_AIR,           // W2: the air inside
     SCR_WEATHER_DAY,   // W4: one of the coming days
+    SCR_MUSIC,         // K1: her own songs
+    SCR_SONG_EDIT,     // K2
+    SCR_SONG,          // K3
+    SCR_SONG_NAME,     // its name, on the on-screen keyboard
+    SCR_SONG_DELETE,   // K4
     SCR_SHOW,          // I1-I6, the wake-up show
 };
 
@@ -244,7 +260,7 @@ enum TargetId : uint8_t
     T_TILE_TUNE,
     T_TILE_WILD,
     T_TILE_CLOCK,
-    T_TILE_SHAKE,
+    T_TILE_MUSIC,
     T_TILE_TECH,
     T_TILE_CHARACTER,
     T_CHAR_0, // .. + CHARACTER_COUNT - 1
@@ -273,6 +289,7 @@ enum TargetId : uint8_t
     T_TECH_RESET,
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
+    T_ADV_SHAKE,
     T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,
@@ -338,6 +355,24 @@ enum TargetId : uint8_t
     T_TIMER_GO,       // start / pause / resume
     T_TIMER_AGAIN,
     T_TIMER_DONE,
+    T_SONG_0,         // .. + 3: her songs on this page
+    T_SONG_3 = T_SONG_0 + 3,
+    T_SONG_NEW,
+    T_SONG_PAGE,
+    T_SIGN_0,         // .. + 2: plain, sharp, flat
+    T_SIGN_2 = T_SIGN_0 + 2,
+    T_SONG_GRID,      // where in it: tapX, tapY
+    T_SONG_PART_0,    // .. + 3
+    T_SONG_PART_3 = T_SONG_PART_0 + 3,
+    T_SONG_PLAY,
+    T_SONG_SPEED,
+    T_SONG_DONE,
+    T_SONG_EDIT,
+    T_SONG_RENAME,
+    T_SONG_WAKE,
+    T_SONG_DELETE,
+    T_SONG_KEEP,
+    T_SONG_REMOVE,
     T_SHOW_RING,
     T_SHOW_SNOOZE,
 };
@@ -345,6 +380,7 @@ enum TargetId : uint8_t
 extern ScreenId screen;
 void goTo(ScreenId s, bool full = false); // switch screen and draw it
 void drawScreen(bool full);              // redraw the current screen
+extern int16_t tapX, tapY;               // where the tap that onTarget() is told about was, in px
 extern bool drawsHeld;                   // drawScreen() does nothing: more is about to change
 extern int timeStep;                     // what an arrow adds: 1, or 5 once it has been held for a while
 void onTarget(uint8_t id);                // a tap on a target of the current screen

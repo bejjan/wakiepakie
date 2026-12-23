@@ -83,6 +83,28 @@ enum Lang : uint8_t
     X(VOLUME_TEST, "Testa!", "Test!")                                                                              \
     X(TUNE_TITLE, "Vilken låt?", "Tune")                                                                \
     X(TUNE_PLAY, "Spela!", "Play!")                                                                                \
+    /* "Gör musik": her own songs (K1-K4) */                                                                       \
+    X(MUSIC_TITLE, "Gör musik", "Make music")                                                                      \
+    X(MUSIC_TITLE_SHORT, "Gör musik", "Music") /* beside the page button */                                        \
+    X(MUSIC_NEW, "Ny låt", "New song")                                                                             \
+    X(MUSIC_EMPTY, "Inga låtar än", "No songs yet")                                                                \
+    X(MUSIC_FULL, "Fullt! Ta bort en låt", "Full! Delete a song")                                                  \
+    X(MUSIC_SONG_NAME, "Min låt %d", "Song %d")                                                                    \
+    X(MUSIC_NOTE_NAMES, "CHAGFEDC", "CBAGFEDC") /* from the top; B is H in Swedish */                              \
+    X(MUSIC_SLOW, "LUGN", "SLOW")                                                                                  \
+    X(MUSIC_MEDIUM, "LAGOM", "MEDIUM")                                                                             \
+    X(MUSIC_FAST, "SNABB", "FAST")                                                                                 \
+    X(MUSIC_CHANGE, "Ändra", "Change")                                                                             \
+    X(MUSIC_RENAME, "Byt namn", "Rename")                                                                          \
+    X(MUSIC_NAME_HEADING, "Vad heter låten?", "What's it called?")                                                 \
+    X(MUSIC_WAKE_ME, "Väck mig med den", "Wake me with it")                                                        \
+    X(MUSIC_WAKES, "Den väcker dig!", "It wakes you!")                                                             \
+    X(MUSIC_TOO_FEW, "Lägg minst 4 toner", "Add at least 4 notes")                                                 \
+    X(MUSIC_DELETE_TITLE, "Ta bort låten?", "Delete song?")                                                        \
+    X(MUSIC_DELETE_1, "försvinner", "will be gone")                                                                \
+    X(MUSIC_DELETE_2, "för alltid", "forever")                                                                     \
+    X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
+    X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \
@@ -344,7 +366,7 @@ enum Lang : uint8_t
     X(SND_BIRDS, "Fåglar", "Birds")                                                                                \
     X(SND_BIRDS_1, "Kvitter kvitter", "Chirp chirp")                                                               \
     X(SND_ALWAYS_ON, "(alltid på)", "(always on)")                                                                 \
-    X(SND_PULSED, "(slås av och på)", "(switched on and off)")                                                     \
+    X(SND_PULSED, "(korta toner)", "(short notes)")                                                                 \
     X(SND_TUNE, "En melodi", "A tune")                                                                             \
     /* Touch test */                                                                                               \
     X(TOUCH_TEST_TAP_CROSS, "Tryck mitt på krysset", "Tap the centre of the cross")                                \

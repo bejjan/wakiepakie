@@ -83,6 +83,9 @@ void drawNightTimePage(bool full); // T3b / T3c
 void drawWifiListPage(bool full);     // T5b
 void drawWifiKeyboardPage(bool full); // T5c
 bool keyboardTypes(uint8_t id);       // a key that leaves the others where they are
+void openNameKeyboard(const char *name); // the same keyboard for a song's name, then songRenamed()
+void drawNameKeyboardPage(bool full);
+void nameKeyboardTap(uint8_t id);
 void drawAdvancedPage(bool full);     // System -> Avancerat
 void drawLightPage(bool full);        // System -> Ljus
 // Kompis v2 (kompis2.cpp): the clock face, or the night screen, in eight grays with a
@@ -99,6 +102,18 @@ void drawAirPage(bool full);
 void drawWeatherDayPage(bool full);
 void weatherTarget(uint8_t id);
 void weatherScreenTick(); // from screensTick, twice a second: redraws when something new has arrived
+// "Gör musik" (music_screen.cpp): her own songs.
+void songsLoad();
+void songName(const Song &s, char *out, size_t size); // "Min låt 1" until it gets a name
+bool songNameFits(const char *name);
+void songRenamed(const char *name);
+void drawSongsPage(bool full);
+void drawSongEditor(bool full);
+void drawSongPage(bool full);
+void drawDeleteSongPage(bool full);
+void musicTarget(uint8_t id);
+bool editorTakes(uint8_t id); // the grid and the signs: many quick taps
+void musicTick();             // from screensTick: the marker follows the melody; saves
 void drawThereminPage(bool full);     // theremin.cpp
 void openTheremin(ScreenId from);     // the theremin screen; back goes to `from`
 ScreenId thereminParent();

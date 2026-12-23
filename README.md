@@ -39,6 +39,8 @@ Everything she might want to fiddle with is a chunky toy-box tile, and most choi
 | <img src="docs/screenshots/settings.png" width="260" alt="Settings menu"> | <img src="docs/screenshots/settings-volume.png" width="260" alt="Volume as three faces: off, low, normal"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Set alarm screen"> |
 | The toy-box menu | *How loud should I shout?* Off, a whisper, or SHOUT | Setting the alarm. The switch knob is my face, awake or asleep |
 
+She can also write her own alarm melody. Under *Gör musik* (make music) she taps notes into a grid, with sharps and flats, listens, changes, gives the song a name and lets it wake her. There's room for eight songs.
+
 The technical stuff lives behind the System tile: Wi-Fi (pick your network and type the password right on the clock; it then sets its own time), where you live, language, night mode, the lamp (a slow sunrise when the alarm goes off, a soft night light that follows the room while it charges, and a wave at the side of the clock to switch it on), updates over the air (which it can install by itself at night) and a factory reset.
 
 | | |
@@ -77,8 +79,10 @@ The UI follows the Figma design ("wakiepakie UI"): the clock with its character,
 - `screens_everyday.cpp`: clock, alarms, night and "too early", plus the screen dispatcher and night timing.
 - `alarms.cpp`: up to nine alarms with their weekdays, and which one rings when (no hardware, host-tested). Each minute is looked at once; up to ten that the clock was too busy to see are caught up with, and it never naps on a minute it hasn't looked at.
 - `timers.cpp`: the stopwatch with its laps, and the timer, which go on while other screens are open. On battery the nap ends when the timer does.
-- `screens_settings.cpp`: her settings (who wakes her, volume, tune, how wild, shake to snooze) and the black System tile, which opens the technical settings.
-- `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
+- `screens_settings.cpp`: her settings (who wakes her, volume, tune, how wild, her own music) and the black System tile, which opens the technical settings.
+- `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, Ljus (sunrise light, auto light, wave for light) and Avancerat (updates, factory reset, shake to snooze, developer mode), plus the developer tools behind the home screen's bug icon (tests, demos, calibration, the theremin).
+- `music_screen.cpp`, `music_pages.cpp`: "Gör musik", where she makes songs of her own: eight notes (each can be sharp or flat) by 32 steps, with a marker that follows the melody. It plays over and over, in whole parts of eight steps so that it keeps time, until she stops it. The marker follows the sound and never holds it up. Changes are saved after two quiet seconds and when she leaves; a song with at least four notes can wake her.
+- `songs.cpp`: the songs, up to eight (no hardware, host-tested). Each keeps its number for as long as it exists, and that's what the alarm remembers, so deleting one never changes which song another choice means.
 - `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. Its bubbles and bursts are sized to their text (bold 24 pt, else bold 18 pt, on two lines if need be).
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
 - `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, a city, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A change of scene, and every tenth minute, is a full gray refresh (about 1.5 s). The city is Umeå if that's the clock's city, or else Stockholm (Update 64). The art is in `art/kompis_v2/` (Figma exports); the cities are loose pieces in `city/`, placed by `city.json`. `python3 tools/kompis2gen.py` packs it all into `art/kompis2_gen.h`.
@@ -179,4 +183,5 @@ c++ -std=c++17 -I. test/alarms_test.cpp alarms.cpp -o build/alarms_test && build
 c++ -std=c++17 -I. test/special_days_test.cpp special_days.cpp text.cpp -o build/special_days_test && build/special_days_test
 c++ -std=c++17 -I. test/forecast_test.cpp forecast.cpp -o build/forecast_test && build/forecast_test
 c++ -std=c++17 -I. test/clothes_test.cpp clothes.cpp -o build/clothes_test && build/clothes_test
+c++ -std=c++17 -I. test/songs_test.cpp songs.cpp rtttl.cpp tunes.cpp -o build/songs_test && build/songs_test
 ```

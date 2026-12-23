@@ -12,6 +12,9 @@ bool pxBegin(bool weather = false, int cond = -1 /* the sky for this WeatherCond
 // has changed, going to the next screen is a full refresh, which clears them.
 bool pxBeginPlain();
 void pxCounting(); // after that: something changes every second, so no such refresh now
+// Before pxShow(): the next update is less than a second away. The panel stays powered until then,
+// which saves the time it takes to switch it off and on (about 0.2 s).
+void pxMoreSoon();
 // Put the canvas on the panel. The first time a screen is shown, or with full, as a full gray
 // refresh (about 1 s); otherwise only the cells that changed, in black and white (about 0.35 s):
 // grays among them become dot patterns until the next gray refresh.

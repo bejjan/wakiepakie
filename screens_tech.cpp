@@ -386,7 +386,7 @@ void drawUpdatePage(bool full)
 // ---- T5b / T5c: typing the network in on the clock (the fallback) ---------------------------
 
 static char typedSsid[33];
-static char typedPass[64];
+static char typed[64];           // the password, or a song's name
 static uint8_t keyLayer = 0;     // 0 small letters, 1 capitals, 2 digits and symbols
 static bool connectTried = false; // "Anslut" was pressed: show how it went
 
@@ -475,6 +475,33 @@ void drawWifiListPage(bool full)
     pxShow(full);
 }
 
+// The keys as they are now; done: what the last one says.
+static void keyboardKeys(KeyboardPage &p, const char *done)
+{
+    const Key(*rows)[12] = keyRows();
+    auto key = [&](int row, int col) {
+        const Key &k = rows[row][col];
+        PageKey p = {k.text, IC_BACKSPACE, (uint8_t)(T_KEY_0 + row * 12 + col), k.kind == KEY_BACK};
+        if (k.kind == KEY_BACK)
+            p.text = nullptr;
+        else if (k.kind == KEY_CAPS)
+            p.text = nullptr, p.icon = IC_SHIFT;
+        else if (k.kind == KEY_SPACE)
+            p.text = tr(S_KEY_SPACE);
+        else if (k.kind == KEY_CONNECT)
+            p.text = done;
+        return p;
+    };
+    for (int row = 0; row < 2; row++)
+        for (int col = 0; col < 11; col++)
+            p.rows[row][col] = key(row, col);
+    p.shift = key(2, 0);
+    for (int col = 1; rows[2][col].kind == KEY_CHAR; col++)
+        p.letters[p.letterCount++] = key(2, col);
+    p.erase = key(2, p.letterCount + 1);
+    p.layer = key(3, 0), p.space = key(3, 1), p.dot = key(3, 2), p.connect = key(3, 3);
+}
+
 void drawWifiKeyboardPage(bool full)
 {
     if (!pxBeginPlain())
@@ -488,29 +515,8 @@ void drawWifiKeyboardPage(bool full)
     else
         snprintf(heading, sizeof(heading), tr(S_WIFI_PASSWORD_FOR), typedSsid);
 
-    const Key(*rows)[12] = keyRows();
-    auto key = [&](int row, int col) {
-        const Key &k = rows[row][col];
-        PageKey p = {k.text, IC_BACKSPACE, (uint8_t)(T_KEY_0 + row * 12 + col), k.kind == KEY_BACK};
-        if (k.kind == KEY_BACK)
-            p.text = nullptr;
-        else if (k.kind == KEY_CAPS)
-            p.text = nullptr, p.icon = IC_SHIFT;
-        else if (k.kind == KEY_SPACE)
-            p.text = tr(S_KEY_SPACE);
-        else if (k.kind == KEY_CONNECT)
-            p.text = tr(S_WIFI_CONNECT_BUTTON);
-        return p;
-    };
-    KeyboardPage p = {heading, typedPass};
-    for (int row = 0; row < 2; row++)
-        for (int col = 0; col < 11; col++)
-            p.rows[row][col] = key(row, col);
-    p.shift = key(2, 0);
-    for (int col = 1; rows[2][col].kind == KEY_CHAR; col++)
-        p.letters[p.letterCount++] = key(2, col);
-    p.erase = key(2, p.letterCount + 1);
-    p.layer = key(3, 0), p.space = key(3, 1), p.dot = key(3, 2), p.connect = key(3, 3);
+    KeyboardPage p = {heading, typed};
+    keyboardKeys(p, tr(S_WIFI_CONNECT_BUTTON));
     p.steps = steps();
     pageKeyboard(p);
     pxShow(full);
@@ -518,7 +524,7 @@ void drawWifiKeyboardPage(bool full)
 
 bool keyboardTypes(uint8_t id)
 {
-    const Key *k = screen == SCR_WIFI_KEYBOARD ? keyFor(id) : nullptr;
+    const Key *k = screen == SCR_WIFI_KEYBOARD || screen == SCR_SONG_NAME ? keyFor(id) : nullptr;
     return k && k->kind != KEY_SYMBOLS && k->kind != KEY_CONNECT;
 }
 
@@ -527,23 +533,31 @@ static void keyboardTap(uint8_t id)
     const Key *k = keyFor(id);
     if (!k)
         return;
-    size_t len = strlen(typedPass);
+    size_t len = strlen(typed);
     switch (k->kind)
     {
     case KEY_CHAR:
     case KEY_SPACE:
     {
         const char *add = k->kind == KEY_SPACE ? " " : k->text;
-        if (len + strlen(add) < sizeof(typedPass))
-            strcat(typedPass, add);
+        if (len + strlen(add) >= sizeof(typed))
+            break;
+        strcat(typed, add);
+        if (screen == SCR_SONG_NAME)
+        {
+            if (!songNameFits(typed))
+                typed[len] = 0;
+            if (!len && keyLayer == 1)
+                keyLayer = 0; // a capital to begin with
+        }
         break;
     }
     case KEY_BACK:
         while (len > 0)
         {
             len--;
-            bool lead = (typedPass[len] & 0xC0) != 0x80;
-            typedPass[len] = 0;
+            bool lead = (typed[len] & 0xC0) != 0x80;
+            typed[len] = 0;
             if (lead)
                 break;
         }
@@ -555,11 +569,39 @@ static void keyboardTap(uint8_t id)
         keyLayer = keyLayer == 2 ? 0 : 2;
         break;
     case KEY_CONNECT:
+        if (screen == SCR_SONG_NAME)
+        {
+            songRenamed(typed);
+            return;
+        }
         connectTried = true;
-        wifiUseNetwork(typedSsid, typedPass);
+        wifiUseNetwork(typedSsid, typed);
         break;
     }
     drawScreen(false);
+}
+
+void openNameKeyboard(const char *name)
+{
+    snprintf(typed, sizeof(typed), "%s", name);
+    keyLayer = typed[0] ? 0 : 1;
+    goTo(SCR_SONG_NAME);
+}
+
+void drawNameKeyboardPage(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    KeyboardPage p = {tr(S_MUSIC_NAME_HEADING), typed};
+    keyboardKeys(p, tr(S_COMMON_DONE));
+    p.title = tr(S_MUSIC_RENAME);
+    pageKeyboard(p);
+    pxShow(full);
+}
+
+void nameKeyboardTap(uint8_t id)
+{
+    keyboardTap(id);
 }
 
 // The simulator has no wifi.cpp: without its own versions, there's nothing to list.
@@ -578,10 +620,12 @@ void drawAdvancedPage(bool full)
     const PageRow ROWS[] = {
         {IC_UPDATE, tr(S_TECH_UPDATE), "v" FW_VERSION, T_TECH_UPDATE, true},
         {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
+        // On: shaking the clock snoozes the alarm.
+        {IC_SHAKE, tr(S_SETTINGS_SHAKE), nullptr, T_ADV_SHAKE, false, true, shakeSnooze},
         // On: a DEV button on the home screen opens the developer tools.
         {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
     };
-    pageRows(tr(S_TECH_ADVANCED), ROWS, 3, 30);
+    pageRows(tr(S_TECH_ADVANCED), ROWS, 4, 30);
     pxShow(full);
 }
 
@@ -751,6 +795,12 @@ void techTarget(uint8_t id)
         }
         else if (id == T_TECH_RESET)
             goTo(SCR_RESET);
+        else if (id == T_ADV_SHAKE)
+        {
+            shakeSnooze = !shakeSnooze;
+            saveSettings();
+            drawScreen(false);
+        }
         else if (id == T_ADV_DEV_MODE)
         {
             devMode = !devMode;
@@ -836,7 +886,7 @@ void techTarget(uint8_t id)
         else if (id >= T_NET_0 && id <= T_NET_LAST && id - T_NET_0 < wifiScannedCount())
         {
             snprintf(typedSsid, sizeof(typedSsid), "%s", wifiScannedName(id - T_NET_0));
-            typedPass[0] = 0;
+            typed[0] = 0;
             keyLayer = 0;
             connectTried = false;
             goTo(SCR_WIFI_KEYBOARD);

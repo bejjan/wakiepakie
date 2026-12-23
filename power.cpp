@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "battery.h"
+#include "moved.h"
 #include "power.h"
 #include "proximity.h"
 #include "screens.h"
@@ -200,13 +201,15 @@ void powerSleepIfIdle(bool idle)
     // (Not with the touch controller off: the line may then sit low.)
     if (!touchOff && (display.touchscreen.available() || digitalRead(TOUCHSCREEN_INT) == LOW))
         return;
-    // The wave watch (wave.cpp) went off since it last looked: let it look first.
-    if (proxWakePending())
+    // The wave watch (wave.cpp) or the movement watch (moved.cpp) went off since it last
+    // looked: let it look first.
+    if (proxWakePending() || moveWakePending())
         return;
 
     // Nap until the next minute: that's when the clock face changes and the
     // alarm can start. (The sleep timer runs on a calibrated RC clock, good to
     // a fraction of a second over a minute; waking early just naps again.)
+    moveBeforeNap();
     display.rtc.getRtcData();
     uint32_t napMs = (60 - min((int)display.rtc.getSecond(), 59)) * 1000UL + NAP_PAST_MINUTE_MS;
     // In this order: if a new minute has begun since the alarms were looked at, a nap would skip
@@ -220,9 +223,9 @@ void powerSleepIfIdle(bool idle)
     napMs = min(napMs, timerLeft);
     Serial.flush();
     esp_sleep_enable_timer_wakeup((uint64_t)napMs * 1000);
-    bool watch = proxWatching();
+    bool watch = proxWatching() || moveWatching();
     if (watch)
-        esp_sleep_enable_ext1_wakeup(1ULL << GPIO_NUM_34, ESP_EXT1_WAKEUP_ALL_LOW); // a hand by the side sensor
+        esp_sleep_enable_ext1_wakeup(1ULL << GPIO_NUM_34, ESP_EXT1_WAKEUP_ALL_LOW); // a hand by the side sensor, or the clock moved
     if (!touchOff)
         esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, 0); // the touch controller (and the WAKE button)
     uart_set_wakeup_threshold(UART_NUM_0, 3);
@@ -251,7 +254,7 @@ void powerSleepIfIdle(bool idle)
     switch (esp_sleep_get_wakeup_cause())
     {
     case ESP_SLEEP_WAKEUP_EXT1:
-        waveWakes++; // wave.cpp sees the latch and lights up
+        waveWakes++; // wave.cpp or moved.cpp sees what it was, and lights up
         break;
     case ESP_SLEEP_WAKEUP_EXT0:
         touchWake = true;
@@ -324,7 +327,7 @@ void powerTest(bool start, bool fast)
 void powerPrint()
 {
     static const char *const NAMES[] = {"auto (on battery)", "never", "always"};
-    Serial.printf("Woken by a wave: %lu\n", (unsigned long)waveWakes);
+    Serial.printf("Woken by a wave or by being moved: %lu\n", (unsigned long)waveWakes);
     unsigned long span = millis() - countingSince;
     Serial.printf("Sleep: %s; %lu naps, %lu woken by touch, asleep %.0f%% of the last %lu s; "
                   "awake %.1f ms between naps (longest %.1f)\n",

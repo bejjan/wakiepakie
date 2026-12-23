@@ -7,6 +7,7 @@
 // the clock up or bumping it gives one or two; shaking it gives plenty.
 
 #include "app.h"
+#include "moved.h"
 #include "shake.h"
 
 #if __has_include(<freertos/FreeRTOS.h>)
@@ -24,6 +25,8 @@ static int users = 0; // the shake watch and the theremin's tilt share the accel
 
 static void accelPower(bool on)
 {
+    if (on)
+        moveRelease(); // (moveTick() starts its watch again once nobody else uses it)
     users = max(0, users + (on ? 1 : -1));
     on = users > 0;
     display.i2cLock();
@@ -103,6 +106,11 @@ void motionOn(bool on)
     accelPower(on);
 }
 
+bool motionInUse()
+{
+    return users > 0;
+}
+
 bool motionRead(float &x, float &y, float &z)
 {
     if (!users)
@@ -135,6 +143,10 @@ void shakeSimulate()
     shaken = true;
 }
 void motionOn(bool) {}
+bool motionInUse()
+{
+    return false;
+}
 bool motionRead(float &, float &, float &)
 {
     return false;

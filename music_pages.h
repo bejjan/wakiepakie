@@ -21,6 +21,7 @@ struct EditorPage // K2, K2s, K2p
     int part;      // 0 - 3: which eight steps
     NoteSign sign; // for the next note
     int beat;      // the first of the two steps that sound; -1: it isn't playing
+    int downStep, downRow; // the place under the finger; -1: none
 };
 void pageEditor(const EditorPage &p);
 // Where in the grid a cell of the canvas is; the nearest, if it's outside.

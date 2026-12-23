@@ -179,7 +179,7 @@ void tuneName(int i, char *out, size_t size);
 void chooseTune(int i);
 bool playTune(const char *text); // RTTTL
 bool playTuneAt(int i);
-bool playSong(const Song &s); // false: it has no notes
+bool playSong(const Song &s, bool loop = false); // false: it has no notes
 
 // Sounds for tap feedback.
 extern const Step CLICK_SOUND[];

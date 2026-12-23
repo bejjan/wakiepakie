@@ -49,6 +49,19 @@ int main()
     for (int i = 0; i < SONG_STEPS; i++)
         s.steps[i] = songNote(i % 8, NOTE_PLAIN);
     assert(songPlayable(s, steps, 2 * SONG_STEPS) == 2 * SONG_STEPS);
+    assert(songPlayable(s, steps, 2 * SONG_STEPS, true) == 2 * SONG_STEPS);
+
+    // Over and over: to the end of the part, so that it starts again on the beat.
+    memset(s.steps, 0, sizeof(s.steps));
+    assert(songLoopLength(s) == 0 && songPlayable(s, steps, 2 * SONG_STEPS, true) == 0);
+    for (int last : {0, 6, 7, 8, 15, 16, 31})
+    {
+        memset(s.steps, 0, sizeof(s.steps));
+        s.steps[last] = songNote(2, NOTE_PLAIN);
+        int length = (last / SONG_PART + 1) * SONG_PART;
+        assert(songLoopLength(s) == length && songPlayable(s, steps, 2 * SONG_STEPS, true) == 2 * length);
+        assert(steps[2 * last].hz == songNoteHz(s.steps[last]) && steps[2 * length - 1].hz == 0);
+    }
 
     // Up to eight. A number stays with its song when others go, and is free again when it has gone.
     for (int i = 1; i < SONGS_MAX; i++)

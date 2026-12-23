@@ -19,8 +19,9 @@ static bool playing = false;
 static int beat = -1; // the marker: the first of the two steps that sound
 // The marker is on its way for about this long before it shows on the panel.
 static const unsigned long PANEL_MS = 200;
-static int beatsShown = 0;
+static int beatsShown = 0, beatsSkipped = 0;
 static long latest = 0;
+static int downStep = -1, downRow = -1; // the place in the grid that was tapped last
 
 // Changes are saved once she pauses for a moment, and when she leaves the editor.
 static bool unsaved = false;
@@ -134,7 +135,8 @@ void drawSongEditor(bool full)
     pxCounting(); // no refresh that flashes in the middle of a melody; it comes when she leaves
     if (playing)
         pxMoreSoon(); // the marker's next move
-    pageEditor({s, part, sign, beat});
+    bool down = pxPressed == T_SONG_GRID;
+    pageEditor({s, part, sign, beat, down ? downStep : -1, down ? downRow : -1});
     pxShow(full);
 }
 
@@ -187,11 +189,13 @@ static void editorLeft()
     alarmTuneCheck();
 }
 
+// Over and over, until she stops it.
 static void startPlaying(const Song &s)
 {
-    playing = playSong(s);
+    playing = playSong(s, true);
     beat = playing ? 0 : -1;
-    beatsShown = 0;
+    beatsShown = playing;
+    beatsSkipped = 0;
     latest = 0;
     if (playing)
         part = 0;
@@ -201,13 +205,15 @@ static void startPlaying(const Song &s)
 
 static void stopPlaying()
 {
+    if (playing)
+        Serial.printf("Song: %d beats shown, %d skipped, the marker at most %ld ms late\n", beatsShown, beatsSkipped, latest);
     if (playing && audioPosition(tuneSteps, nullptr, nullptr))
         audioStop();
     playing = false;
     beat = -1;
 }
 
-// How far the melody has come, in ms by its own count; -1: it's over, or something else sounds.
+// How far this round of the melody has come, in ms by its own count; -1: something else sounds.
 static long playedMs(const Song &s)
 {
     int step;
@@ -223,22 +229,29 @@ static void playingTick()
 {
     const Song *s = current();
     long at = s ? playedMs(*s) : -1;
-    int now = at < 0 ? -1 : min((int)((at + PANEL_MS) / songStepMs(*s)), songLength(*s) - 1) & ~1;
+    if (at < 0)
+    {
+        stopPlaying();
+        drawScreen(false);
+        return;
+    }
+    const int length = songLoopLength(*s);
+    const long ms = songStepMs(*s), round = length * ms;
+    int now = (at + PANEL_MS) / ms % length & ~1;
     if (now == beat)
         return;
-    if (now < 0)
-    {
-        Serial.printf("Song: %d of %d beats shown, the marker at most %ld ms late\n", beatsShown + 1,
-                      s ? (songLength(*s) + 1) / 2 : 0, latest);
-        playing = false;
-    }
-    else
-        part = now / 8;
+    beatsSkipped += (now - beat + length) % length / 2 - 1;
+    beatsShown++;
     beat = now;
+    part = now / SONG_PART;
     TouchCatch keep; // taps while the panel is busy
     drawScreen(false);
-    if (now >= 0 && (at = playedMs(*s)) >= 0)
-        beatsShown++, latest = max(latest, at - now * (long)songStepMs(*s));
+    if ((at = playedMs(*s)) >= 0)
+    {
+        long late = (at - now * ms + round) % round;
+        if (late < round / 2) // (otherwise it's early)
+            latest = max(latest, late);
+    }
 }
 
 bool editorTakes(uint8_t id)
@@ -265,6 +278,7 @@ static void editorTarget(uint8_t id)
     {
         int step, row;
         editorCell(tapX / 3, tapY / 3, &step, &row);
+        downStep = step, downRow = row;
         if (songTap(*s, part * 8 + step, row, sign))
         {
             static Step sound[1];

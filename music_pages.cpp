@@ -92,6 +92,20 @@ static void note(int step, uint8_t v, uint8_t ink)
         pxIcon(noteSign(v) == NOTE_SHARP ? IC_SHARP : IC_FLAT, x + 9, y + 6, paperOn(ink));
 }
 
+// The place under the finger: an outline as large as its cell, a hair inside the notes beside it, so
+// it covers none of them. In it, the note that's put there, or
+// just its sign, which fills it; empty when one is taken away.
+static void pressedNote(int step, int row, uint8_t v, uint8_t ink)
+{
+    int x = GRID_X + step * STEP_W - 1, y = GRID_Y + row * ROW_H;
+    pxBox(x, y, STEP_W, ROW_H, ink);
+    pxBox(x + 1, y + 1, STEP_W - 2, ROW_H - 2, paperOn(ink));
+    if (v && noteSign(v) == NOTE_PLAIN)
+        pxBox(x + 2, y + 2, STEP_W - 4, ROW_H - 4, ink);
+    else if (v)
+        pxIcon(noteSign(v) == NOTE_SHARP ? IC_SHARP : IC_FLAT, x + 10, y + 7, ink);
+}
+
 static void grid(const EditorPage &p)
 {
     uint8_t ink = pxPanel(10, 39, 180, 116).ink;
@@ -109,7 +123,10 @@ static void grid(const EditorPage &p)
     for (int row = 0; row < SONG_ROWS; row++)
     {
         char name[2] = {names[row], 0};
-        pxTextMid(PX_LABEL, name, 19, GRID_Y + row * ROW_H + 7, ink);
+        bool down = row == p.downRow;
+        if (down) // beside the finger, which covers the place itself
+            pxBox(12, GRID_Y + row * ROW_H, 14, ROW_H, ink);
+        pxTextMid(PX_LABEL, name, 19, GRID_Y + row * ROW_H + 7, down ? paperOn(ink) : ink);
     }
     int first = p.part * PART_STEPS, beat = p.beat < 0 ? -9 : p.beat - first;
     if (beat >= 0 && beat < PART_STEPS)
@@ -120,6 +137,8 @@ static void grid(const EditorPage &p)
     for (int step = 0; step < PART_STEPS; step++)
         if (uint8_t v = p.song->steps[first + step])
             note(step, v, step == beat || step == beat + 1 ? paperOn(ink) : ink);
+    if (p.downStep >= 0)
+        pressedNote(p.downStep, p.downRow, p.song->steps[first + p.downStep], ink);
 }
 
 void pageEditor(const EditorPage &p)

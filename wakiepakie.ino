@@ -564,13 +564,13 @@ bool playTune(const char *text)
     return true;
 }
 
-bool playSong(const Song &s)
+bool playSong(const Song &s, bool loop)
 {
     audioStop();
     delay(10);
-    int n = songPlayable(s, tuneSteps, TUNE_STEPS);
+    int n = songPlayable(s, tuneSteps, TUNE_STEPS, loop);
     if (n)
-        audioPlay(tuneSteps, n, false);
+        audioPlay(tuneSteps, n, loop);
     return n;
 }
 

@@ -75,11 +75,16 @@ uint16_t songStepMs(const Song &s)
     return STEP_MS[s.speed % SONG_SPEEDS];
 }
 
-int songPlayable(const Song &s, Step *out, int max)
+int songLoopLength(const Song &s)
+{
+    return (songLength(s) + SONG_PART - 1) / SONG_PART * SONG_PART;
+}
+
+int songPlayable(const Song &s, Step *out, int max, bool loop)
 {
     const uint16_t ms = songStepMs(s), gap = 30; // as in parseRtttl()
-    int n = 0;
-    for (int i = 0; i < songLength(s) && n + 2 <= max; i++)
+    int n = 0, length = loop ? songLoopLength(s) : songLength(s);
+    for (int i = 0; i < length && n + 2 <= max; i++)
     {
         out[n++] = {songNoteHz(s.steps[i]), (uint16_t)(ms - gap)};
         out[n++] = {0, gap};

@@ -1,7 +1,7 @@
 // (see tap_test.h)
 //
 // In each part the user taps ten times and waits for the next page. Nothing is drawn meanwhile: the panel
-// may disturb the touch screen. The parts that need the controller started anew come last.
+// may disturb the touch screen. A tap that is felt clicks and flashes the front light instead.
 
 #include "app.h"
 #include "battery.h"
@@ -9,31 +9,22 @@
 #include "power.h"
 #include "tap_test.h"
 #include "touch_catch.h"
-#include "touch_restart.h"
 
 #include <Preferences.h>
 
-struct Part
-{
-    const char *name;
-    bool light, ask, restart; // ask: reads the controller all the time, not just when it signals
-};
-static const Part PARTS[] = {{"as it is", true, false, false},
-                             {"light off", false, false, false},
-                             {"asked all the time", true, true, false},
-                             {"restarted", true, false, true},
-                             {"restarted, light off", false, false, false}};
-static const int COUNT = sizeof(PARTS) / sizeof(PARTS[0]), TAPS = 10;
+static const int COUNT = 6, TAPS = 10;
 static const unsigned long PART_MS = 15000, CABLE_WAIT_MS = 5 * 60000UL, RESULT_MS = 5 * 60000UL;
-static const uint8_t LIGHT = 45;
+static const uint8_t LIGHT = 20, FLASH = 63; // of 63
+static const unsigned long FLASH_MS = 120;
+static const Step FELT[] = {{2400, 30}};
 
 struct TapResult
 {
-    uint8_t version, taps[COUNT], silent[COUNT]; // silent: found by asking, without a signal
-    uint8_t battery[COUNT], restarted;
+    uint8_t version, taps[COUNT];
+    uint8_t battery[COUNT];
     int16_t milliamps[COUNT];
 };
-static const uint8_t VERSION = 1;
+static const uint8_t VERSION = 3;
 
 static bool aborted()
 {
@@ -73,21 +64,25 @@ static bool waitFor(unsigned long ms, bool untilBattery)
     return !untilBattery;
 }
 
-static void countTaps(const Part &p, uint8_t *taps, uint8_t *silent)
+static void countTaps(uint8_t *taps)
 {
     uint16_t x[2], y[2];
     display.touchscreen.getData(x, y); // what's left from before
     bool down = false;
-    unsigned long lastReport = 0, askedAt = 0;
+    unsigned long lastReport = 0, flashedAt = 0;
     for (const unsigned long from = millis(); millis() - from < PART_MS; delay(2))
     {
+        if (flashedAt && millis() - flashedAt >= FLASH_MS)
+        {
+            display.frontlight.setBrightness(LIGHT);
+            flashedAt = 0;
+        }
         bool signal = display.touchscreen.available();
 #if __has_include(<esp_sleep.h>)
         signal = signal || digitalRead(TOUCHSCREEN_INT) == LOW;
 #endif
-        if (!signal && !(p.ask && millis() - askedAt >= 30))
+        if (!signal)
             continue;
-        askedAt = millis();
         const int n = display.touchscreen.getData(x, y);
         if (n && x[0] == 599 && y[0] == 0) // nothing to report
             continue;
@@ -97,16 +92,21 @@ static void countTaps(const Part &p, uint8_t *taps, uint8_t *silent)
         if (n && !down)
         {
             ++*taps;
-            *silent += !signal;
+            display.frontlight.setBrightness(FLASH);
+            flashedAt = millis() | 1;
+            audioPlay(FELT, 1, false);
         }
         down = n;
     }
+    display.frontlight.setBrightness(LIGHT);
 }
 
 void runTapTest()
 {
     TapResult r = {};
     r.version = VERSION;
+    const uint8_t volumeBefore = audioGetVolume();
+    audioSetVolume(VOLUME_NORMAL); // heard with the sound off, too
     Serial.println("Tap test: pull the cable to start (send x to abort)");
     display.frontlight.setState(true);
     display.frontlight.setBrightness(LIGHT);
@@ -114,17 +114,13 @@ void runTapTest()
     bool go = waitFor(CABLE_WAIT_MS, true) && waitFor(4000, false);
     for (int i = 0; go && i < COUNT; i++)
     {
-        const Part &p = PARTS[i];
         char title[16];
         snprintf(title, sizeof(title), "%d of %d", i + 1, COUNT);
-        display.frontlight.setState(p.light);
         page(title, "Tap 10 times in the box,", "then wait.", i == 0);
-        if (p.restart)
-            r.restarted = touchRestart();
         batteryDrainTick();
         r.battery[i] = powerOnBattery();
         r.milliamps[i] = batteryLastMa();
-        countTaps(p, &r.taps[i], &r.silent[i]);
+        countTaps(&r.taps[i]);
         go = !aborted();
     }
     display.frontlight.setState(true);
@@ -140,7 +136,7 @@ void runTapTest()
         {
             char line[48];
             snprintf(line, sizeof(line), "%d: %d of %d", i + 1, r.taps[i], TAPS);
-            pxPrint(PX_LABEL, line, 300, 200 + i * 50, 3);
+            pxPrint(PX_LABEL, line, 300, 190 + i * 45, 3);
         }
         display.display();
         tapTestPrint();
@@ -150,6 +146,7 @@ void runTapTest()
     else
         Serial.println("Tap test: not finished");
     display.frontlight.setState(false);
+    audioSetVolume(volumeBefore);
     dropCaughtTaps();
 }
 
@@ -165,8 +162,7 @@ void tapTestPrint()
         Serial.println("Tap test: no result");
         return;
     }
-    Serial.printf("Tap test, of %d taps each%s:\n", TAPS, r.restarted ? "" : " (THE CONTROLLER DIDN'T RESTART)");
+    Serial.printf("Tap test, of %d taps each:\n", TAPS);
     for (int i = 0; i < COUNT; i++)
-        Serial.printf("  %-22s %2d (%d without a signal), %s, %d mA\n", PARTS[i].name, r.taps[i], r.silent[i],
-                      r.battery[i] ? "on battery" : "CABLE IN", r.milliamps[i]);
+        Serial.printf("  page %d: %2d, %s, %d mA\n", i + 1, r.taps[i], r.battery[i] ? "on battery" : "CABLE IN", r.milliamps[i]);
 }

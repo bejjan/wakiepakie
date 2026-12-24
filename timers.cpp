@@ -5,7 +5,6 @@
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"
-#include "touch_catch.h"
 
 // ---- The stopwatch ---------------------------------------------------------------------------
 
@@ -274,7 +273,5 @@ void timersTick()
     shown = s;
     if (first)
         return;
-    // A tap while the panel is busy (a third of the time) is kept, not lost.
-    TouchCatch keep;
     drawScreen(false);
 }

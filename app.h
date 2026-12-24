@@ -22,8 +22,6 @@ extern Inkplate display;
 // everything at least this far from every edge. Measure it with the serial
 // 'F' command (edge calibration screen).
 const int16_t SAFE_MARGIN = 32;             // padding at every edge (design Update 24)
-const int16_t SAFE_MIN = SAFE_MARGIN;       // first usable pixel (x or y)
-const int16_t SAFE_MAX = 600 - SAFE_MARGIN; // first pixel past the usable area
 
 // Returns true once per finger-down, with the touch position in screen
 // coordinates (the saved touch correction applied).
@@ -55,6 +53,9 @@ void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y);
 
 // For the tests: true when the screen was tapped or 'x' arrived on serial.
 bool testShouldStop();
+
+// Where the finger is now, or was as it lifted.
+void fingerAt(uint16_t *x, uint16_t *y);
 
 // ---- Audio (audio.cpp) -----------------------------------------------------
 
@@ -107,7 +108,9 @@ extern bool devMode;     // developer mode: a DEV button on the home screen open
 extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved
 
 // Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
-void factoryReset();
+// gift: before it's wrapped as a present (gift.h). Like new, but it keeps the network, the birthdays,
+// the language and the air log. (The touch correction always stays.)
+void factoryReset(bool gift = false);
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
@@ -218,6 +221,8 @@ enum ScreenId : uint8_t
     SCR_MATHS_PRIZES,  // L6t: all the cups
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
+    SCR_GIFT,          // O0: in its box, before first-time setup (gift.h)
+    SCR_GIFT_AWAKE,    // O0b: just woken
 };
 
 // Tap target ids (see ui.h). One namespace for all screens.
@@ -267,6 +272,8 @@ enum TargetId : uint8_t
     T_TECH_RESET,
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
+    T_ADV_GIFT,
+    T_GIFT_START,
     T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,

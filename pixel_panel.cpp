@@ -1,5 +1,4 @@
 #include "pixel_panel.h"
-#include "touch_catch.h"
 
 #include "graypanel.h"
 #include "ripple.h"
@@ -112,6 +111,21 @@ bool pxBeginWallpaper()
             return false;
         keptScenery = key;
     }
+    memcpy(pxCanvas, scenery, PX_N * PX_N);
+    return true;
+}
+
+bool pxBeginTitle()
+{
+    if (!begin(false))
+        return false;
+    const int key = 1 << 22 | pxNight;
+    if (key != keptScenery && !kompis2TitleScenery(scenery, pxNight))
+    {
+        keptScenery = -1;
+        return false;
+    }
+    keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
 }
@@ -436,7 +450,6 @@ void pxTick(bool fingerDown)
     else if (pxPressed && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS))
     {
         pxPressed = 0;
-        TouchCatch keep; // tapping quickly, the next one comes during this
         letGo();
     }
     else if (!pxPressed && shownScreen == SCREEN_UNKNOWN && millis() - shownAt >= RETRY_MS)

@@ -240,9 +240,9 @@ void drawSky(Light light, WeatherCond cond)
         nativeLayer(L_WEATHER_STARS, 0, 0);
 }
 
-void cityLayer(CityLayerId id, const uint8_t *roles = nullptr)
+void cityLayer(CityLayerId id, const uint8_t *roles = nullptr, int city = kompis2InUmea())
 {
-    const CityLayer &l = CITY_LAYERS[kompis2InUmea()][id];
+    const CityLayer &l = CITY_LAYERS[city][id];
     nativeLayer(l.layer, l.x, l.y, roles);
 }
 
@@ -490,6 +490,31 @@ bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond)
     native = cells;
     drawSky(light, (WeatherCond)cond);
     cityLayer(C_FAR, FAR_ROLES[light]);
+    nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
+    native = kept;
+    return true;
+}
+
+// The gift page's (design Update 99): Stockholm, as no city is chosen yet, without clouds, and with the
+// moon and the sun out of the way of the heads.
+bool kompis2TitleScenery(uint8_t *cells, bool night)
+{
+    if (!ensureBuffers())
+        return false;
+    const Light light = night ? LIGHT_NIGHT : LIGHT_DAY;
+    const int STOCKHOLM = 0, WAXING_CRESCENT = 1;
+    uint8_t *kept = native;
+    native = cells;
+    drawSky(light, COND_SUNNY);
+    if (night)
+        nativeLayer(MOONS[WAXING_CRESCENT], 158, 17);
+    else
+        nativeLayer(L_CELESTIAL_SUN_WITH_RAYS, 152, 8);
+    cityLayer(C_FAR, FAR_ROLES[light], STOCKHOLM);
+    cityLayer(C_ART, TERRAIN_ROLES[light], STOCKHOLM);
+    if (night)
+        for (CityLayerId lit : {C_GLOW, C_EARLY, C_LATE})
+            cityLayer(lit, nullptr, STOCKHOLM);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
     native = kept;
     return true;

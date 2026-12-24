@@ -1,32 +1,52 @@
 // Wake when moved (see moved.h).
 
 #include "app.h"
+#include "gift.h"
 #include "moved.h"
+#include "power.h"
 #include "screens.h"
 #include "shake.h"
+#include "touch_log.h"
 
 static const unsigned long LOOK_EVERY_MS = 100;
 static const unsigned long AFTER_TOUCH_MS = 1000; // a tap jolts the clock too, and has its own light
-// Carried around in a bag it would never go dark: after a minute of moving, no more for a while.
-static const unsigned long STILL_MS = 10000, MOVING_MAX_MS = 60000, IGNORE_MS = 5 * 60000UL;
+// Any movement lights it up, except in a bag, where it would never go dark: after ten minutes of moving
+// without a tap, on battery. Then it looks once a minute, until it has been still for a while.
+static const unsigned long STILL_MS = 10000, MOVING_MAX_MS = 10 * 60000UL, IGNORE_MS = 60000;
 
 static unsigned long noticed = 0, lit = 0;
-static bool ignoring = false;
+static unsigned long noticedAt = 0;
+static bool ignoring = false, wasIgnoring = false;
 static unsigned long ignoringSince = 0, movingSince = 0, lastMovedAt = 0;
+
+unsigned long moveNoticedAt()
+{
+    return noticedAt;
+}
 
 static void moved()
 {
-    extern unsigned long lastInteraction;
     noticed++;
-    unsigned long now = millis();
+    unsigned long now = noticedAt = millis();
+    if (screen == SCR_GIFT) // no light in the box
+    {
+        giftMoved();
+        return;
+    }
     if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy())
         return;
-    if (!lastMovedAt || now - lastMovedAt > STILL_MS)
+    static unsigned long notedAt = 0;
+    if (!notedAt || now - notedAt >= 1000) // one a second: the log has room for so many
+    {
+        touchNote(NOTE_KNOCK);
+        notedAt = now;
+    }
+    if (!lastMovedAt || now - lastMovedAt > STILL_MS || (long)(lastInteraction - movingSince) > 0)
         movingSince = now;
     lastMovedAt = now;
-    if (now - movingSince > MOVING_MAX_MS)
+    if (now - movingSince > MOVING_MAX_MS && powerOnBattery())
     {
-        Serial.println("Moved: keeps moving, no light for five minutes");
+        Serial.println("Moved: keeps moving, no light for a minute");
         moveRelease();
         ignoring = true;
         ignoringSince = now;
@@ -42,10 +62,10 @@ static void moved()
 static const uint8_t EXPANDER_INT_PIN = 34; // (shared with proximity.cpp)
 static const unsigned long SETTLE_MS = 6000; // the filter starts from zero, so gravity looks like a movement
 // Registers (ST AN4650, 4.3).
-static const uint8_t CTRL1_XL = 0x10, CTRL3_C = 0x12, CTRL6_C = 0x15, CTRL8_XL = 0x17, WAKE_UP_SRC = 0x1B,
+static const uint8_t CTRL1_XL = 0x10, CTRL3_C = 0x12, CTRL6_C = 0x15, CTRL8_XL = 0x17, WAKE_UP_SRC = 0x1B, WHO_AM_I = 0x0F,
                      TAP_CFG = 0x58, WAKE_UP_THS = 0x5B, WAKE_UP_DUR = 0x5C, MD1_CFG = 0x5E;
 
-static bool watching = false, settled = false;
+static bool watching = false, settled = false, sensorFound = false;
 static unsigned long watchingSince = 0, lastLook = 0;
 static uint8_t threshold = 2; // of 2 g / 64: 62 mg
 static enum { NO_TEST, TEST_NEXT_NAP, TEST_NAPPED } napTest = NO_TEST;
@@ -55,6 +75,7 @@ static void watch()
     display.i2cLock();
     auto &s = display.lsm6ds3;
     uint8_t v = 0;
+    sensorFound = s.readRegister(&v, WHO_AM_I) == IMU_SUCCESS && v >= 0x69 && v <= 0x6C; // an LSM6DS3 of some kind
     s.writeRegister(MD1_CFG, 0);
     s.writeRegister(CTRL6_C, 0x10);  // low power
     s.writeRegister(CTRL1_XL, 0x10); // 13 looks a second, up to 2 g
@@ -100,6 +121,11 @@ bool moveWatching()
     return watching;
 }
 
+bool moveSettled()
+{
+    return watching && settled && sensorFound;
+}
+
 bool moveWakePending()
 {
     return watching && digitalRead(EXPANDER_INT_PIN) == LOW;
@@ -119,13 +145,14 @@ void moveBeforeNap()
 
 void moveTick()
 {
-    if (!setupDone || showActive() || thereminActive() || motionInUse())
+    if ((!setupDone && screen != SCR_GIFT) || showActive() || thereminActive() || motionInUse())
     {
         moveRelease();
         return;
     }
-    if (ignoring && millis() - ignoringSince < IGNORE_MS)
+    if (ignoring && millis() - ignoringSince < IGNORE_MS && (long)(lastInteraction - ignoringSince) <= 0)
         return;
+    wasIgnoring = wasIgnoring || ignoring;
     ignoring = false;
     if (!watching)
     {
@@ -151,7 +178,12 @@ void moveTick()
         Serial.printf("Moved: test nap over, %s by the sensor\n", src & 0x08 ? "ended" : "not ended"); // (wave.cpp may have cleared GPIO34 already)
     }
     if (!settled) // (what was latched meanwhile has been read away by the look that says so)
+    {
         settled = millis() - watchingSince > SETTLE_MS;
+        if (settled && wasIgnoring)
+            lastMovedAt = millis(); // still the same journey, if it moves now
+        wasIgnoring = wasIgnoring && !settled;
+    }
     else if (src & 0x08)
         moved();
 }
@@ -185,6 +217,10 @@ void moveRelease() {}
 bool moveWatching()
 {
     return false;
+}
+bool moveSettled()
+{
+    return true;
 }
 bool moveWakePending()
 {

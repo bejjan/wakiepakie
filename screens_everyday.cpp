@@ -131,7 +131,7 @@ DayPhase dayPhase(int m)
 
 bool nightColours(ScreenId s)
 {
-    if (s == SCR_TOO_EARLY)
+    if (s == SCR_TOO_EARLY || s == SCR_GIFT)
         return true;
     // Not while she's being woken, and never during first-time setup, the Wi-Fi pages it opens included.
     if (!setupDone || s == SCR_SHOW || isSetupScreen(s))
@@ -147,7 +147,7 @@ bool isNight(int m)
 ScreenId homeScreen()
 {
     if (!setupDone)
-        return SCR_SETUP_LANGUAGE; // first boot, or after a factory reset
+        return setupRehearsing() ? SCR_SETUP_LANGUAGE : SCR_GIFT; // first boot, or after a factory reset
     if (nightOverrideUntil && (long)(millis() - nightOverrideUntil) < 0)
         return SCR_CLOCK;
     nightOverrideUntil = 0;
@@ -189,6 +189,7 @@ void drawScreen(bool full)
 {
     if (drawsHeld)
         return;
+    TouchCatch keep; // taps while the panel is busy
     drawStartedAt = millis();
     clearTargets();
     display.clearDisplay();
@@ -226,7 +227,9 @@ void drawScreen(bool full)
     case SCR_SETUP_CLOCK:
     case SCR_SETUP_ALARM:
     case SCR_SETUP_WILD:
-    case SCR_SETUP_DONE: drawSetupPage(full); break;
+    case SCR_SETUP_DONE:
+    case SCR_GIFT:
+    case SCR_GIFT_AWAKE: drawSetupPage(full); break;
     case SCR_CHARACTER: drawCharacterPage(full); break;
     case SCR_ALARM_SETTINGS: drawAlarmSettings(full); break;
     case SCR_NIGHT_START:
@@ -341,13 +344,6 @@ bool alarmsCheckedNow()
     return nowMinuteOfDay() == alarmsLookedAt();
 }
 
-// A redraw that nobody asked for: a tap in the meantime (up to a second) is kept, not lost.
-static void redraw(bool full)
-{
-    TouchCatch keep;
-    drawScreen(full);
-}
-
 void screensTick()
 {
     thereminTick();
@@ -378,7 +374,7 @@ void screensTick()
 
     // Battery: redraw the clock only when the icon changes.
     if (batteryPoll() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
-        redraw(false);
+        drawScreen(false);
 
     if ((setupDone || setupRehearsing()) && alarmsCheck(m))
     {
@@ -389,20 +385,20 @@ void screensTick()
 
     weatherScreenTick();
     if (weatherTakeChange() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
-        redraw(clockWeather(dayPhase(m)) != shownWeather);
+        drawScreen(clockWeather(dayPhase(m)) != shownWeather);
 
     if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
     {
         tickleUntil = 0;
         if (screen == SCR_CLOCK)
-            redraw(false); // back to the everyday face
+            drawScreen(false); // back to the everyday face
     }
 
     if (wokenUntil && (long)(millis() - wokenUntil) >= 0)
     {
         wokenUntil = 0;
         if (screen == SCR_NIGHT)
-            redraw(false); // back to sleep
+            drawScreen(false); // back to sleep
     }
 
     unsigned long inScreen = millis() - enteredAt;
@@ -438,12 +434,12 @@ void screensTick()
             else
                 // A full refresh when dusk or dawn starts or ends (the whole sky changes),
                 // and an hourly clean-up of the ghosting unless someone is using the clock.
-                redraw((screen == SCR_CLOCK && (dayPhase(m) != shownClockPhase ||
+                drawScreen((screen == SCR_CLOCK && (dayPhase(m) != shownClockPhase ||
                                                     clockWeather(dayPhase(m)) != shownWeather)) ||
                            (newHour && millis() - lastInteraction > 20000));
         }
         else if (!showActive() && pxOnPanel() && nightColours(screen) != pxShownNight())
-            redraw(false); // night began or ended on another screen: its other colours, with a full refresh
+            drawScreen(false); // night began or ended on another screen: its other colours, with a full refresh
     }
 }
 

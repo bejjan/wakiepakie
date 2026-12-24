@@ -344,7 +344,8 @@ static void nextQuestion()
         return;
     }
     ask();
-    drawScreen(false); // without catching taps: those would be for the last one
+    drawScreen(false);
+    dropCaughtTaps(); // they were meant for the one before
     barAt = later(BAR_EVERY_MS);
 }
 
@@ -486,7 +487,6 @@ void mathsTick()
     if (moved)
     {
         moved = false;
-        TouchCatch keep;
         drawScreen(false);
     }
     else if (due(finishAt))
@@ -496,7 +496,6 @@ void mathsTick()
     else if (screen == SCR_MATHS_BLITZ && due(barAt) && !nextAt && r.left > -(long)BAR_EVERY_MS)
     {
         barAt = later(BAR_EVERY_MS);
-        TouchCatch keep;
         drawScreen(false);
     }
 }

@@ -18,7 +18,7 @@
 //   I              chip, memory and storage info
 //   E              switch language (Swedish / English)
 //   G n            go to screen n (see ScreenId in app.h); "G" alone: next screen
-//   W x y [ms]     pretend the screen was tapped at x,y (held for ms, for testing holds)
+//   W x y [ms [x y]]  pretend the screen was tapped at x,y (held for ms, for testing holds; dragged to x,y)
 //   F              edge calibration: nested frames to see how much the case hides
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
 //   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone shows it, "J reset" goes back to the built-in one
@@ -38,6 +38,9 @@
 //   Q shake        pretend the clock was shaken (shake to snooze)
 //   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa")
 //   Q swings       there: print how much the clock moves, or stop doing that
+//   Q gift         the page it shows wrapped as a present; erases nothing, and a restart ends it (gift.h)
+//   Q tap test     counts taps on battery in five ways; Q tap result, Q tap restart (tap_test.h, touch_restart.h)
+//   Q touches      the last touches, and the knocks without one (it works unplugged: read it afterwards)
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
 //   Q air log [start|stop|clear]  a row of the air every 15 minutes: print them, or see airlog.h
@@ -67,17 +70,23 @@
 #include "sun.h"
 #include "characters.h"
 #include "weather.h"
+#include "gift.h"
 #include "greetings.h"
 #include "power.h"
 #include "proximity.h"
 #include "timers.h"
 #include "touch_catch.h"
+#include "tap_test.h"
+#include "touch_log.h"
+#include "touch_restart.h"
 #include "moved.h"
 #include "shake.h"
 #include "autolight.h"
 #include "ripple.h"
+#include "scan.h"
 #include "wave.h"
 #include <Preferences.h>
+#include <mutex>
 
 Inkplate display(INKPLATE_1BIT);
 Preferences prefs;
@@ -168,28 +177,34 @@ void correctTouch(uint16_t rawX, uint16_t rawY, uint16_t *x, uint16_t *y)
 }
 
 // Time spent in each loop() step, for "Q sleep" (see timed()).
-static const int STEPS = 12;
+static const int STEPS = 16;
 static const char *stepNames[STEPS];
 static uint64_t stepUs[STEPS];
 
 static bool fingerDown = false;
+unsigned long touchedAt = 0; // the last tap that was handled
 static unsigned long simulatedUntil = 0; // serial "W x y ms" holds
+static struct { unsigned long from; uint16_t ms; int16_t x0, y0, x1, y1; } simulated; // and "W x y ms x y" drags
 
 // Taps that came while the panel was busy (touch_catch.h), oldest first.
 static const int CAUGHT_MAX = 16;
 static CaughtTap caught[CAUGHT_MAX];
 static int caughtCount = 0;
-static ScreenId caughtOn; // the screen they were meant for
+static std::mutex caughtLock; // both cores use the three above and below
+static ScreenId caughtOn;     // the screen they were meant for
 static bool caughtAny = false, caughtDown = false;
+static uint16_t fingerX, fingerY; // where the finger is, or was last (as the touch screen gave it)
 
 static void catchTap(uint16_t x, uint16_t y, bool clicked)
 {
+    std::lock_guard<std::mutex> hold(caughtLock);
     if (caughtCount < CAUGHT_MAX)
-        caught[caughtCount++] = {x, y, clicked};
+        caught[caughtCount++] = {x, y, clicked, millis()};
 }
 
 void dropCaughtTaps()
 {
+    std::lock_guard<std::mutex> hold(caughtLock);
     caughtCount = 0;
 }
 
@@ -200,6 +215,7 @@ bool tapsWaiting()
 
 static bool takeCaught(CaughtTap *tap)
 {
+    std::lock_guard<std::mutex> hold(caughtLock);
     if (caughtCount && caughtOn != screen)
         caughtCount = 0;
     if (!caughtCount)
@@ -216,6 +232,42 @@ static bool isQuick(const Target &t)
     return t.repeat || keyboardTypes(t.id) || editorTakes(t.id) || gameTakes(t.id);
 }
 
+// The controller holds its line low until its report has been read, and the driver only notices the
+// line going low. If that happens just as the clock falls asleep or wakes, when the pin's interrupt
+// doesn't work, the line stays low and later taps would go unseen too. So: low for a while without the
+// driver having noticed. (The WAKE button pulls the same line: then the report is empty.)
+static bool touchMissed(unsigned long &lowSince)
+{
+#if __has_include(<esp_sleep.h>)
+    if (digitalRead(TOUCHSCREEN_INT) != LOW)
+        lowSince = 0;
+    else if (!lowSince)
+        lowSince = millis() | 1;
+    else if (millis() - lowSince >= 15)
+    {
+        lowSince = 0;
+        touchNote(NOTE_LINE);
+        return true;
+    }
+#endif
+    return false;
+}
+
+// How many fingers are on the screen now; -1: nothing to report (once after a restart, or the WAKE button).
+static int readFingers(uint16_t *x, uint16_t *y)
+{
+    uint16_t xs[2], ys[2];
+    const int n = display.touchscreen.getData(xs, ys);
+    if (n && xs[0] == 599 && ys[0] == 0)
+    {
+        touchNote(NOTE_EMPTY);
+        return -1;
+    }
+    if (n)
+        *x = fingerX = xs[0], *y = fingerY = ys[0];
+    return n;
+}
+
 #if __has_include(<esp_sleep.h>)
 // The task only reads while catching is set; what it saw is handed over when it has let go
 // (catchIdle).
@@ -230,18 +282,17 @@ static void catchTask(void *)
     for (;;)
     {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        unsigned long lowSince = 0;
         while (catching)
         {
-            if (display.touchscreen.available())
+            uint16_t rawX, rawY;
+            const int n = display.touchscreen.available() || touchMissed(lowSince) ? readFingers(&rawX, &rawY) : -1;
+            if (n >= 0)
             {
-                uint16_t xs[2], ys[2];
-                display.i2cLock();
-                uint8_t n = display.touchscreen.getData(xs, ys);
-                display.i2cUnlock();
                 if (n && !caughtDown) // (a finger that was down already isn't a new tap)
                 {
                     uint16_t x, y;
-                    correctTouch(xs[0], ys[0], &x, &y);
+                    correctTouch(rawX, rawY, &x, &y);
                     bool quick = false;
                     for (int i = 0; i < catchQuickCount && !quick; i++)
                     {
@@ -250,7 +301,7 @@ static void catchTask(void *)
                     }
                     if (quick)
                         audioPlay(CLICK_SOUND, 1, false);
-                    catchTap(xs[0], ys[0], quick);
+                    catchTap(rawX, rawY, quick);
                 }
                 caughtAny = true;
                 caughtDown = n > 0;
@@ -261,25 +312,49 @@ static void catchTask(void *)
     }
 }
 
+// The page has changed. A tap counts for the new one if it came when that could be seen, and wasn't the
+// second half of a double tap.
+static void dropEarlyTaps()
+{
+    static const unsigned long SEEN_MS = 250, TWICE_MS = 500;
+    std::lock_guard<std::mutex> hold(caughtLock);
+    const unsigned long now = millis();
+    int kept = 0;
+    for (int i = 0; i < caughtCount; i++)
+    {
+        if (now - caught[i].at <= SEEN_MS && caught[i].at - touchedAt >= TWICE_MS)
+            caught[kept++] = caught[i];
+        else
+            touchNote(NOTE_TOO_SOON, caught[i].x, caught[i].y);
+    }
+    caughtCount = kept;
+}
+
+static int catchers = 0;   // one can be within another
+static ScreenId drawnLast; // the page on the panel
+
 TouchCatch::TouchCatch()
 {
+    if (catchers++)
+        return;
     if (!catchTaskHandle)
     {
-        catchIdle = xSemaphoreCreateBinary();
+        if (!catchIdle)
+            catchIdle = xSemaphoreCreateBinary();
         xTaskCreatePinnedToCore(catchTask, "touch", 3072, nullptr, 1, &catchTaskHandle, 0);
     }
-    if (catching || powerTouchOff() || !catchTaskHandle)
+    if (powerTouchOff() || !catchTaskHandle)
         return;
     if (!caughtAny)
         caughtDown = fingerDown;
     if (caughtOn != screen)
-        caughtCount = 0;
+        dropCaughtTaps();
     caughtOn = screen;
     // A copy: the redraw starts the list over.
     int count;
     const Target *list = targetList(&count);
     catchQuickCount = 0;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < count && drawnLast == screen; i++)
         if (isQuick(list[i]))
             catchQuick[catchQuickCount++] = list[i];
     catching = true;
@@ -288,10 +363,13 @@ TouchCatch::TouchCatch()
 
 TouchCatch::~TouchCatch()
 {
-    if (!catching)
+    if (--catchers || !catching)
         return;
     catching = false;
     xSemaphoreTake(catchIdle, portMAX_DELAY);
+    if (drawnLast != screen || caughtOn != screen)
+        dropEarlyTaps();
+    caughtOn = drawnLast = screen;
 }
 #else
 TouchCatch::TouchCatch() {}
@@ -309,34 +387,13 @@ static void fakeTapsTick()
     for (; fakeTaps && (long)(millis() - fakeAt) >= 0; fakeTaps--, fakeAt += fakeEvery)
     {
         if (caughtOn != screen)
-            caughtCount = 0;
+            dropCaughtTaps();
         caughtOn = screen;
         catchTap(fakeX, fakeY, false);
     }
 }
 
 static bool tapClicked = false; // the tap from pollTouchRaw() has had its click
-
-// The controller holds its line low until its report has been read, and the driver only notices the
-// line going low. If that happens just as the clock falls asleep or wakes, when the pin's interrupt
-// doesn't work, the line stays low and later taps would go unseen too. So: low for a while without the
-// driver having noticed. (The WAKE button pulls the same line: then the report is empty.)
-static bool touchMissed()
-{
-#if __has_include(<esp_sleep.h>)
-    static unsigned long lowSince = 0;
-    if (digitalRead(TOUCHSCREEN_INT) != LOW)
-        lowSince = 0;
-    else if (!lowSince)
-        lowSince = millis() | 1;
-    else if (millis() - lowSince >= 15)
-    {
-        lowSince = 0;
-        return true;
-    }
-#endif
-    return false;
-}
 
 static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
 {
@@ -359,21 +416,20 @@ static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
         return TOUCH_UP;
     if (powerTouchOff())
         return TOUCH_NONE;
-    uint16_t xs[2], ys[2];
-    bool woke = powerTakeTouchWake(), seen = display.touchscreen.available();
-    if (!seen && !woke && !touchMissed())
+    static unsigned long lowSince = 0;
+    const bool woke = powerTakeTouchWake(), seen = display.touchscreen.available();
+    if (woke)
+        touchNote(NOTE_WOKE);
+    if (!seen && !woke && !touchMissed(lowSince))
         return TOUCH_NONE;
-    uint8_t n = display.touchscreen.getData(xs, ys);
-    bool empty = n && xs[0] == 599 && ys[0] == 0;
+    const int n = readFingers(x, y);
     if (!seen)
         Serial.printf("[%lu] Touch report %s: %s\n", millis(), woke ? "woke the clock" : "had been missed",
-                      empty ? "empty" : n ? "a finger" : "no finger");
-    if (empty)
-        return TOUCH_NONE; // what the controller says when it has nothing to report (once after a restart)
+                      n < 0 ? "empty" : n ? "a finger" : "no finger");
+    if (n < 0)
+        return TOUCH_NONE;
     if (n > 0)
     {
-        *x = xs[0];
-        *y = ys[0];
         TouchEvent e = fingerDown ? TOUCH_MOVE : TOUCH_DOWN;
         fingerDown = true;
         return e;
@@ -388,6 +444,18 @@ bool touchIsDown()
     if (simulatedUntil && (long)(millis() - simulatedUntil) >= 0)
         simulatedUntil = 0;
     return fingerDown || simulatedUntil;
+}
+
+void fingerAt(uint16_t *x, uint16_t *y)
+{
+    if (!simulated.ms)
+    {
+        correctTouch(fingerX, fingerY, x, y);
+        return;
+    }
+    const float t = min(1.0f, (float)(millis() - simulated.from) / simulated.ms);
+    *x = simulated.x0 + (simulated.x1 - simulated.x0) * t;
+    *y = simulated.y0 + (simulated.y1 - simulated.y0) * t;
 }
 
 bool pollTapRaw(uint16_t *x, uint16_t *y)
@@ -594,16 +662,20 @@ void setCity(uint8_t index)
 // T10: forget everything (alarm, settings, Wi-Fi, streak, update state) and
 // start over with first-time setup. The touch calibration stays: it belongs to
 // this screen, not to the person using it.
-void factoryReset()
+void factoryReset(bool gift)
 {
     audioStop();
     TouchCurve x = touchX, y = touchY;
-    static const char *const NAMESPACES[] = {"wakiewifi", "wakieota", "wakiestreak", "wakiedays", "wakieair", "wakiesongs",
-                                             "wakiegames"};
-    for (const char *ns : NAMESPACES)
+    static const struct
+    {
+        const char *name;
+        bool keep; // in a gift
+    } NAMESPACES[] = {{"wakiewifi", true}, {"wakiedays", true}, {"wakieair", true}, {"wakieota", false},
+                      {"wakiestreak", false}, {"wakiesongs", false}, {"wakiegames", false}, {"wakietaps", false}};
+    for (const auto &ns : NAMESPACES)
     {
         Preferences p;
-        if (p.begin(ns, false))
+        if (!(gift && ns.keep) && p.begin(ns.name, false))
         {
             p.clear();
             p.end();
@@ -612,8 +684,10 @@ void factoryReset()
     prefs.clear();
     prefs.putBytes("touchx", &x, sizeof(x));
     prefs.putBytes("touchy", &y, sizeof(y));
+    if (gift)
+        prefs.putUChar("lang", language);
     prefs.end();
-    Serial.println("Factory reset: restarting into setup");
+    Serial.println(gift ? "Gift: wrapped, restarting" : "Factory reset: restarting into setup");
     Serial.flush();
     delay(100);
     ESP.restart();
@@ -722,8 +796,8 @@ void touchLight()
 // hand has gone (wave.cpp).
 void touchLightFor(unsigned long ms, unsigned long fadeMs)
 {
-    if (showActive())
-        return; // the sunrise light is in charge
+    if (showActive() || screen == SCR_GIFT)
+        return; // the sunrise light is in charge, or it's in its box
     bool dark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
     int target = dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY;
     touchLightFading = false;
@@ -747,11 +821,27 @@ void touchLightFor(unsigned long ms, unsigned long fadeMs)
     }
 }
 
+// A game keeps it on for as long as it's open: five minutes without a tap (screensTick()). (Shaking keeps
+// "Klä på" open for longer, but in a bag that mustn't keep the light on.)
+static bool lightHeld()
+{
+    return touchIsDown() || (gameScreen(screen) && millis() - touchedAt < 5 * 60000UL);
+}
+
 static void touchLightTick()
 {
     // First-time setup: the light stays on the whole way through (the phone
     // pages included), at day brightness; after "NU KÖR VI!" the usual 15 s.
     static bool setupLight = false;
+    if (screen == SCR_GIFT) // in its box: dark
+    {
+        if (setupLight || touchLightLevel)
+            display.frontlight.setState(false);
+        setupLight = touchLightFading = false;
+        touchLightUntil = 0;
+        touchLightLevel = 0;
+        return;
+    }
     if (!setupDone && !showActive())
     {
         if (!setupLight)
@@ -818,9 +908,13 @@ static void touchLightTick()
         else
             display.frontlight.setState(false);
     }
-    // Keep it on while a finger rests on the screen.
-    if (touchLightUntil && touchIsDown())
-        touchLightUntil = millis() + TOUCH_LIGHT_MS;
+    if (lightHeld())
+    {
+        if (touchLightUntil)
+            touchLightUntil = millis() + TOUCH_LIGHT_MS;
+        else
+            touchLight(); // back in a game after an alarm
+    }
 }
 
 // ---- Input -------------------------------------------------------------------
@@ -840,7 +934,6 @@ int16_t tapX, tapY;
 static uint8_t heldId = T_NONE;
 static bool heldRepeats = false;
 static int heldSteps = 0; // how many times it has repeated
-unsigned long touchedAt = 0;
 static unsigned long lastRepeat = 0;
 static bool longPressDone = false;
 
@@ -893,11 +986,13 @@ void handleTap(uint16_t x, uint16_t y)
         return;
     if (!found)
     {
+        touchNote(NOTE_NOWHERE, x, y);
         Serial.printf("Miss at X=%d Y=%d\n", x, y);
         audioPlay(MISS_SOUND, 1, false);
         return;
     }
     Target t = *found; // the list is rebuilt by the next draw
+    TouchCatch keep;   // for all of what follows
 
     if (!tapClicked && t.id != T_SONG_GRID) // (there it's the note that sounds)
         audioPlay(CLICK_SOUND, 1, false);
@@ -910,13 +1005,7 @@ void handleTap(uint16_t x, uint16_t y)
         heldId = t.id;
         heldRepeats = t.repeat;
         lastRepeat = millis();
-        if (pxStays(t.id))
-        {
-            TouchCatch keep;
-            pxTap(t.id, quick);
-        }
-        else
-            pxTap(t.id);
+        pxTap(t.id, quick);
         return;
     }
     // The clock face: its buttons have a pressed look of their own, too, and Kompis answers with a laugh.
@@ -940,10 +1029,15 @@ void handleTouch()
         uint16_t x, y;
         correctTouch(rx, ry, &x, &y);
         Serial.printf("[%lu] Touch X=%d Y=%d (raw %d,%d)\n", millis(), x, y, rx, ry);
+        touchNote(NOTE_DOWN, x, y);
+        simulated.ms = 0;
         handleTap(x, y);
     }
+    else if (e == TOUCH_UP)
+        touchNote(NOTE_UP);
 
-    bool down = touchIsDown();
+    // Lifted while the tap was being drawn: known already, though pollTouchRaw() hasn't said so yet.
+    const bool down = touchIsDown() && !(caughtAny && !caughtDown);
     pxTick(down);
     if (!down)
     {
@@ -973,6 +1067,17 @@ void handleTouch()
 // ---- Serial ------------------------------------------------------------------
 
 static const char *busyWith(); // what keeps the clock from sleeping, below
+
+static bool readNumbers(const char *s, float *out, int count)
+{
+    for (char *end; count; count--, s = end)
+    {
+        *out++ = strtof(s, &end);
+        if (end == s)
+            return false;
+    }
+    return true;
+}
 
 void handleSerial()
 {
@@ -1068,10 +1173,15 @@ void handleSerial()
         else if (cmd == 'W')
         {
             int ms = 0;
-            if (sscanf(arg, "%d %d %d", &h, &m, &ms) >= 2)
+            int toX, toY;
+            const int given = sscanf(arg, "%d %d %d %d %d", &h, &m, &ms, &toX, &toY);
+            if (given >= 2)
             {
                 if (ms > 0)
                     simulatedUntil = millis() + ms;
+                if (given < 5)
+                    toX = h, toY = m;
+                simulated = {millis(), (uint16_t)max(ms, 0), (int16_t)h, (int16_t)m, (int16_t)toX, (int16_t)toY};
                 handleTap(h, m);
             }
         }
@@ -1082,6 +1192,7 @@ void handleSerial()
         else if (cmd == 'J')
         {
             TouchCurve x, y;
+            float n[6];
             if (!*arg)
                 printTouchCorrection();
             else if (strcasecmp(arg, "reset") == 0)
@@ -1091,8 +1202,12 @@ void handleSerial()
                 loadTouchCorrection();
                 printTouchCorrection();
             }
-            else if (sscanf(arg, "%f %f %f %f %f %f", &x.c[0], &x.c[1], &x.c[2], &y.c[0], &y.c[1], &y.c[2]) == 6)
+            else if (readNumbers(arg, n, 6))
+            {
+                for (int i = 0; i < 3; i++)
+                    x.c[i] = n[i], y.c[i] = n[i + 3];
                 setTouchCorrection(x, y);
+            }
         }
         else if (cmd == 'G' && everyday)
         {
@@ -1117,10 +1232,10 @@ void handleSerial()
         }
         else if (cmd == 'Y')
         {
-            float la, lo;
-            if (sscanf(arg, "%f %f", &la, &lo) == 2 && la > -66 && la < 90 && lo > -180 && lo < 180)
+            float at[2];
+            if (readNumbers(arg, at, 2) && at[0] > -66 && at[0] < 90 && at[1] > -180 && at[1] < 180)
             {
-                sunLatitude = la, sunLongitude = lo; // debug only: not saved, the city comes back at boot
+                sunLatitude = at[0], sunLongitude = at[1]; // debug only: not saved, the city comes back at boot
                 redraw = everyday;
             }
             display.rtc.getRtcData();
@@ -1218,6 +1333,28 @@ void handleSerial()
             char preset[8] = "";
             sscanf(arg + 4, "%d %7s", &n, preset);
             proxStream(n * 1000UL, preset);
+            continue;
+        }
+        else if (cmd == 'Q' && everyday && strncasecmp(arg, "gift", 4) == 0)
+            giftPreview();
+        else if (cmd == 'Q' && strncasecmp(arg, "tap test", 8) == 0)
+        {
+            runTest(runTapTest);
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "tap result", 10) == 0)
+        {
+            tapTestPrint();
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "tap restart", 11) == 0)
+        {
+            touchRestart();
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "touches", 7) == 0)
+        {
+            touchLogPrint();
             continue;
         }
         else if (cmd == 'Q' && strncasecmp(arg, "sleep", 5) == 0)
@@ -1441,11 +1578,11 @@ static void timed(const char *what, void (*step)())
 // show or Wi-Fi. Other screens stay awake; they go home after two idle minutes.
 static const char *busyWith() // nullptr: nothing
 {
-    if (!setupDone || (screen != SCR_CLOCK && screen != SCR_NIGHT))
+    if (screen != SCR_GIFT && (!setupDone || (screen != SCR_CLOCK && screen != SCR_NIGHT)))
         return "a screen that isn't the clock";
     if (showActive() || audioBusy())
         return "a show or sound";
-    if (touchIsDown() || millis() - lastInteraction < 5000)
+    if (touchIsDown() || tapsWaiting() || touchRestartDue() || millis() - lastInteraction < 5000)
         return "touch";
     if (touchLightUntil || touchLightFading || touchLightLevel > 0)
         return "the front light";
@@ -1463,10 +1600,19 @@ void loop()
     timed("ota", otaTick);
     timed("weather", weatherTick);
     timed("battery", batteryDrainTick);
-    timed("air log", airLogTick);
+    if (screen != SCR_GIFT || airLogReading()) // (one that has begun is finished)
+        timed("air log", airLogTick);
     timed("wave", waveTick);
     timed("moved", moveTick);
+    timed("gift", giftTick);
+    timed("restart", touchRestartTick);
     timed("autolight", autoLightTick);
     timed("light", touchLightTick);
-    powerSleepIfIdle(!busyWith());
+    const bool idle = !busyWith();
+    if (screen == SCR_GIFT)
+        giftSleep(idle);
+    else
+        powerSleepIfIdle(idle);
+    if (!idle)
+        delay(1); // the processor rests that long: nothing above needs looking at more often
 }

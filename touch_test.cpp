@@ -13,6 +13,7 @@
 
 #include "app.h"
 #include "pixel.h"
+#include "scan.h"
 
 static const int16_t COLS[] = {44, 300, 556};
 static const int16_t ROWS[] = {44, 200, 380, 556};

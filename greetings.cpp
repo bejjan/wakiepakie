@@ -3,6 +3,7 @@
 #include "app.h"
 #include "screens.h"
 #include "characters.h"
+#include "scan.h"
 
 #include <Preferences.h>
 #include <string.h>

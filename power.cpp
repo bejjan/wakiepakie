@@ -7,6 +7,7 @@
 #include "proximity.h"
 #include "screens.h"
 #include "timers.h"
+#include "touch_restart.h"
 
 #if __has_include(<esp_sleep.h>)
 #include <esp_sleep.h>
@@ -78,15 +79,14 @@ static void loadTotals()
     p.end();
 }
 
-static void setTouch(bool on)
+void powerTouch(bool on)
 {
     if (on == !touchOff)
         return;
     touchOff = !on;
     if (on)
     {
-        if (!display.touchscreen.init(true))
-            Serial.println("Sleep test: touch controller didn't start again");
+        touchRestart();
     }
     else
     {
@@ -108,7 +108,7 @@ static void testTick()
     phase = (phase + 1) % TEST_PHASES;
     phaseStartedAt = millis();
     Serial.printf("Sleep test: %s\n", TEST_NAMES[phase]);
-    setTouch(phase != TEST_AWAKE_NO_TOUCH);
+    powerTouch(phase != TEST_AWAKE_NO_TOUCH);
 }
 
 // Back on USB: touch on again, totals saved.
@@ -119,7 +119,7 @@ static void testPause()
     saveTotals();
     phaseStartedAt = 0;
     phase = TEST_AWAKE;
-    setTouch(true);
+    powerTouch(true);
 }
 
 static void testSample()
@@ -171,56 +171,23 @@ static bool allowed()
 
 static uint32_t waveWakes = 0;
 
-void powerSleepIfIdle(bool idle)
+// Nothing has come in that must be looked at first.
+static bool mayNap()
 {
-    // On battery, or forced on USB ("Q sleep always") to try the test out.
-    bool battery = onBattery() || mode == SLEEP_ALWAYS;
-    if (testing && (!battery || showActive())) // (its touch-off phase would leave no way to stop the show)
-        testPause();
-    if (!idle || !allowed())
-    {
-        wokeAt = 0; // busy: not a short wake between naps
-        return;
-    }
-    if (testing && battery)
-    {
-        // The test keeps the clock awake and reads the gauge once a second.
-        testTick();
-        if (millis() - lastTestSample >= 1000)
-        {
-            lastTestSample = millis();
-            testSample();
-        }
-        wokeAt = 0;
-        return;
-    }
     if (awakeUntil && (long)(millis() - awakeUntil) < 0)
-        return;
+        return false;
     awakeUntil = 0;
     // A touch report waiting to be read: read it first.
     // (Not with the touch controller off: the line may then sit low.)
     if (!touchOff && (display.touchscreen.available() || digitalRead(TOUCHSCREEN_INT) == LOW))
-        return;
+        return false;
     // The wave watch (wave.cpp) or the movement watch (moved.cpp) went off since it last
     // looked: let it look first.
-    if (proxWakePending() || moveWakePending())
-        return;
+    return !proxWakePending() && !moveWakePending();
+}
 
-    // Nap until the next minute: that's when the clock face changes and the
-    // alarm can start. (The sleep timer runs on a calibrated RC clock, good to
-    // a fraction of a second over a minute; waking early just naps again.)
-    moveBeforeNap();
-    display.rtc.getRtcData();
-    uint32_t napMs = (60 - min((int)display.rtc.getSecond(), 59)) * 1000UL + NAP_PAST_MINUTE_MS;
-    // In this order: if a new minute has begun since the alarms were looked at, a nap would skip
-    // all of it, and an alarm in it.
-    if (!alarmsCheckedNow())
-        return;
-    // And for the end of the timer.
-    uint32_t timerLeft = timerMsLeft();
-    if (timerLeft < 50)
-        return;
-    napMs = min(napMs, timerLeft);
+static void nap(uint32_t napMs)
+{
     Serial.flush();
     esp_sleep_enable_timer_wakeup((uint64_t)napMs * 1000);
     bool watch = proxWatching() || moveWatching();
@@ -270,6 +237,54 @@ void powerSleepIfIdle(bool idle)
     }
 }
 
+void powerSleepIfIdle(bool idle)
+{
+    // On battery, or forced on USB ("Q sleep always") to try the test out.
+    bool battery = onBattery() || mode == SLEEP_ALWAYS;
+    if (testing && (!battery || showActive())) // (its touch-off phase would leave no way to stop the show)
+        testPause();
+    if (!idle || !allowed())
+    {
+        wokeAt = 0; // busy: not a short wake between naps
+        return;
+    }
+    if (testing && battery)
+    {
+        // The test keeps the clock awake and reads the gauge once a second.
+        testTick();
+        if (millis() - lastTestSample >= 1000)
+        {
+            lastTestSample = millis();
+            testSample();
+        }
+        wokeAt = 0;
+        return;
+    }
+    if (!mayNap())
+        return;
+
+    // Nap until the next minute: that's when the clock face changes and the
+    // alarm can start. (The sleep timer runs on a calibrated RC clock, good to
+    // a fraction of a second over a minute; waking early just naps again.)
+    moveBeforeNap();
+    display.rtc.getRtcData();
+    uint32_t napMs = (60 - min((int)display.rtc.getSecond(), 59)) * 1000UL + NAP_PAST_MINUTE_MS;
+    // In this order: if a new minute has begun since the alarms were looked at, a nap would skip
+    // all of it, and an alarm in it.
+    if (!alarmsCheckedNow())
+        return;
+    // And for the end of the timer.
+    uint32_t timerLeft = timerMsLeft();
+    if (timerLeft < 50)
+        return;
+    nap(min(napMs, timerLeft));
+}
+
+void powerNap(uint32_t ms)
+{
+    if (mode != SLEEP_NEVER && mayNap())
+        nap(ms);
+}
 bool powerTouchOff()
 {
     return touchOff;
@@ -349,10 +364,16 @@ bool powerTakeTouchWake()
 void powerSetMode(SleepMode) {}
 void powerTest(bool, bool) {}
 
+static bool touchOff = false;
 bool powerTouchOff()
 {
-    return false;
+    return touchOff;
 }
+void powerTouch(bool on)
+{
+    touchOff = !on;
+}
+void powerNap(uint32_t) {}
 void powerStayAwake() {}
 void powerPrint()
 {

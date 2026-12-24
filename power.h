@@ -22,8 +22,11 @@ void powerSleepIfIdle(bool idle);
 // True once after a wake caused by GPIO36: the touch that woke the clock came
 // in while asleep, so the touch driver's interrupt flag missed it.
 bool powerTakeTouchWake();
-// The touch controller is powered off (only during "Q sleep test").
+// Naps for ms at most, or until a touch or movement (with the touch controller off: only movement).
+void powerNap(uint32_t ms);
+// The touch controller is powered off (in the box, gift.h, and during "Q sleep test").
 bool powerTouchOff();
+void powerTouch(bool on);
 // No naps for 30 s (serial input arrived).
 void powerStayAwake();
 void powerSetMode(SleepMode mode);

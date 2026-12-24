@@ -23,7 +23,6 @@ bool proxWakePending(); // GPIO34 is low: the watch went off
 // The ambient light: the clear channel at 64x gain, 0 to 37888 (dark to
 // ordinary indoor light; brighter saturates); -1 without the sensor.
 int lightRead();
-void lightStop();
 
 // ---- Exclusive: the theremin and the developer stream ----
 // Takes the sensor over at a sensitivity preset ("normal", "wide", "high" or

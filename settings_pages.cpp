@@ -422,11 +422,12 @@ void pageClock(const ClockPage &p)
 
 // ---- T10: reset --------------------------------------------------------------------------------
 
-void pageReset(float held)
+void pageReset(float held, bool gift)
 {
-    pxHeader(tr(S_TECH_RESET), T_BACK);
+    pxHeader(tr(gift ? S_GIFT_TITLE : S_TECH_RESET), T_BACK);
     const char *const WHAT[] = {tr(S_RESET_WHAT_1), tr(S_RESET_WHAT_2), tr(S_RESET_LIKE_NEW)};
-    card(40, 74, -1, tr(S_RESET_WARNING_TITLE), WHAT, 3);
+    const char *const GIFT[] = {tr(S_GIFT_WHAT_1), tr(S_GIFT_WHAT_2), tr(S_GIFT_WHAT_3)};
+    card(40, 74, -1, tr(gift ? S_GIFT_LIKE_NEW : S_RESET_WARNING_TITLE), gift ? GIFT : WHAT, 3);
     PxFace f = pxButton(10, 117, 180, 40, PX_DARK, T_RESET_HOLD, true);
     pxText(PX_LABEL, tr(S_RESET_HOLD), 100, 133 + f.d, f.ink, PX_CENTER);
     pxBar(20, 138 + f.d, 160, 11, held, f.ink);

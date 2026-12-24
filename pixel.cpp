@@ -315,15 +315,16 @@ static const Numeral *numeral(uint16_t code)
 // The digits' own figures are in the light grays; darker ones are outline and extrusion.
 static const uint8_t SOLID = 4;
 
-static void drawCells(const uint8_t *cells, int w, int h, int x, int y)
+static void drawGrays(const uint8_t *runs, int w, int h, int x, int y)
 {
-    for (int j = 0, i = 0; j < h; j++)
-        for (int k = 0; k < w; k++, i++)
-        {
-            uint8_t v = i & 1 ? cells[i / 2] & 0x0F : cells[i / 2] >> 4;
-            if (v < 8 && (!pxPlain || v >= SOLID))
-                put(x + k, y + j, pxPlain ? pxInk() : v);
-        }
+    for (int i = 0, end; i < w * h; i = end, runs++)
+    {
+        const uint8_t v = *runs >> 4;
+        end = i + (*runs & 15) + 1;
+        if (v < 8 && (!pxPlain || v >= SOLID))
+            for (int k = i; k < end; k++)
+                put(x + k % w, y + k / w, pxPlain ? pxInk() : v);
+    }
 }
 
 void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
@@ -370,12 +371,17 @@ int pxSpriteTop(PxSprite s)
 
 static void drawStanding(const GrayPicture &g, float cx, int bottom)
 {
-    drawCells(g.cells, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);
+    drawGrays(g.runs, g.w, g.h, fl(cx - g.w / 2.0f + 0.5f), bottom - g.h);
 }
 
 void pxWear(PxWear w, float cx, int bottom)
 {
     drawStanding(GARMENTS[w], cx, bottom);
+}
+
+void pxName(PxName n, int x, int y)
+{
+    drawGrays(TITLES[n].runs, TITLES[n].w, TITLES[n].h, x, y);
 }
 
 void pxThing(PxThing t, float cx, int bottom)
@@ -393,7 +399,7 @@ void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1)
 
 static void drawNumeral(const Numeral &n, int x, int y)
 {
-    drawCells(n.cells, n.w, n.h, x + n.x, y - NUMERAL_MARGIN + n.y + pxPlain);
+    drawGrays(n.runs, n.w, n.h, x + n.x, y - NUMERAL_MARGIN + n.y + pxPlain);
 }
 
 // Where the first digit goes for what's drawn to be centred on cx: with outlines and extrusion,
@@ -503,8 +509,8 @@ struct Tone
 {
     uint8_t face, light, shade, ink, lip, outline;
 };
-static const Tone TONES[3][2] = {{{6, 7, 4, 0, 2, 0}, {2, 4, 1, 7, 0, 5}},  // light: day, night
-                                 {{2, 4, 1, 7, 0, 0}, {1, 3, 0, 7, 0, 5}},  // dark
+static const Tone TONES[3][2] = {{{6, 7, 4, 0, 2, 0}, {1, 1, 0, 7, 0, 7}},  // light: day, night
+                                 {{2, 4, 1, 7, 0, 0}, {0, 0, 0, 7, 0, 7}},  // dark
                                  {{2, 4, 1, 7, 0, 0}, {6, 7, 4, 0, 2, 0}}}; // chosen: dark by day, the light day plate at night
 
 // Pure black and white: buttons are outlined, with a thick lower edge; what's on, and actions, are filled.
@@ -685,7 +691,7 @@ void pxTabs(int selected)
     static const struct { PxIcon icon; Str label; } TABS[] = {
         {IC_BELL, S_TABS_ALARM}, {IC_STOPWATCH, S_TABS_STOPWATCH}, {IC_TIMER, S_TABS_TIMER}};
     const uint8_t ink = pxPlain ? pxInk() : 7, paper = 7 - ink; // plain by day: a white bar with a black piece
-    pxBox(X, Y, W, H, pxPlain ? ink : pxNight ? 5 : 0, 4);
+    pxBox(X, Y, W, H, pxPlain ? ink : pxNight ? 7 : 0, 4);
     if (pxPlain)
         pxBox(X + 1, Y + 1, W - 2, H - 2, paper, 3);
     else if (pxNight)

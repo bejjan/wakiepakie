@@ -6,6 +6,7 @@
 #include "screens.h"
 #include "games.h"
 #include "greetings.h"
+#include "light.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "show_pages.h"
@@ -51,15 +52,7 @@ const Alarm *nextAlarm(int *until)
     return i < 0 ? nullptr : &alarms[i];
 }
 
-static DayPhase shownClockPhase = PHASE_DAY; // the phase the clock face was last drawn for
-static unsigned long tickleUntil = 0;         // Kompis laughs for a moment after a tap
-static WeatherMood shownWeather = WEATHER_NONE; // the weather sky the clock was last drawn with
-
-// Kompis follows the weather in the daytime only (Update 40): dusk, dawn and night win.
-static WeatherMood clockWeather(DayPhase phase)
-{
-    return phase == PHASE_DAY ? weatherMood() : WEATHER_NONE;
-}
+static unsigned long tickleUntil = 0; // Kompis laughs for a moment after a tap
 
 // m within [from, to) on a 24-hour circle.
 static bool inSpan(int m, int from, int to)
@@ -154,20 +147,28 @@ ScreenId homeScreen()
     return isNight(nowMinuteOfDay()) ? SCR_NIGHT : SCR_CLOCK;
 }
 
-// A tap on the sleeping face at night: awake for as long as the tap's light is on.
-static unsigned long wokenUntil = 0;
+// The sleeping face at night is awake for as long as the light stays up, if it was a tap on it,
+// a hand or the clock being moved that lit it.
+static bool faceWoken = false;
 
 bool nightAwake()
 {
-    return waveAwake() || (wokenUntil && (long)(millis() - wokenUntil) < 0);
+    return faceWoken && lightIsUp();
 }
 
-// Awake as after a tap, for the clock being moved (moved.cpp).
 void nightFaceWake()
 {
-    bool was = nightAwake();
-    wokenUntil = millis() + TOUCH_LIGHT_MS;
-    if (screen == SCR_NIGHT && !was)
+    faceWoken = true; // nightFaceTick() draws it
+}
+
+static void nightFaceTick()
+{
+    static bool shown = false;
+    faceWoken = nightAwake();
+    if (faceWoken == shown)
+        return;
+    shown = faceWoken;
+    if (screen == SCR_NIGHT)
         drawScreen(false);
 }
 
@@ -365,6 +366,11 @@ void screensTick()
     setupTick();
     timersTick();
 
+    // The light first: a redraw takes half a second, and would stop it halfway.
+    if (lightChanging() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
+        return;
+    nightFaceTick();
+
     static unsigned long lastPoll = 0;
     if (millis() - lastPoll < 500)
         return;
@@ -385,20 +391,13 @@ void screensTick()
 
     weatherScreenTick();
     if (weatherTakeChange() && (screen == SCR_CLOCK || screen == SCR_NIGHT))
-        drawScreen(clockWeather(dayPhase(m)) != shownWeather);
+        drawScreen(false);
 
     if (tickleUntil && (long)(millis() - tickleUntil) >= 0)
     {
         tickleUntil = 0;
         if (screen == SCR_CLOCK)
             drawScreen(false); // back to the everyday face
-    }
-
-    if (wokenUntil && (long)(millis() - wokenUntil) >= 0)
-    {
-        wokenUntil = 0;
-        if (screen == SCR_NIGHT)
-            drawScreen(false); // back to sleep
     }
 
     unsigned long inScreen = millis() - enteredAt;
@@ -424,7 +423,6 @@ void screensTick()
             if (otaAtNight && !alarmSoon)
                 otaRequest(true);
         }
-        bool newHour = lastMinute >= 0 && m / 60 != lastMinute / 60;
         lastMinute = m;
         if (screen == SCR_CLOCK || screen == SCR_NIGHT)
         {
@@ -432,11 +430,7 @@ void screensTick()
             if (home != screen)
                 goTo(home, true);
             else
-                // A full refresh when dusk or dawn starts or ends (the whole sky changes),
-                // and an hourly clean-up of the ghosting unless someone is using the clock.
-                drawScreen((screen == SCR_CLOCK && (dayPhase(m) != shownClockPhase ||
-                                                    clockWeather(dayPhase(m)) != shownWeather)) ||
-                           (newHour && millis() - lastInteraction > 20000));
+                drawScreen(false); // (kompis2.cpp knows when it takes a full refresh)
         }
         else if (!showActive() && pxOnPanel() && nightColours(screen) != pxShownNight())
             drawScreen(false); // night began or ended on another screen: its other colours, with a full refresh
@@ -464,8 +458,6 @@ bool nextAlarmText(char *out, size_t size)
 
 void drawClock(bool full)
 {
-    shownClockPhase = dayPhase(nowMinuteOfDay());
-    shownWeather = clockWeather(shownClockPhase);
     kompis2Draw(full, false, tickleUntil && (long)(millis() - tickleUntil) < 0);
 }
 
@@ -734,10 +726,7 @@ void everydayTarget(uint8_t id)
         else if (id == T_WEATHER_CARD)
             openWeather();
         else if (id == T_KOMPIS_AVATAR)
-        {
-            wokenUntil = millis() + TOUCH_LIGHT_MS;
-            drawScreen(false);
-        }
+            nightFaceWake();
         else
             goTo(SCR_TOO_EARLY); // anywhere else: it's too early (the touch light comes on by itself)
         break;

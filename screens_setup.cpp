@@ -6,6 +6,7 @@
 // previous step. Drawn by setup_pages.cpp and settings_pages.cpp, always by day.
 
 #include "gift.h"
+#include "light.h"
 #include "pixel_panel.h"
 #include "screens.h"
 #include "setup_pages.h"

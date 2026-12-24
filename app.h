@@ -273,7 +273,6 @@ enum TargetId : uint8_t
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
     T_ADV_GIFT,
-    T_GIFT_START,
     T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,

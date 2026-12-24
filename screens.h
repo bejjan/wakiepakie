@@ -147,5 +147,6 @@ bool setupRehearsing();
 void setupRehearsalOver(); // an alarm went off meanwhile
 void drawSetupPage(bool full);
 void setupTarget(uint8_t id);
+void setupUnwrap(); // the bell on the gift page has been dragged across
 void setupTick();
 void setupSteps(int step, int *at, int *count); // of the steps this run shows (O2 = step 2), which one it is, from 0

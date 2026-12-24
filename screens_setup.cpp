@@ -5,6 +5,7 @@
 // first alarm, how wild, then "NU KÖR VI!" and the clock. Back on steps 2-6 goes to the
 // previous step. Drawn by setup_pages.cpp and settings_pages.cpp, always by day.
 
+#include "gift.h"
 #include "pixel_panel.h"
 #include "screens.h"
 #include "setup_pages.h"
@@ -15,7 +16,9 @@ static const unsigned long DONE_MS = 3000; // O7 stays this long
 static const unsigned long AWAKE_MS = 2000; // O0b, from when it can be seen
 static unsigned long awakeAt = 0;
 static const Step AWAKE[] = {{784, 90}, {1047, 90}, {1319, 90}, {1568, 260}};
-static const unsigned long NOBODY_MS = 120000; // on O1: started by something in the box, so back to sleep
+// Without a tap: woken by something in the box, so back to sleep. Longer once a language is picked (that,
+// too, can have been the wrapping).
+static const unsigned long NOBODY_MS = 120000, NOBODY_LATER_MS = 300000;
 
 bool isSetupScreen(ScreenId s)
 {
@@ -112,7 +115,9 @@ void drawSetupPage(bool full)
     switch (screen)
     {
     case SCR_GIFT:
-        pageGift(tr(S_GIFT_START));
+        pageGift(tr(S_GIFT_START), giftBell(), giftHeld());
+        if (giftHeld())
+            pxQuick();
         break;
 
     case SCR_GIFT_AWAKE:
@@ -172,10 +177,21 @@ void drawSetupPage(bool full)
 static void finishSetup()
 {
     setupDone = true;
-    rehearsing = false;
+    rehearsing = unwrapped = false;
     saveSettings();
     Serial.println("First-time setup done");
     goTo(homeScreen());
+}
+
+void setupUnwrap()
+{
+    characterChosen = wildChosen = false;
+    unwrapped = true;
+    screen = SCR_GIFT_AWAKE; // the light comes on with the picture
+    touchLight();
+    goTo(SCR_GIFT_AWAKE, true);
+    awakeAt = millis();
+    audioPlay(AWAKE, sizeof(AWAKE) / sizeof(*AWAKE), false);
 }
 
 void setupTarget(uint8_t id)
@@ -187,19 +203,6 @@ void setupTarget(uint8_t id)
     }
     switch (screen)
     {
-    case SCR_GIFT:
-        if (id == T_GIFT_START)
-        {
-            characterChosen = wildChosen = false;
-            unwrapped = true;
-            screen = SCR_GIFT_AWAKE; // the light comes on with the picture
-            touchLight();
-            goTo(SCR_GIFT_AWAKE, true);
-            awakeAt = millis();
-            audioPlay(AWAKE, sizeof(AWAKE) / sizeof(*AWAKE), false);
-        }
-        break;
-
     case SCR_GIFT_AWAKE: // a tap skips it
         goTo(SCR_SETUP_LANGUAGE);
         break;
@@ -283,6 +286,7 @@ void setupTick()
         finishSetup();
     else if (screen == SCR_GIFT_AWAKE && millis() - awakeAt > AWAKE_MS && !touchIsDown())
         goTo(SCR_SETUP_LANGUAGE);
-    else if (screen == SCR_SETUP_LANGUAGE && unwrapped && millis() - lastInteraction > NOBODY_MS)
+    else if (unwrapped && isSetupScreen(screen) && screen != SCR_GIFT && screen != SCR_GIFT_AWAKE && !touchIsDown() &&
+             millis() - lastInteraction > (screen == SCR_SETUP_LANGUAGE ? NOBODY_MS : NOBODY_LATER_MS))
         goTo(SCR_GIFT, true);
 }

@@ -415,7 +415,10 @@ static TouchEvent pollTouchRaw(uint16_t *x, uint16_t *y)
     if (lifted)
         return TOUCH_UP;
     if (powerTouchOff())
+    {
+        fingerDown = false; // its lift won't be reported
         return TOUCH_NONE;
+    }
     static unsigned long lowSince = 0;
     const bool woke = powerTakeTouchWake(), seen = display.touchscreen.available();
     if (woke)
@@ -967,6 +970,11 @@ void handleTap(uint16_t x, uint16_t y)
     heldRepeats = false;
     heldSteps = 0;
     tapX = x, tapY = y;
+    if (screen == SCR_GIFT)
+    {
+        giftTouched(x, y);
+        return;
+    }
 
     const Target *found = targetAt(x, y, TAP_SLOP);
     if (screen == SCR_SHOW)

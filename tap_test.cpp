@@ -5,6 +5,7 @@
 
 #include "app.h"
 #include "battery.h"
+#include "light.h"
 #include "pixel.h"
 #include "power.h"
 #include "tap_test.h"
@@ -146,6 +147,7 @@ void runTapTest()
     else
         Serial.println("Tap test: not finished");
     display.frontlight.setState(false);
+    lightTaken();
     audioSetVolume(volumeBefore);
     dropCaughtTaps();
 }

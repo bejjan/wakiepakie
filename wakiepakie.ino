@@ -81,6 +81,7 @@
 #include "moved.h"
 #include "shake.h"
 #include "autolight.h"
+#include "light.h"
 #include "ripple.h"
 #include "scan.h"
 #include "wave.h"
@@ -774,151 +775,6 @@ void runTest(void (*test)())
     drawScreen(true);
 }
 
-// ---- Touch light --------------------------------------------------------------
-
-const uint8_t TOUCH_LIGHT_DAY = 45, TOUCH_LIGHT_NIGHT = 18; // of 63: softer in the dark
-// Fading out: the eye sees steps near the top much less than near the bottom, so
-// an even drop looked slow, then fast. A cubic ease-out drops quickly first and
-// lingers softly at the end.
-const unsigned long TOUCH_LIGHT_FADE_MS = 1300, TOUCH_LIGHT_FADE_STEP_MS = 15;
-const unsigned long AUTO_LIGHT_STEP_MS = 80; // the auto light changes slowly: 0 to 22 in under two seconds
-static unsigned long touchLightUntil = 0, lastFadeStep = 0, fadeStartedAt = 0;
-static int touchLightLevel = 0; // the brightness now, while lit or fading (0 = off)
-static int fadeFrom = 0;        // the brightness the fade started from
-static bool touchLightFading = false;
-static unsigned long touchLightFadeMs = TOUCH_LIGHT_FADE_MS; // a tap's fade, or a wave's quicker one
-
-void touchLight()
-{
-    touchLightFor(TOUCH_LIGHT_MS);
-}
-
-// The light on at once (or kept on) for at least ms, then the fade. A tap
-// gives it the usual 15 s, a wave by the side sensor a few seconds after the
-// hand has gone (wave.cpp).
-void touchLightFor(unsigned long ms, unsigned long fadeMs)
-{
-    if (showActive() || screen == SCR_GIFT)
-        return; // the sunrise light is in charge, or it's in its box
-    bool dark = screen == SCR_NIGHT || screen == SCR_TOO_EARLY;
-    int target = dark ? TOUCH_LIGHT_NIGHT : TOUCH_LIGHT_DAY;
-    touchLightFading = false;
-    display.frontlight.setState(true);
-    if (touchLightLevel < target)
-    {
-        // A very quick fade in (about 80 ms) from wherever it is, so the tap still answers at once.
-        for (int step = 1; step <= 8; step++)
-        {
-            display.frontlight.setBrightness(touchLightLevel + (target - touchLightLevel) * step / 8);
-            delay(10);
-        }
-    }
-    touchLightLevel = max(touchLightLevel, target);
-    display.frontlight.setBrightness(touchLightLevel);
-    unsigned long until = millis() + ms;
-    if (!touchLightUntil || (long)(until - touchLightUntil) > 0)
-    {
-        touchLightUntil = until;
-        touchLightFadeMs = fadeMs; // whoever keeps it on longest decides how it fades
-    }
-}
-
-// A game keeps it on for as long as it's open: five minutes without a tap (screensTick()). (Shaking keeps
-// "Klä på" open for longer, but in a bag that mustn't keep the light on.)
-static bool lightHeld()
-{
-    return touchIsDown() || (gameScreen(screen) && millis() - touchedAt < 5 * 60000UL);
-}
-
-static void touchLightTick()
-{
-    // First-time setup: the light stays on the whole way through (the phone
-    // pages included), at day brightness; after "NU KÖR VI!" the usual 15 s.
-    static bool setupLight = false;
-    if (screen == SCR_GIFT) // in its box: dark
-    {
-        if (setupLight || touchLightLevel)
-            display.frontlight.setState(false);
-        setupLight = touchLightFading = false;
-        touchLightUntil = 0;
-        touchLightLevel = 0;
-        return;
-    }
-    if (!setupDone && !showActive())
-    {
-        if (!setupLight)
-        {
-            display.frontlight.setState(true);
-            display.frontlight.setBrightness(TOUCH_LIGHT_DAY);
-            setupLight = true;
-        }
-        touchLightUntil = millis() + TOUCH_LIGHT_MS;
-        touchLightLevel = TOUCH_LIGHT_DAY;
-        return;
-    }
-    setupLight = false;
-    if (showActive() || thereminActive())
-    {
-        // The sunrise light (or the theremin) is in charge; it switches the light
-        // off when it ends, and the auto light (below) comes back from there.
-        touchLightUntil = 0;
-        touchLightFading = false;
-        touchLightLevel = 0;
-        return;
-    }
-    // Auto light (on USB): the level the light rests at, and fades back to.
-    int base = autoLightLevel();
-    if (touchLightUntil && (long)(millis() - touchLightUntil) >= 0)
-    {
-        touchLightUntil = 0;
-        touchLightFading = touchLightLevel > base; // fade out rather than switch off
-        lastFadeStep = fadeStartedAt = millis();
-        fadeFrom = touchLightLevel;
-    }
-    if (touchLightFading && millis() - lastFadeStep >= TOUCH_LIGHT_FADE_STEP_MS)
-    {
-        lastFadeStep = millis();
-        float left = 1.0f - (float)(millis() - fadeStartedAt) / touchLightFadeMs; // 1 -> 0
-        int level = left > 0 ? base + (int)ceilf((fadeFrom - base) * left * left * left) : base;
-        if (level > base)
-        {
-            if (level != touchLightLevel)
-                display.frontlight.setBrightness(touchLightLevel = level);
-        }
-        else
-        {
-            touchLightFading = false;
-            touchLightLevel = base;
-            if (base > 0)
-                display.frontlight.setBrightness(base);
-            else
-                display.frontlight.setState(false);
-        }
-    }
-    else if (!touchLightUntil && !touchLightFading && touchLightLevel != base &&
-             millis() - lastFadeStep >= AUTO_LIGHT_STEP_MS)
-    {
-        // Resting: follow the auto light, a step at a time (the room changed,
-        // it went on or off battery, or the show just ended).
-        lastFadeStep = millis();
-        touchLightLevel += touchLightLevel < base ? 1 : -1;
-        if (touchLightLevel > 0)
-        {
-            display.frontlight.setState(true);
-            display.frontlight.setBrightness(touchLightLevel);
-        }
-        else
-            display.frontlight.setState(false);
-    }
-    if (lightHeld())
-    {
-        if (touchLightUntil)
-            touchLightUntil = millis() + TOUCH_LIGHT_MS;
-        else
-            touchLight(); // back in a game after an alarm
-    }
-}
-
 // ---- Input -------------------------------------------------------------------
 //
 // Every tap answers at once: a click, and the button pressed, as a quick update; then the action's
@@ -1283,6 +1139,7 @@ void handleSerial()
                 Serial.printf("light: front light %d -> ambient %d, %d\n", level, a, b);
             }
             display.frontlight.setState(false);
+            lightTaken();
             continue;
         }
         else if (cmd == 'Q' && strncasecmp(arg, "move", 4) == 0)
@@ -1586,7 +1443,7 @@ static const char *busyWith() // nullptr: nothing
         return "a show or sound";
     if (touchIsDown() || tapsWaiting() || millis() - lastInteraction < 5000)
         return "touch";
-    if (touchLightUntil || touchLightFading || touchLightLevel > 0)
+    if (lightIsOn())
         return "the front light";
     if (airLogReading())
         return "the air log";
@@ -1608,7 +1465,7 @@ void loop()
     timed("moved", moveTick);
     timed("gift", giftTick);
     timed("autolight", autoLightTick);
-    timed("light", touchLightTick);
+    timed("light", lightTick);
     const bool idle = !busyWith();
     if (screen == SCR_GIFT)
         giftSleep(idle);

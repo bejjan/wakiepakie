@@ -61,7 +61,7 @@ bool alarmEditTarget(uint8_t id);
 // grown-up can still set the alarm at bedtime.
 void everydayLongPress();
 void nightFaceWake();
-bool nightAwake(); // the night screen's sleeping face is awake: a wave (wave.h), or a tap on it
+bool nightAwake(); // the night screen's sleeping face is awake: a hand, being moved, or a tap on it
 
 // Settings (screens_settings.cpp)
 void drawSettingsMenu(bool full);

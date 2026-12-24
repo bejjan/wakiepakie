@@ -8,16 +8,17 @@
 // - The whole screen is composed in 8 grays, then rows 0-230 (date, time,
 //   battery, the top of the sky) are turned into black and white, each gray a
 //   3x3 dot pattern on the art's 3 px grid (BAND_T / BAND_INK).
-// - A change of scene (light, weather, moon, temperature, alarm, battery, date),
-//   every BAND_UPDATES_BEFORE_GRAY minutes, and any full redraw: a full 3-bit
-//   refresh (about 1 s).
-// - Otherwise (the minute, or the character's expression): only the pixels that
-//   change, as a 1-bit partial update (about 0.4 s). The library refuses partial
-//   updates in 3-bit mode, but in 1-bit mode it only drives pixels whose bit
-//   differs between its two buffers, so everything else is left the same in both
-//   and the grays there are never touched. The band and the character are pure
-//   black and white; scenery that a moving head uncovers can't get its gray back
-//   this way, so it gets the band's dot pattern until the next gray refresh.
+// - Another screen was showing, or the scene changed (light, weather, moon, city,
+//   character, a special day): a full 3-bit refresh (about 1 s), as only that makes grays.
+//   And to clear the shadows quick updates leave: once SHADOW_PIXELS have changed, and
+//   nobody is there to see it.
+// - Otherwise (the time, date, temperature, alarm, battery, or the character's
+//   expression): only the pixels that change (and a plate's gray, see dotPlate()), as a
+//   1-bit partial update (about 0.4 s). The library refuses partial updates in 3-bit mode,
+//   but in 1-bit mode it only drives pixels whose bit differs between its two buffers, so
+//   everything else is left the same in both and the grays there are never touched. The band
+//   and the character are pure black and white; scenery that a moving head uncovers can't get
+//   its gray back this way, so it gets the band's dot pattern until the next gray refresh.
 // The library's automatic full refresh every N partials must stay off
 // (setFullUpdateThreshold(0) in setup()), or it would wipe the grays.
 //
@@ -28,6 +29,7 @@
 #include "battery.h"
 #include "graypanel.h"
 #include "greetings.h"
+#include "light.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "characters.h"
@@ -60,7 +62,9 @@ bool kompis2InUmea()
 namespace
 {
 const int N = 200; // native size
-const int BAND_UPDATES_BEFORE_GRAY = 10;
+// What quick updates may change before a full refresh clears their shadows: about two hours of minutes.
+const int SHADOW_PIXELS = 1000000;
+const unsigned long ALONE_MS = 60000; // untouched this long, and the light is out: nobody is looking
 
 enum Light : uint8_t
 {
@@ -77,11 +81,11 @@ tinfl_decompressor *inflator = nullptr;
 #endif
 
 bool grayOnPanel = false; // the panel shows a Kompis v2 frame (its grays below the band)
-int bandUpdates = 0;
+int turned = 0; // pixels changed by quick updates since the last full refresh
 uint8_t *onPanel = nullptr; // what the panel shows, laid out as the gray buffer
 
-// Everything but the time: when any of it but the expression (and what's said) changes, the next draw is a
-// full gray refresh.
+// Everything but the time. The scene is what has grays in it: when that changes, the next draw is a full gray
+// refresh. The rest is black and white.
 struct SceneKey
 {
     uint8_t light, cond, moon, expr, battery, character, night, dev;
@@ -93,7 +97,9 @@ struct SceneKey
     char alarm[8];
     bool sameScene(SceneKey o) const
     {
-        o.expr = expr, o.line = line;
+        o.expr = expr, o.line = line, o.battery = battery, o.dev = dev, o.temp = temp;
+        o.dayOfYear = dayOfYear, o.alarmOn = alarmOn;
+        memcpy(o.alarm, alarm, sizeof(alarm));
         return memcmp(this, &o, sizeof(*this)) == 0;
     }
 };
@@ -392,6 +398,18 @@ void bandToBlackWhite()
 int AVATAR_X0 = 140, AVATAR_X1 = 460;
 const int BUTTONS_Y0 = 453;
 
+// A plate's text is about to change (cells x0 - x1): all of its gray becomes dots, as only a full refresh can
+// make a gray, and dots just where the old text was would look like a stain.
+void dotPlate(int x0, int x1)
+{
+    const int TOP = 151, BOTTOM = 190; // (pageHomeButtons())
+    const uint8_t gray = pxCanvas[(TOP + 3) * N + (x0 + x1) / 2];
+    for (int y = TOP * 3; y < BOTTOM * 3; y++)
+        for (int x = x0 * 3; x < x1 * 3; x++)
+            if (pxCanvas[y / 3 * N + x / 3] == gray)
+                gset(x, y, grayDots(x, y, gray));
+}
+
 // The composed gray at screen (x, y), where the panel shows something else: true if it
 // has to be driven, with v the black (0) or white (7) to drive it to.
 inline bool changeTo(int x, int y, uint8_t is, uint8_t &v)
@@ -550,10 +568,11 @@ void kompis2Left()
 static int sendChanges(bool powered, bool leaveOn)
 {
     int changed = collectChanges();
+    turned += changed;
 #if K2_DEVICE
     display.selectDisplayMode(INKPLATE_1BIT);
     display._blockPartial = 0;
-    if (powered)
+    if (powered && changed)
         display.partialUpdate(true, leaveOn);
 #else
     // The simulator: the same pixels change, the rest stays as it was.
@@ -628,10 +647,14 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     key.temp = weatherHasData() ? weatherTemperature() : INT16_MIN;
     key.dayOfYear = display.rtc.getMonth() * 32 + display.rtc.getDay();
     key.alarmOn = nextAlarmText(key.alarm, sizeof(key.alarm));
-    // A change of expression never waits for, or sets off, a gray refresh: the next minute does.
-    bool newExpression = key.expr != shownKey.expr || key.line != shownKey.line;
-    bool gray = full || !grayOnPanel || !key.sameScene(shownKey) ||
-                (bandUpdates >= BAND_UPDATES_BEFORE_GRAY && !newExpression);
+    const bool newExpression = key.expr != shownKey.expr || key.line != shownKey.line;
+    const char *why = full                       ? "asked for"
+                      : !grayOnPanel             ? "another screen was showing"
+                      : !key.sameScene(shownKey) ? "the scene changed"
+                      : turned >= SHADOW_PIXELS && !newExpression && !lightIsUp() && millis() - lastInteraction > ALONE_MS
+                          ? "shadows"
+                          : nullptr;
+    const bool gray = why;
 
     // Compose in eight grays. The scenery is kept from one draw to the next.
     unsigned long started = millis();
@@ -685,26 +708,35 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
         addTarget(T_KOMPIS_AVATAR, talks ? 27 : 150, talks ? 231 : 150, talks ? 546 : 300, talks ? 222 : 300);
 
     unsigned long composed = millis();
+    int changed = 0;
     bool powered = panelPowerUp();
     if (gray)
     {
         if (powered)
             pxFullRefresh();
         memcpy(onPanel, grayBuffer(), GRAY_BYTES);
-        bandUpdates = 0;
+        turned = 0;
         display.selectDisplayMode(INKPLATE_1BIT); // (the simulator's panel keeps the picture)
     }
     else
     {
         composed = millis();
-        sendChanges(powered, false);
-        bandUpdates++;
+        if (key.temp != shownKey.temp)
+            dotPlate(10, 63);
+        if (key.alarmOn != shownKey.alarmOn || strcmp(key.alarm, shownKey.alarm))
+            dotPlate(66, 151);
+        changed = sendChanges(powered, false);
     }
     grayOnPanel = powered; // (it failed: a gray refresh next time)
     pxLeft();
     shownKey = key;
     extern unsigned long screenUpdates; // tap handling looks at it to tell that the tap redrew
     screenUpdates++;
-    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d%s), %lu + %lu ms\n", gray ? "gray refresh" : newExpression ? "expression update" : "band update",
-                  light, cond, expr, devMode ? ", developer mode" : "", composed - started, millis() - composed);
+    char what[48];
+    if (gray)
+        snprintf(what, sizeof(what), "gray refresh, %s", why);
+    else
+        snprintf(what, sizeof(what), "%s, %d pixels (%d in all)", newExpression ? "expression" : "update", changed, turned);
+    Serial.printf("Kompis v2: %s (light %d, weather %d, expression %d%s), %lu + %lu ms\n", what, light, cond, expr,
+                  devMode ? ", developer mode" : "", composed - started, millis() - composed);
 }

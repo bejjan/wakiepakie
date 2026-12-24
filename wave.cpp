@@ -7,6 +7,8 @@
 // new resting level rather than keeping the light on and the clock awake.
 
 #include "app.h"
+#include "light.h"
+#include "moved.h"
 #include "proximity.h"
 #include "screens.h"
 #include "wave.h"
@@ -14,30 +16,17 @@
 static const int NEAR_ABOVE = 12, GONE_BELOW = 6; // above the resting level; noise is about +-3
 static const unsigned long LOOK_EVERY_MS = 50;
 static const unsigned long HOLD_MS = 2000;            // on after the hand has gone, before the fade
-static const unsigned long FADE_MS = 500;             // quicker than a tap's 1.3 s fade
-static const unsigned long ABSORB_AFTER_MS = 20000;   // "near" this long: it's not a hand
+static const unsigned long ABSORB_AFTER_MS = 10000;   // "near" this long: it's not a hand
+static const unsigned long STILL_MS = 2000;           // this long since it moved: what's next to it now is where it stands
 static const float FOLLOW = 0.03f;                    // how fast the resting level follows
 
 static float rest = -1;
 static bool near = false;
-static unsigned long nearSince = 0, lastLook = 0, lastNearAt = 0;
+static unsigned long nearSince = 0, lastLook = 0;
 static int lastReading = -1;
-
-bool waveAwake()
-{
-    return waveLight && lastNearAt && (near || millis() - lastNearAt < HOLD_MS);
-}
 
 void waveTick()
 {
-    // The night screen's sleeping face wakes up while a wave has the light up.
-    static bool shownAwake = false;
-    if (waveAwake() != shownAwake)
-    {
-        shownAwake = !shownAwake;
-        if (screen == SCR_NIGHT)
-            drawScreen(false);
-    }
     if (!waveLight || !setupDone || showActive() || thereminActive())
     {
         proxUnwatch();
@@ -62,7 +51,12 @@ void waveTick()
     if (rest < 0)
         rest = v;
     unsigned long now = millis();
-    if (!near)
+    if (moveJustNoticed(STILL_MS)) // laid down on its side, the table is no hand (and moving it lights it up anyway)
+    {
+        near = false;
+        rest = v;
+    }
+    else if (!near)
     {
         if (v > rest + NEAR_ABOVE)
         {
@@ -82,8 +76,8 @@ void waveTick()
     }
     if (near)
     {
-        lastNearAt = now;
-        touchLightFor(HOLD_MS, FADE_MS); // on at once, then held while the hand stays
+        softLightFor(HOLD_MS); // held while the hand stays
+        nightFaceWake();
     }
     // Wake (and on battery, wake the clock) a little above the resting level.
     proxWatch((uint8_t)min(255, (int)lroundf(rest) + NEAR_ABOVE));

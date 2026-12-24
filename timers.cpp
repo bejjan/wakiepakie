@@ -2,6 +2,7 @@
 
 #include "alarms.h"
 #include "games.h"
+#include "light.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"

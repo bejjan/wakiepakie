@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "gift.h"
+#include "light.h"
 #include "moved.h"
 #include "power.h"
 #include "screens.h"
@@ -16,12 +17,18 @@ static const unsigned long STILL_MS = 10000, MOVING_MAX_MS = 10 * 60000UL, IGNOR
 
 static unsigned long noticed = 0, lit = 0;
 static bool ignoring = false, wasIgnoring = false;
-static unsigned long ignoringSince = 0, movingSince = 0, lastMovedAt = 0;
+static unsigned long ignoringSince = 0, movingSince = 0, lastMovedAt = 0, noticedAt = 0;
+
+bool moveJustNoticed(unsigned long ms)
+{
+    return noticedAt && millis() - noticedAt < ms;
+}
 
 static void moved()
 {
     noticed++;
     unsigned long now = millis();
+    noticedAt = max(now, 1UL);
     if (screen == SCR_GIFT) // no light in the box
     {
         giftMoved();
@@ -47,7 +54,7 @@ static void moved()
         return;
     }
     lit++;
-    touchLight();
+    softLightFor(TOUCH_LIGHT_MS);
     nightFaceWake();
 }
 

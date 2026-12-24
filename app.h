@@ -117,7 +117,6 @@ extern bool sunriseLight;
 extern bool shakeSnooze; // shaking the clock snoozes the alarm (shake.cpp)
 extern bool autoLight;   // on USB, the front light follows the room (autolight.cpp)
 extern bool waveLight;   // a hand by the side sensor turns the light on (wave.cpp)
-void touchLightFor(unsigned long ms, unsigned long fadeMs = 1300); // the light on at once for at least ms, then a fade
 bool thereminActive();   // theremin.cpp: the theremin screen has the side sensor
 // The alarm's tune: a built-in one, then the one added over serial, or SONG_TUNE + the number of
 // one of her own songs, which stays the same when others are deleted.
@@ -128,11 +127,6 @@ extern Step alarmSteps[];
 extern int alarmStepCount;
 extern Step previewSteps[];
 extern int previewStepCount;
-
-// The frontlight comes on with a touch and goes off after a quiet while
-// (wakiepakie.ino); the wake-up show's sunrise light takes over while it runs.
-void touchLight();
-const unsigned long TOUCH_LIGHT_MS = 15000;
 
 void saveSettings(); // alarm, volume, clock face, wild level, sunrise light, night start, OTA at night
 void setLanguage(uint8_t lang);

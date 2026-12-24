@@ -14,7 +14,7 @@
 // ---- M1: the apps. T_SPOT_0 + App ----------------------------------------------------------------
 enum App : uint8_t
 {
-    APP_ALARM,
+    APP_MATHS,
     APP_ASK,
     APP_WEATHER,
     APP_MUSIC,
@@ -100,15 +100,17 @@ void pageSolitaire(const SolitairePage &p);
 int solitaireAt(const Solitaire &s, int x, int y, int *card, int *strip);
 
 // ---- L4: "Klossar" -------------------------------------------------------------------------------
-const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2;
+const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2, SPOT_OUT = 3, SPOT_HELP_OK = 4;
 // level from 1; the blocks: -1 for none. shift: how far (in cells) the pressed one is from its place.
-void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0);
+// help: what it's all about, on top, the first time.
+void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0, bool help = false);
 const int BLOCK_SQUARE = 25; // in cells
 void blocksCell(int x, int y, int *column, int *row);    // the square at (or nearest to) a cell
 
-// ---- L5: "Fråga pappa". T_SPOT_0: the crystal ball -----------------------------------------------
+// ---- L5: "Fråga pappa". T_SPOT_0: the crystal ball, with an answer in it ------------------------
 const int ASK_WAITING = -1, ASK_THINKING = -2, ASK_TURNS = 3; // instead of an answer; the pictures of its swirl
 void pageAsk(int answer, int turn);
+void pageAskShaking(int step, int side, int turn); // step: 1 to 6, how full the ball is; side: -1 or 1, the head's
 
 // ---- L2c, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
 void pageWon(PxSprite head, const char *shout, const char *small, const char *button);

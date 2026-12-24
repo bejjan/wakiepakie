@@ -70,8 +70,9 @@ int blockAt(const Blocks &b, int x, int y)
 void blockReach(const Blocks &b, int block, int *first, int *last)
 {
     const Block &k = b.block[block];
+    const int end = BLOCKS_SIDE + (block == 0);
     auto empty = [&](int along) {
-        return along >= 0 && along < BLOCKS_SIDE && blockAt(b, k.across ? along : k.x, k.across ? k.y : along) < 0;
+        return along >= 0 && along < end && blockAt(b, k.across ? along : k.x, k.across ? k.y : along) < 0;
     };
     *first = k.across ? k.x : k.y;
     *last = *first + k.length - 1;
@@ -106,7 +107,14 @@ bool blocksUndo(Blocks &b)
     return true;
 }
 
+bool blocksWayOut(const Blocks &b)
+{
+    int first, last;
+    blockReach(b, 0, &first, &last);
+    return last == BLOCKS_SIDE;
+}
+
 bool blocksSolved(const Blocks &b)
 {
-    return b.block[0].x + b.block[0].length == BLOCKS_SIDE;
+    return b.block[0].x + b.block[0].length > BLOCKS_SIDE;
 }

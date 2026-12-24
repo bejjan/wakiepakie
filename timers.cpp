@@ -1,6 +1,7 @@
 #include "timers.h"
 
 #include "alarms.h"
+#include "games.h"
 #include "pixel_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"
@@ -178,6 +179,8 @@ static void timeIsUp()
     ringingSince = millis();
     if (thereminActive())
         screen = homeScreen(), thereminTick(); // it turns off the light and the sound as it ends
+    if (gameScreen(screen))
+        gameLeft(); // no sounds from there over this one
     touchLightFor(RING_MS);
     audioPlay(TIME_UP, sizeof(TIME_UP) / sizeof(*TIME_UP), true);
     goTo(SCR_TIMER_UP, true);

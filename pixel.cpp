@@ -195,6 +195,33 @@ void pxText(PxFont f, const char *s, float x, int y, uint8_t ink, PxAlign align)
     drawText(font(f), s, penFor(font(f), s, x, align), y, ink, false);
 }
 
+struct Extent
+{
+    int x0, y0, x1, y1;
+};
+
+static Extent extent(const FontData &f, const char *s) // of what's drawn, from the pen
+{
+    Extent e = {999, 999, -999, -999};
+    forText(f, s, 0, 0, [&e](int x, int y) {
+        e.x0 = min(e.x0, x), e.x1 = max(e.x1, x + 1), e.y0 = min(e.y0, y), e.y1 = max(e.y1, y + 1);
+    });
+    return e;
+}
+
+void pxTextSize(PxFont f, const char *s, int *w, int *h)
+{
+    const Extent e = extent(font(f), s);
+    *w = max(0, e.x1 - e.x0), *h = max(0, e.y1 - e.y0);
+}
+
+void pxTextLarge(PxFont f, const char *s, float cx, float cy, int zoom, uint8_t ink)
+{
+    const Extent e = extent(font(f), s);
+    const int left = fl(cx - (e.x1 - e.x0) * zoom / 2.0f + .5f), top = fl(cy - (e.y1 - e.y0) * zoom / 2.0f + .5f);
+    forText(font(f), s, 0, 0, [=](int x, int y) { pxRect(left + (x - e.x0) * zoom, top + (y - e.y0) * zoom, zoom, zoom, ink); });
+}
+
 void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color)
 {
     int x0 = cx - pxTextWidth(f, s) * zoom / 2, l, r;
@@ -253,16 +280,16 @@ void pxIcon(PxIcon i, float cx, float cy, uint8_t ink)
                 put(x + k, y + j, ink);
 }
 
-void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink)
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth)
 {
     const int N = 16;
     const uint16_t *rows = ICONS[i].rows;
     auto on = [rows](int x, int y) { return rows[constrain(y, 0, N - 1)] >> (N - 1 - constrain(x, 0, N - 1)) & 1; };
     // A quarter of a cell takes after the two beside it when they are alike, and the cell's other two aren't.
-    auto quarter = [on](int x, int y) {
+    auto quarter = [on, smooth](int x, int y) {
         int c = x / 2, r = y / 2, up = on(c, r - 1), down = on(c, r + 1), left = on(c - 1, r), right = on(c + 1, r);
         int side = x % 2 ? right : left;
-        return up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
+        return smooth && up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
     };
     int x0 = 2 * N, y0 = 2 * N, x1 = 0, y1 = 0; // what's drawn of it
     for (int pass = 0; pass < 2; pass++)
@@ -319,6 +346,11 @@ void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
 void pxSpriteInPlace(PxSprite s, int dy, uint8_t black, uint8_t white)
 {
     pxSprite(s, SPRITES[s].x, SPRITES[s].y + dy, black, white);
+}
+
+void pxSpriteAside(PxSprite s, int dx, int dy)
+{
+    pxSprite(s, SPRITES[s].x + dx, SPRITES[s].y + dy);
 }
 
 int pxSpriteHeight(PxSprite s)

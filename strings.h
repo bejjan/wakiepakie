@@ -66,8 +66,6 @@ enum Lang : uint8_t
     X(SETTINGS_SHAKE, "Skaka klockan", "Shake it")                                                                 \
     X(SETTINGS_SHAKE_HELP, "När den ringer, så får du\nsova fem minuter till",                                     \
       "When it rings, to sleep\nfor five more minutes")                                                            \
-    X(SETTINGS_SCREEN_DEMO, "Skärmdemo", "Screen demo")                                                            \
-    X(SETTINGS_SOUND_DEMO, "Ljuddemo", "Sound demo")                                                               \
     /* Settings pages (G2a-G2e) */                                                                                 \
     X(VOLUME_TITLE, "Hur högt?", "How loud?")                                                                  \
     X(VOLUME_OFF, "Av", "Off")                                                                                     \
@@ -116,7 +114,7 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L5) */                                                                   \
-    X(APPS_ALARM, "Alarm", "Alarm")                                                                                 \
+    X(APPS_MATHS, "Matte", "Maths")                                                                                 \
     X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
     X(APPS_MUSIC, "Musik", "Music")                                                                                 \
@@ -162,7 +160,43 @@ enum Lang : uint8_t
     X(CARDS_NEW, "Ny giv", "New game")                                                                              \
     X(CARDS_WON, "DU VANN!", "YOU WIN!")                                                                            \
     X(CARDS_ALL, "alla 52 korten", "all 52 cards")                                                                  \
+    X(MATHS_RECORD_IS, "Rekord: %d", "Record: %d")                                                                  \
+    X(MATHS_PRACTICE, "Öva", "Practice")                                                                            \
+    X(MATHS_PRACTICE_IS, "10 frågor", "10 questions")                                                               \
+    X(MATHS_BLITZ, "Blixt", "Lightning")                                                                            \
+    X(MATHS_BLITZ_IS, "60 sek", "60 sec")                                                                           \
+    X(MATHS_DUEL, "Duell", "Duel")                                                                                  \
+    X(MATHS_DUEL_US, "slå oss!", "beat us!")                                                                        \
+    X(MATHS_DUEL_THEM, "slå de andra!", "beat them!")                                                               \
+    X(MATHS_HOW_MANY, "Hur många?", "How many?")                                                                    \
+    X(MATHS_ALMOST, "Nästan!", "Almost!")                                                                           \
+    X(MATHS_RIGHT_OF, "%d AV 10!", "%d OF 10!")                                                                     \
+    X(MATHS_READY, "Klara, färdiga...", "Ready, steady...")                                                         \
+    X(MATHS_FIRST_HOME, "Först i mål!", "First home!")                                                              \
+    X(MATHS_UM, "öh...", "um...")                                                                                   \
+    X(MATHS_NEW_RECORD, "NYTT REKORD!", "NEW RECORD!")                                                              \
+    X(MATHS_YOU_WIN, "DU VANN!", "YOU WIN!")                                                                        \
+    X(MATHS_SO_CLOSE, "SÅ NÄRA!", "SO CLOSE!")                                                                      \
+    X(MATHS_WELL_PLAYED, "BRA KÄMPAT!", "WELL PLAYED!")                                                             \
+    X(MATHS_NEW_LEVEL, "NIVÅ %d!", "LEVEL %d!")                                                                     \
+    X(MATHS_ALL_TEN, "ALLA TIO!", "ALL TEN!")                                                                       \
+    X(MATHS_NEW_IS, "Nytt: %s", "New: %s")                                                                          \
+    X(MATHS_GO_ON, "Vidare!", "Go on!")                                                                             \
+    X(MATHS_PRIZES, "Priser", "Prizes")                                                                             \
+    X(MATHS_LEVEL_1, "Räkna", "Counting")                                                                           \
+    X(MATHS_LEVEL_2, "Plus till 10", "Plus to 10")                                                                  \
+    X(MATHS_LEVEL_3, "Minus till 10", "Minus to 10")                                                                \
+    X(MATHS_LEVEL_4, "Plus till 20", "Plus to 20")                                                                  \
+    X(MATHS_LEVEL_5, "Minus till 20", "Minus to 20")                                                                \
+    X(MATHS_LEVEL_6, "Tiokompisar", "Make ten")                                                                     \
+    X(MATHS_LEVEL_7, "Upp till 100", "Up to 100")                                                                   \
+    X(MATHS_LEVEL_8, "Gånger", "Times")                                                                             \
+    X(MATHS_LEVEL_9, "Delat", "Sharing")                                                                            \
+    X(MATHS_LEVEL_10, "Allt möjligt", "Mixed")                                                                      \
     X(BLOCKS_LEVEL, "Nivå %d", "Level %d")                                                                          \
+    X(BLOCKS_EXIT, "UT", "OUT")                                                                                     \
+    X(BLOCKS_HELP, "Hjälp mig ut!", "Help me out!")                                                                 \
+    X(BLOCKS_OKAY, "Okej!", "Okay!")                                                                                \
     X(BLOCKS_WON, "UTE!", "OUT!")                                                                                   \
     X(BLOCKS_DONE, "nivå %d klar", "level %d done")                                                                 \
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
@@ -420,32 +454,6 @@ enum Lang : uint8_t
     X(UPDATE_AUTO_NIGHT, "Auto på natten", "Auto at night")                                                    \
     X(UPDATE_CHECK, "Sök efter uppdatering", "Check for update")                                                   \
     X(UPDATE_INSTALL, "Installera %s", "Install %s")                                                               \
-    /* Screen demo */                                                                                              \
-    X(DEMO_1BIT_TITLE, "1-bit: delvis, rastrerat grått", "1-bit: partial, dithered greys")   \
-    X(DEMO_1BIT_FPS, "%.1f fps  (%lu ms/bild)", "%.1f fps  (%lu ms/frame)")                                        \
-    X(DEMO_3BIT_TITLE, "3-bit: 8 gråtoner, hel uppdatering", "3-bit: 8 real greys, full refresh only")   \
-    X(DEMO_3BIT_FPS, "%lu ms/bild  (%.1f fps)", "%lu ms/frame  (%.1f fps)")                                        \
-    /* Sound demo */                                                                                               \
-    X(SOUND_DEMO_HEADER, "Ljuddemo  %d/%d", "Sound demo  %d/%d")                                                   \
-    X(TAP_TO_STOP, "Tryck för att stoppa", "Tap to stop")                                                          \
-    X(SND_RANGE, "Omfång", "Range")                                                                                \
-    X(SND_RANGE_1, "Två oktaver, E5 till E7", "Two octaves, E5 to E7")                                             \
-    X(SND_SLIDE, "Glidning", "Slide")                                                                              \
-    X(SND_SLIDE_1, "Lägsta till högsta", "Lowest to highest")                                                      \
-    X(SND_SIREN, "Siren", "Siren")                                                                                 \
-    X(SND_SIREN_1, "Snabba glidningar", "Quick slides")                                                            \
-    X(SND_SIREN_2, "upp och ner", "up and down")                                                                   \
-    X(SND_SHORT_LONG, "Korta & långa", "Short & long")                                                             \
-    X(SND_SHORT_LONG_1, "Staccato, sedan", "Staccato, then")                                                       \
-    X(SND_SHORT_LONG_2, "legato", "legato")                                                                        \
-    X(SND_TRILL, "Drill & vibrato", "Trill & wobble")                                                              \
-    X(SND_TRILL_1, "Två snabba toner,", "Two fast notes, then")                                                    \
-    X(SND_TRILL_2, "sedan en darrig", "a wobbly one")                                                              \
-    X(SND_BIRDS, "Fåglar", "Birds")                                                                                \
-    X(SND_BIRDS_1, "Kvitter kvitter", "Chirp chirp")                                                               \
-    X(SND_ALWAYS_ON, "(alltid på)", "(always on)")                                                                 \
-    X(SND_PULSED, "(korta toner)", "(short notes)")                                                                 \
-    X(SND_TUNE, "En melodi", "A tune")                                                                             \
     /* Touch test */                                                                                               \
     X(TOUCH_TEST_TAP_CROSS, "Tryck mitt på krysset", "Tap the centre of the cross")                                \
     X(TOUCH_TEST_BEFORE, "Före: medel %d px, störst %d px", "Before: average %d px, largest %d px")              \

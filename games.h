@@ -1,5 +1,5 @@
-// The app page (M1) and the games it opens: "Klä på", Memory, "Patiens" and "Klossar" (design
-// Update 87). Nothing in them is a race, counted against her, or makes a sound of its own.
+// The app page (M1) and the games it opens (design Updates 87 and 94 to 96). "Matte" has files of its
+// own, maths_game.cpp and on. Only that one is a race, and nothing in any of them counts against her.
 #pragma once
 
 #include "app.h"

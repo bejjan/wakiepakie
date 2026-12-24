@@ -7,7 +7,7 @@
 #include "pixel_panel.h"
 #include "settings_pages.h"
 
-void runDemo(void (*demo)()); // wakiepakie.ino
+void runTest(void (*test)()); // wakiepakie.ino
 
 // ---- Shared ------------------------------------------------------------------
 
@@ -180,11 +180,9 @@ void drawTests(bool full)
 {
     if (!pxBeginPlain())
         return;
-    const PageRow ROWS[] = {{IC_FACE, tr(S_SETTINGS_SCREEN_DEMO), nullptr, T_TEST_SCREEN_DEMO, true},
-                            {IC_SPEAKER, tr(S_SETTINGS_SOUND_DEMO), nullptr, T_TEST_SOUND_DEMO, true},
-                            {IC_HAND, tr(S_TESTS_TOUCH), nullptr, T_TEST_TOUCH, true},
+    const PageRow ROWS[] = {{IC_HAND, tr(S_TESTS_TOUCH), nullptr, T_TEST_TOUCH, true},
                             {IC_GAUGE, tr(S_TESTS_EDGE), nullptr, T_TEST_EDGE, true}};
-    pageRows(tr(S_DEV_TESTS), ROWS, 4, 30);
+    pageRows(tr(S_DEV_TESTS), ROWS, 2, 30);
     pxShow(full);
 }
 
@@ -297,14 +295,10 @@ void settingsTarget(uint8_t id)
         break;
 
     case SCR_TESTS:
-        if (id == T_TEST_SCREEN_DEMO)
-            runDemo(runScreenDemo);
-        else if (id == T_TEST_SOUND_DEMO)
-            runDemo(runSoundDemo);
-        else if (id == T_TEST_TOUCH)
-            runDemo(runTouchTest);
+        if (id == T_TEST_TOUCH)
+            runTest(runTouchTest);
         else if (id == T_TEST_EDGE)
-            runDemo(runEdgeTest);
+            runTest(runEdgeTest);
         break;
 
     default:

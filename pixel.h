@@ -57,6 +57,9 @@ int pxTextWidth(PxFont f, const char *s);
 void pxText(PxFont f, const char *s, float x, int y, uint8_t ink, PxAlign align = PX_LEFT);
 // The capitals centred on the line cy.
 void pxTextMid(PxFont f, const char *s, float x, float cy, uint8_t ink, PxAlign align = PX_CENTER);
+// zoom times as large, what's drawn of it centred on (cx, cy): not its capitals.
+void pxTextLarge(PxFont f, const char *s, float cx, float cy, int zoom, uint8_t ink);
+void pxTextSize(PxFont f, const char *s, int *w, int *h); // of what's drawn, as it is
 // Straight onto the display, for the developer tools: centred on cx, in px; a cell is zoom px.
 // The colour is the display's: 1 is black in 1-bit mode, 0 in 3-bit mode.
 void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color = 1);
@@ -72,11 +75,12 @@ void pxKeyWidths(const int *ink, int n, int total, int gap, int *width);
 
 void pxIcon(PxIcon i, float cx, float cy, uint8_t ink); // the drawing centred, not its 16 x 16
 int pxIconWidth(PxIcon i);
-void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink); // twice as large, its edges smoothed
+void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth = true); // twice as large, its edges smoothed
 
 // Its top left corner; black and white: the grays its cells get.
 void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);
 void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 7); // those with a place of their own
+void pxSpriteAside(PxSprite s, int dx, int dy); // of its own place
 int pxSpriteHeight(PxSprite s);
 int pxSpriteWidth(PxSprite s);
 int pxSpriteTop(PxSprite s); // of those with a place of their own

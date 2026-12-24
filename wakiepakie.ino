@@ -23,9 +23,7 @@
 //   H              touch test: tap 12 crosses; measures and saves the touch correction
 //   J x2 x1 x0 y2 y1 y0  set the touch correction by hand (screen = c2*raw^2 + c1*raw + c0); "J" alone shows it, "J reset" goes back to the built-in one
 //   R              start the wake-up show now (for testing)
-//   X              stop the show / stop a demo
-//   D              screen demo
-//   M              sound (music) demo
+//   X              stop the show / stop a test
 //   O              check for an update now; "O install" also installs it
 //   U <url>        use a test update manifest (e.g. a pre-release); "U" alone: back to the default
 //   Y lat lon      try a location for sunrise/sunset until reboot; "Y" alone shows today's times
@@ -38,6 +36,8 @@
 //   Q autolight    the auto light's room reading and front light level
 //   Q soft ms      how long a note sounds at low volume (30), to try by ear; until a restart
 //   Q shake        pretend the clock was shaken (shake to snooze)
+//   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa")
+//   Q swings       there: print how much the clock moves, or stop doing that
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
 //   Q air log [start|stop|clear]  a row of the air every 15 minutes: print them, or see airlog.h
@@ -60,6 +60,8 @@
 #include "app.h"
 #include "screens.h"
 #include "games.h"
+#include "maths_game.h"
+#include "ask_game.h"
 #include "indoor.h"
 #include "pixel_panel.h"
 #include "sun.h"
@@ -403,7 +405,7 @@ bool pollTap(uint16_t *x, uint16_t *y)
     return true;
 }
 
-bool demoShouldStop()
+bool testShouldStop()
 {
     bool stop = false;
     while (Serial.available())
@@ -688,10 +690,10 @@ void printStatus()
                   screen, showActive() ? "  SHOW" : "");
 }
 
-void runDemo(void (*demo)())
+void runTest(void (*test)())
 {
     audioStop();
-    demo();
+    test();
     audioStop();
     drawScreen(true);
 }
@@ -887,6 +889,8 @@ void handleTap(uint16_t x, uint16_t y)
             showTarget(found ? found->id : T_NONE);
         return;
     }
+    if (!found && (mathsWaits() || askBusy()))
+        return;
     if (!found)
     {
         Serial.printf("Miss at X=%d Y=%d\n", x, y);
@@ -1072,9 +1076,9 @@ void handleSerial()
             }
         }
         else if (cmd == 'F' && everyday)
-            runDemo(runEdgeTest);
+            runTest(runEdgeTest);
         else if (cmd == 'H' && everyday)
-            runDemo(runTouchTest);
+            runTest(runTouchTest);
         else if (cmd == 'J')
         {
             TouchCurve x, y;
@@ -1173,6 +1177,16 @@ void handleSerial()
         else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
         {
             shakeSimulate(); // as if it had been shaken
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "swings", 6) == 0)
+        {
+            swingsPrint = !swingsPrint;
+            continue;
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "swing", 5) == 0)
+        {
+            swingSimulate(arg[5] ? atof(arg + 5) : 300);
             continue;
         }
         else if (cmd == 'Q' && strncasecmp(arg, "theremin", 8) == 0)
@@ -1313,13 +1327,9 @@ void handleSerial()
         }
         else if (greetingsCommand(cmd, arg))
             redraw = everyday;
-        else if (cmd == 'D' && everyday)
-            runDemo(runScreenDemo);
-        else if (cmd == 'M' && everyday)
-            runDemo(runSoundDemo);
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | D | M | S");
+                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | S");
         if (redraw)
             drawScreen(false);
         printStatus();

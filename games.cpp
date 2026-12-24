@@ -2,6 +2,8 @@
 
 #include "characters.h"
 #include "game_pages.h"
+#include "maths_game.h"
+#include "ask_game.h"
 #include "pixel_panel.h"
 #include "screens.h"
 #include "shake.h"
@@ -70,43 +72,6 @@ static void dressTap(int spot)
         dressed.face = FACE_HAPPY;
     }
     dressChanged = true;
-}
-
-// ---- "Fråga pappa" -------------------------------------------------------------------------------
-
-static const unsigned long THINK_MS = 1500;
-static const unsigned long SWIRL_MS = 250; // at least (an update of the panel takes about as long)
-static int answer = ASK_WAITING, swirl = 0;
-static unsigned long answerAt = 0; // 0: he isn't thinking
-static unsigned long turnAt = 0;
-
-static void askDad()
-{
-    if (answerAt)
-        return;
-    answer = ASK_THINKING, swirl = 0;
-    answerAt = later(THINK_MS), turnAt = later(SWIRL_MS);
-}
-
-// The next picture of the swirl, for as long as he's thinking, and then the answer.
-static void think()
-{
-    if (due(answerAt))
-    {
-        answerAt = 0;
-        answer = askPick([](long n) -> long { return random(n); });
-        shakeTake(); // one while he was thinking doesn't count
-    }
-    else if (due(turnAt))
-    {
-        turnAt = later(SWIRL_MS);
-        swirl++;
-        pxMoreSoon();
-    }
-    else
-        return;
-    TouchCatch keep;
-    drawScreen(false);
 }
 
 // ---- Memory --------------------------------------------------------------------------------------
@@ -339,6 +304,7 @@ static Blocks blocks;
 static uint8_t level = 0;      // the one to play next, from 0
 static uint8_t boardLevel = 0; // the one on the board
 static bool blocksReady = false, levelChanged = false;
+static bool blocksHelped = false, helpChanged = false; // what it's about has been shown, once
 static int chosen = -1;
 static int pressedBlock = -1; // under the finger, or the one that slid there
 static int slidFrom = 0;      // its x or y before
@@ -361,6 +327,8 @@ static void blocksTap(int spot)
 {
     if (spot == SPOT_AGAIN)
         newBoard();
+    else if (spot == SPOT_HELP_OK)
+        blocksHelped = helpChanged = true;
     else if (spot == SPOT_BLOCK_UNDO)
     {
         if (blocksUndo(blocks))
@@ -368,8 +336,15 @@ static void blocksTap(int spot)
     }
     else
     {
-        int x, y;
-        blocksCell(tapX / 3, tapY / 3, &x, &y);
+        int x = BLOCKS_SIDE, y = blocks.block[0].y; // outside the door
+        if (spot == SPOT_OUT)
+        {
+            if (!blocksWayOut(blocks))
+                return; // (the page shows what's in the way)
+            chosen = 0;
+        }
+        else
+            blocksCell(tapX / 3, tapY / 3, &x, &y);
         pressedBlock = blockAt(blocks, x, y);
         if (chosen >= 0)
             slidFrom = blockAlong(chosen);
@@ -433,6 +408,11 @@ void drawAppsPage(bool full)
 
 void drawGame(bool full)
 {
+    if (mathsScreen(screen))
+    {
+        drawMaths(full);
+        return;
+    }
     if (!pxBeginPlain())
         return;
     const bool pressed = pxPressed == T_SPOT_0; // on the table or on the board
@@ -458,15 +438,13 @@ void drawGame(bool full)
     {
         if (!blocksReady)
             newBoard();
-        int shift = pressed && halfway ? (slidFrom - blockAlong(pressedBlock)) * BLOCK_SQUARE / 2 : 0;
-        pageBlocks(blocks, boardLevel + 1, chosen, pressed ? pressedBlock : -1, shift);
+        const bool leaving = pxPressed == T_SPOT_0 + SPOT_OUT && blocksSolved(blocks);
+        const int block = pressed || leaving ? pressedBlock : -1;
+        const int shift = block >= 0 && halfway ? (slidFrom - blockAlong(block)) * BLOCK_SQUARE / 2 : 0;
+        pageBlocks(blocks, boardLevel + 1, chosen, block, shift, !blocksHelped);
     }
     else if (screen == SCR_ASK)
-    {
-        if (answerAt)
-            pxCounting(); // no full refresh in the middle of it
-        pageAsk(answer, swirl);
-    }
+        drawAsk();
     else
         drawWon();
     pxShow(full);
@@ -498,7 +476,7 @@ static void openGame(ScreenId s)
             newBoard();
     }
     else if (s == SCR_ASK)
-        answer = ASK_WAITING, answerAt = 0;
+        askOpen();
     goTo(s, true);
 }
 
@@ -511,7 +489,7 @@ void appsTarget(uint8_t id)
     }
     switch (id - T_SPOT_0)
     {
-    case APP_ALARM: openAlarms(); break;
+    case APP_MATHS: mathsOpen(); break;
     case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
@@ -525,6 +503,16 @@ void appsTarget(uint8_t id)
 
 void gameTarget(uint8_t id)
 {
+    if (mathsScreen(screen))
+    {
+        mathsTarget(id);
+        return;
+    }
+    if (screen == SCR_ASK)
+    {
+        askTarget(id);
+        return;
+    }
     int spot = id - T_SPOT_0;
     if (id == T_BACK)
     {
@@ -544,10 +532,8 @@ void gameTarget(uint8_t id)
         memoryTap(spot);
     else if (screen == SCR_SOLITAIRE)
         cardsTap(spot);
-    else if (screen == SCR_BLOCKS)
-        blocksTap(spot);
     else
-        askDad();
+        blocksTap(spot);
     drawHalfway();
     drawScreen(false);
     // From when it can be seen:
@@ -569,10 +555,12 @@ bool gameTakes(uint8_t id)
 
 void gamesTick()
 {
-    // Shaking the clock throws the dice, if shaking does anything at all. It always asks dad: the page
-    // itself says so.
+    mathsTick();
+    askTick();
+
+    // Shaking the clock throws the dice, if shaking does anything at all.
     static bool watching = false;
-    bool watch = (screen == SCR_DRESS && shakeSnooze) || screen == SCR_ASK;
+    bool watch = screen == SCR_DRESS && shakeSnooze;
     if (watch != watching)
     {
         watching = watch;
@@ -580,17 +568,10 @@ void gamesTick()
         if (watch)
             shakeTake(); // an old one
     }
-    if (screen != SCR_ASK)
-        answerAt = 0;
-    if (answerAt)
-        think();
-    else if (watch && shakeTake())
+    if (watch && shakeTake())
     {
         lastInteraction = millis();
-        if (screen == SCR_ASK)
-            askDad();
-        else
-            throwDice();
+        throwDice();
         TouchCatch keep;
         drawScreen(false);
     }
@@ -657,6 +638,8 @@ void gamesLoad()
     if (worn && outfitUnpack(dressed.outfit, saved + 1, worn - 1))
         dressed.character = saved[0] % CHARACTER_COUNT;
     level = p.getUChar("level", 0) % blocksLevels();
+    blocksHelped = p.getBool("blocksHelp", false);
+    mathsLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -665,7 +648,9 @@ void gamesLoad()
 
 void gameLeft()
 {
-    if (!dressChanged && !levelChanged && !cardsChanged)
+    if (screen == SCR_ASK)
+        askLeft();
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -682,8 +667,12 @@ void gameLeft()
     }
     if (levelChanged)
         p.putUChar("level", level);
+    if (helpChanged)
+        p.putBool("blocksHelp", true);
+    if (mathsChanged())
+        mathsSave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
-    dressChanged = levelChanged = cardsChanged = false;
+    dressChanged = levelChanged = helpChanged = cardsChanged = false;
     p.end();
 }

@@ -15,19 +15,13 @@ static const unsigned long AFTER_TOUCH_MS = 1000; // a tap jolts the clock too, 
 static const unsigned long STILL_MS = 10000, MOVING_MAX_MS = 10 * 60000UL, IGNORE_MS = 60000;
 
 static unsigned long noticed = 0, lit = 0;
-static unsigned long noticedAt = 0;
 static bool ignoring = false, wasIgnoring = false;
 static unsigned long ignoringSince = 0, movingSince = 0, lastMovedAt = 0;
-
-unsigned long moveNoticedAt()
-{
-    return noticedAt;
-}
 
 static void moved()
 {
     noticed++;
-    unsigned long now = noticedAt = millis();
+    unsigned long now = millis();
     if (screen == SCR_GIFT) // no light in the box
     {
         giftMoved();

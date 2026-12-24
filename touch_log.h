@@ -14,9 +14,6 @@ enum TouchNote : uint8_t
     NOTE_LINE,    // its signal had gone unnoticed; its line was still low
     NOTE_WOKE,    // it ended a nap
     NOTE_KNOCK,   // the clock moved, but no finger was felt
-    NOTE_CABLE_OUT,
-    NOTE_CABLE_IN,
-    NOTE_RESTART, // the touch controller was started anew (touch_restart.h)
     NOTE_COUNT
 };
 

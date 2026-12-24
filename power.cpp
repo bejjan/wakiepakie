@@ -7,7 +7,6 @@
 #include "proximity.h"
 #include "screens.h"
 #include "timers.h"
-#include "touch_restart.h"
 
 #if __has_include(<esp_sleep.h>)
 #include <esp_sleep.h>
@@ -86,7 +85,11 @@ void powerTouch(bool on)
     touchOff = !on;
     if (on)
     {
-        touchRestart();
+        bool started = false;
+        for (int i = 0; i < 3 && !started; i++)
+            started = display.touchscreen.init(true);
+        if (!started)
+            Serial.println("Touch: the controller didn't start again");
     }
     else
     {

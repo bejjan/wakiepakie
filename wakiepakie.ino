@@ -39,7 +39,7 @@
 //   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa")
 //   Q swings       there: print how much the clock moves, or stop doing that
 //   Q gift         the page it shows wrapped as a present; erases nothing, and a restart ends it (gift.h)
-//   Q tap test     counts taps on battery in five ways; Q tap result, Q tap restart (tap_test.h, touch_restart.h)
+//   Q tap test     counts taps on battery on six pages; then Q tap result (tap_test.h)
 //   Q touches      the last touches, and the knocks without one (it works unplugged: read it afterwards)
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
@@ -78,7 +78,6 @@
 #include "touch_catch.h"
 #include "tap_test.h"
 #include "touch_log.h"
-#include "touch_restart.h"
 #include "moved.h"
 #include "shake.h"
 #include "autolight.h"
@@ -1355,11 +1354,6 @@ void handleSerial()
             tapTestPrint();
             continue;
         }
-        else if (cmd == 'Q' && strncasecmp(arg, "tap restart", 11) == 0)
-        {
-            touchRestart();
-            continue;
-        }
         else if (cmd == 'Q' && strncasecmp(arg, "touches", 7) == 0)
         {
             touchLogPrint();
@@ -1590,7 +1584,7 @@ static const char *busyWith() // nullptr: nothing
         return "a screen that isn't the clock";
     if (showActive() || audioBusy())
         return "a show or sound";
-    if (touchIsDown() || tapsWaiting() || touchRestartDue() || millis() - lastInteraction < 5000)
+    if (touchIsDown() || tapsWaiting() || millis() - lastInteraction < 5000)
         return "touch";
     if (touchLightUntil || touchLightFading || touchLightLevel > 0)
         return "the front light";
@@ -1613,7 +1607,6 @@ void loop()
     timed("wave", waveTick);
     timed("moved", moveTick);
     timed("gift", giftTick);
-    timed("restart", touchRestartTick);
     timed("autolight", autoLightTick);
     timed("light", touchLightTick);
     const bool idle = !busyWith();

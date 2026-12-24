@@ -149,14 +149,17 @@ static void ownName()
     pxName(TITLE_PAKIE, 51, 42);
 }
 
-void pageGift(const char *start)
+void pageGift(const char *start, int at, bool held)
 {
     ownName();
     pxSpriteInPlace(SP_GIFT_SLEEPING_MOA);
     pxSpriteInPlace(SP_GIFT_SLEEPING_DAD);
-    pxArea(0, 0, PX_N, PX_N, T_GIFT_START, false); // anywhere will do
-    PxFace f = pxButton(10, 151, 180, 39, PX_CHOSEN, T_GIFT_START);
-    pxGroup(10, 190, pxMid(151, 39, f.d), IC_BELL, PX_TITLE, start, f.ink, 6);
+    const int X = GIFT_TRACK_X, Y = GIFT_TRACK_Y, W = 180, H = 39;
+    PxFace track = pxPanel(X, Y, W, H, PX_DARK);
+    pxTextMid(PX_LABEL, start, X + 2 + GIFT_BELL + GIFT_WAY / 2.0f, pxMid(Y, H, 0, true), track.ink);
+    pxRect(X + 2, Y + 2, at, H - 4, 0); // the bell wipes the text away
+    PxFace f = pxKey(X + 2 + at, Y + 2, GIFT_BELL, H - 4, held, PX_CHOSEN);
+    pxGroup(X + 2 + at, X + 2 + at + GIFT_BELL, pxMid(Y + 2, H - 4, f.d), IC_BELL, PX_TITLE, ">", f.ink, 5);
 }
 
 void pageGiftAwake(const char *text)

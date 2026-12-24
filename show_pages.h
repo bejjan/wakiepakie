@@ -19,7 +19,10 @@ struct HighFivePage // I4
     const char *snooze, *snooze2; // the button; nullptr: no snoozes left
 };
 void pageHighFive(uint8_t character, const HighFivePage &p); // the hand is T_SHOW_RING, the button T_SHOW_SNOOZE
-void pageGift(const char *start); // O0: both asleep in its box, on their own scenery, until T_GIFT_START
+// O0: both asleep in its box, on their own scenery, until the bell has been dragged along its track.
+// at: how far, 0 - GIFT_WAY cells; held: a finger is on it.
+const int GIFT_TRACK_X = 10, GIFT_TRACK_Y = 151, GIFT_BELL = 46, GIFT_WAY = 180 - 4 - GIFT_BELL;
+void pageGift(const char *start, int at, bool held);
 void pageGiftAwake(const char *text); // O0b
 void pageSnooze(uint8_t character, const char *text, int secondsLeft); // I5
 void pageUp(uint8_t character, const char *text);                      // I6, and setup's last page (O7)

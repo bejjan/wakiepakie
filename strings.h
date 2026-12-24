@@ -415,7 +415,7 @@ enum Lang : uint8_t
     X(SETUP_WHERE, "Var bor du?", "Your town?")                                                                    \
     X(SETUP_ALARM, "Väckning", "Wake-up")                                                                          \
     X(SETUP_NEXT, "Nästa", "Next")                                                                                 \
-    X(GIFT_START, "Väck oss!", "Wake us up!")                                                                      \
+    X(GIFT_START, "Dra och väck oss!", "Slide to wake us!")                                                        \
     X(GIFT_AWAKE, "GOD MORRRGON!", "GOOD MORNING!")                                                                \
     X(GIFT_TITLE, "Slå in", "Wrap it")                                                                             \
     X(GIFT_LIKE_NEW, "Klockan blir som ny!", "Like a new clock!")                                                  \

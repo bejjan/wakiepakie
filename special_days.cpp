@@ -1,5 +1,6 @@
 #include "special_days.h"
 #include "text.h"
+#include "scan.h"
 
 #include <stdio.h>
 #include <string.h>

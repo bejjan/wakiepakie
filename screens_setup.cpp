@@ -1,4 +1,5 @@
-// First-time setup (design O1-O7, with O1b), on first boot and after a factory reset:
+// First-time setup (design O1-O7, with O1b), on first boot and after a factory reset, once she has
+// started it from the sleeping face (gift.h):
 // language, who wakes her (O1b), Wi-Fi (skippable; the network is picked and its password
 // typed on the clock, T5b/T5c), location, the clock (only without Wi-Fi), the
 // first alarm, how wild, then "NU KÖR VI!" and the clock. Back on steps 2-6 goes to the
@@ -11,19 +12,25 @@
 #include "characters.h"
 
 static const unsigned long DONE_MS = 3000; // O7 stays this long
+static const unsigned long AWAKE_MS = 2000; // O0b, from when it can be seen
+static unsigned long awakeAt = 0;
+static const Step AWAKE[] = {{784, 90}, {1047, 90}, {1319, 90}, {1568, 260}};
+static const unsigned long NOBODY_MS = 120000; // on O1: started by something in the box, so back to sleep
 
 bool isSetupScreen(ScreenId s)
 {
-    return s >= SCR_SETUP_LANGUAGE && s <= SCR_SETUP_DONE;
+    return (s >= SCR_SETUP_LANGUAGE && s <= SCR_SETUP_DONE) || s == SCR_GIFT || s == SCR_GIFT_AWAKE;
 }
 
 // Replayed from the developer tools: every step is shown, Wi-Fi too, even with a network saved.
 static bool rehearsing = false;
+static bool unwrapped = false; // started from the sleeping face
 // Until one is picked, no card is marked: it's the first time.
 static bool characterChosen = false, wildChosen = false;
 
 void setupRehearse()
 {
+    unwrapped = false;
     rehearsing = true;
     characterChosen = wildChosen = false;
 }
@@ -99,10 +106,19 @@ static void goToStep(ScreenId s)
 
 void drawSetupPage(bool full)
 {
-    if (!pxBeginPlain())
+    const bool gift = screen == SCR_GIFT || screen == SCR_GIFT_AWAKE;
+    if (!(gift ? pxBeginTitle() : pxBeginPlain()))
         return;
     switch (screen)
     {
+    case SCR_GIFT:
+        pageGift(tr(S_GIFT_START));
+        break;
+
+    case SCR_GIFT_AWAKE:
+        pageGiftAwake(tr(S_GIFT_AWAKE));
+        break;
+
     case SCR_SETUP_LANGUAGE: // O1: tapping a language goes on
         pageHello(character, steps(0));
         break;
@@ -171,6 +187,23 @@ void setupTarget(uint8_t id)
     }
     switch (screen)
     {
+    case SCR_GIFT:
+        if (id == T_GIFT_START)
+        {
+            characterChosen = wildChosen = false;
+            unwrapped = true;
+            screen = SCR_GIFT_AWAKE; // the light comes on with the picture
+            touchLight();
+            goTo(SCR_GIFT_AWAKE, true);
+            awakeAt = millis();
+            audioPlay(AWAKE, sizeof(AWAKE) / sizeof(*AWAKE), false);
+        }
+        break;
+
+    case SCR_GIFT_AWAKE: // a tap skips it
+        goTo(SCR_SETUP_LANGUAGE);
+        break;
+
     case SCR_SETUP_LANGUAGE:
         if (id == T_LANG_SV || id == T_LANG_EN)
         {
@@ -248,4 +281,8 @@ void setupTick()
 {
     if (screen == SCR_SETUP_DONE && millis() - lastInteraction > DONE_MS)
         finishSetup();
+    else if (screen == SCR_GIFT_AWAKE && millis() - awakeAt > AWAKE_MS && !touchIsDown())
+        goTo(SCR_SETUP_LANGUAGE);
+    else if (screen == SCR_SETUP_LANGUAGE && unwrapped && millis() - lastInteraction > NOBODY_MS)
+        goTo(SCR_GIFT, true);
 }

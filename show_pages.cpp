@@ -143,6 +143,32 @@ void pageSnooze(uint8_t character, const char *text, int secondsLeft)
     pxArea(0, 0, PX_N, PX_N, T_ANYWHERE, false);
 }
 
+static void ownName()
+{
+    pxName(TITLE_WAKIE, 22, 9);
+    pxName(TITLE_PAKIE, 51, 42);
+}
+
+void pageGift(const char *start)
+{
+    ownName();
+    pxSpriteInPlace(SP_GIFT_SLEEPING_MOA);
+    pxSpriteInPlace(SP_GIFT_SLEEPING_DAD);
+    pxArea(0, 0, PX_N, PX_N, T_GIFT_START, false); // anywhere will do
+    PxFace f = pxButton(10, 151, 180, 39, PX_CHOSEN, T_GIFT_START);
+    pxGroup(10, 190, pxMid(151, 39, f.d), IC_BELL, PX_TITLE, start, f.ink, 6);
+}
+
+void pageGiftAwake(const char *text)
+{
+    ownName();
+    pxSpriteInPlace(SP_GIFT_LAUGH_MOA);
+    pxSpriteInPlace(SP_GIFT_LAUGH_DAD);
+    pxBurst(172, 34, 151);
+    pxText(PX_TITLE, text, 100, 177, 0, PX_CENTER);
+    pxArea(0, 0, PX_N, PX_N, T_ANYWHERE, false);
+}
+
 void pageUp(uint8_t character, const char *text)
 {
     blank(7);

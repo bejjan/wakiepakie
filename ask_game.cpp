@@ -5,7 +5,6 @@
 #include "pixel_panel.h"
 #include "screens.h"
 #include "shake.h"
-#include "touch_catch.h"
 
 #include <mutex>
 
@@ -131,7 +130,6 @@ void askTick()
             turnAt = later(TURN_MS);
             pxMoreSoon();
         }
-        TouchCatch keep;
         drawScreen(false);
         int count;
         const Step *sound = askAnswerSound(answer, &count);
@@ -163,6 +161,5 @@ void askTick()
     }
     if (step)
         pxMoreSoon();
-    TouchCatch keep;
     drawScreen(false);
 }

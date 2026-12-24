@@ -83,15 +83,8 @@ static void enter(Phase p, bool full)
     phaseAt = lastBeat = millis();
     beat = 0;
     inverted = false;
+    drawScreen(full);
     dropCaughtTaps(); // they were meant for the picture before
-    drawScreen(full);
-}
-
-// The same phase, a little different: taps while the panel is busy (~0.4 s) are kept.
-static void redraw(bool full)
-{
-    TouchCatch keep;
-    drawScreen(full);
 }
 
 static void playAlarm()
@@ -214,7 +207,7 @@ void showTick()
         {
             lastBeat = now;
             beat++;
-            redraw(false); // the head bobs on the beat
+            drawScreen(false); // the head bobs on the beat
         }
         break;
 
@@ -228,12 +221,12 @@ void showTick()
             if (strobe)
             {
                 inverted = true;
-                redraw(true); // the strobe "hit" is the full refresh
+                drawScreen(true); // the strobe "hit" is the full refresh
             }
             else if (inverted || (wildLevel == WILD_WILD && beat % 2 == 0))
             {
                 inverted = false;
-                redraw(false); // back to I2 (VILD!: next shout line)
+                drawScreen(false); // back to I2 (VILD!: next shout line)
             }
         }
         break;
@@ -244,13 +237,13 @@ void showTick()
         else if (hitFlashUntil && (long)(now - hitFlashUntil) >= 0)
         {
             hitFlashUntil = 0;
-            redraw(false);
+            drawScreen(false);
         }
         else if (!hitFlashUntil && now - lastHit > BOB_AFTER_MS && now - lastBeat > 2 * beatMs())
         {
             lastBeat = now;
             beat++; // waiting for her: the hand bobs, every other beat
-            redraw(false);
+            drawScreen(false);
         }
         break;
 
@@ -258,7 +251,7 @@ void showTick()
         if (now - phaseAt > SNOOZE_MS)
             showStart(); // snooze over: the show starts again
         else if (snoozeSecondsLeft() != snoozeShown)
-            redraw(false); // the countdown
+            drawScreen(false); // the countdown
         break;
 
     case PH_DONE:
@@ -300,7 +293,7 @@ void showTarget(uint8_t id)
                 hitFlashUntil = millis() + HIT_FLASH_MS;
                 if (!hitFlashUntil)
                     hitFlashUntil = 1;
-                redraw(false);
+                drawScreen(false);
             }
         }
         else if (id == T_SHOW_SNOOZE)

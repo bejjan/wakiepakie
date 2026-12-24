@@ -40,7 +40,7 @@ extern bool pxPlain;      // pure black and white (Update 59): no scenery, grays
 extern uint8_t pxPressed; // the target id under the finger, 0 = none
 
 inline uint8_t pxInk() { return pxNight ? 7 : 0; }   // on a light plate
-inline uint8_t pxLine() { return pxPlain ? pxInk() : pxNight ? 1 : 4; }  // dividing lines on a light plate
+inline uint8_t pxLine() { return pxPlain ? pxInk() : pxNight ? 3 : 4; }  // dividing lines on a light plate
 inline uint8_t pxFaint() { return pxPlain ? pxInk() : pxNight ? 5 : 3; } // text of something that's off
 
 void pxRect(int x, int y, int w, int h, uint8_t gray);
@@ -85,6 +85,7 @@ int pxSpriteHeight(PxSprite s);
 int pxSpriteWidth(PxSprite s);
 int pxSpriteTop(PxSprite s); // of those with a place of their own
 void pxWear(PxWear w, float cx, int bottom); // a piece of clothing, standing on the row above bottom
+void pxName(PxName n, int x, int y); // a half of the clock's own name; its top left corner
 void pxThing(PxThing t, float cx, int bottom); // the same for what's on the app page
 // A settings card's head, by its head's middle (not counting motion lines) and its lowest row,
 // but inside [x0, x1).

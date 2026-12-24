@@ -639,7 +639,8 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, 
         }
     }
     const Block &smiling = b.block[0];
-    const bool out = blocksSolved(b), free = !out && blocksWayOut(b);
+    const bool out = blocksSolved(b) || (pressed == 0 && (smiling.x + smiling.length) * SQUARE + shift > BLOCKS_SIDE * SQUARE),
+               free = !out && blocksWayOut(b);
     const bool stopped = !out && !free && pxPressed == T_SPOT_0 + SPOT_OUT; // those in the way show themselves
     auto draw = [&](int i) {
         const Block &k = b.block[i];

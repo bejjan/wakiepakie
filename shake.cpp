@@ -3,8 +3,9 @@
 // A small task on core 0 samples the accelerometer fifty times a second, so a
 // shake counts even while the e-paper redraws (about half a second at a time,
 // on core 1). The same task finds the swings for "Fråga pappa" (swings.h).
-// A "jolt" is the acceleration straying more than JOLT_G from the 1 g of gravity; a shake is SHAKE_JOLTS jolts within SHAKE_WINDOW_MS. Picking
-// the clock up or bumping it gives one or two; shaking it gives plenty.
+// A "jolt" is the acceleration straying more than JOLT_G from the 1 g of gravity;
+// a shake is SHAKE_JOLTS jolts within SHAKE_WINDOW_MS. Picking the clock up or
+// bumping it gives one or two; shaking it gives plenty.
 
 #include "app.h"
 #include "moved.h"

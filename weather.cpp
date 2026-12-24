@@ -4,9 +4,11 @@
 #include "forecast.h"
 #include "screens.h"
 #include "sun.h"
+#include "touch_catch.h"
 #include "wifi.h"
 
 #include <math.h>
+#include <memory>
 #include <stdlib.h>
 #include <string.h>
 
@@ -327,6 +329,7 @@ static bool download(const char *url, String &json)
     http.setUserAgent("wakiepakie/" FW_VERSION);
     if (!http.begin(client, url))
         return false;
+    TouchCatch keep; // it takes most of a second
     int status = http.GET();
     bool all = status == 200 && httpBody(http, json);
     http.end();
@@ -388,7 +391,10 @@ static bool fetch()
     String json;
     if (!download(url, json))
         return false;
-    static Forecast answer; // (too large for the stack)
+    std::unique_ptr<Forecast> room(new (std::nothrow) Forecast()); // (too large for the stack)
+    if (!room)
+        return false;
+    Forecast &answer = *room;
     if (!json.endsWith("}") || !parseForecast(json.c_str(), &answer) || answer.hours < HOURS_NEEDED || !answer.days)
     {
         Serial.printf("Weather: couldn't read the answer (%u bytes)\n", (unsigned)json.length());
@@ -411,10 +417,11 @@ static bool due()
         return true;
     if (cityChanged())
         return screen != SCR_LOCATION; // once it's been picked
-    bool night = dayPhase(nowMinuteOfDay()) == PHASE_NIGHT;
-    unsigned long wait = lastWorked || failures >= FAILURES_IN_A_ROW ? (night ? NIGHT_FETCH_EVERY_MS : FETCH_EVERY_MS)
-                                    : (night ? NIGHT_RETRY_AFTER_MS : RETRY_AFTER_MS);
-    return millis() - attemptedAt >= wait;
+    const bool usual = lastWorked || failures >= FAILURES_IN_A_ROW;
+    const unsigned long waited = millis() - attemptedAt;
+    if (waited < (usual ? FETCH_EVERY_MS : RETRY_AFTER_MS)) // too soon even by day: no need to ask the clock
+        return false;
+    return dayPhase(nowMinuteOfDay()) != PHASE_NIGHT || waited >= (usual ? NIGHT_FETCH_EVERY_MS : NIGHT_RETRY_AFTER_MS);
 }
 
 void weatherTick()

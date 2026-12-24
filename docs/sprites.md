@@ -28,9 +28,7 @@ python3 tools/pixel3gen.py
 ## Kept, not built
 
 `art/sprites/` has the drawings the pixel pictures were made from: 300 × 300 px, 18
-expressions each, with hands (`characters/manifest.json` lists them). `art/icons.h`,
-`art/battery.h`, `art/vifta_preview_v2.h`, `art/sprites/vifta_arms/` and
-`art/weather_sprites/` belonged to screens that have been replaced.
+expressions each, with hands (`characters/manifest.json` lists them).
 
 ## How a picture is stored
 

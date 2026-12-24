@@ -106,5 +106,5 @@ struct ClockPage
 };
 void pageClock(const ClockPage &p);
 void clockColumns(int y, int h, int arrows, const char value[5][8]); // date and time in one box, with arrows
-void pageReset(float held); // 0 - 1
+void pageReset(float held, bool gift); // 0 - 1; gift: before it's wrapped as a present
 void pageLight(bool automatic, bool wave);

@@ -13,6 +13,8 @@ bool pxBeginScene();
 // and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
 // has changed, going to the next screen is a full refresh, which clears them.
 bool pxBeginPlain();
+// Start the page it shows as a present, asleep or just awake: Stockholm by night or day.
+bool pxBeginTitle();
 // Start the app page: striped wallpaper in grays, and the frame.
 bool pxBeginWallpaper();
 void pxCounting(); // after that: something changes every second, so no such refresh now

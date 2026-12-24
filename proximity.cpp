@@ -173,16 +173,6 @@ int lightRead()
     return ok ? c : -1;
 }
 
-void lightStop()
-{
-    if (!lightOn || exclusive)
-        return;
-    display.i2cLock();
-    display.apds9960.setMode(AMBIENT_LIGHT, 0);
-    display.i2cUnlock();
-    lightOn = false;
-}
-
 // ---- Exclusive use: the theremin and the developer stream ---------------------------
 
 // Cancels the reflection off the case: finds the offset that brings the
@@ -315,7 +305,6 @@ int lightRead()
 {
     return -1;
 }
-void lightStop() {}
 bool proxStart(const char *)
 {
     return false;

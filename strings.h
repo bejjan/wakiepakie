@@ -415,6 +415,14 @@ enum Lang : uint8_t
     X(SETUP_WHERE, "Var bor du?", "Your town?")                                                                    \
     X(SETUP_ALARM, "Väckning", "Wake-up")                                                                          \
     X(SETUP_NEXT, "Nästa", "Next")                                                                                 \
+    X(GIFT_START, "Väck oss!", "Wake us up!")                                                                      \
+    X(GIFT_AWAKE, "GOD MORRRGON!", "GOOD MORNING!")                                                                \
+    X(GIFT_TITLE, "Slå in", "Wrap it")                                                                             \
+    X(GIFT_LIKE_NEW, "Klockan blir som ny!", "Like a new clock!")                                                  \
+    X(GIFT_WHAT_1, "Låtar, spel, alarm och val", "Songs, games, alarms and")                                       \
+    X(GIFT_WHAT_2, "försvinner. Wi-Fi och", "choices are erased. Wi-Fi")                                           \
+    X(GIFT_WHAT_3, "födelsedagar finns kvar.", "and birthdays are kept.")                                          \
+    X(GIFT_PACK, "Slå in som present", "Wrap as a gift")                                                          \
     X(SETUP_DONE, "NU KÖR VI!", "LET'S GO!")                                                                       \
     /* Wi-Fi (T4-T6) and the setup portal */                                                                       \
     X(WIFI_NOT_CONNECTED, "Inte ansluten", "Offline")                                                          \

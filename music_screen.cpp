@@ -4,7 +4,6 @@
 #include "music_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"
-#include "touch_catch.h"
 
 #include <Preferences.h>
 
@@ -262,7 +261,6 @@ static void playingTick()
     beatsShown++;
     beat = now;
     part = now / songBar(*s);
-    TouchCatch keep; // taps while the panel is busy
     drawScreen(false);
     if ((at = playedMs(*s)) >= 0)
     {

@@ -308,6 +308,10 @@ static bool blocksHelped = false, helpChanged = false; // what it's about has be
 static int chosen = -1;
 static int pressedBlock = -1; // under the finger, or the one that slid there
 static int slidFrom = 0;      // its x or y before
+static bool draggable = false; // the finger that pressed it is still down
+static bool dragged = false;   // and has moved it
+static int dragX, dragY;       // where the finger came down
+static int dragBy = 0;         // so far, in cells along its line
 
 static void newBoard()
 {
@@ -323,8 +327,91 @@ static int blockAlong(int block) // where it is on its line
     return b.across ? b.x : b.y;
 }
 
+static void slid() // that may have been the last one
+{
+    chosen = -1;
+    if (!blocksSolved(blocks))
+        return;
+    level = (level + 1) % blocksLevels();
+    levelChanged = true;
+    wonAt = later(WON_AFTER_MS);
+}
+
+// The pressed block follows the finger, and stops at what's in its way.
+static bool dragFollow()
+{
+    static const int START = 5, STEP = 3; // cells: less than that is a finger that isn't quite still
+    const Block &b = blocks.block[pressedBlock];
+    uint16_t x, y;
+    fingerAt(&x, &y);
+    int first, last, by = b.across ? (x - dragX) / 3 : (y - dragY) / 3;
+    if (!dragged && abs(by) < START)
+        return false;
+    blockReach(blocks, pressedBlock, &first, &last);
+    by = constrain(by, (first - blockAlong(pressedBlock)) * BLOCK_SQUARE,
+                   (last + 1 - b.length - blockAlong(pressedBlock)) * BLOCK_SQUARE);
+    if (dragged ? abs(by - dragBy) < STEP : !by)
+        return false;
+    dragged = true;
+    dragBy = by;
+    return true;
+}
+
+static void dragEnd()
+{
+    draggable = dragged = false;
+    dragBy = 0;
+}
+
+// The finger has lifted: on to the nearest square. follow: where it lifted (unless it's back already,
+// somewhere else).
+static void dragDrop(bool follow)
+{
+    if (dragged)
+    {
+        if (follow)
+            dragFollow();
+        const Block &b = blocks.block[pressedBlock];
+        const int by = lroundf((float)dragBy / BLOCK_SQUARE), to = blockAlong(pressedBlock) + by + (by > 0 ? b.length - 1 : 0);
+        if (by)
+            blockSlide(blocks, pressedBlock, b.across ? to : b.x, b.across ? b.y : to);
+        slid();
+    }
+    dragEnd();
+}
+
+static void dragTick()
+{
+    if (!draggable)
+        return;
+    if (screen != SCR_BLOCKS)
+        dragEnd();
+    else if (touchIsDown())
+    {
+        if (dragFollow())
+        {
+            lastInteraction = millis();
+            pxMoreSoon();
+            drawScreen(false);
+        }
+    }
+    else if (!dragged)
+        draggable = false;
+    else
+    {
+        dragDrop(true);
+        pxPressed = 0; // it lets go at once
+        drawScreen(false);
+        if (wonAt)
+            wonAt = later(WON_AFTER_MS);
+    }
+}
+
 static void blocksTap(int spot)
 {
+    dragDrop(false);
+    if (wonAt)
+        return;
     if (spot == SPOT_AGAIN)
         newBoard();
     else if (spot == SPOT_HELP_OK)
@@ -352,16 +439,12 @@ static void blocksTap(int spot)
         {
             halfway = true;
             pressedBlock = chosen;
-            chosen = -1;
-            if (blocksSolved(blocks))
-            {
-                level = (level + 1) % blocksLevels();
-                levelChanged = true;
-                wonAt = later(WON_AFTER_MS);
-            }
+            slid();
             return;
         }
         chosen = pressedBlock == chosen ? -1 : pressedBlock;
+        draggable = spot == SPOT_BOARD && pressedBlock >= 0;
+        dragX = tapX, dragY = tapY;
     }
 }
 
@@ -415,7 +498,9 @@ void drawGame(bool full)
     }
     if (!pxBeginPlain())
         return;
-    const bool pressed = pxPressed == T_SPOT_0; // on the table or on the board
+    const bool pressed = pxPressed == T_SPOT_0 || dragged; // on the table or on the board
+    if (dragged)
+        pxCounting(); // no full refresh in the middle of it
     if (screen == SCR_DRESS)
         pageDress(dressed);
     else if (screen == SCR_MEMORY)
@@ -440,8 +525,8 @@ void drawGame(bool full)
             newBoard();
         const bool leaving = pxPressed == T_SPOT_0 + SPOT_OUT && blocksSolved(blocks);
         const int block = pressed || leaving ? pressedBlock : -1;
-        const int shift = block >= 0 && halfway ? (slidFrom - blockAlong(block)) * BLOCK_SQUARE / 2 : 0;
-        pageBlocks(blocks, boardLevel + 1, chosen, block, shift, !blocksHelped);
+        const int shift = dragged ? dragBy : block >= 0 && halfway ? (slidFrom - blockAlong(block)) * BLOCK_SQUARE / 2 : 0;
+        pageBlocks(blocks, boardLevel + 1, dragged ? -1 : chosen, block, shift, !blocksHelped);
     }
     else if (screen == SCR_ASK)
         drawAsk();
@@ -557,6 +642,7 @@ void gamesTick()
 {
     mathsTick();
     askTick();
+    dragTick();
 
     // Shaking the clock throws the dice, if shaking does anything at all.
     static bool watching = false;
@@ -572,7 +658,6 @@ void gamesTick()
     {
         lastInteraction = millis();
         throwDice();
-        TouchCatch keep;
         drawScreen(false);
     }
 
@@ -580,7 +665,6 @@ void gamesTick()
         wonAt = finishAt = turnBackAt = pairAt = 0;
     if (due(turnBackAt) && !pxPressed)
     {
-        TouchCatch keep;
         turnBack();
         drawScreen(false);
     }
@@ -592,7 +676,6 @@ void gamesTick()
         else
             memory.pair = -1;
         pairAt = memory.cheer ? later(PAIR_SHOWN_MS) : 0;
-        TouchCatch keep;
         drawScreen(false);
     }
     if (due(wonAt))
@@ -617,7 +700,6 @@ void gamesTick()
             finishAt = 0;
         else
             pxMoreSoon();
-        TouchCatch keep;
         drawScreen(false);
         if (won)
             wonAt = later(WON_AFTER_MS);

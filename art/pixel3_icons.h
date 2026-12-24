@@ -45,7 +45,6 @@ enum PxIcon : uint8_t
     IC_SHIFT,
     IC_LOCK,
     IC_PLUS,
-    IC_MINUS,
     IC_TRASH,
     IC_STOPWATCH,
     IC_TIMER,
@@ -56,7 +55,6 @@ enum PxIcon : uint8_t
     IC_PLAY,
     IC_PAUSE,
     IC_FLAG,
-    IC_RECENT,
     IC_SUNSET,
     IC_DAYM,
     IC_DAYT,
@@ -77,6 +75,7 @@ enum PxIcon : uint8_t
     IC_BULB,
     IC_CARDS,
     IC_RESTART,
+    IC_PRESENT,
     IC_COUNT
 };
 
@@ -175,6 +174,10 @@ enum PxSprite : uint16_t
     SP_SHOW_STAR,
     SP_SHOW_WAVE_DAD,
     SP_SHOW_WAVE_MOA,
+    SP_GIFT_LAUGH_DAD,
+    SP_GIFT_LAUGH_MOA,
+    SP_GIFT_SLEEPING_DAD,
+    SP_GIFT_SLEEPING_MOA,
     SP_GAME_DRESS_DAD_EXCITED,
     SP_GAME_DRESS_DAD_HAPPY,
     SP_GAME_DRESS_DAD_LAUGH,
@@ -393,4 +396,10 @@ enum PxThing : uint8_t // on the app page
     THING_WINDOW_THUNDER_NIGHT,
     THING_WINDOW_WIND_DAY,
     THING_WINDOW_WIND_NIGHT,
+};
+
+enum PxName : uint8_t // the clock's own name
+{
+    TITLE_PAKIE,
+    TITLE_WAKIE,
 };

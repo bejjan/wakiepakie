@@ -243,13 +243,14 @@ void drawClockSetPage(bool full)
 
 static const unsigned long RESET_HOLD_MS = 3000;
 static unsigned long resetHoldStart = 0, resetDrawnAt = 0;
+static bool resetGift = false; // opened by "Slå in som present"
 
 // Hold for 3 s; the bar fills while the finger stays down.
 void drawResetPage(bool full)
 {
     if (!pxBeginPlain())
         return;
-    pageReset(resetHoldStart ? min(millis() - resetHoldStart, RESET_HOLD_MS) / (float)RESET_HOLD_MS : 0);
+    pageReset(resetHoldStart ? min(millis() - resetHoldStart, RESET_HOLD_MS) / (float)RESET_HOLD_MS : 0, resetGift);
     resetDrawnAt = millis();
     pxShow(full);
 }
@@ -270,7 +271,7 @@ static void resetTick()
     else if (held >= RESET_HOLD_MS)
     {
         drawScreen(false); // the full bar
-        factoryReset();
+        factoryReset(resetGift);
     }
     else if (millis() - resetDrawnAt > 350)
         drawScreen(false);
@@ -621,8 +622,9 @@ void drawAdvancedPage(bool full)
         {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
         // On: a DEV button on the home screen opens the developer tools.
         {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
+        {IC_PRESENT, tr(S_GIFT_PACK), nullptr, T_ADV_GIFT, true},
     };
-    pageRows(tr(S_TECH_ADVANCED), ROWS, 2, 30);
+    pageRows(tr(S_TECH_ADVANCED), ROWS, 3, 30);
     pxShow(full);
 }
 
@@ -786,8 +788,11 @@ void techTarget(uint8_t id)
         break;
 
     case SCR_ADVANCED:
-        if (id == T_TECH_RESET)
+        if (id == T_TECH_RESET || id == T_ADV_GIFT)
+        {
+            resetGift = id == T_ADV_GIFT;
             goTo(SCR_RESET);
+        }
         else if (id == T_ADV_DEV_MODE)
         {
             devMode = !devMode;

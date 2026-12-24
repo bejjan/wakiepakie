@@ -1,4 +1,5 @@
 #include "ota.h"
+#include "scan.h"
 
 #include "app.h"
 #include "github_roots.h"
@@ -6,6 +7,7 @@
 #include "http_body.h"
 #include <Preferences.h>
 #include <Update.h>
+#include <memory>
 #include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
 #include <mbedtls/sha256.h>
@@ -209,7 +211,15 @@ void otaInstall()
     mbedtls_sha256_init(&sha);
     mbedtls_sha256_starts(&sha, 0);
     WiFiClient *stream = http.getStreamPtr();
-    static uint8_t buf[4096];
+    static const size_t PIECE = 4096;
+    std::unique_ptr<uint8_t[]> buf(new (std::nothrow) uint8_t[PIECE]);
+    if (!buf)
+    {
+        Update.abort();
+        http.end();
+        fail("out of memory");
+        return;
+    }
     uint32_t done = 0;
     unsigned long lastData = millis();
     while (done < binSize)
@@ -222,12 +232,12 @@ void otaInstall()
             delay(5);
             continue;
         }
-        size_t n = stream->readBytes(buf, min(avail, min(sizeof(buf), (size_t)(binSize - done))));
+        size_t n = stream->readBytes(buf.get(), min(avail, min(PIECE, (size_t)(binSize - done))));
         if (n == 0)
             continue;
         lastData = millis();
-        mbedtls_sha256_update(&sha, buf, n);
-        if (Update.write(buf, n) != n)
+        mbedtls_sha256_update(&sha, buf.get(), n);
+        if (Update.write(buf.get(), n) != n)
             break;
         done += n;
         reportProgress(done * 100 / binSize);

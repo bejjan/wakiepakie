@@ -126,10 +126,8 @@ bool nightColours(ScreenId s)
 {
     if (s == SCR_TOO_EARLY || s == SCR_GIFT)
         return true;
-    // Not while she's being woken, and never during first-time setup, the Wi-Fi pages it opens included.
-    if (!setupDone || s == SCR_SHOW || isSetupScreen(s))
-        return false;
-    return isNight(nowMinuteOfDay());
+    // Only the clock itself: the pages she opens from it look the same day and night.
+    return s == SCR_NIGHT || (s == SCR_CLOCK && isNight(nowMinuteOfDay()));
 }
 
 bool isNight(int m)

@@ -30,7 +30,7 @@ static const char *const SCENERY[MAP_SCENERIES][15] = {
 
 static uint8_t paper() { return 7 - pxInk(); }
 
-static void drawScenery(int which, int cx, int bottom)
+static void drawScenery(int which, int cx, int bottom, uint8_t ink)
 {
     const char *const *rows = SCENERY[which % MAP_SCENERIES];
     int h = 0;
@@ -40,7 +40,7 @@ static void drawScenery(int which, int cx, int bottom)
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
             if (rows[y][x] != '.')
-                pxRect(cx - w / 2 + x, bottom - h + y, 1, 1, rows[y][x] == '#' ? pxInk() : paper());
+                pxRect(cx - w / 2 + x, bottom - h + y, 1, 1, rows[y][x] == '#' ? ink : 7 - ink);
 }
 
 static void nodeAt(int i, int *x, int *y) // its middle
@@ -79,7 +79,7 @@ void pageMap(const LevelMap &m)
     static const struct { uint8_t x, bottom; } THINGS[] = {{52, 53}, {148, 53}, {100, 93}, {52, 134}, {148, 134}};
     for (const auto &t : THINGS)
         if (!m.cups || t.x != 148 || t.bottom < 100)
-            drawScenery(m.scenery, t.x, t.bottom);
+            drawScenery(m.scenery, t.x, t.bottom, ink);
     if (m.cups)
     {
         int x, y;
@@ -97,7 +97,7 @@ void pageMap(const LevelMap &m)
         int cx, cy;
         nodeAt(i, &cx, &cy);
         const int x = cx - W / 2, y = cy - H / 2;
-        pxRect(x - 2, y - 1, W + 4, H + 2, paper());
+        pxRect(x - 1, y - 1, W + 2, H + 2, paper());
         snprintf(text, sizeof(text), "%d", m.first + i);
         if (!n.open)
             pxIcon(IC_LOCK, cx, cy, ink);
@@ -111,20 +111,20 @@ void pageMap(const LevelMap &m)
                 pxSprite(cup, cx - pxSpriteWidth(cup) / 2, (int)lrintf(middle - pxSpriteHeight(cup) / 2.0f), f.ink, 7 - f.ink);
             }
             else if (here)
-                pxSprite(SP_MATHS_HEAD_STAR, (int)floorf(cx - pxSpriteWidth(SP_MATHS_HEAD_STAR) / 2.0f + .5f),
-                         (int)floorf(middle - pxSpriteHeight(SP_MATHS_HEAD_STAR) / 2.0f + .5f));
+                pxStarFace(cx, middle, f.ink);
             else
                 pxTextMid(PX_TITLE, text, cx, middle, f.ink);
             pxArea(cx - 23, cy - 18, 46, 38, id, true); // more than what's seen
         }
         // Below: the stars, and the number where it isn't on the plate
         const int under = cy + (here ? 14 : 12);
+        const int STAR = 11; // from one to the next
         const bool number = m.cups, stars = n.open;
-        const int wide = (number ? pxTextWidth(PX_LABEL, text) + (stars ? 3 : 0) : 0) + (stars ? 27 : 0);
+        const int wide = (number ? pxTextWidth(PX_LABEL, text) + (stars ? 3 : 0) : 0) + (stars ? 2 * STAR + 9 : 0);
         int at = cx - wide / 2;
         if (!wide)
             continue;
-        pxRect(at - 1, under, wide + 2, 10, paper());
+        pxRect(at - 1, under, wide + 2, 11, paper());
         if (number)
         {
             pxText(PX_LABEL, text, at, under + 10, ink);
@@ -132,18 +132,22 @@ void pageMap(const LevelMap &m)
         }
         for (int k = 0; k < 3 && stars; k++)
             if (n.stars >> k & 1)
-                pxSprite(SP_MATHS_PRIZE_STAR, at + k * 9, under + 1, ink);
+                pxSprite(SP_MATHS_PRIZE_STAR, at + k * STAR, under + 1, ink);
             else
-                pxRect(at + k * 9 + 3, under + 5, 2, 2, ink);
+                pxRect(at + k * STAR + 3, under + 4, 3, 3, ink);
     }
 
-    const bool more = m.before || m.after;
-    if (more)
-    {
-        if (m.before)
-            pxIconButton(10, 163, 30, 27, IC_BACK, T_SPOT_0 + SPOT_MAP_BEFORE, PX_LIGHT, true);
-        if (m.after)
-            pxIconButton(160, 163, 30, 27, IC_FORWARD, T_SPOT_0 + SPOT_MAP_AFTER, PX_LIGHT, true);
-    }
-    pxTextButton(more ? 43 : 10, 163, more ? 114 : 180, 27, m.button, T_SPOT_0 + SPOT_MAP_PLAY, IC_PLAY, PX_DARK);
+    // To the maps before and after: an arrow and what grows there, so that it isn't taken for "back".
+    const int WAY = 38, GAP = 3;
+    auto way = [&](int x, bool after) {
+        PxFace f = pxButton(x, 163, WAY, 27, PX_LIGHT, T_SPOT_0 + (after ? SPOT_MAP_AFTER : SPOT_MAP_BEFORE), true);
+        pxIcon(after ? IC_FORWARD : IC_BACK, after ? x + WAY - 8 : x + 8, pxMid(163, 27, f.d), f.ink);
+        drawScenery(m.scenery + (after ? 1 : -1), after ? x + 14 : x + WAY - 14, 183 + f.d, f.ink);
+    };
+    if (m.before)
+        way(10, false);
+    if (m.after)
+        way(190 - WAY, true);
+    const int left = m.before ? 10 + WAY + GAP : 10, right = m.after ? 190 - WAY - GAP : 190;
+    pxTextButton(left, 163, right - left, 27, m.button, T_SPOT_0 + SPOT_MAP_PLAY, IC_PLAY, PX_DARK);
 }

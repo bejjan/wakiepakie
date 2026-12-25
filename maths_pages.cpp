@@ -42,8 +42,10 @@ static void drawPointStar(float cx, float cy)
 // A player's little face, on something where ink is what's drawn with.
 static void drawFace(MathsPlayer who, float cx, float cy, uint8_t ink)
 {
-    static const PxSprite HEAD[PLAYERS] = {SP_MATHS_HEAD_STAR, SP_MATHS_HEAD_DAD, SP_MATHS_HEAD_MOA};
-    place(HEAD[who], cx, cy, 0, 7, NO_EDGES, ink == 7 && who != PLAYER_STAR);
+    if (who == PLAYER_STAR)
+        pxStarFace(cx, cy, ink);
+    else
+        place(who == PLAYER_DAD ? SP_MATHS_HEAD_DAD : SP_MATHS_HEAD_MOA, cx, cy, 0, 7, NO_EDGES, ink == 7);
 }
 
 // ---- Parts --------------------------------------------------------------------------------------

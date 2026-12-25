@@ -104,6 +104,7 @@ enum Lang : uint8_t
     X(MUSIC_OCTAVES_TWO, "TVÅ", "TWO")                                                                             \
     X(MUSIC_CHANGE, "Ändra", "Change")                                                                             \
     X(MUSIC_RENAME, "Byt namn", "Rename")                                                                          \
+    X(MUSIC_NAME_FULL, "Nu är det fullt! Tryck på klar", "That's full! Press done")                                  \
     X(MUSIC_NAME_HEADING, "Vad heter låten?", "What's it called?")                                                 \
     X(MUSIC_WAKE_ME, "Väck mig med den", "Wake me with it")                                                        \
     X(MUSIC_WAKES, "Den väcker dig!", "It wakes you!")                                                             \
@@ -124,26 +125,67 @@ enum Lang : uint8_t
     X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
     X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
     X(ASK_IDLE, "Ställ en\nfråga och\nskaka mig!", "Ask me a\nquestion\nand shake!")                                \
-    X(ANSWER_YES, "Ja!", "Yes!")                                                                                    \
-    X(ANSWER_ABSOLUTELY, "Absolut!", "Absolutely!")                                                                 \
-    X(ANSWER_YOU_BET, "Jajjavovve!", "You bet!")                                                                    \
-    X(ANSWER_100_PERCENT, "100\nprocent!", "100\npercent!")                                                         \
-    X(ANSWER_PROMISE, "Jag\nlovar!", "I\npromise!")                                                                 \
-    X(ANSWER_SURE, "Klart du\nfår!", "Sure you\ncan!")                                                              \
-    X(ANSWER_NO, "Nej!", "No!")                                                                                     \
-    X(ANSWER_NEVER, "Aldrig\ni livet!", "Not in a\nmillion\nyears!")                                                \
-    X(ANSWER_NO_WAY, "Nix pix!", "No way!")                                                                         \
-    X(ANSWER_ABSOLUTELY_NOT, "Absolut\ninte.", "Absolutely\nnot.")                                                  \
-    X(ANSWER_WHAT_NO, "VA?!\nNej!", "WHAT?!\nNo!")                                                                  \
-    X(ANSWER_MAYBE, "Kanske", "Maybe")                                                                              \
-    X(ANSWER_MUM, "Fråga\nmamma!", "Ask\nmum!")                                                                     \
-    X(ANSWER_TOMORROW, "Fråga\nimorgon", "Ask me\ntomorrow")                                                        \
-    X(ANSWER_TIDY, "Om du\nstädar", "If you\ntidy up")                                                              \
-    X(ANSWER_DINNER, "Efter\nmaten", "After\ndinner")                                                               \
-    X(ANSWER_HUG, "Får jag\nen kram\nförst?", "Can I\nhave a hug\nfirst?")                                          \
-    X(ANSWER_WHAT_QUESTION, "Vad var\nfrågan?", "What was\nthe\nquestion?")                                         \
-    X(ANSWER_ZZZ, "Zzz", "Zzz")                                                                                     \
-    X(ANSWER_HMM, "Oj, hmm,\nja du...", "Oh, hmm,\nwell...")                                                        \
+    X(ANSWER_YES_1, "Ja!", "Yes!")                                                                                  \
+    X(ANSWER_YES_2, "Absolut!", "Absolutely!")                                                                      \
+    X(ANSWER_YES_3, "Jajja-\nmänsan!", "You bet!")                                                                  \
+    X(ANSWER_YES_4, "100\nprocent!", "100\npercent!")                                                               \
+    X(ANSWER_YES_5, "Jag\nlovar!", "I\npromise!")                                                                   \
+    X(ANSWER_YES_6, "Själv-\nklart!", "Of\ncourse!")                                                                \
+    X(ANSWER_YES_7, "Japp!", "Yep!")                                                                                \
+    X(ANSWER_YES_8, "Japp,\njapp,\njapp!", "Yep,\nyep,\nyep!")                                                      \
+    X(ANSWER_YES_9, "Såklart!", "Sure!")                                                                            \
+    X(ANSWER_YES_10, "Ja, ja\noch JA!", "Yes, yes\nand YES!")                                                       \
+    X(ANSWER_YES_11, "Bergis!", "For\nsure!")                                                                       \
+    X(ANSWER_YES_12, "Utan\ntvekan!", "No doubt\nabout it!")                                                        \
+    X(ANSWER_YES_13, "Det kan\ndu ge dig\npå!", "You can\nbet on\nit!")                                             \
+    X(ANSWER_YES_14, "Jodå!", "Oh yes!")                                                                            \
+    X(ANSWER_YES_15, "Kulan\nsäger\nJA!", "The ball\nsays\nYES!")                                                   \
+    X(ANSWER_YES_16, "Stjärnorna\nsäger ja!", "The stars\nsay yes!")                                                \
+    X(ANSWER_YES_17, "Ja, för\nbövelen!", "Yes, by\nthunder!")                                                      \
+    X(ANSWER_YES_18, "Prutt-\nsäkert!", "As sure\nas farts\nsmell!")                                                \
+    X(ANSWER_YES_19, "Ja, sa\nkatten!", "Yes, said\nthe cat!")                                                      \
+    X(ANSWER_YES_20, "Bomb-\nsäkert!", "Rock\nsolid\nyes!")                                                         \
+    X(ANSWER_YES_21, "Säkert som\nfredags-\nmys!", "Sure as\nFriday\ntreats!")                                      \
+    X(ANSWER_YES_22, "Tusen\ngånger\nja!", "A thousand\ntimes\nyes!")                                               \
+    X(ANSWER_YES_23, "Oj, ja!", "Oh wow,\nyes!")                                                                    \
+    X(ANSWER_YES_24, "Mm-hm!", "Mm-hm!")                                                                            \
+    X(ANSWER_YES_25, "Ja, det\nsvär jag\npå!", "Yes, I\nswear!")                                                    \
+    X(ANSWER_YES_26, "Jajjavovve!", "Yes siree!")                                                                   \
+    X(ANSWER_YES_27, "Klart som\nkorvspad!", "Clear as\nday, yes!")                                                 \
+    X(ANSWER_YES_28, "Hurra,\nja!", "Hooray,\nyes!")                                                                \
+    X(ANSWER_YES_29, "Yes box!", "Okey\ndokey!")                                                                    \
+    X(ANSWER_YES_30, "Gissa\nom!", "You\nguessed\nit: yes!")                                                        \
+    X(ANSWER_NO_1, "Nej!", "No!")                                                                                   \
+    X(ANSWER_NO_2, "Aldrig\ni livet!", "Not in a\nmillion\nyears!")                                                 \
+    X(ANSWER_NO_3, "Nix pix!", "No way!")                                                                           \
+    X(ANSWER_NO_4, "Absolut\ninte.", "Absolutely\nnot.")                                                            \
+    X(ANSWER_NO_5, "VA?!\nNej!", "WHAT?!\nNo!")                                                                     \
+    X(ANSWER_NO_6, "Nä!", "Nah!")                                                                                   \
+    X(ANSWER_NO_7, "Nope!", "Nope!")                                                                                \
+    X(ANSWER_NO_8, "Nej, nej\noch NEJ!", "No, no\nand NO!")                                                         \
+    X(ANSWER_NO_9, "Inte en\nchans!", "Not a\nchance!")                                                             \
+    X(ANSWER_NO_10, "Kulan\nsäger\nnej!", "The ball\nsays\nno!")                                                    \
+    X(ANSWER_NO_11, "Stjärnorna\nsäger nej.", "The stars\nsay no.")                                                 \
+    X(ANSWER_NO_12, "Nej,\ntyvärr.", "Sorry,\nno.")                                                                 \
+    X(ANSWER_NO_13, "Nääääj!", "Nooooo!")                                                                           \
+    X(ANSWER_NO_14, "Glöm\ndet!", "Forget\nit!")                                                                    \
+    X(ANSWER_NO_15, "När grisar\nkan flyga!", "When\npigs\nfly!")                                                   \
+    X(ANSWER_NO_16, "Nej, sa\nhunden!", "No, said\nthe dog!")                                                       \
+    X(ANSWER_NO_17, "Blä,\nnej!", "Yuck,\nno!")                                                                     \
+    X(ANSWER_NO_18, "Ajabaja,\nnej!", "Uh-uh,\nno!")                                                                \
+    X(ANSWER_NO_19, "Icke, sa\nNicke!", "No go,\nJoe!")                                                             \
+    X(ANSWER_NO_20, "Nej, det\nluktar\nprutt!", "No, that\nsmells\nof fart!")                                       \
+    X(ANSWER_MAYBE_1, "Kanske!", "Maybe!")                                                                          \
+    X(ANSWER_MAYBE_2, "Hmm...\nkanske!", "Hmm...\nmaybe!")                                                          \
+    X(ANSWER_MAYBE_3, "Lite\ngrann!", "A little\nbit!")                                                             \
+    X(ANSWER_MAYBE_4, "Både ja\noch nej!", "Both yes\nand no!")                                                     \
+    X(ANSWER_MAYBE_5, "Nja...", "Well...")                                                                          \
+    X(ANSWER_MAYBE_6, "Troligen!", "Probably!")                                                                     \
+    X(ANSWER_MAYBE_7, "Troligen\ninte.", "Probably\nnot.")                                                          \
+    X(ANSWER_MAYBE_8, "Jag tror\ndet!", "I think\nso!")                                                             \
+    X(ANSWER_MAYBE_9, "Jag tror\ninte\ndet.", "I don't\nthink\nso.")                                                \
+    X(ANSWER_MAYBE_10, "Bara på\ntisdagar!", "Only on\nTuesdays!")                                                  \
+    X(ANSWER_MAYBE_11, "Ja...\neller\nnej!", "Yes...\nor no!")                                                      \
     X(GAMES_AGAIN, "Igen!", "Again!")                                                                               \
     X(MEMORY_PAIR, "Ett par!", "A pair!")                                                                           \
     X(MEMORY_WON, "ALLA PAR!", "ALL PAIRS!")                                                                        \
@@ -173,6 +215,10 @@ enum Lang : uint8_t
     X(MATHS_RIGHT_OF, "%d AV 10!", "%d OF 10!")                                                                     \
     X(MATHS_READY, "Klara, färdiga...", "Ready, steady...")                                                         \
     X(MATHS_FIRST_HOME, "Först i mål!", "First home!")                                                              \
+    X(MATHS_RACE_1, "Rätt svar = ett steg fram.", "Right answer = one step.")                                         \
+    X(MATHS_RACE_2, "Först till flaggan vinner!", "First to the flag wins!")                                        \
+    X(MATHS_TIME, "%d,%d s", "%d.%d s")                                                                             \
+    X(MATHS_STEPS_LEFT, "%d kvar", "%d left")                                                                       \
     X(MATHS_UM, "öh...", "um...")                                                                                   \
     X(MATHS_NEW_RECORD, "NYTT REKORD!", "NEW RECORD!")                                                              \
     X(MATHS_YOU_WIN, "DU VANN!", "YOU WIN!")                                                                        \
@@ -182,7 +228,7 @@ enum Lang : uint8_t
     X(MATHS_ALL_TEN, "ALLA TIO!", "ALL TEN!")                                                                       \
     X(MATHS_NEW_IS, "Nytt: %s", "New: %s")                                                                          \
     X(MATHS_GO_ON, "Vidare!", "Go on!")                                                                             \
-    X(MATHS_PRIZES, "Priser", "Prizes")                                                                             \
+    X(MATHS_PRIZES, "Nivåer", "Levels")                                                                             \
     X(MATHS_LEVEL_1, "Räkna", "Counting")                                                                           \
     X(MATHS_LEVEL_2, "Plus till 10", "Plus to 10")                                                                  \
     X(MATHS_LEVEL_3, "Minus till 10", "Minus to 10")                                                                \
@@ -194,11 +240,20 @@ enum Lang : uint8_t
     X(MATHS_LEVEL_9, "Delat", "Sharing")                                                                            \
     X(MATHS_LEVEL_10, "Allt möjligt", "Mixed")                                                                      \
     X(BLOCKS_LEVEL, "Nivå %d", "Level %d")                                                                          \
+    X(BLOCKS_MOVES, "%d drag!", "%d moves!")                                                                        \
+    X(BLOCKS_MOVES_OF, "%d drag, minst är %d", "%d moves, best is %d")                                              \
+    X(BLOCKS_WORLD_1, "Ängen", "Meadow")                                                                            \
+    X(BLOCKS_WORLD_2, "Skogen", "Forest")                                                                           \
+    X(BLOCKS_WORLD_3, "Stranden", "Beach")                                                                          \
+    X(BLOCKS_WORLD_4, "Fjällen", "Mountains")                                                                       \
+    X(BLOCKS_WORLD_5, "Staden", "City")                                                                             \
+    X(BLOCKS_WORLD_6, "Öknen", "Desert")                                                                            \
+    X(BLOCKS_WORLD_7, "Slottet", "Castle")                                                                          \
+    X(BLOCKS_WORLD_8, "Rymden", "Space")                                                                            \
     X(BLOCKS_EXIT, "UT", "OUT")                                                                                     \
     X(BLOCKS_HELP, "Hjälp mig ut!", "Help me out!")                                                                 \
     X(BLOCKS_OKAY, "Okej!", "Okay!")                                                                                \
     X(BLOCKS_WON, "UTE!", "OUT!")                                                                                   \
-    X(BLOCKS_DONE, "nivå %d klar", "level %d done")                                                                 \
     X(WILD_CALM_SUB, "inget roligt", "nothing fun")                                                                \
     X(WILD_SILLY_SUB, "lite tokigt", "a bit silly")                                                                \
     X(WILD_WILD_SUB, "ALLT!", "ALL OF IT!")                                                                       \

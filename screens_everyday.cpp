@@ -266,6 +266,7 @@ void drawScreen(bool full)
     case SCR_MATHS_END:
     case SCR_MATHS_LEVEL:
     case SCR_MATHS_PRIZES:
+    case SCR_BLOCKS_MAP:
     case SCR_GAME_WON: drawGame(full); break;
     }
 }

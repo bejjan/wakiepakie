@@ -1,5 +1,6 @@
 #include "maths_game.h"
 
+#include "cheer.h"
 #include "games.h"
 #include "maths_pages.h"
 #include "pixel_panel.h"
@@ -9,7 +10,7 @@
 static const long BLITZ_MS = 60000;
 static const unsigned long RIGHT_MS = 800;       // a right answer is seen this long in "Öva"...
 static const unsigned long RIGHT_QUICK_MS = 400; // ...and against the clock
-static const unsigned long WRONG_MS = 1000;      // there, the right one is shown instead
+static const unsigned long WRONG_MS = 1500;      // there, the right one is shown instead
 static const unsigned long BAR_EVERY_MS = 2000, COUNT_MS = 1000, FINISH_MS = 900;
 static const int DUEL_FIRST = 50, DUEL_SECOND = 20;
 
@@ -29,6 +30,7 @@ static struct Round
     int right;                     // all of them, or in "Öva" at once
     uint8_t tried;                 // this question's wrong ones
     int lit, gained;               // the right one is lit up; -1: not answered
+    int wrong;                     // the one she just took; -1: it was right
     bool correct;                  // she was
     long left;                     // of the time in "Blixt"
     uint32_t onQuestion;           // ms
@@ -41,7 +43,9 @@ static struct Round
         uint32_t usual, spent;
     } racer[2];
     MathsPlayer home[PLAYERS]; // in order
+    uint32_t homeAt[PLAYERS];  // and when: ms from the start
     int homeCount;
+    uint32_t raced; // ms
 } rounds;
 
 static unsigned long nextAt = 0;   // when what's lit goes on to the next question; 0: nothing is
@@ -87,7 +91,7 @@ static float cupFill(int level)
 
 static MathsAnswers answers()
 {
-    return {&question, rounds.tried, rounds.lit};
+    return {&question, rounds.tried, rounds.lit, rounds.wrong};
 }
 
 void drawMaths(bool full)
@@ -112,7 +116,7 @@ void drawMaths(bool full)
     case SCR_MATHS_READY:
         if (count < 3)
             pxCounting(); // no full refresh in the middle of it
-        pageMathsReady(max(count, 1));
+        pageMathsReady(max(count, 1), r.way == WAY_DUEL);
         break;
     case SCR_MATHS_BLITZ:
         pxCounting();
@@ -121,7 +125,7 @@ void drawMaths(bool full)
     case SCR_MATHS_DUEL:
     {
         pxCounting();
-        MathsDuelPage p = {answers(), {{player, r.right, false}}};
+        MathsDuelPage p = {answers(), {{player, r.right, r.wrong >= 0}}};
         for (int i = 0; i < 2; i++)
             p.lane[i + 1] = {r.racer[i].who, r.racer[i].right, r.racer[i].stuck};
         pageMathsDuel(p);
@@ -166,7 +170,7 @@ static void ask()
         if (question.sum != before.sum || question.a != before.a || question.b != before.b)
             break;
     }
-    rounds.tried = 0, rounds.lit = -1, rounds.gained = 0;
+    rounds.tried = 0, rounds.lit = rounds.wrong = -1, rounds.gained = 0;
     rounds.onQuestion = 0;
     nextAt = 0;
     int right = 0;
@@ -179,7 +183,7 @@ static void startRacer(Round::Racer &r)
 {
     const uint32_t ms = mathsStep(saved(), rounds.level, r.who, below, &r.usual);
     r.left += ms;
-    r.slow = ms > r.usual;
+    r.slow = ms > r.usual * 6 / 5;
     r.stuck = false, r.spent = 0;
 }
 
@@ -215,6 +219,12 @@ static void startRound(MathsWay way)
     goToRound();
 }
 
+static void onPodium(int i, MathsPlayer who, int score)
+{
+    podium.place[i].who = who;
+    podium.place[i].score = score;
+}
+
 // The podium's order: by score, and with the same score the one who plays is first.
 static void sortPodium()
 {
@@ -232,9 +242,21 @@ static int placeOf(MathsPlayer who) // from 0
     return i;
 }
 
+static void cheerFor(int place, bool record)
+{
+    cheer(!place || record ? SOUND_FIRST : place == 1 ? SOUND_SECOND : SOUND_THIRD, !place || record);
+}
+
 static const char *shoutFor(int place, bool record)
 {
     return tr(record ? S_MATHS_NEW_RECORD : place == 0 ? S_MATHS_YOU_WIN : place == 1 ? S_MATHS_SO_CLOSE : S_MATHS_WELL_PLAYED);
+}
+
+// She's home, or one of the others is.
+static void cameHome(MathsPlayer who)
+{
+    rounds.homeAt[rounds.homeCount] = rounds.raced;
+    rounds.home[rounds.homeCount++] = who;
 }
 
 static void endRound()
@@ -247,6 +269,8 @@ static void endRound()
     {
         if (r.right == MATHS_QUESTIONS)
             winStar();
+        cheer(r.right == MATHS_QUESTIONS ? SOUND_FIRST : r.right >= MATHS_QUESTIONS / 2 ? SOUND_SECOND : SOUND_THIRD,
+              r.right == MATHS_QUESTIONS);
     }
     else if (r.way == WAY_BLITZ)
     {
@@ -255,21 +279,37 @@ static void endRound()
         const bool record = mathsRecord(s, r.level, player, r.points);
         changed = true;
         for (int i = 0; i < PLAYERS; i++)
-            podium.place[i] = {(MathsPlayer)i, mathsBest(s, r.level, (MathsPlayer)i)};
+            onPodium(i, (MathsPlayer)i, mathsBest(s, r.level, (MathsPlayer)i));
         sortPodium();
-        podium.shout = shoutFor(placeOf(player), record);
+        for (auto &p : podium.place)
+            snprintf(p.text, sizeof(p.text), "%d", p.score);
+        const int place = placeOf(player);
+        podium.shout = shoutFor(place, record);
+        cheerFor(place, record);
     }
     else
     {
-        podium.place[0] = {player, r.right};
+        onPodium(0, player, r.right);
         for (int i = 0; i < 2; i++)
-            podium.place[i + 1] = {r.racer[i].who, r.racer[i].right};
+            onPodium(i + 1, r.racer[i].who, r.racer[i].right);
         sortPodium();
-        // Those who came home did it in this order, though they all have as many.
-        for (int i = 0; i < r.homeCount; i++)
-            podium.place[i] = {r.home[i], MATHS_QUESTIONS};
+        // It's a race: those who came home did it in this order and in that time, and the others had so far to go.
+        for (int i = 0; i < PLAYERS; i++)
+        {
+            auto &p = podium.place[i];
+            const int tenths = i < r.homeCount ? (r.homeAt[i] + 50) / 100 : 0;
+            if (i < r.homeCount)
+                p.who = r.home[i], p.score = MATHS_QUESTIONS;
+            if (i >= r.homeCount)
+                snprintf(p.text, sizeof(p.text), tr(S_MATHS_STEPS_LEFT), MATHS_QUESTIONS - p.score);
+            else if (tenths < 1000)
+                snprintf(p.text, sizeof(p.text), tr(S_MATHS_TIME), tenths / 10, tenths % 10);
+            else
+                snprintf(p.text, sizeof(p.text), "%d s", tenths / 10);
+        }
         const int place = placeOf(player);
         podium.shout = shoutFor(place, false);
+        cheerFor(place, false);
         if (place < 2)
             earn(place ? DUEL_SECOND : DUEL_FIRST);
         if (!place)
@@ -287,6 +327,8 @@ static void leaveRound()
     rounds.on = false;
     nextAt = finishAt = countAt = 0;
     player = PLAYER_STAR;
+    if (cupWon)
+        cheer(SOUND_FIRST, true);
     goTo(cupWon ? SCR_MATHS_LEVEL : SCR_MATHS);
 }
 
@@ -301,6 +343,8 @@ static void answered(int option)
     {
         r.streak = 0;
         r.tried |= 1 << option;
+        r.wrong = option;
+        gameSound(SOUND_WRONG);
         if (!timed)
         {
             drawScreen(false); // she tries again
@@ -308,6 +352,8 @@ static void answered(int option)
         }
         r.tried = 0;
     }
+    else
+        r.wrong = -1;
     for (int i = 0; i < MATHS_OPTIONS; i++)
         if (question.options[i] == question.answer)
             r.lit = i;
@@ -317,11 +363,15 @@ static void answered(int option)
         r.gained = mathsPoints(++r.streak);
         earn(r.gained);
     }
+    if (r.correct && r.way == WAY_DUEL)
+        gameSound(SOUND_GALLOP, r.right);
+    else if (r.correct)
+        gameSound(SOUND_RIGHT, max(r.streak, 1));
     if (!timed)
         r.done[r.asked] = !r.tried;
     r.asked++;
     if (r.way == WAY_DUEL && r.right == MATHS_QUESTIONS)
-        r.home[r.homeCount++] = player;
+        cameHome(player);
     drawScreen(false);
     nextAt = later(!timed ? RIGHT_MS : r.correct ? RIGHT_QUICK_MS : WRONG_MS); // from when it's seen
 }
@@ -392,9 +442,14 @@ void mathsTarget(uint8_t id)
         }
         break;
     case SCR_MATHS_PRIZES:
-        if (id != T_BACK && spot <= mathsCups(s))
+        // She goes there first; a second tap, or the button, plays it.
+        if (id != T_BACK && spot < MATHS_LEVELS && spot <= mathsCups(s) && spot + 1 != s.chosen)
+        {
             s.chosen = spot + 1, changed = true;
-        goTo(SCR_MATHS);
+            drawScreen(false);
+        }
+        else
+            goTo(SCR_MATHS);
         break;
     case SCR_MATHS_END:
         if (id == T_BACK || cupWon)
@@ -404,11 +459,10 @@ void mathsTarget(uint8_t id)
         break;
     case SCR_MATHS_LEVEL:
     {
-        const bool last = cupWon == MATHS_LEVELS;
-        if (!last)
+        if (cupWon < MATHS_LEVELS)
             s.chosen = cupWon + 1, changed = true;
         cupWon = 0;
-        goTo(last ? SCR_MATHS_PRIZES : SCR_MATHS);
+        goTo(SCR_MATHS_PRIZES); // where the way ahead is open now
         break;
     }
     default:
@@ -433,16 +487,20 @@ static bool race(unsigned long passed)
         if (o.left <= 0)
         {
             moved = true;
+            gameSoundSoftly(o.who == PLAYER_DAD ? SOUND_DAD_STEP : SOUND_MOA_STEP);
             if (++o.right == MATHS_QUESTIONS)
             {
                 o.stuck = false;
-                r.home[r.homeCount++] = o.who;
+                cameHome(o.who);
             }
             else
                 startRacer(o);
         }
-        else if (o.who == PLAYER_MOA && o.slow && !o.stuck && o.spent > o.usual)
+        else if (o.slow && !o.stuck && o.spent > o.usual) // a wrong one: they stand still for a while
+        {
             moved = o.stuck = true;
+            gameSoundSoftly(o.who == PLAYER_DAD ? SOUND_DAD_SLIP : SOUND_MOA_SLIP);
+        }
     }
     return moved;
 }
@@ -476,6 +534,7 @@ void mathsTick()
     Round &r = rounds;
     r.onQuestion += passed;
     r.left -= r.way == WAY_BLITZ ? passed : 0;
+    r.raced += r.way == WAY_DUEL ? passed : 0;
     if (screen == SCR_MATHS_DUEL && !finishAt && r.right < MATHS_QUESTIONS)
     {
         moved = race(passed) || moved;

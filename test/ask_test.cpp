@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 #include <vector>
 
 static long below(long n) { return rand() % n; }
@@ -101,19 +102,38 @@ int main()
 {
     testBall();
     testSounds();
-    const int QUESTIONS = 40000;
+    // Everything once before anything comes back, and then not what was just heard.
+    const int ROUNDS = 700;
+    AskDeck deck;
+    askShuffle(deck);
+    assert(askGood(deck));
     std::vector<int> given;
-    int times[ASK_ANSWERS] = {};
-    for (int i = 0; i < QUESTIONS; i++)
+    int first[ASK_ANSWERS] = {}, kinds[3] = {};
+    for (int round = 0; round < ROUNDS; round++)
     {
-        int answer = askPick(below);
-        assert(answer >= 0 && answer < ASK_ANSWERS);
-        for (int back = 1; back <= ASK_NOT_AGAIN && back <= i; back++)
-            assert(given[i - back] != answer);
-        given.push_back(answer);
-        times[answer]++;
+        std::set<int> seen;
+        for (int i = 0; i < ASK_ANSWERS; i++)
+        {
+            const int answer = askPick(deck, below);
+            assert(answer >= 0 && answer < ASK_ANSWERS && askGood(deck));
+            assert(seen.insert(answer).second);
+            for (size_t back = 1; back <= ASK_NOT_AGAIN && back <= given.size(); back++)
+                assert(given[given.size() - back] != answer);
+            given.push_back(answer);
+            first[answer] += !i;
+            kinds[askKind(answer)]++;
+        }
     }
-    for (int n : times) // all of them as often
-        assert(abs(n - QUESTIONS / ASK_ANSWERS) < QUESTIONS / ASK_ANSWERS / 10);
+    for (int n : first) // any of them can start
+        assert(n > 0 && n < 5 * ROUNDS / ASK_ANSWERS);
+    assert(kinds[0] == ROUNDS * ASK_YES && kinds[1] == ROUNDS * ASK_NO && kinds[2] == ROUNDS * ASK_MAYBE);
+    deck.answers = 20; // from before
+    assert(!askGood(deck));
+    askShuffle(deck);
+    deck.last[3] = ASK_ANSWERS;
+    assert(!askGood(deck));
+    askShuffle(deck);
+    deck.given = 1ULL << 63;
+    assert(!askGood(deck));
     puts("ask: all tests passed");
 }

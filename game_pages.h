@@ -113,4 +113,4 @@ void pageAsk(int answer, int turn);
 void pageAskShaking(int step, int side, int turn); // step: 1 to 6, how full the ball is; side: -1 or 1, the head's
 
 // ---- L2c, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
-void pageWon(PxSprite head, const char *shout, const char *small, const char *button);
+void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars = 0); // stars: of three; 0: none here

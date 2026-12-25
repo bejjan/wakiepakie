@@ -7,11 +7,29 @@
 
 #include <stdint.h>
 
-const int ASK_ANSWERS = 20;
-const int ASK_NOT_AGAIN = 5; // none of the last ones
+// Every one of them answers any yes or no question: the yeses come first, then the noes, then those in between.
+// As a deck gives each of them as often, this is also how often he says yes: about every other time.
+const int ASK_YES = 30, ASK_NO = 20, ASK_MAYBE = 11, ASK_ANSWERS = ASK_YES + ASK_NO + ASK_MAYBE;
+enum AskKind : uint8_t
+{
+    ASK_KIND_YES,
+    ASK_KIND_NO,
+    ASK_KIND_MAYBE,
+};
+AskKind askKind(int answer);
 
-// below(n): a random number, 0 to n - 1.
-int askPick(long (*below)(long n));
+// Like a deck of cards: none comes back until all of them have been given, and then none of the last ones
+// is among the first. Saved as it is.
+const int ASK_NOT_AGAIN = 12;
+struct AskDeck
+{
+    uint8_t answers, count; // how many there were when it was saved, and in last
+    uint8_t last[ASK_NOT_AGAIN], place;
+    uint64_t given; // a bit for each
+};
+void askShuffle(AskDeck &d);    // a new one
+bool askGood(const AskDeck &d); // false: that's something else, or from when there were other answers
+int askPick(AskDeck &d, long (*below)(long n)); // below(n): a random number, 0 to n - 1
 
 // ---- While she shakes ----------------------------------------------------------------------------
 

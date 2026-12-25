@@ -503,6 +503,19 @@ static void keyboardKeys(KeyboardPage &p, const char *done)
     p.layer = key(3, 0), p.space = key(3, 1), p.dot = key(3, 2), p.connect = key(3, 3);
 }
 
+// Not one more letter fits, not even a wide one: the letters' keys are off then.
+static bool typedFull()
+{
+    if (screen != SCR_SONG_NAME)
+        return strlen(typed) + 2 >= sizeof(typed); // (some letters take two)
+    char more[sizeof(typed) + 2];
+    snprintf(more, sizeof(more), "%sÖ", typed);
+    if (!songNameFits(more))
+        return true;
+    snprintf(more, sizeof(more), "%sW", typed);
+    return !songNameFits(more);
+}
+
 void drawWifiKeyboardPage(bool full)
 {
     if (!pxBeginPlain())
@@ -517,6 +530,7 @@ void drawWifiKeyboardPage(bool full)
         snprintf(heading, sizeof(heading), tr(S_WIFI_PASSWORD_FOR), typedSsid);
 
     KeyboardPage p = {heading, typed};
+    p.full = typedFull();
     keyboardKeys(p, tr(S_WIFI_CONNECT_BUTTON));
     p.steps = steps();
     pageKeyboard(p);
@@ -540,17 +554,11 @@ static void keyboardTap(uint8_t id)
     case KEY_CHAR:
     case KEY_SPACE:
     {
-        const char *add = k->kind == KEY_SPACE ? " " : k->text;
-        if (len + strlen(add) >= sizeof(typed))
+        if (typedFull())
             break;
-        strcat(typed, add);
-        if (screen == SCR_SONG_NAME)
-        {
-            if (!songNameFits(typed))
-                typed[len] = 0;
-            if (!len && keyLayer == 1)
-                keyLayer = 0; // a capital to begin with
-        }
+        strcat(typed, k->kind == KEY_SPACE ? " " : k->text);
+        if (screen == SCR_SONG_NAME && !len && keyLayer == 1)
+            keyLayer = 0; // a capital to begin with
         break;
     }
     case KEY_BACK:
@@ -593,7 +601,9 @@ void drawNameKeyboardPage(bool full)
 {
     if (!pxBeginPlain())
         return;
-    KeyboardPage p = {tr(S_MUSIC_NAME_HEADING), typed};
+    const bool noRoom = typedFull();
+    KeyboardPage p = {tr(noRoom ? S_MUSIC_NAME_FULL : S_MUSIC_NAME_HEADING), typed};
+    p.full = noRoom;
     keyboardKeys(p, tr(S_COMMON_DONE));
     p.title = tr(S_MUSIC_RENAME);
     pageKeyboard(p);

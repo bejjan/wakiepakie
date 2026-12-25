@@ -2,23 +2,44 @@
 
 #include <math.h>
 
-int askPick(long (*below)(long n))
+static_assert(ASK_ANSWERS <= 64, "a bit for each in AskDeck");
+static const uint64_t ALL = ~0ULL >> (64 - ASK_ANSWERS);
+
+AskKind askKind(int answer)
 {
-    static int last[ASK_NOT_AGAIN], given = 0, place = 0;
-    while (true)
-    {
-        const int answer = below(ASK_ANSWERS);
-        bool again = false;
-        for (int i = 0; i < given; i++)
-            again = again || last[i] == answer;
-        if (again)
-            continue;
-        last[place] = answer;
-        place = (place + 1) % ASK_NOT_AGAIN;
-        if (given < ASK_NOT_AGAIN)
-            given++;
-        return answer;
-    }
+    return answer < ASK_YES ? ASK_KIND_YES : answer < ASK_YES + ASK_NO ? ASK_KIND_NO : ASK_KIND_MAYBE;
+}
+
+void askShuffle(AskDeck &d)
+{
+    d = {};
+    d.answers = ASK_ANSWERS;
+}
+
+bool askGood(const AskDeck &d)
+{
+    bool good = d.answers == ASK_ANSWERS && d.count <= ASK_NOT_AGAIN && d.place < ASK_NOT_AGAIN && !(d.given & ~ALL);
+    for (uint8_t answer : d.last)
+        good = good && answer < ASK_ANSWERS;
+    return good;
+}
+
+int askPick(AskDeck &d, long (*below)(long n))
+{
+    if (d.given == ALL)
+        d.given = 0;
+    uint64_t notNow = d.given;
+    for (int i = 0; i < d.count; i++) // (from the round before, when a new one has begun)
+        notNow |= 1ULL << d.last[i];
+    int left = below(ASK_ANSWERS - __builtin_popcountll(notNow)), answer = 0;
+    while (notNow >> answer & 1 || left--)
+        answer++;
+    d.given |= 1ULL << answer;
+    d.last[d.place] = answer;
+    d.place = (d.place + 1) % ASK_NOT_AGAIN;
+    if (d.count < ASK_NOT_AGAIN)
+        d.count++;
+    return answer;
 }
 
 // ---- While she shakes ----------------------------------------------------------------------------
@@ -88,17 +109,21 @@ int askRoll(Step *out, int silenceMs)
 
 const Step *askAnswerSound(int answer, int *count)
 {
-    static const Step YES[] = {{1047, 80}, {1319, 80}, {1568, 80}, {2093, 220}};
-    static const Step NO[] = {{880, 170}, {0, 30}, {660, 380}};
-    static const Step OTHER[] = {{988, 90}, {1245, 90}, {988, 90}, {1245, 90}, {1109, 160}};
-    static const Step ZZZ[] = {{1000, 45}, {970, 45}, {940, 45}, {910, 45}, {880, 45}, {850, 45},
-                               {820, 45},  {790, 45}, {760, 45}, {730, 45}, {700, 45}, {670, 45}};
-    // In the order of the answers in game_pages.cpp: six yes, five no, and the rest.
-    if (answer == 18)
-        return *count = 12, ZZZ;
-    if (answer < 6)
-        return *count = 4, YES;
-    if (answer < 11)
-        return *count = 3, NO;
-    return *count = 5, OTHER;
+    // Up for a yes, down for a no and back and forth for the rest, in a few ways each.
+    static const Step SOUNDS[][3][6] = {
+        {{{1047, 80}, {1319, 80}, {1568, 80}, {2093, 220}},
+         {{1568, 70}, {0, 20}, {1568, 70}, {0, 20}, {2093, 260}},
+         {{1319, 70}, {1568, 70}, {2093, 70}, {1568, 70}, {2093, 70}, {2637, 200}}},
+        {{{880, 170}, {0, 30}, {660, 380}},
+         {{988, 110}, {0, 20}, {880, 110}, {0, 20}, {740, 330}},
+         {{740, 90}, {0, 40}, {740, 90}, {0, 40}, {660, 300}}},
+        {{{988, 90}, {1245, 90}, {988, 90}, {1245, 90}, {1109, 160}},
+         {{1047, 120}, {1175, 120}, {1319, 120}, {1245, 220}},
+         {{1319, 110}, {988, 110}, {1319, 110}, {988, 110}, {1175, 180}}},
+    };
+    const Step *s = SOUNDS[askKind(answer)][answer % 3];
+    *count = 0;
+    while (*count < 6 && s[*count].ms)
+        ++*count;
+    return s;
 }

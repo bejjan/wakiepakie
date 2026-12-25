@@ -1,8 +1,11 @@
 #include "game_pages.h"
 
+#include "cheer.h"
+
 #include "app.h"
 #include "characters.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -559,12 +562,19 @@ void blocksCell(int x, int y, int *column, int *row)
     *row = constrain((y - BOARD_Y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
 }
 
-static void drawBlock(int x, int y, const Block &k, bool smiling, bool down, bool framed)
+// The one who's going out: the star that's her in "Matte" too.
+static void drawStar(float cx, float cy)
+{
+    const PxSprite s = SP_MATHS_HEAD_STAR;
+    pxSprite(s, (int)floorf(cx - pxSpriteWidth(s) / 2.0f + .5f), (int)floorf(cy - pxSpriteHeight(s) / 2.0f + .5f));
+}
+
+static void drawBlock(int x, int y, const Block &k, bool smiling, bool down, bool framed, bool held = false)
 {
     const int w = (k.across ? k.length : 1) * SQUARE - 1, h = (k.across ? 1 : k.length) * SQUARE - 1;
-    PxFace f = pxKey(x, y, w, h, down, smiling ? PX_DARK : PX_LIGHT);
+    PxFace f = pxKey(x, y, w, h, down && (smiling || !held), smiling || held ? PX_DARK : PX_LIGHT); // it changes colour when she has it
     if (smiling)
-        pxIcon(IC_FACE, x + w / 2.0f, pxMid(y, h, f.d), f.ink);
+        drawStar(x + w / 2.0f, pxMid(y, h, f.d));
     for (int n = 0; !smiling && n < h - 8; n++) // the grain of the wood
         for (int m = 0; m < w - 6; m++)
             if (k.across ? n % 5 == 2 && (m + n * 3) % 13 < 9 : m % 5 == 2 && (n + m * 3) % 13 < 9)
@@ -601,7 +611,7 @@ static void drawWayOut(int x, int y, bool free, bool on)
                 if (side != end && (i + j) / 2 % 2 == 0)
                     pxRect(x + i, y + j, 1, 1, pxInk());
             }
-        pxIcon(IC_FACE, x + W / 2, y + H / 2.0f, pxInk());
+        drawStar(x + W / 2.0f, y + H / 2.0f);
     }
     if (on) // more than what's seen
         pxArea(x - 2, y - 4, PX_N - x + 2, H + 8, id, true);
@@ -648,7 +658,7 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, 
         const bool inTheWay = stopped && i && k.x >= smiling.x + smiling.length &&
                               (k.across ? k.y == smiling.y : k.y <= smiling.y && k.y + k.length > smiling.y);
         drawBlock(X + k.x * SQUARE + (k.across ? along : 0), Y + k.y * SQUARE + (k.across ? 0 : along), k, i == 0,
-                  i == chosen || inTheWay, i == pressed || inTheWay);
+                  i == chosen || inTheWay, i == pressed || inTheWay, i == chosen || i == pressed);
     };
     for (int i = out; i < b.count; i++)
         draw(i);
@@ -680,29 +690,70 @@ static const struct
 {
     Str text; // with its lines
     PxSprite face;
-    bool stars; // for a yes
-} ANSWERS[ASK_ANSWERS] = {
-    {S_ANSWER_YES, SP_ASK_HEAD_EXCITED, true},
-    {S_ANSWER_ABSOLUTELY, SP_ASK_HEAD_HAPPY, true},
-    {S_ANSWER_YOU_BET, SP_ASK_HEAD_LAUGH, true},
-    {S_ANSWER_100_PERCENT, SP_ASK_HEAD_EXCITED, true},
-    {S_ANSWER_PROMISE, SP_ASK_HEAD_HAPPY, true},
-    {S_ANSWER_SURE, SP_ASK_HEAD_LAUGH, true},
-    {S_ANSWER_NO, SP_ASK_HEAD_ANGRY, false},
-    {S_ANSWER_NEVER, SP_ASK_HEAD_ANGRY, false},
-    {S_ANSWER_NO_WAY, SP_ASK_HEAD_NEUTRAL, false},
-    {S_ANSWER_ABSOLUTELY_NOT, SP_ASK_HEAD_TIRED, false},
-    {S_ANSWER_WHAT_NO, SP_ASK_HEAD_SHOCKED, false},
-    {S_ANSWER_MAYBE, SP_ASK_HEAD_THINKING, false},
-    {S_ANSWER_MUM, SP_ASK_HEAD_SHOCKED, false},
-    {S_ANSWER_TOMORROW, SP_ASK_HEAD_NEUTRAL, false},
-    {S_ANSWER_TIDY, SP_ASK_HEAD_NEUTRAL, false},
-    {S_ANSWER_DINNER, SP_ASK_HEAD_REFRESHED, false},
-    {S_ANSWER_HUG, SP_ASK_HEAD_HAPPY, false},
-    {S_ANSWER_WHAT_QUESTION, SP_ASK_HEAD_SURPRISED, false},
-    {S_ANSWER_ZZZ, SP_ASK_HEAD_SLEEPING, false},
-    {S_ANSWER_HMM, SP_ASK_HEAD_THINKING, false},
+} ANSWERS[] = { // the yeses, the noes and then the rest (ask.h)
+    {S_ANSWER_YES_1, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_2, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_3, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_4, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_5, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_6, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_7, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_8, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_9, SP_ASK_HEAD_REFRESHED},
+    {S_ANSWER_YES_10, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_11, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_12, SP_ASK_HEAD_REFRESHED},
+    {S_ANSWER_YES_13, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_14, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_15, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_16, SP_ASK_HEAD_SURPRISED},
+    {S_ANSWER_YES_17, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_18, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_19, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_20, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_21, SP_ASK_HEAD_REFRESHED},
+    {S_ANSWER_YES_22, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_23, SP_ASK_HEAD_SURPRISED},
+    {S_ANSWER_YES_24, SP_ASK_HEAD_NEUTRAL},
+    {S_ANSWER_YES_25, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_26, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_27, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_28, SP_ASK_HEAD_EXCITED},
+    {S_ANSWER_YES_29, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_YES_30, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_NO_1, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_2, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_3, SP_ASK_HEAD_NEUTRAL},
+    {S_ANSWER_NO_4, SP_ASK_HEAD_TIRED},
+    {S_ANSWER_NO_5, SP_ASK_HEAD_SHOCKED},
+    {S_ANSWER_NO_6, SP_ASK_HEAD_NEUTRAL},
+    {S_ANSWER_NO_7, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_NO_8, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_9, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_NO_10, SP_ASK_HEAD_NEUTRAL},
+    {S_ANSWER_NO_11, SP_ASK_HEAD_TIRED},
+    {S_ANSWER_NO_12, SP_ASK_HEAD_TIRED},
+    {S_ANSWER_NO_13, SP_ASK_HEAD_SHOCKED},
+    {S_ANSWER_NO_14, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_15, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_NO_16, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_NO_17, SP_ASK_HEAD_SHOCKED},
+    {S_ANSWER_NO_18, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_19, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_NO_20, SP_ASK_HEAD_SHOCKED},
+    {S_ANSWER_MAYBE_1, SP_ASK_HEAD_THINKING},
+    {S_ANSWER_MAYBE_2, SP_ASK_HEAD_THINKING},
+    {S_ANSWER_MAYBE_3, SP_ASK_HEAD_HAPPY},
+    {S_ANSWER_MAYBE_4, SP_ASK_HEAD_SURPRISED},
+    {S_ANSWER_MAYBE_5, SP_ASK_HEAD_THINKING},
+    {S_ANSWER_MAYBE_6, SP_ASK_HEAD_REFRESHED},
+    {S_ANSWER_MAYBE_7, SP_ASK_HEAD_TIRED},
+    {S_ANSWER_MAYBE_8, SP_ASK_HEAD_THINKING},
+    {S_ANSWER_MAYBE_9, SP_ASK_HEAD_NEUTRAL},
+    {S_ANSWER_MAYBE_10, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_MAYBE_11, SP_ASK_HEAD_SHOCKED},
 };
+static_assert(sizeof(ANSWERS) / sizeof(*ANSWERS) == ASK_ANSWERS, "ask.h says how many");
 
 // In the ball, in the largest letters that fit: a short word in twice the size of the titles.
 static void sayInBall(const char *text)
@@ -754,7 +805,7 @@ void pageAsk(int answer, int turn)
     if (!thinking)
         sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE));
     pxSpriteInPlace(SP_ASK_HANDS);
-    if (answered && ANSWERS[answer].stars)
+    if (answered && askKind(answer) == ASK_KIND_YES)
         pxSpriteInPlace(pxNight ? SP_ASK_STARS_NIGHT : SP_ASK_STARS_DAY);
     if (answered)
         pxArea(48, 91, 104, 104, T_SPOT_0, true);
@@ -790,13 +841,22 @@ void pageAskShaking(int step, int side, int turn)
 
 // ---- Well done! ----------------------------------------------------------------------------------
 
-void pageWon(PxSprite head, const char *shout, const char *small, const char *button)
+void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars)
 {
+    drawConfetti();
     pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
     pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
     pxBurst(172, 34, 103, pxNight);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);
-    pxText(PX_LABEL, small, 100, 153, pxInk(), PX_CENTER);
+    const int before = stars ? 3 * 13 + 4 : 0, x = 100 - (before + pxTextWidth(PX_LABEL, small)) / 2;
+    if (stars)
+        pxRect(x - 2, 142, before + pxTextWidth(PX_LABEL, small) + 4, 15, paper());
+    for (int k = 0; k < 3 && stars; k++)
+        if (k < stars)
+            pxSprite(SP_MATHS_POINT_STAR, x + k * 13, 143, pxInk());
+        else
+            pxRect(x + k * 13 + 4, 148, 3, 3, pxInk());
+    pxText(PX_LABEL, small, x + before, 153, pxInk());
     PxFace f = pxButton(10, 161, 180, 29, PX_DARK, T_SPOT_0);
     pxTextMid(PX_TITLE, button, 100, pxMid(161, 29, f.d), f.ink);
 }

@@ -2,43 +2,13 @@
 
 #include <string.h>
 
-// The six rows of each level, a letter for each block and A for the smiling one. After it, the fewest
-// moves it takes: they get harder. From the design (its gen_spel.mjs).
-static const char *const LEVELS[] = {
-    "..C..." "..C.F." "..AAF." "......" "DD...B" "..EE.B", // 2
-    ".DD..." "...EEE" ".AA.F." "...BF." "..CBGG" "HHCB..", // 3
-    "E....." "EFF.DC" "E.AADC" "....DB" ".....B" ".....B", // 3
-    "HBB..." "H.C.FF" "AAC.G." "IIC.G." "JJ.EEE" "DD....", // 4
-    "BB.CC." "...DF." ".AADF." ".I.E.H" ".I.E.H" "GG.E.H", // 4
-    "......" "...BF." "AA.BF." "....F." "DD...." ".CCEE.", // 5
-    "E.DGGG" "E.D..F" "E.AA.F" "J..II." "J...CH" "..BBCH", // 5
-    "HLL.II" "HGG.B." "HDAABF" ".D...F" ".CCCKK" ".EEEJJ", // 6
-    "...GEE" "...G.I" "AA.C.I" "..BCDF" "..B.DF" "HHH..F", // 6
-    "JJCKK." "..CID." "GAAID." "GBB..." "G..FEE" "HH.F..", // 7
-    "D.EEF." "D...F." "AAI.F." "BCIH.." "BCGH.." "BCG.JJ", // 7
-    "HH.EE." "J..FBI" "JAAFBI" "D...BI" "DCGGG." ".C....", // 8
-    ".B..D." ".B..D." ".AA.D." ".EEHII" "G.CH.." "G.C.FF", // 8
-    ".K.G.." ".K.GDC" "BAA.DC" "B.EFD." "I.EFHH" "I.JJ..", // 9
-    "FCCC.." "F..LEE" "FAAL.K" ".IIHJK" "G..HJB" "G..DDB", // 9
-    "..CCG." "E...GI" "EBAA.I" "EB.D.I" ".HHDJJ" ".FF...", // 10
-    "L..HH." "L.BEDJ" "AABEDJ" ".GGFFC" "III..C" "...KKK", // 10
-    "....B." "....B." "AAD.BG" "CED..G" "CEFHH." "..F...", // 11
-    ".IIIEE" "...HH." "AAFB.." "..FB.G" "JJDDDG" ".CC...", // 11
-    "DDIH.K" "..IH.K" "CAAHEF" "CGGGEF" "..B.E." "..B.JJ", // 12
-    "F.BBB." "F.ID.H" "AAIDKH" "....KG" ".CCCKG" ".EE.JJ", // 12
-    "G.HHH." "G.I.F." "AAI.FJ" ".E..DJ" ".ECCD." "BBB...", // 13
-    "FFKKD." "..IID." "JAA.D." "J.BB.." ".CHEEE" ".CHGG.", // 14
-    "ELLL.." "EFFFHD" ".AAGHD" "JC.G.D" "JC.II." "KK.BBB", // 15
-};
+#include "blocks_levels.h"
 
-int blocksLevels()
-{
-    return sizeof(LEVELS) / sizeof(*LEVELS);
-}
+static_assert(sizeof(LEVELS) / sizeof(*LEVELS) == BLOCKS_LEVELS, "blocks.h says how many");
 
 void blocksStart(Blocks &b, int level)
 {
-    const char *map = LEVELS[level % blocksLevels()];
+    const char *map = LEVELS[level % BLOCKS_LEVELS].map;
     memset(&b, 0, sizeof(b));
     for (int i = 0; i < BLOCKS_SIDE * BLOCKS_SIDE; i++)
     {
@@ -117,4 +87,43 @@ bool blocksWayOut(const Blocks &b)
 bool blocksSolved(const Blocks &b)
 {
     return b.block[0].x + b.block[0].length > BLOCKS_SIDE;
+}
+
+// ---- How it went ---------------------------------------------------------------------------------
+
+int blocksFewest(int level)
+{
+    return LEVELS[level].fewest;
+}
+
+int blocksMoves(const Blocks &b)
+{
+    int n = 0;
+    for (int i = 0; i < b.slidCount; i++)
+        n += !i || b.slid[i].block != b.slid[i - 1].block; // on and on with the same one is one move
+    return n;
+}
+
+int blocksStars(int level, int moves)
+{
+    const int fewest = blocksFewest(level);
+    return moves <= fewest ? 3 : moves <= fewest + (fewest + 1) / 2 ? 2 : 1;
+}
+
+int blocksOpen(const uint8_t *stars)
+{
+    int last = BLOCKS_LEVELS - 1;
+    while (last >= 0 && !stars[last])
+        last--;
+    return last + 3 < BLOCKS_LEVELS ? last + 3 : BLOCKS_LEVELS;
+}
+
+int blocksFromBefore(int next, uint8_t *stars)
+{
+    const int count = sizeof(WAS);
+    next = next < count ? next : count - 1;
+    for (int i = 0; i < next; i++)
+        stars[WAS[i]] = 1;
+    const int open = blocksOpen(stars); // (easier new ones may have come before it)
+    return WAS[next] < open ? WAS[next] : open - 1;
 }

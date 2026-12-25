@@ -3,6 +3,7 @@
 #include "app.h"
 #include "screens.h"
 #include "characters.h"
+#include "name_days.h"
 #include "scan.h"
 
 #include <Preferences.h>
@@ -10,20 +11,34 @@
 
 static Birthday birthdays[MAX_BIRTHDAYS];
 static int birthdayCount = 0;
+static NameDay given[MAX_BIRTHDAYS] = {};    // instead of the calendar's; month 0: the calendar's
+static NameDay nameDays[MAX_BIRTHDAYS] = {}; // what it comes to
 
 static int pretendYear = 0, pretendMonth = 0, pretendDay = 0; // 0: the real date
 static SpecialToday today;
 static long todayKey = -1; // what `today` was worked out for
 static int tapLine = 0;
 
+static void findNameDays()
+{
+    for (int i = 0; i < birthdayCount; i++)
+    {
+        nameDays[i] = given[i];
+        if (!given[i].month)
+            nameDayOf(birthdays[i].name, &nameDays[i].month, &nameDays[i].day);
+    }
+}
+
 static void save()
 {
+    findNameDays();
     Preferences p;
     if (!p.begin("wakiedays", false))
         return;
     p.putBytes("birthdays", birthdays, birthdayCount * sizeof(Birthday));
+    p.putBytes("namedays", given, birthdayCount * sizeof(NameDay));
     if (!birthdayCount)
-        p.remove("birthdays");
+        p.remove("birthdays"), p.remove("namedays");
     p.end();
 }
 
@@ -36,7 +51,11 @@ void greetingsBegin()
     birthdayCount = bytes / sizeof(Birthday);
     for (int i = 0; i < birthdayCount; i++)
         birthdays[i].name[sizeof(birthdays[i].name) - 1] = 0;
+    const size_t size = birthdayCount * sizeof(NameDay); // (another size is from before the list changed)
+    if (size && p.isKey("namedays") && p.getBytesLength("namedays") == size)
+        p.getBytes("namedays", given, size);
     p.end();
+    findNameDays();
 }
 
 const SpecialToday &greetingToday()
@@ -52,7 +71,8 @@ const SpecialToday &greetingToday()
     {
         todayKey = key;
         tapLine = 0;
-        specialDay(y, m, d, language == LANG_EN ? 1 : 0, birthdays, birthdayCount, characterName(character), &today);
+        specialDay(y, m, d, language == LANG_EN ? 1 : 0, birthdays, birthdayCount, characterName(character), &today,
+                   nameDays);
     }
     return today;
 }
@@ -75,9 +95,13 @@ static void list()
     {
         const Birthday &b = birthdays[i];
         if (b.year)
-            Serial.printf("  %s %04d-%02d-%02d\n", b.name, b.year, b.month, b.day);
+            Serial.printf("  %s %04d-%02d-%02d", b.name, b.year, b.month, b.day);
         else
-            Serial.printf("  %s %02d-%02d\n", b.name, b.month, b.day);
+            Serial.printf("  %s %02d-%02d", b.name, b.month, b.day);
+        if (nameDays[i].month)
+            Serial.printf(", name day %02d-%02d%s\n", nameDays[i].month, nameDays[i].day, given[i].month ? " (given)" : "");
+        else
+            Serial.println(", no name day");
     }
 }
 
@@ -105,9 +129,25 @@ bool greetingsCommand(char cmd, const char *arg)
                 Serial.println("The list is full");
             else
             {
-                birthdays[i < 0 ? birthdayCount++ : i] = b;
+                if (i < 0)
+                    given[i = birthdayCount++] = {};
+                birthdays[i] = b;
                 save();
             }
+        }
+        list();
+    }
+    else if (cmd == '=')
+    {
+        Birthday b; // (its date is the name day)
+        const bool date = parseBirthday(arg, &b);
+        const int i = findName(date ? b.name : arg);
+        if (i < 0)
+            Serial.println("Use: = Name 05-12, or = Name for the calendar's; the name is one of these");
+        else
+        {
+            given[i] = date ? NameDay{b.month, b.day} : NameDay{};
+            save();
         }
         list();
     }
@@ -119,6 +159,7 @@ bool greetingsCommand(char cmd, const char *arg)
         else
         {
             memmove(&birthdays[i], &birthdays[i + 1], (birthdayCount - i - 1) * sizeof(Birthday));
+            memmove(&given[i], &given[i + 1], (birthdayCount - i - 1) * sizeof(NameDay));
             birthdayCount--;
             save();
         }

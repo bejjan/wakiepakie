@@ -630,7 +630,7 @@ static void openGame(ScreenId s)
     }
     else if (s == SCR_ASK)
         askOpen();
-    goTo(s, true);
+    goTo(s);
 }
 
 void appsTarget(uint8_t id)
@@ -765,7 +765,7 @@ void gamesTick()
         wonGame = screen;
         const bool best = screen == SCR_BLOCKS && blocksStars(boardLevel, blocksMoves(blocks)) == 3;
         cheer(best ? SOUND_FIRST : SOUND_WON, true);
-        goTo(SCR_GAME_WON, true);
+        goTo(SCR_GAME_WON);
         gameLeft(); // saves it already
     }
     else if (due(finishAt) && !ask)

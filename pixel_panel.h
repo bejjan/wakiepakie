@@ -11,7 +11,8 @@ bool pxBegin(bool weather = false, int cond = -1 /* the sky for this WeatherCond
 bool pxBeginScene();
 // Start a screen in pure black and white: only a frame on the canvas. From one of these to another,
 // and for whatever happens on them, quick updates will do. Those leave faint shadows; once much
-// has changed, going to the next screen is a full refresh, which clears them.
+// has changed, going to the next screen is a full refresh, which clears them (seldom in the games and
+// "Gör musik").
 bool pxBeginPlain();
 // Start the page it shows as a present, asleep or just awake: Stockholm by night or day.
 bool pxBeginTitle();

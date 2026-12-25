@@ -735,7 +735,7 @@ void pxClear()
     memset(staysIds, 0, sizeof(staysIds));
 }
 
-PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count, bool through)
+PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count)
 {
     const int X = 10, W = 180;
     pxPanel(X, y, W, h);
@@ -747,45 +747,62 @@ PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count
     {
         const PxColumn &c = columns[i];
         if (i)
-        {
-            pxRect(x - 1, y + 1, 1, arrows, pxLine());
-            pxRect(x - 1, bottom, 1, arrows, pxLine());
-            if (through)
-                pxRect(x - 1, middle.y, 1, middle.h, pxLine());
-        }
+            pxRect(x - 1, y + 1, 1, bottom + arrows - y - 1, pxLine());
         for (int down = 0; down < 2; down++)
         {
             uint8_t id = down ? c.down : c.up;
             int top = down ? bottom : y + 1;
             bool pressed = id == pxPressed;
-            pxTarget(id, x, top, c.width, arrows, true);
-            staysIds[id / 8] |= 1 << (id % 8);
+            pxArea(x, top, c.width, arrows, id, true);
             if (pressed) // all of it, up to the lines; only the box's own corners are cut
                 pxBoxPart(X + 1, y + 1, W - 2, h - 2, pxInk(), 2, x, top, c.width, arrows);
-            PxIcon icon = through ? down ? IC_DOWN_SMALL : IC_UP_SMALL : down ? IC_DOWN : IC_UP;
-            pxIcon(icon, c.middle, top + arrows / 2.0f, pressed ? 7 - pxInk() : pxInk());
+            pxIcon(down ? IC_DOWN_SMALL : IC_UP_SMALL, c.middle, top + arrows / 2.0f, pressed ? 7 - pxInk() : pxInk());
         }
     }
     return middle;
 }
 
+// Black turns white and white black, as on a button that's pressed.
+static void invert(int x, int y, int w, int h, int cut)
+{
+    for (int j = 0; j < h; j++)
+        for (int k = max(cornerStart(cut, j), cornerStart(cut, h - 1 - j)), i = k; i < w - k; i++)
+        {
+            uint8_t &c = pxCanvas[(y + j) * PX_N + x + i];
+            c = 7 - c;
+        }
+}
+
 int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *leftName, const char *rightName)
 {
-    static const PxColumn HALVES[] = {{88, 54.5f, T_HOUR_UP, T_HOUR_DOWN}, {89, 145.5f, T_MIN_UP, T_MIN_DOWN}};
-    int h = 2 * arrows + frame + 4;
-    PxMiddle m = pxArrowBox(y, h, arrows + 1, HALVES, 2, false);
-    int top = m.y - 1 + (frame - 52) / 2;
-    if (leftName)
+    // The colon between them belongs to neither when one is pressed.
+    static const struct
     {
-        top = m.y - (pxPlain ? 1 : 2);
-        pxText(PX_SMALL, leftName, HALVES[0].middle, m.y + 53, pxInk(), PX_CENTER);
-        pxText(PX_SMALL, rightName, HALVES[1].middle, m.y + 53, pxInk(), PX_CENTER);
+        int x, w, shownX, shownW;
+        float middle;
+        uint8_t up, down;
+    } HALVES[] = {{10, 90, 12, 81, 54.5f, T_HOUR_UP, T_HOUR_DOWN}, {100, 90, 107, 81, 145.5f, T_MIN_UP, T_MIN_DOWN}};
+    const int h = 2 * arrows + frame + 4, digits = y + arrows + 2 + (leftName ? pxPlain ? 1 : 0 : (frame - 52) / 2);
+    const int half = digits + 27; // the middle of the number: above it is up, below it is down
+    pxPanel(10, y, 180, h);
+    pxBigDigits(":", digits, 3, 100);
+    for (int i = 0; i < 2; i++)
+    {
+        const auto &c = HALVES[i];
+        const int n = i ? right : left;
+        const char text[] = {(char)('0' + n / 10), (char)('0' + n % 10), 0};
+        pxBigDigits(text, digits, 3, c.middle);
+        if (leftName)
+            pxText(PX_SMALL, i ? rightName : leftName, c.middle, y + arrows + 56, pxInk(), PX_CENTER);
+        pxIcon(IC_UP, c.middle, y + 2 + arrows / 2.0f, pxInk());
+        pxIcon(IC_DOWN, c.middle, y + h - 2 - arrows / 2.0f, pxInk());
+        pxArea(c.x, y, c.w, half - y, c.up, true);
+        pxArea(c.x, half, c.w, y + h - half, c.down, true);
+        if (pxPressed == c.up)
+            invert(c.shownX, y + 2, c.shownW, half - y - 2, 2);
+        else if (pxPressed == c.down)
+            invert(c.shownX, half, c.shownW, y + h - 3 - half, 2);
     }
-    const char a[] = {(char)('0' + left / 10), (char)('0' + left % 10), 0};
-    const char b[] = {(char)('0' + right / 10), (char)('0' + right % 10), 0};
-    pxBigDigits(a, top, 3, HALVES[0].middle);
-    pxBigDigits(b, top, 3, HALVES[1].middle);
-    pxBigDigits(":", top, 3, 100);
     return y + h + 2;
 }
 

@@ -115,6 +115,13 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L5) */                                                                   \
+    X(TITLE_MEMORY, "Hitta två likadana!", "Find two alike!")                                                       \
+    X(TITLE_SOLITAIRE, "Lägg korten i ordning!", "Put the cards in order!")                                         \
+    X(TITLE_BLOCKS, "Hjälp stjärnan ut!", "Help the star out!")                                                     \
+    X(TITLE_MATHS, "Räkna fortast och vinn!", "Count fast and win!")                                                \
+    X(TITLE_GO_ON, "Fortsätt där du var!", "Carry on!")                                                             \
+    X(TITLE_START, "START", "START")                                                                                \
+    X(TITLE_NEW_DEAL, "Ny giv", "New")                                                                              \
     X(APPS_MATHS, "Matte", "Maths")                                                                                 \
     X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
@@ -205,6 +212,50 @@ enum Lang : uint8_t
     X(MEMORY_PAIR, "Ett par!", "A pair!")                                                                           \
     X(MEMORY_WON, "ALLA PAR!", "ALL PAIRS!")                                                                        \
     X(MEMORY_TRIES, "på %d försök", "in %d tries")                                                                  \
+    X(MEMORY_RIVAL_DAD, "Pappa", "Dad")                                                                             \
+    X(MEMORY_RIVAL_MOA, "Moa", "Moa")                                                                               \
+    X(MEMORY_DAD_IS, "glömsk", "forgetful")                                                                         \
+    X(MEMORY_MOA_IS, "minns bra", "sharp")                                                                          \
+    X(MEMORY_ALONE, "Själv", "Solo")                                                                                \
+    X(MEMORY_BEST, "rekord %d försök", "best %d tries")                                                             \
+    X(MEMORY_NO_BEST, "6 par", "6 pairs")                                                                           \
+    X(MEMORY_REMATCH, "Revansch!", "Rematch!")                                                                      \
+    X(MEMORY_YOU_WON, "DU VANN!", "YOU WON!")                                                                       \
+    X(MEMORY_DRAW, "LIKA!", "A DRAW!")                                                                              \
+    X(MEMORY_DAD_WON, "PAPPA VANN?!", "DAD WON?!")                                                                  \
+    X(MEMORY_MOA_WON, "MOA VANN!", "MOA WON!")                                                                      \
+    X(MEMORY_DAD_LINE_1, "Jag bara", "I just")                                                                      \
+    X(MEMORY_DAD_LINE_2, "gissade!", "guessed!")                                                                    \
+    X(MEMORY_MOA_LINE_1, "Bra", "Good")                                                                             \
+    X(MEMORY_MOA_LINE_2, "kämpat!", "game!")                                                                        \
+    X(MEMORY_DAD_HER_TURN_1, "Din tur!", "Your turn!")                                                              \
+    X(MEMORY_DAD_HER_PAIR_1, "Va?! Hur då?", "What?! How?")                                                         \
+    X(MEMORY_DAD_HER_PAIR_2, "Nybörjartur!", "Lucky you!")                                                          \
+    X(MEMORY_DAD_HER_PAIR_3, "Hallå! Mitt par!", "Hey! My pair!")                                                   \
+    X(MEMORY_DAD_HER_MISS_1, "Så nära!", "So close!")                                                               \
+    X(MEMORY_DAD_HER_MISS_2, "Oj, oj, oj!", "Oh dear!")                                                             \
+    X(MEMORY_DAD_MY_TURN_1, "Min tur!", "My turn!")                                                                 \
+    X(MEMORY_DAD_MY_TURN_2, "Se och lär!", "Watch this!")                                                           \
+    X(MEMORY_DAD_THINK_1, "Hmm... jag vet!", "Hmm... I know!")                                                      \
+    X(MEMORY_DAD_THINK_2, "Den är här!", "It is here!")                                                             \
+    X(MEMORY_DAD_PAIR_1, "HA! Geni!", "HA! Genius!")                                                                \
+    X(MEMORY_DAD_PAIR_2, "Lätt som en plätt!", "Easy peasy!")                                                       \
+    X(MEMORY_DAD_MISS_1, "Vem flyttade det?", "Who moved it?")                                                      \
+    X(MEMORY_DAD_MISS_2, "Den låg ju här!", "It was here!")                                                         \
+    X(MEMORY_DAD_MISS_3, "Jag blinkade!", "I blinked!")                                                             \
+    X(MEMORY_MOA_HER_TURN_1, "Din tur!", "Your turn!")                                                              \
+    X(MEMORY_MOA_HER_PAIR_1, "Wow, snyggt!", "Wow, nice!")                                                          \
+    X(MEMORY_MOA_HER_PAIR_2, "Oj, vad bra!", "So good!")                                                            \
+    X(MEMORY_MOA_HER_MISS_1, "Nästan!", "Almost!")                                                                  \
+    X(MEMORY_MOA_HER_MISS_2, "Nära!", "Close!")                                                                     \
+    X(MEMORY_MOA_MY_TURN_1, "Min tur!", "My turn!")                                                                 \
+    X(MEMORY_MOA_MY_TURN_2, "Nu jag!", "Now me!")                                                                   \
+    X(MEMORY_MOA_THINK_1, "Hmm...", "Hmm...")                                                                       \
+    X(MEMORY_MOA_THINK_2, "Jag tror...", "I think...")                                                              \
+    X(MEMORY_MOA_PAIR_1, "Ett par till mig!", "A pair for me!")                                                     \
+    X(MEMORY_MOA_PAIR_2, "Jippi!", "Yippee!")                                                                       \
+    X(MEMORY_MOA_MISS_1, "Äsch!", "Oh no!")                                                                         \
+    X(MEMORY_MOA_MISS_2, "Attans!", "Darn!")                                                                        \
     X(CARDS_JACK, "Kn", "J")                                                                                        \
     X(CARDS_QUEEN, "D", "Q")                                                                                        \
     X(CARDS_KING, "K", "K")                                                                                         \
@@ -217,14 +268,13 @@ enum Lang : uint8_t
     X(CARDS_NEW, "Ny giv", "New game")                                                                              \
     X(CARDS_WON, "DU VANN!", "YOU WIN!")                                                                            \
     X(CARDS_ALL, "alla 52 korten", "all 52 cards")                                                                  \
-    X(MATHS_RECORD_IS, "Rekord: %d", "Record: %d")                                                                  \
+    X(MATHS_PICK, "Välj spel", "Pick a game")                                                                       \
     X(MATHS_PRACTICE, "Öva", "Practice")                                                                            \
-    X(MATHS_PRACTICE_IS, "10 frågor", "10 questions")                                                               \
+    X(MATHS_PRACTICE_IS, "10 tal i lugn takt", "10 calm questions")                                                 \
     X(MATHS_BLITZ, "Blixt", "Lightning")                                                                            \
-    X(MATHS_BLITZ_IS, "60 sek", "60 sec")                                                                           \
+    X(MATHS_BLITZ_IS, "Hinn mest på 60 sek", "60 seconds, go!")                                                     \
     X(MATHS_DUEL, "Duell", "Duel")                                                                                  \
-    X(MATHS_DUEL_US, "slå oss!", "beat us!")                                                                        \
-    X(MATHS_DUEL_THEM, "slå de andra!", "beat them!")                                                               \
+    X(MATHS_DUEL_IS, "Först till 10 rätt", "First to 10 right")                                                     \
     X(MATHS_HOW_MANY, "Hur många?", "How many?")                                                                    \
     X(MATHS_ALMOST, "Nästan!", "Almost!")                                                                           \
     X(MATHS_RIGHT_OF, "%d AV 10!", "%d OF 10!")                                                                     \

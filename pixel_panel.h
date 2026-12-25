@@ -18,6 +18,7 @@ bool pxBeginPlain();
 bool pxBeginTitle();
 // Start the app page: striped wallpaper in grays, and the frame.
 bool pxBeginWallpaper();
+bool pxBeginGameTitle(int game, bool english); // a game's title screen, in grays (game_pages.h)
 // Start a page in grays that fills the canvas itself, frame and all.
 bool pxBeginOwn();
 void pxCounting(); // after that: something changes every second, so no such refresh now

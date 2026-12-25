@@ -65,6 +65,7 @@
 #include "screens.h"
 #include "games.h"
 #include "maths_game.h"
+#include "memory_game.h"
 #include "ask_game.h"
 #include "indoor.h"
 #include "pixel_panel.h"
@@ -890,7 +891,7 @@ void handleTap(uint16_t x, uint16_t y)
             showTarget(found ? found->id : T_NONE);
         return;
     }
-    if (!found && (mathsWaits() || askBusy()))
+    if (!found && (mathsWaits() || memoryWaits() || askBusy()))
         return;
     if (!found)
     {

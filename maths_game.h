@@ -8,6 +8,8 @@
 
 bool mathsScreen(ScreenId s);
 void mathsOpen(); // from the page of apps: the start, or the round that was interrupted
+void mathsOpenLevels();
+int mathsLevel(); // the one she's at
 void drawMaths(bool full);
 void mathsTarget(uint8_t id);
 void mathsTick();

@@ -27,6 +27,18 @@ enum App : uint8_t
 };
 void pageApps(WeatherCond weather);
 
+// ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
+// Its picture is there already (pxBeginGameTitle()).
+enum GameTitle : uint8_t // as GAME_TITLES in tools/kompis2gen.py
+{
+    TITLE_MEMORY,
+    TITLE_SOLITAIRE,
+    TITLE_BLOCKS,
+    TITLE_MATHS,
+};
+const uint8_t SPOT_START = 0, SPOT_MORE = 1;
+void pageGameTitle(const char *line, const char *more); // more: on a button of its own, or nullptr
+
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 enum DressFace : uint8_t
 {
@@ -52,27 +64,6 @@ extern const Garment WARDROBE[GARMENTS_THERE];
 int wardrobeAt(int x, int y); // GARMENTS_THERE: the dice
 const uint8_t SPOT_WARDROBE = 0, SPOT_DRESS_DICE = 1, SPOT_DRESS_FACE = 2; // .. + character
 void pageDress(const DressPage &p);
-
-// ---- L2: Memory. T_SPOT_0 + card -----------------------------------------------------------------
-const int MEMORY_FACES = 8, MEMORY_PAIRS = 6, MEMORY_CARDS = 2 * MEMORY_PAIRS;
-enum MemoryCard : uint8_t
-{
-    CARD_DOWN,
-    CARD_CHOSEN,
-    CARD_FOUND,
-};
-struct MemoryPage
-{
-    uint8_t face[MEMORY_CARDS];
-    MemoryCard card[MEMORY_CARDS];
-    int found;        // pairs
-    int pressed = -1; // the card under the finger
-    int turning = -1; // the card seen from the side, halfway over
-    int pair = -1;    // the face of a pair found just now
-    bool cheer = false; // about that one, once both cards have been looked at
-};
-void pageMemory(const MemoryPage &p);
-void memoryCardPlace(int card, int *x, int *y, int *w, int *h); // in cells
 
 // ---- L3: "Patiens" -------------------------------------------------------------------------------
 enum SolitaireAsk : uint8_t
@@ -114,5 +105,5 @@ const int ASK_WAITING = -1, ASK_THINKING = -2, ASK_TURNS = 3; // instead of an a
 void pageAsk(int answer, int turn);
 void pageAskShaking(int step, int side, int turn); // step: 1 to 6, how full the ball is; side: -1 or 1, the head's
 
-// ---- L2c, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
+// ---- L2c, L2r, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
 void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars = 0); // stars: of three; 0: none here

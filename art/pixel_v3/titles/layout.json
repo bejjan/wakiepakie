@@ -1,0 +1,141 @@
+{
+ "texts_sv_en": {
+  "memory": [
+   "Hitta två likadana!",
+   "Find two alike!"
+  ],
+  "solitaire": [
+   "Lägg korten i ordning!",
+   "Put the cards in order!"
+  ],
+  "solitaire_going_on": [
+   "Fortsätt där du var!",
+   "Carry on!"
+  ],
+  "blocks": [
+   "Hjälp stjärnan ut!",
+   "Help the star out!"
+  ],
+  "maths": [
+   "Räkna fortast och vinn!",
+   "Count fast and win!"
+  ],
+  "start": [
+   "START",
+   "START"
+  ],
+  "new_deal": [
+   "Ny giv",
+   "New"
+  ],
+  "level": [
+   "Nivå 3",
+   "Level 3"
+  ],
+  "pick": [
+   "Välj spel",
+   "Pick a game"
+  ],
+  "practice": [
+   "Öva",
+   "Practice"
+  ],
+  "practice_line": [
+   "10 tal i lugn takt",
+   "10 calm questions"
+  ],
+  "lightning": [
+   "Blixt",
+   "Lightning"
+  ],
+  "lightning_line": [
+   "Hinn mest på 60 sek",
+   "60 seconds, go!"
+  ],
+  "duel": [
+   "Duell",
+   "Duel"
+  ],
+  "duel_line": [
+   "Först till 10 rätt",
+   "First to 10 right"
+  ]
+ },
+ "place": {
+  "scene_blocks_en": [
+   163,
+   76
+  ],
+  "scene_solitaire_en": [
+   102,
+   81
+  ],
+  "logo_memory": [
+   9,
+   10
+  ],
+  "logo_patiens": [
+   9,
+   10
+  ],
+  "logo_solitaire": [
+   10,
+   10
+  ],
+  "logo_klossar": [
+   9,
+   10
+  ],
+  "logo_blocks": [
+   9,
+   10
+  ],
+  "logo_matte": [
+   15,
+   10
+  ],
+  "logo_maths": [
+   13,
+   10
+  ]
+ },
+ "frame": "frame_ornamental_border at (0, 0), as on the clock face",
+ "ribbon": {
+  "y": 54,
+  "h": 15,
+  "black": "text width + 18, centred on column 100",
+  "ends": "6 cells on each side, 13 high from the second row: a notch in gray 7, the rest gray 1",
+  "text": "jersey10 in gray 7, on the middle line"
+ },
+ "buttons": {
+  "back": [
+   10,
+   162,
+   28,
+   28
+  ],
+  "start_alone": [
+   40,
+   162,
+   150,
+   28
+  ],
+  "more": "text width + 16 wide, right edge at 190",
+  "start_with_more": "from 40 to 2 cells before the other button"
+ },
+ "bytes_packed": {
+  "scene_blocks": 1069,
+  "scene_blocks_en": 74,
+  "scene_maths": 2391,
+  "scene_memory": 2028,
+  "scene_solitaire": 1908,
+  "scene_solitaire_en": 29,
+  "logo_memory": 1011,
+  "logo_patiens": 1017,
+  "logo_solitaire": 970,
+  "logo_klossar": 990,
+  "logo_blocks": 1079,
+  "logo_matte": 921,
+  "logo_maths": 994
+ }
+}

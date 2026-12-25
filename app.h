@@ -201,7 +201,10 @@ enum ScreenId : uint8_t
     SCR_SHOW,          // I1-I6, the wake-up show
     SCR_APPS,          // M1: the app page, from the home screen's menu button
     SCR_DRESS,         // L1: "Klä på"
-    SCR_MEMORY,        // L2
+    SCR_MEMORY,        // L2s: whom to play against
+    SCR_MEMORY_ALONE,  // L2
+    SCR_MEMORY_RIVAL,  // L2d-L2h
+    SCR_MEMORY_END,    // L2c, L2r, L2i-L2m
     SCR_SOLITAIRE,     // L3: "Patiens"
     SCR_BLOCKS,        // L4: "Klossar"
     SCR_ASK,           // L5: "Fråga pappa"
@@ -218,7 +221,8 @@ enum ScreenId : uint8_t
     SCR_TREE,          // B2: "Julgran"
     SCR_TREE_LIT,      // B3
     SCR_DRAW,          // B4, B5: "Fritt" and "Spegel"
-    SCR_GAME_WON,      // L2c, L3c, L4c
+    SCR_GAME_TITLE,    // L2a, L3a, L3f, L4a, L6a: a game's title screen, from the shelf
+    SCR_GAME_WON,      // L3c, L4c
     SCR_ALARM_DAYS,    // which days an alarm rings: all, or
     SCR_PICK_DAYS,     // those she picks
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her

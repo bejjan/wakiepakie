@@ -77,6 +77,38 @@ void pageApps(WeatherCond weather)
     }
 }
 
+// ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
+
+static void drawRibbon(const char *text, int y)
+{
+    const int w = pxTextWidth(PX_LABEL, text) + 18, x = 100 - w / 2, H = 15, END = 6;
+    pxRect(x, y, w, H, 0);
+    for (int k = 0; k < END; k++) // its ends, with a notch
+        for (int j = 0; j < 13; j++)
+            if (abs(j - 6) > k)
+                pxRect(x - END + k, y + 2 + j, 1, 1, 1), pxRect(x + w + END - 1 - k, y + 2 + j, 1, 1, 1);
+    pxTextMid(PX_LABEL, text, x + w / 2.0f, y + H / 2.0f, 7);
+}
+
+void pageGameTitle(const char *line, const char *more)
+{
+    const int Y = 162, H = 28, RIGHT = 190;
+    drawRibbon(line, 54);
+    pxPlain = true; // the buttons are black and white, so that a press is sharp without a full refresh
+    pxIconButton(10, Y, 28, H, IC_BACK, T_BACK, PX_LIGHT);
+    int right = RIGHT;
+    if (more)
+    {
+        const int w = pxTextWidth(PX_LABEL, more) + 16;
+        const PxFace f = pxButton(RIGHT - w, Y, w, H, PX_LIGHT, T_SPOT_0 + SPOT_MORE);
+        pxTextMid(PX_LABEL, more, RIGHT - w / 2.0f, pxMid(Y, H, f.d), f.ink);
+        right -= w + 2;
+    }
+    const PxFace f = pxButton(40, Y, right - 40, H, PX_DARK, T_SPOT_0 + SPOT_START);
+    pxTextMid(PX_TITLE, tr(S_TITLE_START), (40 + right) / 2.0f, pxMid(Y, H, f.d), f.ink);
+    pxPlain = false;
+}
+
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 
 static const PxSprite DRESS_HEAD[CHARACTER_COUNT][3] = {
@@ -242,71 +274,6 @@ void pageDress(const DressPage &p)
         pxSmallHead((CharacterId)i, x + 13.5f, pxMid(10, 26, f.d) - .5f, f.ink);
     }
     drawDoll(p);
-}
-
-// ---- L2: Memory ----------------------------------------------------------------------------------
-
-static const PxSprite MEMORY_FACE[MEMORY_FACES] = {
-    SP_GAME_MEMORY_DAD_LAUGH,   SP_GAME_MEMORY_MOA_EXCITED, SP_GAME_MEMORY_DAD_SLEEPING, SP_GAME_MEMORY_MOA_SLEEPING,
-    SP_GAME_MEMORY_DAD_SHOCKED, SP_GAME_MEMORY_MOA_LAUGH,   SP_GAME_MEMORY_DAD_EXCITED,  SP_GAME_MEMORY_MOA_SURPRISED};
-
-void memoryCardPlace(int card, int *x, int *y, int *w, int *h)
-{
-    *x = 10 + card % 4 * 45 + (card % 4 > 1 ? 1 : 0), *y = 39 + card / 4 * 51;
-    *w = 44, *h = 49;
-}
-
-// The thick outline of the card that's pressed: in the gap around it and inside, not on its neighbours.
-static void frameMemory(int x, int y, int w, int h, uint8_t inside)
-{
-    pxFrame(x - 1, y - 1, w + 2, h + 2, 3, 1, 3, pxInk());
-    pxFrame(x, y, w, h, 3, 4, 2, inside);
-}
-
-void pageMemory(const MemoryPage &p)
-{
-    const bool pair = p.pair >= 0, cheer = pair && p.cheer;
-    pxHeader(tr(cheer ? S_MEMORY_PAIR : S_APPS_MEMORY), T_BACK);
-    char found[8];
-    snprintf(found, sizeof(found), "%d/%d", p.found - (pair && !cheer), MEMORY_PAIRS);
-    pxText(PX_LABEL, found, 188, 28, pxInk(), PX_RIGHT);
-    for (int i = 0; i < MEMORY_CARDS; i++)
-    {
-        int x, y, W, H;
-        memoryCardPlace(i, &x, &y, &W, &H);
-        pxArea(x, y, W, H, T_SPOT_0 + i, true);
-        if (i == p.turning)
-        {
-            pxBox(x + W / 2 - 5, y, 10, H, pxInk(), 2);
-            pxRect(x + W / 2 - 1, y + 2, 4, H - 4, paper());
-            continue;
-        }
-        if (p.card[i] == CARD_DOWN)
-        {
-            // Black with a sun on it, twice as large as the icon.
-            PxFace f = pxKey(x, y, W, H, false, PX_DARK);
-            pxIconTwice(IC_SUN, x + W / 2, y + 23, f.ink);
-            if (i == p.pressed)
-                frameMemory(x, y, W, H, f.ink);
-            continue;
-        }
-        pxBox(x, y, W, H, pxInk(), 3);
-        pxBox(x + 1, y + 1, W - 2, H - 2, 7, 2);
-        PxSprite face = MEMORY_FACE[p.face[i]];
-        pxSprite(face, x + W / 2 - pxSpriteWidth(face) / 2, y + 25 - pxSpriteHeight(face) / 2);
-        const bool ofPair = pair && p.card[i] == CARD_FOUND && p.face[i] == p.pair;
-        if (p.card[i] == CARD_CHOSEN || (ofPair && !cheer))
-            pxFrame(x + 1, y + 1, W - 2, H - 2, 2, 2, 2, 0);
-        if (i == p.pressed)
-            frameMemory(x, y, W, H, 0);
-        if (p.card[i] == CARD_FOUND && (cheer || !ofPair)) // ticked off, a new pair with a large one
-        {
-            const int size = ofPair ? 30 : 16, cx = x + W - 2 - size / 2, cy = y + H - 2 - size / 2;
-            pxBox(cx - size / 2 - 1, cy - size / 2 - 1, size + 2, size + 2, 7, ofPair ? 9 : 6);
-            pxBox(cx - size / 2, cy - size / 2, size, size, 0, ofPair ? 8 : 5);
-            ofPair ? pxIconTwice(IC_CHECK, cx, cy, 7) : pxIcon(IC_CHECK, cx, cy, 7);
-        }
-    }
 }
 
 // ---- L3: "Patiens" -------------------------------------------------------------------------------
@@ -805,8 +772,7 @@ void pageWon(PxSprite head, const char *shout, const char *small, const char *bu
     pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);
     const int before = stars ? 3 * 13 + 4 : 0, x = 100 - (before + pxTextWidth(PX_LABEL, small)) / 2;
-    if (stars)
-        pxRect(x - 2, 142, before + pxTextWidth(PX_LABEL, small) + 4, 15, paper());
+    pxRect(x - 2, 142, before + pxTextWidth(PX_LABEL, small) + 4, 15, paper()); // no confetti behind it
     for (int k = 0; k < 3 && stars; k++)
         if (k < stars)
             pxSprite(SP_MATHS_POINT_STAR, x + k * 13, 143, pxInk());

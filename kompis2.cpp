@@ -538,6 +538,22 @@ bool kompis2TitleScenery(uint8_t *cells, bool night)
     return true;
 }
 
+bool kompis2GameTitle(uint8_t *cells, int game, bool english)
+{
+    if (!ensureBuffers())
+        return false;
+    const GameTitleParts &t = GAME_TITLES[game];
+    uint8_t *kept = native;
+    native = cells;
+    nativeLayer(t.scene.layer, t.scene.x, t.scene.y);
+    if (english && t.english.layer.z)
+        nativeLayer(t.english.layer, t.english.x, t.english.y);
+    nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
+    nativeLayer(t.logo[english].layer, t.logo[english].x, t.logo[english].y);
+    native = kept;
+    return true;
+}
+
 bool kompis2Frame(uint8_t *cells)
 {
     if (!ensureBuffers())

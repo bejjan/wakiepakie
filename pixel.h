@@ -130,7 +130,6 @@ void pxBigTime(int hour, int minute, int y);
 
 // A box from edge to edge with a row of arrows built in at the top and one at the bottom, and only
 // thin lines between the parts (design Update 66). The widths and the lines between them fill 178.
-// through: the lines between the columns go all the way down, and the arrows are small.
 struct PxColumn
 {
     int width;
@@ -141,9 +140,9 @@ struct PxMiddle
 {
     int y, h;
 };
-PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count, bool through);
-// Setting a time in such a box: hours and minutes, or minutes and seconds with their names below.
-// The arrows are T_HOUR_UP and so on. Returns the first free row.
+PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count);
+// Setting a time in a box of its own: hours and minutes, or minutes and seconds with their names below.
+// Above the middle of a number is up, below it down (T_HOUR_UP and so on); the arrows only show the way. Returns the first free row.
 int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *leftName = nullptr,
                  const char *rightName = nullptr);
 

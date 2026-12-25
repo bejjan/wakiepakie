@@ -395,7 +395,7 @@ void clockColumns(int y, int h, int arrows, const char value[5][8])
     PxColumn columns[5];
     for (int i = 0, x = 11; i < 5; x += WIDTHS[i++] + 1)
         columns[i] = {WIDTHS[i], x + WIDTHS[i] / 2.0f, (uint8_t)(T_SET_UP_0 + i), (uint8_t)(T_SET_DOWN_0 + i)};
-    PxMiddle m = pxArrowBox(y, h, arrows, columns, 5, true);
+    PxMiddle m = pxArrowBox(y, h, arrows, columns, 5);
     int gap = m.h > 45 ? 6 : 4, top = m.y + (m.h - 19 - gap) / 2;
     for (int i = 0; i < 5; i++)
     {

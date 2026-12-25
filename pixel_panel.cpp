@@ -1,5 +1,6 @@
 #include "pixel_panel.h"
 
+#include "games.h"
 #include "graypanel.h"
 #include "ripple.h"
 #include "screens.h"
@@ -14,15 +15,14 @@ static bool onPanel = false;
 static ScreenId shownScreen;
 static bool shownNight = false;
 static int dottedCells = 0;
-static bool lettingGo = false; // this draw only ends a press
 static bool shownPlain = false; // pure black and white
 static bool counting = false;
 static bool quick = false; // pxQuick()
 static int turned = 0; // cells that changed in quick updates since the last full refresh
 
 // Quick updates leave faint shadows. A full refresh clears them, but it flashes, so it only comes
-// with something the user does: opening another screen once this many cells have turned, or letting
-// go of a button on the same screen after twice as many. Never by itself.
+// when another screen opens once this many cells have turned: never by itself, nor on the same screen.
+// While she plays (playing() below) it waits for a pause, and for three times as many.
 int pxShadowCells = PX_N * PX_N * 3 / 2;
 // Quick taps in a row: the button stays down between them, and the panel stays powered, which saves
 // time on each redraw. Longer where taps in a row are likely.
@@ -203,11 +203,25 @@ static bool differs() // is there anything to update?
     return false;
 }
 
+static bool musicScreen(ScreenId s)
+{
+    return s >= SCR_MUSIC && s <= SCR_SONG_SETTINGS;
+}
+
+// From one page of a game to another, or among a song's.
+static bool playing()
+{
+    return (gameScreen(shownScreen) && gameScreen(screen)) || (musicScreen(shownScreen) && musicScreen(screen));
+}
+
 static bool shadowsShow()
 {
-    if (!pxShadowCells || counting || pxPressed)
+    if (!pxShadowCells || counting || pxPressed || shownScreen == screen)
         return false;
-    return shownScreen != screen ? turned > pxShadowCells : lettingGo && turned > 2 * pxShadowCells;
+    if (!playing())
+        return turned > pxShadowCells;
+    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MUSIC;
+    return pause && turned > 3 * pxShadowCells;
 }
 
 // Places to clear on the way (pxWipe()).
@@ -396,13 +410,6 @@ bool pxShownNight()
     return shownNight;
 }
 
-static void letGo()
-{
-    lettingGo = true;
-    drawScreen(false);
-    lettingGo = false;
-}
-
 void pxTap(uint8_t id, bool repeats)
 {
     extern unsigned long screenUpdates;
@@ -427,7 +434,7 @@ void pxTap(uint8_t id, bool repeats)
     unsigned long before = screenUpdates;
     onTarget(id);
     if (screenUpdates == before && screen == from)
-        letGo(); // nothing came of it
+        drawScreen(false); // nothing came of it
     display.einkOff(); // (if nothing has yet)
 }
 
@@ -450,7 +457,7 @@ void pxTick(bool fingerDown)
     else if (pxPressed && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS))
     {
         pxPressed = 0;
-        letGo();
+        drawScreen(false);
     }
     else if (!pxPressed && shownScreen == SCREEN_UNKNOWN && millis() - shownAt >= RETRY_MS)
         drawScreen(false); // the refresh failed: once more

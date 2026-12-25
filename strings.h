@@ -420,10 +420,15 @@ enum Lang : uint8_t
     X(ALARMS_EDIT, "Ändra alarm", "Edit alarm")                                                                    \
     X(ALARMS_NEW, "Nytt alarm", "New alarm")                                                                       \
     X(ALARMS_DELETE, "Ta bort", "Delete")                                                                          \
-    X(ALARMS_DAYS, "MTOTFLS", "MTWTFSS")                                                                           \
+    X(ALARMS_DAYS, "Dagar", "Days")                                                                                 \
+    X(ALARMS_WHICH_DAYS, "Vilka dagar?", "Which days?")                                                             \
+    X(ALARMS_PICK_DAYS, "Välj dagar", "Pick days")                                                                  \
+    X(ALARMS_EVERY_DAY, "Alla dagar", "Every day")                                                                  \
     X(ALARMS_TITLE, "Alarm", "Alarms")                                                                             \
     X(ALARMS_EMPTY, "Inga alarm än", "No alarms yet")                                                              \
-    X(ALARMS_ONCE, "EN GÅNG", "ONCE")                                                                              \
+    X(ALARMS_ALL_BUT, "Alla utom %s", "All but %s")                                                                 \
+    X(ALARMS_SOME, "%d dagar", "%d days")                                                                           \
+    X(ALARMS_ONCE, "Bara en gång", "Just once")                                                                     \
     X(TABS_ALARM, "ALARM", "ALARM")                                                                                \
     X(TABS_STOPWATCH, "STOPPUR", "STOPWATCH")                                                                      \
     X(TABS_TIMER, "TIMER", "TIMER")                                                                                \

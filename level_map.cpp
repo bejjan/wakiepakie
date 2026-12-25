@@ -51,6 +51,8 @@ static void nodeAt(int i, int *x, int *y) // its middle
     *y = 57 + 40 * row - UP[i];
 }
 
+static_assert(T_SPOT_0 + SPOT_MAP_PLAY <= 255, "a button's number is a byte");
+
 void pageMap(const LevelMap &m)
 {
     const uint8_t ink = pxInk();

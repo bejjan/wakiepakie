@@ -638,32 +638,13 @@ void pxSwitch(int xr, float cy, bool on, uint8_t ink)
         pxText(PX_LABEL, text, x + 25.5f, y + 13, dark, PX_CENTER);
 }
 
-void pxDays(int x, int y, uint8_t days, bool off, const PxFace &on)
+void pxDot(int x, float cy, bool on, uint8_t ink)
 {
-    const char *letters = tr(S_ALARMS_DAYS);
-    for (int i = 0; i < 7; i++)
-    {
-        int cx = x + i * 10;
-        bool chosen = days >> i & 1;
-        bool outlined = pxPlain && off; // there's no gray for the days of an alarm that's off
-        if (chosen)
-            pxBox(cx, y, 9, 9, off && !on.pressed ? pxFaint() : on.ink, 1);
-        if (chosen && outlined)
-            pxRect(cx + 1, y + 1, 7, 7, 7 - on.ink);
-        uint8_t ink = chosen && !outlined ? 7 - on.ink : on.pressed ? on.ink : pxFaint();
-        // Drawn 3 or 5 cells wide, so that they sit right in the middle.
-        static const struct { char letter; PxIcon icon; } SMALL[] = {
-            {'M', IC_DAYM}, {'T', IC_DAYT}, {'O', IC_DAYO}, {'F', IC_DAYF}, {'L', IC_DAYL}, {'S', IC_DAYS}};
-        bool drawn = false;
-        for (const auto &s : SMALL)
-            if (s.letter == letters[i])
-                pxIcon(s.icon, cx + 4.5f, y + 4.5f, ink), drawn = true;
-        if (!drawn)
-        {
-            const char text[] = {letters[i], 0};
-            pxTextMid(PX_SMALL, text, cx + 4.5f, y + 4.5f, ink);
-        }
-    }
+    const int N = 15, y = fl(cy - N / 2.0f + .5f);
+    pxBox(x, y, N, N, ink, PX_ROUND + 7);
+    pxBox(x + 1, y + 1, N - 2, N - 2, 7 - ink, PX_ROUND + 6);
+    if (on)
+        pxBox(x + 3, y + 3, N - 6, N - 6, ink, PX_ROUND + 4);
 }
 
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink)
@@ -786,6 +767,9 @@ int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *
     const int half = digits + 27; // the middle of the number: above it is up, below it is down
     pxPanel(10, y, 180, h);
     pxBigDigits(":", digits, 3, 100);
+    const int over = digits + 6, under = digits + 50; // a line between them, with room for the colon
+    pxRect(99, y + 1, 1, over - y - 1, pxLine());
+    pxRect(99, under, 1, y + h - 1 - under, pxLine());
     for (int i = 0; i < 2; i++)
     {
         const auto &c = HALVES[i];

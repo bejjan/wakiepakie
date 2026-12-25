@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 #define CHECK(x) \
     do { if (!(x)) { printf("FAILED line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
@@ -116,5 +117,17 @@ int main()
     CHECK(stepTime(12, true, 5, 60) == 15 && stepTime(15, true, 5, 60) == 20 && stepTime(57, true, 5, 60) == 0);
     CHECK(stepTime(12, false, 5, 60) == 10 && stepTime(10, false, 5, 60) == 5 && stepTime(0, false, 5, 60) == 55);
     CHECK(stepTime(3, false, 5, 60) == 0 && stepTime(98, true, 5, 100) == 0);
+
+    // The days in words.
+    static const char *const DAYS[] = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
+    auto words = [](uint8_t days) {
+        static char text[48];
+        alarmDaysText(days, DAYS, "all", "once", text, sizeof(text));
+        return std::string(text);
+    };
+    CHECK(words(EVERY_DAY) == "all" && words(0) == "once");
+    CHECK(words(WEEKDAYS) == "Mo\u2013Fr" && words(1 << SAT | 1 << SUN) == "Sa, Su" && words(1 << WED) == "We");
+    CHECK(words(1 << MON | 1 << WED | 1 << FRI) == "Mo, We, Fr");
+    CHECK(words(EVERY_DAY & ~(1 << WED)) == "Mo, Tu, Th\u2013Su");
     printf("alarm tests passed\n");
 }

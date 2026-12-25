@@ -1,7 +1,10 @@
 #include "pixel_pages.h"
 
+#include "alarms.h"
+#include "text.h"
 #include "app.h"
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -280,6 +283,27 @@ void popupAir(int which, const char *value, float number)
 
 // ---- A1: the alarms --------------------------------------------------------------------------
 
+// "Alla dagar", "Mån–fre", "Mån, ons, fre", "Bara en gång". Where that gets too long: "Alla utom tis, fre",
+// or "5 dagar".
+void alarmDaysLine(uint8_t days, char *out, int size)
+{
+    const char *names[7];
+    for (int i = 0; i < 7; i++)
+        names[i] = weekdayShortName((i + 1) % 7);
+    alarmDaysText(days, names, tr(S_ALARMS_EVERY_DAY), tr(S_ALARMS_ONCE), out, size);
+    const int ROOM = 108;
+    if (pxTextWidth(PX_LABEL, out) > ROOM)
+    {
+        char others[48];
+        alarmDaysText(~days, names, "", "", others, sizeof(others));
+        snprintf(out, size, tr(S_ALARMS_ALL_BUT), others);
+        if (pxTextWidth(PX_LABEL, out) > ROOM)
+            snprintf(out, size, tr(S_ALARMS_SOME), __builtin_popcount(days & EVERY_DAY));
+    }
+    for (char *c = out; language == LANG_SV && *c && *++c;) // small letters within a line
+        *c = tolower((unsigned char)*c);
+}
+
 void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
 {
     pxHeader(tr(S_ALARMS_TITLE), T_BACK);
@@ -301,11 +325,10 @@ void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
         pxArea(136, y, 54, 37, T_ALARM_ONOFF_0 + i, true); // first: it wins over the row
         PxFace f = pxButton(10, y, 180, 37, PX_LIGHT, T_ALARM_ROW_0 + i);
         uint8_t ink = r.on || f.pressed ? f.ink : pxFaint();
-        pxText(PX_TITLE, r.time, 18, y + 19 + f.d, ink);
-        if (r.days)
-            pxDays(18, y + 22 + f.d, r.days, !r.on, f);
-        else
-            pxText(PX_SMALL, tr(S_ALARMS_ONCE), 18, y + 29 + f.d, ink);
+        char days[48];
+        alarmDaysLine(r.days, days, sizeof(days));
+        pxText(PX_TITLE, r.time, 18, y + 17 + f.d, ink);
+        pxText(PX_LABEL, days, 18, y + 30 + f.d, ink);
         pxSwitch(182, pxMid(y, 37, f.d), r.on, f.ink);
     }
     pxTabs(0);
@@ -394,23 +417,62 @@ void pageEditAlarm(int hour, int minute, uint8_t days, bool isNew)
 {
     pxHeader(tr(isNew ? S_ALARMS_NEW : S_ALARMS_EDIT), T_BACK);
     int y = pxTimeSetter(39, 20, 52, hour, minute);
-    const char *letters = tr(S_ALARMS_DAYS);
-    char letter[7][2];
-    int ink[7], width[7];
+    char text[48];
+    alarmDaysLine(days, text, sizeof(text));
+    PxFace f = pxButton(10, y, 180, 23, PX_LIGHT, T_ALARM_DAYS);
+    const float m = pxMid(y, 23, f.d);
+    pxTextMid(PX_LABEL, tr(S_ALARMS_DAYS), 18, m, f.ink, PX_LEFT);
+    pxTextMid(PX_LABEL, text, 172, m, f.ink, PX_RIGHT);
+    pxIcon(IC_FORWARD, 180, m, f.ink);
+    if (!isNew) // (a new one isn't kept if she goes back)
+        pxTextButton(10, 162, 89, 28, tr(S_ALARMS_DELETE), T_ALARM_DELETE, IC_TRASH, PX_LIGHT);
+    pxTextButton(isNew ? 10 : 101, 162, isNew ? 180 : 89, 28, tr(S_COMMON_DONE), T_ALARM_DONE, IC_CHECK, PX_DARK);
+}
+
+// Which days it rings: all of them, or those she picks on the next page.
+void pageAlarmDays(uint8_t days)
+{
+    const bool all = days == EVERY_DAY;
+    const int H = 46;
+    pxHeader(tr(S_ALARMS_WHICH_DAYS), T_BACK);
+    PxFace f = pxButton(10, 39, 180, H, PX_LIGHT, T_DAY_ALL);
+    float m = pxMid(39, H, f.d);
+    pxDot(18, m, all, f.ink);
+    pxTextMid(PX_TITLE, tr(S_ALARMS_EVERY_DAY), 42, m, f.ink, PX_LEFT);
+
+    const int y = 39 + H + 2;
+    f = pxButton(10, y, 180, H, PX_LIGHT, T_DAY_PICK);
+    m = pxMid(y, H, f.d);
+    pxDot(18, m, !all, f.ink);
+    pxIcon(IC_FORWARD, 180, m, f.ink);
+    if (!all) // and which they are
+    {
+        char text[48];
+        alarmDaysLine(days, text, sizeof(text));
+        pxTextMid(PX_LABEL, text, 42, m + 10, f.ink, PX_LEFT);
+        m -= 7;
+    }
+    pxTextMid(PX_TITLE, tr(S_ALARMS_PICK_DAYS), 42, m, f.ink, PX_LEFT);
+}
+
+void pagePickDays(uint8_t days)
+{
+    const int TOP = 11, PITCH = 21; // (no title: the days need the room)
+    PxFace f = pxPanel(10, TOP - 1, 180, 7 * PITCH + 3);
     for (int i = 0; i < 7; i++)
     {
-        letter[i][0] = letters[i], letter[i][1] = 0;
-        ink[i] = pxTextWidth(PX_LABEL, letter[i]);
+        char name[16];
+        snprintf(name, sizeof(name), "%s", weekdayName((i + 1) % 7));
+        capitalizeFirst(name);
+        const int y = TOP + i * PITCH;
+        const float m = y + PITCH / 2.0f;
+        if (i)
+            pxRect(18, y, 164, 1, pxLine());
+        pxArea(10, y, 180, PITCH, T_DAY_0 + i, true);
+        pxTextMid(PX_LABEL, name, 18, m, f.ink, PX_LEFT);
+        pxSwitch(182, m + .5f, days >> i & 1, f.ink);
     }
-    pxKeyWidths(ink, 7, 180, 1, width);
-    for (int i = 0, x = 10; i < 7; x += width[i++] + 1)
-    {
-        PxFace f = pxButton(x, y, width[i], 23, days >> i & 1 ? PX_CHOSEN : PX_LIGHT, T_DAY_0 + i, true);
-        pxTextMid(PX_LABEL, letter[i], x + width[i] / 2.0f, pxMid(y, 23, f.d), f.ink);
-    }
-    pxTextButton(10, 162, 89, 28, tr(isNew ? S_COMMON_CANCEL : S_ALARMS_DELETE), T_ALARM_DELETE,
-                 isNew ? IC_CLOSE : IC_TRASH, PX_LIGHT);
-    pxTextButton(101, 162, 89, 28, tr(S_COMMON_DONE), T_ALARM_DONE, IC_CHECK, PX_DARK);
+    pxTextButton(10, 162, 180, 28, tr(S_COMMON_DONE), T_DAYS_DONE, IC_CHECK, PX_DARK);
 }
 
 // ---- H11 - H15: special days -------------------------------------------------------------------

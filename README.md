@@ -46,7 +46,7 @@ The clock also senses the air in the room. For now it only shows the air pressur
 | | | |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/alarms.png" width="260" alt="A list of three alarms with their weekdays"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Setting an alarm to seven o'clock on weekdays"> | <img src="docs/screenshots/timer.png" width="260" alt="Timer set to five minutes"> |
-| Up to nine alarms, each with its own weekdays | Big arrows for the time, one button for each day | A stopwatch and a timer live here too |
+| Up to nine alarms, each with its own weekdays | Tap the upper half of a number for more and the lower half for less; one button for each day | A stopwatch and a timer live here too |
 
 ## Apps and games
 
@@ -56,10 +56,10 @@ The menu button opens a shelf of apps, like on a phone, except that there are ni
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/apps.png" width="260" alt="Three wooden shelves with nine things on them, among them a cup, a crystal ball, a window where it snows and a pack of cards, each with a name tag"> | <img src="docs/screenshots/game-dress-up.png" width="260" alt="A figure with my face in a Santa hat and sunglasses, a T-shirt, a skirt and rubber boots, beside a wardrobe with all the clothes"> | <img src="docs/screenshots/game-memory.png" width="260" alt="Memory cards with cartoon faces, two just turned over and a pair already found and ticked off"> |
 | Everything the clock can do, on one shelf | **Klä på** (dress up): I wear what she decides. The dice decides worse | **Memory:** find the pairs among our faces |
-| <img src="docs/screenshots/game-solitaire.png" width="260" alt="A game of solitaire in progress"> | <img src="docs/screenshots/game-blocks.png" width="260" alt="A sliding block puzzle with a smiling block that has to get out to the right"> | <img src="docs/screenshots/make-music.png" width="260" alt="The melody editor, playing a song"> |
-| **Patiens** (solitaire): tap a card and it goes where it fits. Every deal can be won | **Klossar** (blocks): slide the others away and let the smiling one out, over 24 levels | **Musik:** tap a note, hear it, change it |
-| <img src="docs/screenshots/game-ask.png" width="260" alt="My face in a wizard's hat, over a crystal ball that says Ja!"> | <img src="docs/screenshots/game-maths.png" width="260" alt="A podium with a smiling star in first place, my shocked face in second and Moa in third"> | |
-| **Fråga pappa** (ask dad): ask a yes or no question and shake the clock. I answer, more or less | **Matte** (maths): sums with hats and T-shirts, and a race against the two of us | |
+| <img src="docs/screenshots/game-solitaire.png" width="260" alt="A game of solitaire in progress"> | <img src="docs/screenshots/game-blocks.png" width="260" alt="A sliding block puzzle with a star on a black block that has to get out to the right"> | <img src="docs/screenshots/make-music.png" width="260" alt="The melody editor, playing a song"> |
+| **Patiens** (solitaire): tap a card and it goes where it fits. Every deal can be won | **Klossar** (blocks): slide the others away and let the star out, over 96 levels | **Musik:** tap a note, hear it, change it |
+| <img src="docs/screenshots/game-ask.png" width="260" alt="My face in a wizard's hat, over a crystal ball that says Ja!"> | <img src="docs/screenshots/game-maths.png" width="260" alt="A podium in a shower of confetti: a smiling star with a crown in first place, my shocked face in second and Moa in third"> | <img src="docs/screenshots/game-blocks-map.png" width="260" alt="A map of the level world Skogen, the forest: numbered levels along a winding path, with the stars won at each and a star at the next one to play"> |
+| **Fråga pappa** (ask dad): ask a yes or no question and shake the clock. I answer, more or less | **Matte** (maths): sums with hats and T-shirts, and a race against the two of us | The way through **Klossar:** eight worlds, and up to three stars for every level |
 
 Only the maths game is a race, and a wrong answer never costs a point. If the alarm goes off in the middle of one, the game waits until she's back.
 
@@ -110,7 +110,7 @@ Board FQBN: `Inkplate_Boards:esp32:Inkplate4TEMPERA`
 The UI follows the Figma design ("wakiepakie UI"): the clock with its character, the alarms, stopwatch and timer, night screens, her everyday settings, the grown-ups' System settings, and the wake-up show starring an illustrated parent.
 
 - `screens_everyday.cpp`: clock, alarms, night and "too early", plus the screen dispatcher and night timing.
-- `alarms.cpp`: up to nine alarms with their weekdays, and which one rings when (no hardware, host-tested). Each minute is looked at once; up to ten that the clock was too busy to see are caught up with, and it never naps on a minute it hasn't looked at.
+- `alarms.cpp`: up to nine alarms with their weekdays, which one rings when, and the days in words ("Alla dagar", "Mån–fre"; no hardware, host-tested). Each minute is looked at once; up to ten that the clock was too busy to see are caught up with, and it never naps on a minute it hasn't looked at.
 - `timers.cpp`: the stopwatch with its laps, and the timer, which go on while other screens are open. On battery the nap ends when the timer does.
 - `screens_settings.cpp`: her settings: Alarmet (who wakes her, tune, how wild, shake to snooze, sunrise light) and the volume, with the way to Ljus and System.
 - `screens_tech.cpp`: System: Wi-Fi, location, language, night mode, the clock, updates and Avancerat (factory reset, developer mode), her settings' Ljus page (auto light, wave for light), plus the developer tools behind the home screen's bug icon (tests, calibration, the theremin).

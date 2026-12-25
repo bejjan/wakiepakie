@@ -200,6 +200,8 @@ void drawScreen(bool full)
     {
     case SCR_CLOCK: drawClock(full); break;
     case SCR_SET_ALARM: drawSetAlarm(full); break;
+    case SCR_ALARM_DAYS: drawAlarmDays(full); break;
+    case SCR_PICK_DAYS: drawPickDays(full); break;
     case SCR_ALARM_CONFIRM: drawAlarmConfirm(full); break;
     case SCR_ALARMS: drawAlarmsPage(full); break;
     case SCR_STOPWATCH: drawStopwatchPage(full); break;
@@ -315,7 +317,7 @@ void onTarget(uint8_t id)
         setupTarget(id);
     else if (isTechScreen(screen))
         techTarget(id);
-    else if (screen <= SCR_TOO_EARLY || screen == SCR_ALARMS)
+    else if (screen <= SCR_TOO_EARLY || screen == SCR_ALARMS || screen == SCR_ALARM_DAYS || screen == SCR_PICK_DAYS)
         everydayTarget(id);
     else if (screen == SCR_STOPWATCH || screen == SCR_TIMER || screen == SCR_TIMER_UP)
         timersTarget(id);
@@ -592,9 +594,12 @@ void drawSetAlarm(bool full)
 
 static void setAlarmTarget(uint8_t id)
 {
-    if (id >= T_DAY_0 && id <= T_DAY_6)
-        edited.days ^= 1 << (id - T_DAY_0); // none left: it rings once
-    else if (id == T_ALARM_DONE)
+    if (id == T_ALARM_DAYS)
+    {
+        goTo(SCR_ALARM_DAYS);
+        return;
+    }
+    if (id == T_ALARM_DONE)
     {
         edited.on = true;
         int i = editedIndex < 0 ? alarmAdd(edited) : alarmChange(editedIndex, edited);
@@ -603,9 +608,9 @@ static void setAlarmTarget(uint8_t id)
         goTo(SCR_ALARM_CONFIRM);
         return;
     }
-    else if (id == T_BACK || id == T_ALARM_DELETE) // (on a new one, that button says "Avbryt")
+    else if (id == T_BACK || id == T_ALARM_DELETE)
     {
-        if (id == T_ALARM_DELETE && editedIndex >= 0)
+        if (id == T_ALARM_DELETE)
         {
             alarmRemove(editedIndex);
             saveSettings();
@@ -616,6 +621,46 @@ static void setAlarmTarget(uint8_t id)
     else if (!turnTime(edited, id))
         return;
     drawScreen(false);
+}
+
+void drawAlarmDays(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    pageAlarmDays(edited.days);
+    pxShow(full);
+}
+
+void drawPickDays(bool full)
+{
+    if (!pxBeginPlain())
+        return;
+    pagePickDays(edited.days);
+    pxShow(full);
+}
+
+// (What's changed is saved with the alarm's own "Klar!".)
+static void alarmDaysTarget(uint8_t id)
+{
+    if (id == T_DAY_PICK)
+    {
+        goTo(SCR_PICK_DAYS);
+        return;
+    }
+    if (id == T_DAY_ALL)
+        edited.days = EVERY_DAY;
+    goTo(SCR_SET_ALARM);
+}
+
+static void pickDaysTarget(uint8_t id)
+{
+    if (id >= T_DAY_0 && id <= T_DAY_6)
+    {
+        edited.days ^= 1 << (id - T_DAY_0); // none left: it rings once
+        drawScreen(false);
+    }
+    else
+        goTo(SCR_SET_ALARM);
 }
 
 // ---- E2c: confirmation -----------------------------------------------------------
@@ -709,6 +754,12 @@ void everydayTarget(uint8_t id)
         alarmsTarget(id);
         break;
 
+    case SCR_ALARM_DAYS:
+        alarmDaysTarget(id);
+        break;
+    case SCR_PICK_DAYS:
+        pickDaysTarget(id);
+        break;
     case SCR_SET_ALARM:
         setAlarmTarget(id);
         break;

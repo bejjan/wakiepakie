@@ -253,6 +253,47 @@ static bool touchMissed(unsigned long &lowSince)
     return false;
 }
 
+// The finger's trail (touch_catch.h).
+static const int TRAIL_MOST = 128;
+static TrailPoint trail[TRAIL_MOST];
+static int trailCount = 0;
+static bool trailOn = false, trailDown = false;
+
+static void trailAdd(uint16_t x, uint16_t y, bool begins)
+{
+    std::lock_guard<std::mutex> hold(caughtLock);
+    if (!trailOn)
+        return;
+    if (trailCount == TRAIL_MOST) // it still ends where the finger is
+        trailCount--;
+    trail[trailCount++] = {x, y, millis(), begins};
+}
+
+void trailWatch(bool on)
+{
+    std::lock_guard<std::mutex> hold(caughtLock);
+    if (on != trailOn)
+        trailCount = 0;
+    trailOn = on;
+}
+
+int trailTake(TrailPoint *out, int most)
+{
+    static unsigned long fakedAt = 0;
+    if (simulated.ms && touchIsDown() && millis() != fakedAt) // (serial "W" with a drag)
+    {
+        uint16_t x, y;
+        fingerAt(&x, &y);
+        fakedAt = millis();
+        trailAdd(x, y, false);
+    }
+    std::lock_guard<std::mutex> hold(caughtLock);
+    const int n = min(trailCount, most);
+    memcpy(out, trail, n * sizeof(trail[0]));
+    memmove(trail, trail + n, (trailCount -= n) * sizeof(trail[0]));
+    return n;
+}
+
 // How many fingers are on the screen now; -1: nothing to report (once after a restart, or the WAKE button).
 static int readFingers(uint16_t *x, uint16_t *y)
 {
@@ -264,7 +305,13 @@ static int readFingers(uint16_t *x, uint16_t *y)
         return -1;
     }
     if (n)
+    {
         *x = fingerX = xs[0], *y = fingerY = ys[0];
+        uint16_t atX, atY;
+        correctTouch(fingerX, fingerY, &atX, &atY);
+        trailAdd(atX, atY, !trailDown);
+    }
+    trailDown = n > 0;
     return n;
 }
 
@@ -781,9 +828,6 @@ void runTest(void (*test)())
 // own redraw. A tap that misses every target gets a low "bonk". The wake-up show handles its own taps, apart
 // from its snooze button, which answers like the rest.
 
-// How far outside a target a tap still counts for it, for the scatter that
-// remains after the touch correction; the closer target wins.
-const int16_t TAP_SLOP = 10;
 const unsigned long REPEAT_DELAY_MS = 450, REPEAT_EVERY_MS = 120, LONG_PRESS_MS = 2000; // (a redraw takes about 200)
 const int REPEAT_ONES = 4; // then minutes and seconds go five at a time
 
@@ -1045,6 +1089,7 @@ void handleSerial()
                 if (given < 5)
                     toX = h, toY = m;
                 simulated = {millis(), (uint16_t)max(ms, 0), (int16_t)h, (int16_t)m, (int16_t)toX, (int16_t)toY};
+                trailAdd(h, m, true);
                 handleTap(h, m);
             }
         }

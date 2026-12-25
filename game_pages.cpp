@@ -47,7 +47,7 @@ void pageApps(WeatherCond weather)
 {
     static const struct { int thing; Str name; uint8_t x, w; } APPS[APP_COUNT] = {
         {THING_MATHS, S_APPS_MATHS, 38, 47}, {THING_ASK, S_APPS_ASK, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
-        {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_DRESS, S_APPS_DRESS, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
+        {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_RITA, S_APPS_RITA, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
         {THING_SOLITAIRE, S_APPS_SOLITAIRE, 10, 60}, {THING_BLOCKS, S_APPS_BLOCKS, 70, 60}, {THING_SETTINGS, S_APPS_SETTINGS, 130, 60},
     };
     const int ABOVE = 44, H = 60; // of a compartment: over the plank, and with it
@@ -64,7 +64,7 @@ void pageApps(WeatherCond weather)
         if (i == APP_WEATHER)
             pxThing(windowFor(weather), cx, plank + 1); // its sill on the plank
         else
-            pxThing((PxThing)a.thing, cx, plank + (i == APP_DRESS ? -1 : 2)); // (that one hangs)
+            pxThing((PxThing)a.thing, cx, plank + 2);
         const char *name = tr(a.name);
         const int w = pxTextWidth(PX_NAME, name) + 6, x = cx - w / 2;
         if (!pressed)

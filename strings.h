@@ -119,11 +119,17 @@ enum Lang : uint8_t
     X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
     X(APPS_MUSIC, "Musik", "Music")                                                                                 \
-    X(APPS_DRESS, "Klä på", "Dress up")                                                                             \
+    X(APPS_RITA, "Rita", "Draw")                                                                                    \
     X(APPS_MEMORY, "Memory", "Memory")                                                                              \
     X(APPS_SOLITAIRE, "Patiens", "Solitaire")                                                                       \
     X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
     X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
+    /* Rita (B1-B3) */                                                                                              \
+    X(RITA_TREE, "Julgran", "Tree")                                                                                 \
+    X(RITA_DRESS, "Klä på", "Dress")                                                                                \
+    X(RITA_LIGHT, "Tänd granen!", "Light it up!")                                                                   \
+    X(RITA_HANG, "Tryck där\nden ska\nhänga", "Tap where\nit should\nhang")                                         \
+    X(RITA_DRAG, "Dra med\nfingret", "Drag your\nfinger")                                                           \
     X(ASK_IDLE, "Ställ en\nfråga och\nskaka mig!", "Ask me a\nquestion\nand shake!")                                \
     X(ANSWER_YES_1, "Ja!", "Yes!")                                                                                  \
     X(ANSWER_YES_2, "Absolut!", "Absolutely!")                                                                      \

@@ -153,7 +153,7 @@ def sprites(out):
     placed = {'cards': load('cards/cards.json'), 'setup': load('setup/setup.json'), 'show': load('show/show.json'),
               'gift': load('gift/gift.json')}
     dress, ask = load('dress_up/layout.json'), load('fraga/answers.json')['layers']
-    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'gift', 'games', 'dress_up/worn', 'dress_up/wardrobe', 'fraga', 'matte') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
+    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'gift', 'games', 'dress_up/worn', 'dress_up/wardrobe', 'fraga', 'matte', 'rita') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
         name = os.path.basename(path)[:-4].upper()
         im = Image.open(path).convert('LA')
         x = y = 0
@@ -165,6 +165,8 @@ def sprites(out):
             name = 'GAME_' + name
         if folder == 'matte': # (levels.json is there for its numbers, which are in maths.cpp)
             name = 'MATHS_' + name
+        if folder == 'rita': # (layout.json has the places, which are in rita_pages.cpp)
+            name = 'RITA_' + name
         if folder == 'fraga':
             place = ask[os.path.basename(path)[:-4]]
             x, y = place['x'], place['y']

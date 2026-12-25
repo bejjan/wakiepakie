@@ -7,6 +7,7 @@
 #include "maths_game.h"
 #include "ask_game.h"
 #include "pixel_panel.h"
+#include "rita_game.h"
 #include "screens.h"
 #include "shake.h"
 #include "touch_catch.h"
@@ -562,6 +563,11 @@ void drawGame(bool full)
         drawMaths(full);
         return;
     }
+    if (ritaScreen(screen))
+    {
+        drawRita(full);
+        return;
+    }
     if (!pxBeginPlain())
         return;
     const bool pressed = pxPressed == T_SPOT_0 || dragged; // on the table or on the board
@@ -646,7 +652,7 @@ void appsTarget(uint8_t id)
     case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
-    case APP_DRESS: openGame(SCR_DRESS); break;
+    case APP_RITA: ritaOpen(); break;
     case APP_MEMORY: openGame(SCR_MEMORY); break;
     case APP_SOLITAIRE: openGame(SCR_SOLITAIRE); break;
     case APP_BLOCKS: openMap(true); break;
@@ -661,6 +667,11 @@ void gameTarget(uint8_t id)
         mathsTarget(id);
         return;
     }
+    if (ritaScreen(screen))
+    {
+        ritaTarget(id);
+        return;
+    }
     if (screen == SCR_ASK)
     {
         askTarget(id);
@@ -673,7 +684,7 @@ void gameTarget(uint8_t id)
         if (screen == SCR_BLOCKS || (screen == SCR_GAME_WON && wonGame == SCR_BLOCKS))
             openMap();
         else
-            goTo(SCR_APPS);
+            goTo(screen == SCR_DRESS ? SCR_RITA : SCR_APPS);
         return;
     }
     if (screen == SCR_GAME_WON)
@@ -713,7 +724,7 @@ void gameTarget(uint8_t id)
 bool gameTakes(uint8_t id)
 {
     int spot = id - T_SPOT_0;
-    return (screen == SCR_DRESS && spot == SPOT_WARDROBE) ||
+    return ritaTakes(spot) || (screen == SCR_DRESS && spot == SPOT_WARDROBE) ||
            (screen == SCR_SOLITAIRE && (spot == SPOT_TABLE || spot == SPOT_UNDO)) ||
            (screen == SCR_BLOCKS && spot == SPOT_BLOCK_UNDO);
 }
@@ -722,6 +733,7 @@ void gamesTick()
 {
     mathsTick();
     askTick();
+    ritaTick();
     dragTick();
     cheerTick();
 
@@ -815,6 +827,7 @@ void gamesLoad()
     blocksHelped = p.getBool("blocksHelp", false);
     mathsLoad(p);
     askLoad(p);
+    ritaLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -825,7 +838,7 @@ void gameLeft()
 {
     if (screen == SCR_ASK)
         askLeft();
-    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged())
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged() && !ritaChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -851,6 +864,8 @@ void gameLeft()
         mathsSave(p);
     if (askChanged())
         askSave(p);
+    if (ritaChanged())
+        ritaSave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
     dressChanged = levelChanged = helpChanged = cardsChanged = false;

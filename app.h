@@ -214,6 +214,9 @@ enum ScreenId : uint8_t
     SCR_MATHS_LEVEL,   // L6s: a cup, and a new level
     SCR_MATHS_PRIZES,  // L6t: the map of its levels
     SCR_BLOCKS_MAP,    // the maps of "Klossar"
+    SCR_RITA,          // B1: "Rita", its start
+    SCR_TREE,          // B2: "Julgran"
+    SCR_TREE_LIT,      // B3
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_DAYS,    // which days an alarm rings: all, or
     SCR_PICK_DAYS,     // those she picks

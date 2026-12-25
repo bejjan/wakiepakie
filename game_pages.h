@@ -18,7 +18,7 @@ enum App : uint8_t
     APP_ASK,
     APP_WEATHER,
     APP_MUSIC,
-    APP_DRESS,
+    APP_RITA,
     APP_MEMORY,
     APP_SOLITAIRE,
     APP_BLOCKS,

@@ -124,12 +124,21 @@ enum Lang : uint8_t
     X(APPS_SOLITAIRE, "Patiens", "Solitaire")                                                                       \
     X(APPS_BLOCKS, "Klossar", "Blocks")                                                                             \
     X(APPS_SETTINGS, "Ändra", "Settings")                                                                           \
-    /* Rita (B1-B3) */                                                                                              \
+    /* Rita (B1-B5) */                                                                                              \
+    X(RITA_FREE, "Fritt", "Free")                                                                                   \
+    X(RITA_MIRROR, "Spegel", "Mirror")                                                                              \
     X(RITA_TREE, "Julgran", "Tree")                                                                                 \
     X(RITA_DRESS, "Klä på", "Dress")                                                                                \
     X(RITA_LIGHT, "Tänd granen!", "Light it up!")                                                                   \
     X(RITA_HANG, "Tryck där\nden ska\nhänga", "Tap where\nit should\nhang")                                         \
     X(RITA_DRAG, "Dra med\nfingret", "Drag your\nfinger")                                                           \
+    X(RITA_ERASE, "Sudda allt", "Erase all")                                                                        \
+    X(RITA_TWO, "Ett streck blir två", "One line makes two")                                                        \
+    X(RITA_FOUR, "Ett streck blir fyra", "One line makes four")                                                     \
+    X(RITA_TEN, "Ett streck blir tio", "One line makes ten")                                                        \
+    X(RITA_SIXTEEN, "Ett streck blir sexton", "One line makes sixteen")                                             \
+    X(RITA_CABLE, "Sätt i sladden!", "Plug it in!")                                                                 \
+    X(RITA_CABLE_WHY, "Då följer pennan bättre.", "The pen works better.")                                          \
     X(ASK_IDLE, "Ställ en\nfråga och\nskaka mig!", "Ask me a\nquestion\nand shake!")                                \
     X(ANSWER_YES_1, "Ja!", "Yes!")                                                                                  \
     X(ANSWER_YES_2, "Absolut!", "Absolutely!")                                                                      \

@@ -2,6 +2,7 @@
 
 #include "cheer.h"
 #include "games.h"
+#include "paper_game.h"
 #include "pixel_panel.h"
 #include "rita_pages.h"
 #include "screens.h"
@@ -27,7 +28,7 @@ static bool roomDrawn = false, flickers = false;
 
 bool ritaScreen(ScreenId s)
 {
-    return s == SCR_RITA || s == SCR_TREE || s == SCR_TREE_LIT;
+    return s == SCR_RITA || s == SCR_TREE || s == SCR_TREE_LIT || s == SCR_DRAW;
 }
 
 void ritaOpen()
@@ -59,6 +60,8 @@ void drawRita(bool full)
         return;
     if (screen == SCR_RITA)
         pageRita();
+    else if (screen == SCR_DRAW)
+        paperDraw();
     else
         pageTree({&tree, chosen, chosen == TREE_GARLAND && (!tree.garlands || firstGarland)});
     pxShow(full);
@@ -142,7 +145,9 @@ static void light()
 void ritaTarget(uint8_t id)
 {
     const int spot = id - T_SPOT_0;
-    if (screen == SCR_TREE_LIT) // its X
+    if (screen == SCR_DRAW)
+        paperTarget(id);
+    else if (screen == SCR_TREE_LIT) // its X
     {
         flickerAt = 0;
         choose(chosen);
@@ -154,6 +159,8 @@ void ritaTarget(uint8_t id)
             goTo(SCR_APPS);
         else if (spot == SPOT_RITA_DRESS)
             goTo(SCR_DRESS);
+        else if (spot == SPOT_RITA_FREE || spot == SPOT_RITA_MIRROR)
+            paperOpen(spot == SPOT_RITA_MIRROR);
         else
         {
             pen = {};
@@ -187,11 +194,23 @@ void ritaTarget(uint8_t id)
 
 bool ritaTakes(int spot)
 {
+    if (screen == SCR_DRAW)
+        return spot == SPOT_PAPER || spot == SPOT_DRAW_UNDO;
     return screen == SCR_TREE && (spot == SPOT_TREE || spot == SPOT_TREE_BOX || spot == SPOT_TREE_UNDO);
+}
+
+void ritaLeft()
+{
+    paperEnd();
 }
 
 void ritaTick()
 {
+    if (screen == SCR_DRAW)
+    {
+        paperTick();
+        return;
+    }
     if (screen == SCR_TREE && chosen == TREE_GARLAND)
     {
         if (follow())
@@ -220,19 +239,27 @@ void ritaTick()
 
 void ritaLoad(Preferences &p)
 {
-    static uint8_t saved[TREE_BYTES]; // (large for the stack)
-    if (p.isKey("tree") && p.getBytesLength("tree") <= sizeof(saved))
-        treeUnpack(tree, saved, p.getBytes("tree", saved, sizeof(saved)));
+    uint8_t *saved = (uint8_t *)malloc(TREE_BYTES); // (large for the stack)
+    if (saved && p.isKey("tree") && p.getBytesLength("tree") <= TREE_BYTES)
+        treeUnpack(tree, saved, p.getBytes("tree", saved, TREE_BYTES));
+    free(saved);
+    paperLoad(p);
 }
 
 bool ritaChanged()
 {
-    return treeChanged;
+    return treeChanged || paperChanged();
 }
 
 void ritaSave(Preferences &p)
 {
-    static uint8_t saved[TREE_BYTES];
+    paperSave(p);
+    if (!treeChanged)
+        return;
+    uint8_t *saved = (uint8_t *)malloc(TREE_BYTES);
+    if (!saved)
+        return;
     p.putBytes("tree", saved, treePack(tree, saved));
+    free(saved);
     treeChanged = false;
 }

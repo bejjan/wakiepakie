@@ -1,31 +1,32 @@
 #include "rita_pages.h"
 
 #include "app.h"
+#include "game_pages.h"
 
 #include <math.h>
 #include <string.h>
 
 // ---- B1 ------------------------------------------------------------------------------------------
 
-static void tile(int x, Str name, PxSprite picture, PxSprite rim, bool tree, uint8_t id)
-{
-    const int Y = 39, W = 89, H = 151, MIDDLE = 44, TREE_MIDDLE = 61, BAND = 120;
-    const PxFace f = pxButton(x, Y, W, H, PX_LIGHT, id);
-    const int y = Y + f.d;
-    if (f.pressed)
-        picture = rim;
-    // The band covers where the figure ends.
-    const int top = tree ? TREE_MIDDLE - pxSpriteHeight(picture) / 2 : BAND - pxSpriteHeight(picture) + f.pressed;
-    pxSprite(picture, x + MIDDLE - pxSpriteWidth(picture) / 2, y + top);
-    pxRect(x + 3, y + BAND, W - 6, 26, f.ink);
-    pxTextMid(PX_TITLE, tr(name), x + W / 2.0f, y + 134, 7 - f.ink);
-}
-
 void pageRita()
 {
+    static const struct
+    {
+        Str name;
+        PxSprite picture, pressed;
+    } TILES[] = {{S_RITA_FREE, SP_RITA_START_FREE, SP_RITA_START_FREE_PRESSED},
+                 {S_RITA_MIRROR, SP_RITA_START_MIRROR, SP_RITA_START_MIRROR_PRESSED},
+                 {S_RITA_TREE, SP_RITA_START_TREE, SP_RITA_START_TREE_PRESSED},
+                 {S_RITA_DRESS, SP_RITA_START_DRESS, SP_RITA_START_DRESS_PRESSED}};
     pxHeader(tr(S_APPS_RITA), T_BACK);
-    tile(10, S_RITA_TREE, SP_RITA_TILE_TREE, SP_RITA_TILE_TREE_RIM, true, T_SPOT_0 + SPOT_RITA_TREE);
-    tile(101, S_RITA_DRESS, SP_RITA_TILE_DRESS, SP_RITA_TILE_DRESS_RIM, false, T_SPOT_0 + SPOT_RITA_DRESS);
+    for (int i = 0; i < 4; i++)
+    {
+        const int x = 10 + i % 2 * 91, y = 39 + i / 2 * 77;
+        const PxFace f = pxButton(x, y, 89, 74, PX_LIGHT, T_SPOT_0 + SPOT_RITA_FREE + i);
+        const PxSprite picture = f.pressed ? TILES[i].pressed : TILES[i].picture;
+        pxSprite(picture, x + 44 - pxSpriteWidth(picture) / 2, y + 26 - pxSpriteHeight(picture) / 2 + f.d);
+        pxTextMid(PX_TITLE, tr(TILES[i].name), x + 44.5f, y + 59 + f.d, f.ink);
+    }
 }
 
 // ---- The tree and what hangs in it ---------------------------------------------------------------
@@ -221,4 +222,180 @@ void pageTreeLit(const Tree &t, int candles, bool sameRoom)
     pxSprite(SP_RITA_SANTA_DAD, 4, 144);
     pxSprite(SP_RITA_SANTA_MOA, 140, 147);
     pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
+}
+
+// ---- B4 and B5 -----------------------------------------------------------------------------------
+
+const uint8_t WIDTH[WIDTHS] = {3, 6, 10}, MIRROR[MIRRORS] = {2, 4, 10, 16};
+
+// The picture on white, and on black.
+static const PxSprite WIDTH_ART[WIDTHS][2] = {{SP_RITA_WIDTH_3, SP_RITA_WIDTH_3_ON},
+                                              {SP_RITA_WIDTH_6, SP_RITA_WIDTH_6_ON},
+                                              {SP_RITA_WIDTH_10, SP_RITA_WIDTH_10_ON}};
+static const PxSprite FILL_ART[FILLS][2] = {{SP_RITA_FILL_0, SP_RITA_FILL_0_ON},
+                                            {SP_RITA_FILL_1, SP_RITA_FILL_1_ON},
+                                            {SP_RITA_FILL_2, SP_RITA_FILL_2_ON},
+                                            {SP_RITA_FILL_3, SP_RITA_FILL_3_ON}};
+static const PxSprite WAND_ART[][2] = {{SP_RITA_PEN_VINE, SP_RITA_PEN_VINE_ON},
+                                       {SP_RITA_PEN_GRASS, SP_RITA_PEN_GRASS_ON},
+                                       {SP_RITA_PEN_HOUSES, SP_RITA_PEN_HOUSES_ON},
+                                       {SP_RITA_PEN_CATERPILLAR, SP_RITA_PEN_CATERPILLAR_ON},
+                                       {SP_RITA_PEN_RAINBOW, SP_RITA_PEN_RAINBOW_ON},
+                                       {SP_RITA_PEN_PAWS, SP_RITA_PEN_PAWS_ON}};
+static const PxSprite STAMP_ART[STAMPS][2] = {{SP_RITA_STAMP_STAR, SP_RITA_STAMP_STAR_ON},
+                                              {SP_RITA_STAMP_HEART, SP_RITA_STAMP_HEART_ON},
+                                              {SP_RITA_STAMP_FLOWER, SP_RITA_STAMP_FLOWER_ON},
+                                              {SP_RITA_STAMP_CAT, SP_RITA_STAMP_CAT_ON},
+                                              {SP_RITA_STAMP_DAD, SP_RITA_STAMP_DAD_ON},
+                                              {SP_RITA_STAMP_MOA, SP_RITA_STAMP_MOA_ON}};
+static const PxSprite MIRROR_ART[MIRRORS][2] = {{SP_RITA_MIRROR_2, SP_RITA_MIRROR_2_ON},
+                                                {SP_RITA_MIRROR_4, SP_RITA_MIRROR_4_ON},
+                                                {SP_RITA_MIRROR_10, SP_RITA_MIRROR_10_ON},
+                                                {SP_RITA_MIRROR_16, SP_RITA_MIRROR_16_ON}};
+
+static const int TRAY_Y = 162, TRAY_H = 28;
+
+// Choices side by side in the tray.
+struct Row
+{
+    int x, w, count;
+    const PxSprite (*art)[2];
+    int middle;     // of its picture, from the choice's left edge
+    bool dots;      // of even sizes: they lie half a cell down and to the right
+};
+static const Row WIDTH_ROW = {PAPER_X + 1, 21, WIDTHS, WIDTH_ART, 10, true};
+static const Row FILL_ROW = {PAPER_X + 65, 21, FILLS, FILL_ART, 10, false};
+static const Row WAND_ROW = {PAPER_X + 3, 24, 6, WAND_ART, 12, false};
+static const Row STAMP_ROW = {PAPER_X + 3, 24, STAMPS, STAMP_ART, 12, false};
+static const Row MIRROR_ROW = {PAPER_X + 1, 37, MIRRORS, MIRROR_ART, 18, false};
+
+static void drawRow(const Row &r, int chosen)
+{
+    for (int i = 0; i < r.count; i++)
+    {
+        const int x = r.x + i * r.w;
+        const bool on = i == chosen;
+        if (on)
+            pxRect(x, TRAY_Y + 1, r.w, TRAY_H - 2, 0);
+        const PxSprite s = r.art[i][on];
+        pxSprite(s, x + r.middle - (pxSpriteWidth(s) - r.dots) / 2, TRAY_Y + 14 - (pxSpriteHeight(s) - r.dots) / 2);
+    }
+}
+
+static int inRow(const Row &r, int x)
+{
+    return constrain((x - r.x) / r.w, 0, r.count - 1);
+}
+
+int trayAt(const DrawPage &p, int x)
+{
+    switch (p.tool)
+    {
+    case TOOL_PEN:
+        return x < FILL_ROW.x ? inRow(WIDTH_ROW, x) : WIDTHS + inRow(FILL_ROW, x);
+    case TOOL_WAND:
+        return inRow(WAND_ROW, x);
+    case TOOL_STAMP:
+        return inRow(p.mirror ? MIRROR_ROW : STAMP_ROW, x);
+    default:
+        return x < FILL_ROW.x ? inRow(WIDTH_ROW, x) : -1;
+    }
+}
+
+static void drawTray(const DrawPage &p)
+{
+    pxRect(PAPER_X, TRAY_Y, PAPER_N, TRAY_H, 0);
+    pxRect(PAPER_X + 1, TRAY_Y + 1, PAPER_N - 2, TRAY_H - 2, 7);
+    const bool widths = p.tool == TOOL_PEN || p.tool == TOOL_ERASER;
+    if (widths)
+    {
+        drawRow(WIDTH_ROW, p.tool == TOOL_PEN ? p.width : p.eraser);
+        pxRect(FILL_ROW.x - 1, TRAY_Y + 1, 1, TRAY_H - 2, 0);
+    }
+    if (p.tool == TOOL_PEN)
+        drawRow(FILL_ROW, p.fill);
+    else if (p.tool == TOOL_WAND)
+        drawRow(WAND_ROW, p.wand);
+    else if (p.tool == TOOL_STAMP)
+        drawRow(p.mirror ? MIRROR_ROW : STAMP_ROW, p.mirror ? p.copies : p.stamp);
+    else
+    {
+        const uint8_t id = T_SPOT_0 + SPOT_ERASE_ALL;
+        const bool pressed = pxPressed == id;
+        if (pressed)
+            pxRect(FILL_ROW.x, TRAY_Y + 1, 84, TRAY_H - 2, 0);
+        pxTextMid(PX_LABEL, tr(S_RITA_ERASE), FILL_ROW.x + 42, TRAY_Y + 14, pressed ? 7 : 0);
+        if (!p.cable)
+            pxArea(FILL_ROW.x, TRAY_Y, 85, TRAY_H, id, true);
+    }
+    if (!p.cable)
+        pxArea(PAPER_X, TRAY_Y, p.tool == TOOL_ERASER ? 64 : PAPER_N, TRAY_H, T_SPOT_0 + SPOT_TRAY, true);
+}
+
+// The paper with what's on it, and in "Spegel" the help lines where it's untouched.
+static void drawPaper(const DrawPage &p, bool tip)
+{
+    pxRect(PAPER_X, PAPER_Y, PAPER_N, PAPER_N, 0);
+    for (int y = 1; y < PAPER_N - 1; y++)
+    {
+        uint8_t *cell = pxCanvas + (PAPER_Y + y) * PX_N + PAPER_X;
+        for (int x = 1; x < PAPER_N - 1; x++)
+            cell[x] = paperBit(p.paper->black[y], x) ? 0 : 7;
+    }
+    int x, y;
+    for (int n = 0; p.mirror && helpDot(MIRROR[p.copies], n, &x, &y); n++)
+        if (x >= 0 && !paperBit(p.paper->touched[y], x) && !(tip && y >= 136))
+            pxRect(PAPER_X + x, PAPER_Y + y, 1, 1, 0);
+    if (tip)
+    {
+        static const Str TIPS[MIRRORS] = {S_RITA_TWO, S_RITA_FOUR, S_RITA_TEN, S_RITA_SIXTEEN};
+        pxSmallLines(tr(TIPS[p.copies]), PAPER_X + 75, PAPER_Y + 142, 8, 0, PX_CENTER);
+    }
+}
+
+void pageDraw(const DrawPage &p)
+{
+    static const PxSprite TOOLS[DRAW_TOOLS + 1][2] = {{SP_RITA_TOOL_PEN_BLACK, SP_RITA_TOOL_PEN_WHITE},
+                                                      {SP_RITA_TOOL_WAND_BLACK, SP_RITA_TOOL_WAND_WHITE},
+                                                      {SP_RITA_TOOL_STAMP_BLACK, SP_RITA_TOOL_STAMP_WHITE},
+                                                      {SP_RITA_TOOL_ERASER_BLACK, SP_RITA_TOOL_ERASER_WHITE},
+                                                      {SP_RITA_TOOL_MIRROR_BLACK, SP_RITA_TOOL_MIRROR_WHITE}};
+    static const uint8_t Y[DRAW_TOOLS] = {41, 72, 103, 134}, H[DRAW_TOOLS] = {28, 28, 28, 27};
+    const int X = 10, W = 28;
+    const auto id = [&p](int id) -> uint8_t { return p.cable ? 0 : id; }; // nothing under the tip can be tapped
+
+    drawPaper(p, p.mirror && paperBlank(*p.paper));
+    pxIconButton(X, 10, W, 28, IC_BACK, id(T_BACK), PX_DARK);
+    for (int i = 0; i < DRAW_TOOLS; i++)
+    {
+        const PxFace f = pxButton(X, Y[i], W, H[i], i == p.tool ? PX_CHOSEN : PX_LIGHT, id(T_SPOT_0 + SPOT_TOOL + i), true);
+        const PxSprite s = TOOLS[i == TOOL_STAMP && p.mirror ? DRAW_TOOLS : i][f.ink == 7];
+        pxSprite(s, X + W / 2 - pxSpriteWidth(s) / 2, (int)floorf(pxMid(Y[i], H[i], f.d) - pxSpriteHeight(s) / 2.0f) + 1);
+    }
+    pxIconButton(X, 164, W, 26, IC_UNDO, id(T_SPOT_0 + SPOT_DRAW_UNDO), PX_LIGHT, true);
+    drawTray(p);
+    if (!p.cable)
+    {
+        pxArea(PAPER_X, PAPER_Y, PAPER_N, PAPER_N, T_SPOT_0 + SPOT_PAPER, true);
+        return;
+    }
+    pagePopup(tr(S_RITA_CABLE), tr(S_RITA_CABLE_WHY));
+    pxTextButton(22, 108, 156, 28, tr(S_AIR_OKAY), T_SPOT_0 + SPOT_CABLE_OKAY, -1, PX_DARK);
+}
+
+void stampOn(Paper &paper, int stamp, int x, int y)
+{
+    uint8_t *room = pxRoom(), *canvas = pxCanvas;
+    if (!room)
+        return;
+    const PxSprite s = STAMP_ART[stamp][0];
+    const int w = pxSpriteWidth(s), h = pxSpriteHeight(s);
+    memset(room, NOTHING, PX_N * h);
+    pxCanvas = room;
+    pxSprite(s, 0, 0);
+    pxCanvas = canvas;
+    for (int v = 0; v < h; v++)
+        for (int u = 0; u < w; u++)
+            if (room[v * PX_N + u] != NOTHING)
+                paperPut(paper, x - w / 2 + u, y - h / 2 + v, !room[v * PX_N + u]);
 }

@@ -427,14 +427,19 @@ static void drawPressed(const SolitairePage &p)
     pxFrame(x - 2, y - 2 + covers, CARD_W + 4, h + 4 - covers, 3, 2, 2, pxInk());
 }
 
-static void drawPopup(const char *line)
+void pagePopup(const char *title, const char *line)
 {
     const int X = 14, Y = 55, W = 172, H = 90;
     pxBox(X, Y, W, H, paper(), 5);
     pxBox(X + 2, Y + 2, W - 4, H - 4, pxInk(), 4);
     pxBox(X + 4, Y + 4, W - 8, H - 8, paper(), 3);
-    pxText(PX_TITLE, tr(S_CARDS_NEW_TITLE), 100, 80, pxInk(), PX_CENTER);
+    pxText(PX_TITLE, title, 100, 80, pxInk(), PX_CENTER);
     pxText(PX_LABEL, line, 100, 98, pxInk(), PX_CENTER);
+}
+
+static void drawPopup(const char *line)
+{
+    pagePopup(tr(S_CARDS_NEW_TITLE), line);
     pxTextButton(22, 108, 76, 28, tr(S_CARDS_NO), T_SPOT_0 + SPOT_NO, -1, PX_LIGHT);
     pxTextButton(102, 108, 76, 28, tr(S_CARDS_NEW), T_SPOT_0 + SPOT_YES, -1, PX_DARK);
 }

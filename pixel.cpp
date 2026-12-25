@@ -647,6 +647,12 @@ void pxDot(int x, float cy, bool on, uint8_t ink)
         pxBox(x + 3, y + 3, N - 6, N - 6, ink, PX_ROUND + 4);
 }
 
+void pxStarFace(float cx, float cy, uint8_t ink)
+{
+    const PxSprite s = ink ? SP_MATHS_HEAD_STAR_DARK : SP_MATHS_HEAD_STAR;
+    pxSprite(s, fl(cx - pxSpriteWidth(s) / 2.0f + .5f), fl(cy - pxSpriteHeight(s) / 2.0f + .5f));
+}
+
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink)
 {
     pxBox(x, y, w, h, ink, 2);

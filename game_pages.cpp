@@ -4,6 +4,7 @@
 
 #include "app.h"
 #include "characters.h"
+#include "screens.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -22,7 +23,7 @@ static PxThing windowFor(WeatherCond weather)
         {THING_WINDOW_SNOW_DAY, THING_WINDOW_SNOW_NIGHT},     {THING_WINDOW_THUNDER_DAY, THING_WINDOW_THUNDER_NIGHT},
         {THING_WINDOW_WIND_DAY, THING_WINDOW_WIND_NIGHT},
     };
-    return WINDOWS[weather][pxNight];
+    return WINDOWS[weather][isNight(nowMinuteOfDay())]; // what's outside, not the page's colours
 }
 
 static void drawPlank(int y)
@@ -377,7 +378,7 @@ static void drawCard(int card, int x, int y, bool covered)
     else
         pxSprite(SUIT[suit], x + CARD_W - 11, y + 2, ink, 7 - ink);
     if (!covered)
-        pxSprite(SUIT_BIG[suit], x + (CARD_W - pxSpriteWidth(SUIT_BIG[suit])) / 2, y + 14);
+        pxSprite(SUIT_BIG[suit], x + (CARD_W - pxSpriteWidth(SUIT_BIG[suit])) / 2, y + 23 - pxSpriteHeight(SUIT_BIG[suit]) / 2);
 }
 
 static void drawBack(int x, int y)
@@ -562,19 +563,12 @@ void blocksCell(int x, int y, int *column, int *row)
     *row = constrain((y - BOARD_Y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
 }
 
-// The one who's going out: the star that's her in "Matte" too.
-static void drawStar(float cx, float cy)
-{
-    const PxSprite s = SP_MATHS_HEAD_STAR;
-    pxSprite(s, (int)floorf(cx - pxSpriteWidth(s) / 2.0f + .5f), (int)floorf(cy - pxSpriteHeight(s) / 2.0f + .5f));
-}
-
 static void drawBlock(int x, int y, const Block &k, bool smiling, bool down, bool framed, bool held = false)
 {
     const int w = (k.across ? k.length : 1) * SQUARE - 1, h = (k.across ? 1 : k.length) * SQUARE - 1;
     PxFace f = pxKey(x, y, w, h, down && (smiling || !held), smiling || held ? PX_DARK : PX_LIGHT); // it changes colour when she has it
     if (smiling)
-        drawStar(x + w / 2.0f, pxMid(y, h, f.d));
+        pxStarFace(x + w / 2.0f, pxMid(y, h, f.d), f.ink); // the star that's her in "Matte" too
     for (int n = 0; !smiling && n < h - 8; n++) // the grain of the wood
         for (int m = 0; m < w - 6; m++)
             if (k.across ? n % 5 == 2 && (m + n * 3) % 13 < 9 : m % 5 == 2 && (n + m * 3) % 13 < 9)
@@ -611,7 +605,7 @@ static void drawWayOut(int x, int y, bool free, bool on)
                 if (side != end && (i + j) / 2 % 2 == 0)
                     pxRect(x + i, y + j, 1, 1, pxInk());
             }
-        drawStar(x + W / 2.0f, y + H / 2.0f);
+        pxStarFace(x + W / 2.0f, y + H / 2.0f, pxInk());
     }
     if (on) // more than what's seen
         pxArea(x - 2, y - 4, PX_N - x + 2, H + 8, id, true);

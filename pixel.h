@@ -150,6 +150,8 @@ int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *
 void pxSwitch(int xr, float cy, bool on, uint8_t ink);
 // For a choice where only one can be on: a ring, with a dot in it if it's this one.
 void pxDot(int x, float cy, bool on, uint8_t ink);
+// The smiling star, around its middle: with an outline on white, without one where it would be black on black.
+void pxStarFace(float cx, float cy, uint8_t ink);
 // How far something has come: fraction 0 - 1, in ink on its opposite, with an outline.
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink);
 // First-time setup's steps, at the top right: at of them done.

@@ -46,7 +46,7 @@ The clock also senses the air in the room. For now it only shows the air pressur
 | | | |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/alarms.png" width="260" alt="A list of three alarms with their weekdays"> | <img src="docs/screenshots/set-alarm.png" width="260" alt="Setting an alarm to seven o'clock on weekdays"> | <img src="docs/screenshots/timer.png" width="260" alt="Timer set to five minutes"> |
-| Up to nine alarms, each with its own weekdays | Tap the upper half of a number for more and the lower half for less; one button for each day | A stopwatch and a timer live here too |
+| Up to nine alarms, each with its own weekdays | Tap the upper half of a number for more and the lower half for less, then choose every day or just some | A stopwatch and a timer live here too |
 
 ## Apps and games
 

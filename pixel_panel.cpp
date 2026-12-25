@@ -334,8 +334,28 @@ void pxFullRefresh()
     const bool toHome = screen == SCR_CLOCK || screen == SCR_NIGHT, fromHome = !onPanel; // (that isn't drawn here)
     const bool toApps = screen == SCR_APPS, fromApps = onPanel && shownScreen == SCR_APPS;
     const bool tapped = touchedAt && millis() - touchedAt < 3000; // it didn't change by itself
-    if (tapped && (toHome != fromHome || toApps != fromApps) && rippleRefresh(tapX, tapY))
-        return;
+    if (tapped && (toHome != fromHome || toApps != fromApps))
+    {
+        // Something that opens grows from the finger, and when it closes it shrinks back to there.
+        struct Place
+        {
+            int x, y;
+        };
+        static Place onHome = {-1, -1}, onApps = {-1, -1}; // what was tapped there last, to open something
+        Place at = {tapX, tapY};
+        const bool closes = toHome || (toApps && !fromHome);
+        if (closes)
+        {
+            const Place &opened = toHome ? onHome : onApps;
+            if (opened.x >= 0) // (not after a restart)
+                at = opened;
+        }
+        else
+            (fromHome ? onHome : onApps) = at;
+        Serial.printf("Circle: %s (%d, %d)\n", closes ? "shrinks to" : "grows from", at.x, at.y);
+        if (rippleRefresh(at.x, at.y, closes))
+            return;
+    }
     display.display();
 }
 

@@ -37,8 +37,8 @@ void pxQuick();
 void pxShow(bool full);
 
 // A full gray refresh of the frame, powered up already. After a tap that goes to or from the home
-// screen or the page of apps, it's a circle that grows from the finger (ripple.cpp); otherwise it's
-// the library's.
+// screen or the page of apps, it's a circle (ripple.cpp): it grows from the finger when something
+// opens, and shrinks back to there when that closes. Otherwise it's the library's.
 void pxFullRefresh();
 bool pxOnPanel(); // the panel shows a screen drawn this way
 void pxLeft();    // another kind of screen has been drawn

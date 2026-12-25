@@ -1,4 +1,4 @@
-// The full gray refresh as a circle that grows from where the finger was.
+// The full gray refresh as a circle that grows from where the finger was, or shrinks to a place.
 //
 // The library's makes 73 passes over the whole panel: 65 that drive every pixel white or black
 // alike, which clears the old picture, and 8 that set the grays. Here each place starts those
@@ -6,6 +6,7 @@
 // driven at all. So a pixel gets the same signals as in the library's refresh, except for one round
 // of black and white less in the clearing, which makes up for some of the time it takes the circle
 // to grow. That round drives a pixel as far one way as the other, so leaving it out does no harm.
+// A circle that shrinks is the same with the delays turned round: the furthest place goes first.
 #include "ripple.h"
 
 int rippleGrow = 25, rippleFlash = 15;
@@ -31,7 +32,7 @@ static const int BANDS = E_INK_HEIGHT / 4; // ...and rows share their delays fou
 static uint8_t *delays = nullptr;          // for each band: pairs of a delay and how many groups have it
 static uint8_t delayCount[BANDS];          // how many pairs
 
-static bool makeDelays(int fromX, int fromY)
+static bool makeDelays(int fromX, int fromY, bool shrinks)
 {
     if (!delays && !(delays = (uint8_t *)ps_malloc(BANDS * GROUPS * 2)))
         return false;
@@ -45,7 +46,8 @@ static bool makeDelays(int fromX, int fromY)
             // The last row goes first, and each row from its end.
             int x = E_INK_WIDTH - 2 - g * 4, y = E_INK_HEIGHT - 2 - b * 4;
             toScreen(x, y);
-            const uint8_t delay = min((int)(hypotf(x - fromX, y - fromY) / furthest * (rippleGrow + 1)), rippleGrow);
+            const int away = min((int)(hypotf(x - fromX, y - fromY) / furthest * (rippleGrow + 1)), rippleGrow);
+            const uint8_t delay = shrinks ? rippleGrow - away : away;
             if (count && pairs[2 * count - 2] == delay)
                 pairs[2 * count - 1]++;
             else
@@ -138,9 +140,9 @@ static uint32_t pins(uint8_t data)
            ((uint32_t)((data & 0xE0) >> 5) << 25);
 }
 
-bool rippleRefresh(int x, int y)
+bool rippleRefresh(int x, int y, bool shrinks)
 {
-    if (!makeDelays(x, y) || !display.einkOn())
+    if (!makeDelays(x, y, shrinks) || !display.einkOn())
         return false;
     const uint32_t TO_WHITE = pins(0xAA), TO_BLACK = pins(0x55), LEFT_ALONE = pins(0xFF);
     const int clearing = FIRST_WHITE + 2 * rippleFlash, driven = clearing + GRAYS; // passes, for each place
@@ -169,6 +171,6 @@ bool rippleRefresh(int x, int y)
 
 #else
 
-bool rippleRefresh(int, int) { return false; } // the simulator shows no refreshes
+bool rippleRefresh(int, int, bool) { return false; } // the simulator shows no refreshes
 
 #endif

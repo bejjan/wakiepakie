@@ -9,20 +9,6 @@
 
 static const int ICON_MIDDLE = 25, AFTER_ICON = 38; // on a row
 
-// Up to three lines in small capitals, the first one's baseline at y; x: the middle, or the left edge.
-static void smallLines(const char *text, float x, int y, int pitch, uint8_t ink, PxAlign align)
-{
-    char line[64], upper[64];
-    while (*text)
-    {
-        int n = strcspn(text, "\n");
-        snprintf(line, sizeof(line), "%.*s", n, text);
-        pxText(PX_SMALL, pxUpper(line, upper, sizeof(upper)), x, y, ink, align);
-        y += pitch;
-        text += n + (text[n] == '\n');
-    }
-}
-
 static void row(int y, int h, const PageRow &r)
 {
     PxFace f = pxButton(10, y, 180, h, PX_LIGHT, r.id, !r.opens, false, 1);
@@ -30,7 +16,7 @@ static void row(int y, int h, const PageRow &r)
     pxIcon(r.icon, ICON_MIDDLE, m, f.ink);
     pxTextMid(PX_LABEL, r.label, AFTER_ICON, m, f.ink, PX_LEFT);
     if (r.help)
-        smallLines(r.help, 17, y + 28 + f.d, 8, f.ink, PX_LEFT);
+        pxSmallLines(r.help, 17, y + 28 + f.d, 8, f.ink, PX_LEFT);
     if (r.opens)
         pxIcon(IC_FORWARD, 179.5f, m, f.ink);
     if (r.isSwitch)
@@ -112,7 +98,7 @@ void pageCards(const char *title, const PageCard *cards, int count, int chosen, 
         pxCardHead(f.ink == 7 ? c.headOnBlack : c.head, cx, y + headHeight, x + 3, x + w - 3);
         pxText(font, c.name, cx, y + headHeight + 8 + capitals, f.ink, PX_CENTER);
         if (c.small)
-            smallLines(c.small, cx, y + total, 0, f.ink, PX_CENTER);
+            pxSmallLines(c.small, cx, y + total, 0, f.ink, PX_CENTER);
         if (i == chosen)
             pxIcon(IC_CHECK, x + w - 12, TOP + 10 + f.d, f.ink);
     }
@@ -206,7 +192,7 @@ void pageNightTime(const char *title, int minuteOfDay, const char *note)
     pxHeader(title, T_BACK);
     int y = pxTimeSetter(39, 26, 56, minuteOfDay / 60, minuteOfDay % 60);
     PxFace f = pxPanel(10, y, 89, 37);
-    smallLines(note, 54.5f, y + 12, 9, f.ink, PX_CENTER);
+    pxSmallLines(note, 54.5f, y + 12, 9, f.ink, PX_CENTER);
     pxTextButton(101, y, 89, 37, tr(S_COMMON_DONE), T_ALARM_DONE, IC_CHECK, PX_DARK);
 }
 
@@ -399,7 +385,7 @@ void clockColumns(int y, int h, int arrows, const char value[5][8])
     int gap = m.h > 45 ? 6 : 4, top = m.y + (m.h - 19 - gap) / 2;
     for (int i = 0; i < 5; i++)
     {
-        smallLines(tr(LABELS[i]), columns[i].middle, top + 5, 0, pxInk(), PX_CENTER);
+        pxSmallLines(tr(LABELS[i]), columns[i].middle, top + 5, 0, pxInk(), PX_CENTER);
         pxText(PX_TITLE, value[i], columns[i].middle, top + 19 + gap, pxInk(), PX_CENTER);
     }
 }
@@ -418,7 +404,7 @@ void pageClock(const ClockPage &p)
         timeText(time, sizeof(time), p.hour * 60 + p.minute);
         pxBigDigits(time, 72);
         pxText(PX_LABEL, p.date, 100, 137, f.ink, PX_CENTER);
-        smallLines(p.synced, 100, 147, 0, f.ink, PX_CENTER);
+        pxSmallLines(p.synced, 100, 147, 0, f.ink, PX_CENTER);
     }
     else
         clockColumns(69, 83, 20, p.value);
@@ -461,6 +447,6 @@ void pageLight(bool automatic, bool wave)
         pxIcon(r.icon, ICON_MIDDLE, m, f.ink);
         pxTextMid(PX_LABEL, tr(r.label), AFTER_ICON, m, f.ink, PX_LEFT);
         pxSwitch(183, m, r.on, f.ink);
-        smallLines(tr(r.help), 17, y + 32 + f.d, 9, f.ink, PX_LEFT);
+        pxSmallLines(tr(r.help), 17, y + 32 + f.d, 9, f.ink, PX_LEFT);
     }
 }

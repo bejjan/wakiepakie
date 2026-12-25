@@ -76,7 +76,7 @@ static bool begin(bool plain)
         return false;
     pxPlain = plain;
     // The pages look the same day and night. (The clock face, in kompis2.cpp, has a night of its own.)
-    pxNight = screen == SCR_TOO_EARLY || screen == SCR_GIFT;
+    pxNight = screen == SCR_TOO_EARLY || screen == SCR_GIFT || screen == SCR_TREE_LIT;
     pxClear();
     return true;
 }
@@ -129,6 +129,11 @@ bool pxBeginTitle()
     keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
+}
+
+bool pxBeginOwn()
+{
+    return begin(false);
 }
 
 bool pxBeginScene()

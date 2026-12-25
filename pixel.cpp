@@ -263,6 +263,19 @@ const char *pxUpper(const char *s, char *out, int size)
     return out;
 }
 
+void pxSmallLines(const char *text, float x, int y, int pitch, uint8_t ink, PxAlign align)
+{
+    char line[64], upper[64];
+    while (*text)
+    {
+        int n = strcspn(text, "\n");
+        snprintf(line, sizeof(line), "%.*s", n, text);
+        pxText(PX_SMALL, pxUpper(line, upper, sizeof(upper)), x, y, ink, align);
+        y += pitch;
+        text += n + (text[n] == '\n');
+    }
+}
+
 // ---- Icons and digits ---------------------------------------------------------------------
 
 int pxIconWidth(PxIcon i)

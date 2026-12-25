@@ -18,6 +18,8 @@ bool pxBeginPlain();
 bool pxBeginTitle();
 // Start the app page: striped wallpaper in grays, and the frame.
 bool pxBeginWallpaper();
+// Start a page in grays that fills the canvas itself, frame and all.
+bool pxBeginOwn();
 void pxCounting(); // after that: something changes every second, so no such refresh now
 // Before pxShow(): the next update is less than a second away. The panel stays powered until then,
 // which saves the time it takes to switch it off and on (about 0.2 s).

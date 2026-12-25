@@ -36,7 +36,7 @@ enum PxTone : uint8_t
 };
 
 extern uint8_t *pxCanvas; // PX_N x PX_N grays
-extern bool pxNight;      // the night plates: for the clock face's buttons and the gift page only
+extern bool pxNight;      // the night plates: for the clock face's buttons, the gift page and the lit tree only
 extern bool pxPlain;      // pure black and white (Update 59): no scenery, grays, bevels or outlined titles
 extern uint8_t pxPressed; // the target id under the finger, 0 = none
 
@@ -68,6 +68,8 @@ void pxPrint(PxFont f, const char *s, int cx, int y, int zoom, uint16_t color = 
 void pxTitle(PxFont f, const char *s, float x, int y, PxAlign align = PX_LEFT);
 // Capitals for PX_SMALL (Swedish letters too). Returns out.
 const char *pxUpper(const char *s, char *out, int size);
+// Lines in small capitals, the first one's baseline at y; x: the middle, or the left edge.
+void pxSmallLines(const char *text, float x, int y, int pitch, uint8_t ink, PxAlign align);
 
 // Shortens text to fit in width, with ".." at the end if it had to (it can then be a letter longer).
 void pxFit(PxFont f, char *text, int width);

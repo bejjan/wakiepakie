@@ -22,3 +22,13 @@ struct TouchCatch
 };
 void dropCaughtTaps(); // what they were meant for is gone
 bool tapsWaiting();    // there is one for this screen
+
+// Where the finger goes, for drawing: also while the panel is busy. In px, corrected.
+struct TrailPoint
+{
+    uint16_t x, y;
+    unsigned long at;
+    bool begins; // it has just touched the screen
+};
+void trailWatch(bool on);                // keep it from now on, or stop
+int trailTake(TrailPoint *out, int most); // what's new, oldest first

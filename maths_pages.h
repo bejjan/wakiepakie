@@ -25,6 +25,7 @@ struct MathsAnswers
     const MathsQuestion *question;
     uint8_t tried; // bits: those that were wrong ("Öva")
     int lit;       // the right one, lit up; -1: she hasn't answered
+    int wrong;     // the one she just took, if it was wrong; -1
 };
 struct MathsPracticePage
 {
@@ -34,7 +35,7 @@ struct MathsPracticePage
     int points, gained;            // gained: with the lit one, 0 for nothing
 };
 void pageMathsPractice(const MathsPracticePage &p);
-void pageMathsReady(int count); // 3, 2, 1
+void pageMathsReady(int count, bool race); // 3, 2, 1; race: how "Duell" is won, too
 struct MathsBlitzPage
 {
     MathsAnswers answers;
@@ -54,10 +55,10 @@ void pageMathsResult(MathsPlayer who, int right, int points, float fill); // "Ö
 struct MathsPodiumPage
 {
     const char *shout;
-    struct { MathsPlayer who; int score; } place[PLAYERS];
+    struct { MathsPlayer who; int score; char text[12]; } place[PLAYERS]; // text: under each of them
 };
 void pageMathsPodium(const MathsPodiumPage &p);
 // A cup, and the level that's open now; 0: that was the last one. T_SPOT_0: on
 void pageMathsLevel(int cup, int next);
-// All the cups. T_SPOT_0 + level - 1
+// The map of the levels, with their cups (level_map.h). T_SPOT_0 + level - 1, or SPOT_MAP_PLAY
 void pageMathsPrizes(const MathsScores &s);

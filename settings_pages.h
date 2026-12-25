@@ -72,6 +72,7 @@ struct KeyboardPage
     PageKey layer, space, dot, connect;
     PxSteps steps;
     const char *title; // nullptr: the Wi-Fi's
+    bool full;         // no more letters fit: their keys are off, and it says so
 };
 void pageKeyboard(const KeyboardPage &p);
 // bars: 0 - 4, or -1 while there's no connection.

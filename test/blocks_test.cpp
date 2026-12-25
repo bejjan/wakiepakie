@@ -4,6 +4,7 @@
 
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 #include <set>
 #include <string>
 #include <vector>
@@ -45,17 +46,19 @@ static int fewest(const Blocks &start)
 
 int main()
 {
-    const int FEWEST[] = {2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 14, 15};
-    assert(blocksLevels() == 24);
     Blocks b;
-    for (int level = 0; level < blocksLevels(); level++)
+    for (int level = 0; level < BLOCKS_LEVELS; level++)
     {
         blocksStart(b, level);
         assert(b.block[0].across && b.block[0].y == 2 && b.block[0].length == 2 && !blocksSolved(b));
         for (int i = 0; i < b.count; i++)
             for (int k = 0; k < b.block[i].length; k++) // whole blocks, none on another
                 assert(blockAt(b, b.block[i].x + (b.block[i].across ? k : 0), b.block[i].y + (b.block[i].across ? 0 : k)) == i);
-        assert(fewest(b) == FEWEST[level]);
+        assert(fewest(b) == blocksFewest(level));
+        if (level % BLOCKS_IN_WORLD) // harder and harder, and then a little easier in the next world
+            assert(blocksFewest(level) >= blocksFewest(level - 1));
+        else if (level)
+            assert(blocksFewest(level) < blocksFewest(level - 1) && blocksFewest(level) > blocksFewest(level - BLOCKS_IN_WORLD));
     }
 
     // "..C..." "..C.F." "..AAF." "......" "DD...B" "..EE.B"
@@ -73,6 +76,34 @@ int main()
     assert(blocksUndo(b) && b.block[5].y == 1 && !blocksUndo(b));
     for (int i = 0; i < BLOCKS_UNDO_MAX + 10; i++) // the latest are remembered
         assert(blockSlide(b, 0, i % 2 ? 3 : 0, 2));
-    assert(b.slidCount == BLOCKS_UNDO_MAX);
+    assert(b.slidCount == BLOCKS_UNDO_MAX && blocksMoves(b) == 1); // all with the same one
+
+    // Her moves, and the stars for them
+    blocksStart(b, 0);
+    assert(blocksMoves(b) == 0 && blockSlide(b, 5, 4, 4) && blockSlide(b, 5, 4, 5) && blocksMoves(b) == 1);
+    assert(blockSlide(b, 0, BLOCKS_SIDE, 2) && blocksMoves(b) == 2 && blocksSolved(b) && blocksStars(0, 2) == 3);
+    assert(blocksStars(0, 3) == 2 && blocksStars(0, 4) == 1 && blocksStars(95, 17) == 3 && blocksStars(95, 26) == 2);
+
+    // Two levels ahead are open, so that a hard one can wait.
+    uint8_t stars[BLOCKS_LEVELS] = {};
+    assert(blocksOpen(stars) == 2);
+    stars[1] = 1;
+    assert(blocksOpen(stars) == 4);
+    stars[94] = 1;
+    assert(blocksOpen(stars) == BLOCKS_LEVELS);
+
+    // From when there were 24 levels: the same boards, in the same order
+    memset(stars, 0, sizeof(stars));
+    assert(blocksFromBefore(0, stars) == 0 && blocksOpen(stars) == 2);
+    int next = blocksFromBefore(5, stars), solved = 0;
+    for (uint8_t n : stars)
+        solved += n;
+    assert(solved == 5 && !stars[next] && next < blocksOpen(stars));
+    for (int k = 0; k < 24; k++) // wherever she was, she can go on from there
+    {
+        memset(stars, 0, sizeof(stars));
+        next = blocksFromBefore(k, stars);
+        assert(!stars[next] && next < blocksOpen(stars));
+    }
     printf("blocks: all tests passed\n");
 }

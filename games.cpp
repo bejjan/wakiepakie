@@ -1,6 +1,8 @@
 #include "games.h"
 
 #include "characters.h"
+#include "cheer.h"
+#include "level_map.h"
 #include "game_pages.h"
 #include "maths_game.h"
 #include "ask_game.h"
@@ -301,7 +303,9 @@ static void cardsTap(int spot)
 // ---- "Klossar" -----------------------------------------------------------------------------------
 
 static Blocks blocks;
-static uint8_t level = 0;      // the one to play next, from 0
+static uint8_t level = 0;      // the one she's at on the map, from 0
+static uint8_t stars[BLOCKS_LEVELS] = {}; // 1 to 3 for those she has solved
+static int world = 0;          // the map that's shown
 static uint8_t boardLevel = 0; // the one on the board
 static bool blocksReady = false, levelChanged = false;
 static bool blocksHelped = false, helpChanged = false; // what it's about has been shown, once
@@ -330,9 +334,11 @@ static int blockAlong(int block) // where it is on its line
 static void slid() // that may have been the last one
 {
     chosen = -1;
+    gameSound(blocksSolved(blocks) ? SOUND_OUT : SOUND_DROP);
     if (!blocksSolved(blocks))
         return;
-    level = (level + 1) % blocksLevels();
+    stars[boardLevel] = max((int)stars[boardLevel], blocksStars(boardLevel, blocksMoves(blocks)));
+    level = min(boardLevel + 1, BLOCKS_LEVELS - 1);
     levelChanged = true;
     wonAt = later(WON_AFTER_MS);
 }
@@ -352,6 +358,8 @@ static bool dragFollow()
                    (last + 1 - b.length - blockAlong(pressedBlock)) * BLOCK_SQUARE);
     if (dragged ? abs(by - dragBy) < STEP : !by)
         return false;
+    if (lroundf((float)by / BLOCK_SQUARE) != lroundf((float)dragBy / BLOCK_SQUARE))
+        gameSound(SOUND_NOTCH);
     dragged = true;
     dragBy = by;
     return true;
@@ -375,7 +383,9 @@ static void dragDrop(bool follow)
         const int by = lroundf((float)dragBy / BLOCK_SQUARE), to = blockAlong(pressedBlock) + by + (by > 0 ? b.length - 1 : 0);
         if (by)
             blockSlide(blocks, pressedBlock, b.across ? to : b.x, b.across ? b.y : to);
-        slid();
+        chosen = -1;
+        if (by)
+            slid();
     }
     dragEnd();
 }
@@ -407,6 +417,46 @@ static void dragTick()
     }
 }
 
+static void drawMap()
+{
+    char button[24];
+    snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), level + 1);
+    int total = 0;
+    for (uint8_t n : stars)
+        total += n;
+    const int first = world * BLOCKS_IN_WORLD, open = blocksOpen(stars);
+    LevelMap m = {tr((Str)(S_BLOCKS_WORLD_1 + world)), total, first + 1, BLOCKS_IN_WORLD,
+                  level / BLOCKS_IN_WORLD == world ? level - first : -1, false, world, world > 0,
+                  first + BLOCKS_IN_WORLD < open, button, {}};
+    for (int i = 0; i < BLOCKS_IN_WORLD; i++)
+        m.node[i] = {first + i < open, stars[first + i] > 0, (uint8_t)((1 << stars[first + i]) - 1)};
+    pageMap(m);
+}
+
+static void openMap(bool full = false)
+{
+    world = level / BLOCKS_IN_WORLD;
+    goTo(SCR_BLOCKS_MAP, full);
+}
+
+static void mapTap(int spot)
+{
+    const int at = world * BLOCKS_IN_WORLD + spot;
+    if (spot == SPOT_MAP_BEFORE || spot == SPOT_MAP_AFTER)
+        world = constrain(world + (spot == SPOT_MAP_AFTER ? 1 : -1), 0, BLOCKS_WORLDS - 1);
+    else if (spot < BLOCKS_IN_WORLD && at != level) // she goes there first; a second tap, or the button, plays it
+        level = at, levelChanged = true;
+    else
+    {
+        if (!blocksReady || boardLevel != level || blocksSolved(blocks)) // or it's as she left it
+            newBoard();
+        chosen = -1;
+        goTo(SCR_BLOCKS);
+        return;
+    }
+    drawScreen(false);
+}
+
 static void blocksTap(int spot)
 {
     dragDrop(false);
@@ -427,7 +477,10 @@ static void blocksTap(int spot)
         if (spot == SPOT_OUT)
         {
             if (!blocksWayOut(blocks))
+            {
+                gameSound(SOUND_STUCK);
                 return; // (the page shows what's in the way)
+            }
             chosen = 0;
         }
         else
@@ -443,6 +496,10 @@ static void blocksTap(int spot)
             return;
         }
         chosen = pressedBlock == chosen ? -1 : pressedBlock;
+        int first = 0, last = 0;
+        if (pressedBlock >= 0)
+            blockReach(blocks, pressedBlock, &first, &last);
+        gameSound(pressedBlock >= 0 && last - first >= blocks.block[pressedBlock].length ? SOUND_PICK : SOUND_STUCK);
         draggable = spot == SPOT_BOARD && pressedBlock >= 0;
         dragX = tapX, dragY = tapY;
     }
@@ -451,6 +508,11 @@ static void blocksTap(int spot)
 // ---- Won -----------------------------------------------------------------------------------------
 
 static ScreenId wonGame = SCR_MEMORY;
+
+static bool sameWorld() // the next level is on the same map, and there is one
+{
+    return level != boardLevel && level / BLOCKS_IN_WORLD == boardLevel / BLOCKS_IN_WORLD;
+}
 
 static void drawWon()
 {
@@ -464,9 +526,13 @@ static void drawWon()
         pageWon(SP_GAME_WON_DAD_EXCITED, tr(S_CARDS_WON), tr(S_CARDS_ALL), tr(S_CARDS_NEW));
     else
     {
-        snprintf(small, sizeof(small), tr(S_BLOCKS_DONE), boardLevel + 1);
-        snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), level + 1);
-        pageWon(SP_GAME_WON_DAD_LAUGH, tr(S_BLOCKS_WON), small, button);
+        const int moves = blocksMoves(blocks), fewest = blocksFewest(boardLevel);
+        snprintf(small, sizeof(small), tr(moves > fewest ? S_BLOCKS_MOVES_OF : S_BLOCKS_MOVES), moves, fewest);
+        if (sameWorld())
+            snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), level + 1);
+        else // on to the next map
+            snprintf(button, sizeof(button), "%s", tr((Str)(S_BLOCKS_WORLD_1 + level / BLOCKS_IN_WORLD)));
+        pageWon(SP_GAME_WON_DAD_LAUGH, tr(S_BLOCKS_WON), small, button, blocksStars(boardLevel, moves));
     }
 }
 
@@ -528,6 +594,8 @@ void drawGame(bool full)
         const int shift = dragged ? dragBy : block >= 0 && halfway ? (slidFrom - blockAlong(block)) * BLOCK_SQUARE / 2 : 0;
         pageBlocks(blocks, boardLevel + 1, dragged ? -1 : chosen, block, shift, !blocksHelped);
     }
+    else if (screen == SCR_BLOCKS_MAP)
+        drawMap();
     else if (screen == SCR_ASK)
         drawAsk();
     else
@@ -581,7 +649,7 @@ void appsTarget(uint8_t id)
     case APP_DRESS: openGame(SCR_DRESS); break;
     case APP_MEMORY: openGame(SCR_MEMORY); break;
     case APP_SOLITAIRE: openGame(SCR_SOLITAIRE); break;
-    case APP_BLOCKS: openGame(SCR_BLOCKS); break;
+    case APP_BLOCKS: openMap(true); break;
     case APP_SETTINGS: goTo(SCR_SETTINGS); break;
     }
 }
@@ -601,12 +669,24 @@ void gameTarget(uint8_t id)
     int spot = id - T_SPOT_0;
     if (id == T_BACK)
     {
-        goTo(SCR_APPS);
+        dragEnd();
+        if (screen == SCR_BLOCKS || (screen == SCR_GAME_WON && wonGame == SCR_BLOCKS))
+            openMap();
+        else
+            goTo(SCR_APPS);
         return;
     }
     if (screen == SCR_GAME_WON)
     {
-        openGame(wonGame);
+        if (wonGame == SCR_BLOCKS && !sameWorld())
+            openMap();
+        else
+            openGame(wonGame);
+        return;
+    }
+    if (screen == SCR_BLOCKS_MAP)
+    {
+        mapTap(spot);
         return;
     }
     if (wonAt) // it's over: only looked at
@@ -643,6 +723,7 @@ void gamesTick()
     mathsTick();
     askTick();
     dragTick();
+    cheerTick();
 
     // Shaking the clock throws the dice, if shaking does anything at all.
     static bool watching = false;
@@ -682,7 +763,10 @@ void gamesTick()
     {
         wonAt = 0;
         wonGame = screen;
+        const bool best = screen == SCR_BLOCKS && blocksStars(boardLevel, blocksMoves(blocks)) == 3;
+        cheer(best ? SOUND_FIRST : SOUND_WON, true);
         goTo(SCR_GAME_WON, true);
+        gameLeft(); // saves it already
     }
     else if (due(finishAt) && !ask)
     {
@@ -719,9 +803,18 @@ void gamesLoad()
     size_t worn = p.isKey("dress") ? p.getBytes("dress", saved, sizeof(saved)) : 0;
     if (worn && outfitUnpack(dressed.outfit, saved + 1, worn - 1))
         dressed.character = saved[0] % CHARACTER_COUNT;
-    level = p.getUChar("level", 0) % blocksLevels();
+    if (p.isKey("blockstars") && p.getBytesLength("blockstars") == sizeof(stars))
+    {
+        p.getBytes("blockstars", stars, sizeof(stars));
+        for (uint8_t &n : stars)
+            n = min((int)n, 3);
+        level = min((int)p.getUChar("blocksAt", 0), blocksOpen(stars) - 1);
+    }
+    else // from when there were 24 levels
+        level = blocksFromBefore(p.getUChar("level", 0), stars);
     blocksHelped = p.getBool("blocksHelp", false);
     mathsLoad(p);
+    askLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -732,7 +825,7 @@ void gameLeft()
 {
     if (screen == SCR_ASK)
         askLeft();
-    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged())
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -748,11 +841,16 @@ void gameLeft()
         p.putBytes("dress", saved, 1 + OUTFIT_BYTES);
     }
     if (levelChanged)
-        p.putUChar("level", level);
+    {
+        p.putUChar("blocksAt", level);
+        p.putBytes("blockstars", stars, sizeof(stars));
+    }
     if (helpChanged)
         p.putBool("blocksHelp", true);
     if (mathsChanged())
         mathsSave(p);
+    if (askChanged())
+        askSave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
     dressChanged = levelChanged = helpChanged = cardsChanged = false;

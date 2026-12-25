@@ -29,6 +29,30 @@ static void flatPlate(int y, int h, int icon, const char *text)
 
 // ---- K1: the songs -------------------------------------------------------------------------
 
+// A song's name in at most two lines, width wide.
+static void drawName(const char *name, int x, float middle, int width, uint8_t ink)
+{
+    char line[2][SONG_NAME_SIZE + 4];
+    snprintf(line[0], sizeof(line[0]), "%s", name);
+    if (pxTextWidth(PX_LABEL, name) <= width)
+    {
+        pxTextMid(PX_LABEL, name, x, middle, ink, PX_LEFT);
+        return;
+    }
+    for (char *space; pxTextWidth(PX_LABEL, line[0]) > width && (space = strrchr(line[0], ' '));)
+        *space = 0;
+    if (pxTextWidth(PX_LABEL, line[0]) > width) // one long word
+    {
+        pxFit(PX_LABEL, line[0], width);
+        pxTextMid(PX_LABEL, line[0], x, middle, ink, PX_LEFT);
+        return;
+    }
+    snprintf(line[1], sizeof(line[1]), "%s", name + strlen(line[0]) + 1);
+    pxFit(PX_LABEL, line[1], width);
+    pxTextMid(PX_LABEL, line[0], x, middle - 7, ink, PX_LEFT);
+    pxTextMid(PX_LABEL, line[1], x, middle + 5, ink, PX_LEFT);
+}
+
 void pageSongs(const SongRow *rows, int count, const char *page, bool canAdd)
 {
     pxHeader(tr(page ? S_MUSIC_TITLE_SHORT : S_MUSIC_TITLE), T_BACK);
@@ -48,7 +72,7 @@ void pageSongs(const SongRow *rows, int count, const char *page, bool canAdd)
         PxFace f = pxButton(10, y, 180, 28, PX_LIGHT, T_SONG_0 + i);
         float m = pxMid(y, 28, f.d);
         pxIcon(rows[i].wakes ? IC_BELL : IC_NOTE, 25, m, f.ink);
-        pxTextMid(PX_LABEL, rows[i].name, 38, m, f.ink, PX_LEFT);
+        drawName(rows[i].name, 38, m, 91, f.ink);
         picture(*rows[i].song, 133, y + 6 + f.d, 2, 2, 16, f.ink);
         pxIcon(IC_FORWARD, 179.5f, m, f.ink);
     }
@@ -347,7 +371,10 @@ void pageSongSettings(const Song &s, bool playing)
 
 void pageSong(const char *name, const Song &song, bool wakes)
 {
-    pxHeader(name, T_BACK);
+    const bool title = pxTextWidth(PX_TITLE, name) <= 117;
+    pxHeader(title ? name : "", T_BACK);
+    if (!title)
+        drawName(name, 43, 23, 117, pxInk());
     pxIconButton(164, 10, 26, 26, IC_TRASH, T_SONG_DELETE, PX_DARK);
     PxFace f = pxPanel(10, 39, 180, 64);
     pxSpriteInPlace(pxNight ? SP_CARD_DAD_EXCITED_56_BLACK : SP_CARD_DAD_EXCITED_56);
@@ -368,8 +395,12 @@ void pageDeleteSong(const char *name)
     pxHeader(tr(S_MUSIC_DELETE_TITLE), T_BACK);
     PxFace f = pxPanel(10, 39, 180, 83);
     pxSpriteInPlace(pxNight ? SP_CARD_MOA_SURPRISED_62_BLACK : SP_CARD_MOA_SURPRISED_62);
+    char fitted[SONG_NAME_SIZE + 4];
+    snprintf(fitted, sizeof(fitted), "%s", name);
     bool fits = pxTextWidth(PX_TITLE, name) <= 106;
-    pxText(fits ? PX_TITLE : PX_LABEL, name, 133, 72, f.ink, PX_CENTER);
+    if (!fits)
+        pxFit(PX_LABEL, fitted, 106);
+    pxText(fits ? PX_TITLE : PX_LABEL, fitted, 133, 72, f.ink, PX_CENTER);
     pxText(PX_LABEL, tr(S_MUSIC_DELETE_1), 133, 88, f.ink, PX_CENTER);
     pxText(PX_LABEL, tr(S_MUSIC_DELETE_2), 133, 101, f.ink, PX_CENTER);
     pxTextButton(10, 125, 180, 31, tr(S_MUSIC_KEEP), T_SONG_KEEP, IC_BACK, PX_DARK);

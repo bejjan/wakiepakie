@@ -83,7 +83,7 @@ void songName(const Song &s, char *out, size_t size)
 
 bool songNameFits(const char *name)
 {
-    return strlen(name) < SONG_NAME_SIZE && pxTextWidth(PX_LABEL, name) <= 91 && pxTextWidth(PX_TITLE, name) <= 117;
+    return strlen(name) < SONG_NAME_SIZE && pxTextWidth(PX_LABEL, name) <= 158; // all of it shows while she types
 }
 
 void songRenamed(const char *name)

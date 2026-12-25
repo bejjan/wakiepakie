@@ -1,6 +1,8 @@
 #include "maths_pages.h"
 
 #include "app.h"
+#include "cheer.h"
+#include "level_map.h"
 #include "strings.h"
 
 #include <math.h>
@@ -18,7 +20,6 @@ struct Edges
     uint8_t w, h, x, y;
 };
 static const Edges NO_EDGES = {}, POINT_STAR = {13, 13, 1, 1}, CROSS = {30, 30, 4, 3};
-static const Edges HEAD_DAD = {20, 19, 2, 0}, HEAD_MOA = {20, 17, 2, 0};
 
 static void place(PxSprite s, float cx, float cy, uint8_t black = 0, uint8_t white = 7, const Edges &e = NO_EDGES,
                   bool rim = false)
@@ -39,13 +40,10 @@ static void drawPointStar(float cx, float cy)
 }
 
 // A player's little face, on something where ink is what's drawn with.
-static void drawFace(MathsPlayer who, float cx, float cy, uint8_t ink, PxSprite star)
+static void drawFace(MathsPlayer who, float cx, float cy, uint8_t ink)
 {
-    if (who == PLAYER_STAR)
-        place(star, cx, cy, ink, 7 - ink);
-    else
-        place(who == PLAYER_DAD ? SP_MATHS_HEAD_DAD : SP_MATHS_HEAD_MOA, cx, cy, 0, 7,
-              who == PLAYER_DAD ? HEAD_DAD : HEAD_MOA, ink == 7);
+    static const PxSprite HEAD[PLAYERS] = {SP_MATHS_HEAD_STAR, SP_MATHS_HEAD_DAD, SP_MATHS_HEAD_MOA};
+    place(HEAD[who], cx, cy, 0, 7, NO_EDGES, ink == 7 && who != PLAYER_STAR);
 }
 
 // ---- Parts --------------------------------------------------------------------------------------
@@ -92,6 +90,15 @@ static void drawShout(const char *text)
     pxText(PX_TITLE, text, 100, y + 2 + (h - 15) / 2 + 15, pxInk(), PX_CENTER);
 }
 
+// White on black: that wasn't it.
+static void drawAlmost(float cx, float cy, PxFont f)
+{
+    const char *text = tr(S_MATHS_ALMOST);
+    const int w = pxTextWidth(f, text) + (f == PX_TITLE ? 14 : 8), h = f == PX_TITLE ? 23 : 18;
+    pxBox((int)lrintf(cx - w / 2.0f), (int)lrintf(cy - h / 2.0f), w, h, pxInk(), 3);
+    pxTextMid(f, text, cx, cy, paper());
+}
+
 static void drawAnswers(const MathsAnswers &a, int y, int w, int h, int columns, int x0 = 10, int step = 46)
 {
     char text[MATHS_OPTIONS][4];
@@ -104,6 +111,12 @@ static void drawAnswers(const MathsAnswers &a, int y, int w, int h, int columns,
     for (int i = 0; i < MATHS_OPTIONS; i++)
     {
         const int x = x0 + i % columns * step, top = y + i / columns * (h + 4);
+        if (i == a.wrong)
+        {
+            pxBox(x, top, w, h, pxInk(), 3);
+            pxIconTwice(IC_CLOSE, x + w / 2, top + h / 2, paper(), false);
+            continue;
+        }
         if (a.tried >> i & 1)
         {
             pxIconTwice(IC_CLOSE, x + w / 2, top + h / 2, pxInk(), false);
@@ -114,11 +127,13 @@ static void drawAnswers(const MathsAnswers &a, int y, int w, int h, int columns,
     }
 }
 
-static void drawSum(const MathsQuestion &q, float cy)
+// solved: with its answer, for her to see after a wrong one.
+static void drawSum(const MathsQuestion &q, float cy, bool solved = false)
 {
     char text[24];
-    mathsText(q, false, false, text, sizeof(text));
-    pxTextLarge(PX_TITLE, text, 100, cy, 2, pxInk());
+    mathsText(q, solved, solved, text, sizeof(text));
+    const PxFont f = pxTextWidth(PX_TITLE, text) * 2 <= 176 ? PX_TITLE : PX_LABEL;
+    pxTextLarge(f, text, 100, cy, 2, pxInk());
 }
 
 // ---- L6 -----------------------------------------------------------------------------------------
@@ -132,7 +147,7 @@ void pageMathsStart(const MathsStartPage &p)
     {
         const int x = 113 + i * 26;
         PxFace f = pxButton(x, 10, 25, 26, i == p.player ? PX_CHOSEN : PX_LIGHT, spot(SPOT_PLAYER + i), true);
-        drawFace((MathsPlayer)i, x + 12.5f, pxMid(10, 26, f.d) - .5f, f.ink, SP_MATHS_STAR_SMALL_20);
+        drawFace((MathsPlayer)i, x + 12.5f, pxMid(10, 26, f.d) - .5f, f.ink);
     }
 
     PxFace f = pxButton(10, 42, 180, 48, PX_LIGHT, spot(SPOT_LEVEL));
@@ -261,6 +276,8 @@ void pageMathsPractice(const MathsPracticePage &p)
         drawPictures(q);
 
     const bool gained = p.answers.lit >= 0 && p.gained, almost = p.answers.lit < 0 && p.answers.tried;
+    if (almost && q.sum == SUM_COUNT) // (no room for both)
+        *text = 0;
     if (*text)
         pxTextLarge(PX_TITLE, text, gained || almost ? 76 : 100, 131, 1, ink);
     if (gained)
@@ -270,19 +287,23 @@ void pageMathsPractice(const MathsPracticePage &p)
         drawPointStar(*text ? 181 : 122, 131);
     }
     else if (almost)
-        pxTextMid(PX_LABEL, tr(S_MATHS_ALMOST), 160, 131, ink);
+        drawAlmost(*text ? 160 : 100, 131, *text ? PX_LABEL : PX_TITLE);
     drawAnswers(p.answers, 149, 42, 41, 4);
 }
 
 // ---- L6k to L6q: against the clock, and against us ----------------------------------------------
 
-void pageMathsReady(int count)
+void pageMathsReady(int count, bool race)
 {
     char text[8];
     snprintf(text, sizeof(text), "%d", count);
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
     pxText(PX_LABEL, tr(S_MATHS_READY), 114, 29, pxInk(), PX_CENTER);
-    pxTextLarge(PX_TITLE, text, 100, 112, 7, pxInk());
+    pxTextLarge(PX_TITLE, text, 100, race ? 98 : 112, race ? 6 : 7, pxInk());
+    if (!race)
+        return;
+    pxTextMid(PX_LABEL, tr(S_MATHS_RACE_1), 100, 164, pxInk());
+    pxTextMid(PX_LABEL, tr(S_MATHS_RACE_2), 100, 179, pxInk());
 }
 
 void pageMathsBlitz(const MathsBlitzPage &p)
@@ -292,7 +313,9 @@ void pageMathsBlitz(const MathsBlitzPage &p)
     char text[12];
     snprintf(text, sizeof(text), "%d", p.points);
     drawBar(42, 16, min(92, 190 - pxTextWidth(PX_TITLE, text) - 10 - 9 - 42), 14, p.left); // up to the star
-    drawSum(*p.answers.question, 82);
+    drawSum(*p.answers.question, 82, p.answers.wrong >= 0);
+    if (p.answers.wrong >= 0)
+        drawAlmost(100, 50, PX_TITLE);
     if (p.times > 1) // several right in a row
     {
         snprintf(text, sizeof(text), "x%d", p.times);
@@ -307,7 +330,10 @@ void pageMathsDuel(const MathsDuelPage &p)
 {
     const uint8_t ink = pxInk();
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
-    pxText(PX_TITLE, tr(S_MATHS_FIRST_HOME), 114, 29, ink, PX_CENTER);
+    if (p.answers.wrong >= 0)
+        drawAlmost(114, 23, PX_TITLE);
+    else
+        pxText(PX_TITLE, tr(S_MATHS_FIRST_HOME), 114, 29, ink, PX_CENTER);
     drawPanel(10, 42, 180, 73);
     for (int i = 0; i < PLAYERS; i++)
     {
@@ -319,14 +345,18 @@ void pageMathsDuel(const MathsDuelPage &p)
         for (int k = 1; k <= MATHS_QUESTIONS; k++) // the steps ahead
             if (26 + k * 13.6 - 9 > at + (l.stuck ? 24 : 4))
                 pxRect((int)(26 + k * 13.6) - 1, y, 2, 2, ink);
-        drawFace(l.who, at, y, ink, SP_MATHS_STAR_SMALL_22);
+        drawFace(l.who, at, y, ink);
         if (l.stuck)
-            pxTextMid(PX_LABEL, tr(S_MATHS_UM), (int)at + 13, y, ink, PX_LEFT);
+        {
+            const char *um = tr(S_MATHS_UM);
+            const bool room = at + 13 + pxTextWidth(PX_LABEL, um) < 174; // or behind, near the flag
+            pxTextMid(PX_LABEL, um, (int)at + (room ? 13 : -13), y, ink, room ? PX_LEFT : PX_RIGHT);
+        }
     }
     for (int y = 0; y < 69; y++) // the finish
         for (int x = 0; x < 12; x++)
             pxRect(176 + x, 44 + y, 1, 1, !x || (y / 4 + x / 4) % 2 == 0 ? ink : paper());
-    drawSum(*p.answers.question, 134);
+    drawSum(*p.answers.question, 134, p.answers.wrong >= 0);
     drawAnswers(p.answers, 153, 42, 37, 4);
 }
 
@@ -341,6 +371,7 @@ static const PxSprite PODIUM_FACE[PLAYERS][3] = {
 void pageMathsResult(MathsPlayer who, int right, int points, float fill)
 {
     char text[24];
+    drawConfetti();
     snprintf(text, sizeof(text), tr(S_MATHS_RIGHT_OF), right);
     pxBurst(130, 30, 8, pxNight);
     pxText(PX_TITLE, text, 100, 32, pxInk(), PX_CENTER);
@@ -356,22 +387,28 @@ void pageMathsResult(MathsPlayer who, int right, int points, float fill)
 void pageMathsPodium(const MathsPodiumPage &p)
 {
     static const struct { uint8_t x, h; } STEPS[PLAYERS] = {{70, 52}, {14, 36}, {128, 26}};
+    drawConfetti();
     drawShout(p.shout);
+    PxFont font = PX_TITLE; // the same for all three
+    for (const auto &one : p.place)
+        if (pxTextWidth(PX_TITLE, one.text) > 48)
+            font = PX_LABEL;
     for (int i = 0; i < PLAYERS; i++)
     {
         const int x = STEPS[i].x, h = STEPS[i].h, y = 158 - h, middle = x + 29;
         const uint8_t ink = i ? pxInk() : paper();
         const MathsPlayer who = p.place[i].who;
-        char text[12];
-        snprintf(text, sizeof(text), "%d", p.place[i].score);
+        const char *text = p.place[i].text;
         pxBox(x, y, 58, h, pxInk(), 2);
         if (i)
             pxBox(x + 2, y + 2, 54, h - 4, paper(), 1);
         else
             pxTextLarge(PX_TITLE, "1", middle, y + 15, 1, ink);
-        pxText(PX_TITLE, text, middle, y + h - (i == 2 ? 5 : 6), ink, PX_CENTER);
+        pxText(font, text, middle, y + h - (i == 2 ? 5 : 6) - (font == PX_LABEL ? 2 : 0), ink, PX_CENTER);
         const PxSprite face = PODIUM_FACE[who][i];
         place(face, middle, y - pxSpriteHeight(face) / 2.0f + (who != PLAYER_STAR), 0, 7, NO_EDGES, pxNight);
+        if (!i) // the winner's crown
+            place(SP_GAME_HAT_KRONA, middle, y - pxSpriteHeight(face) - 1, 0, 7, NO_EDGES, pxNight);
     }
     drawCloseAndAgain();
 }
@@ -382,6 +419,7 @@ void pageMathsLevel(int cup, int next)
 {
     const uint8_t ink = pxInk();
     char text[48];
+    drawConfetti();
     if (next)
         snprintf(text, sizeof(text), tr(S_MATHS_NEW_LEVEL), next);
     pxBurst(130, 36, 7, pxNight);
@@ -395,38 +433,20 @@ void pageMathsLevel(int cup, int next)
     if (next)
     {
         snprintf(text, sizeof(text), tr(S_MATHS_NEW_IS), tr((Str)(S_MATHS_LEVEL_1 + next - 1)));
-        pxText(pxTextWidth(PX_TITLE, text) <= 172 ? PX_TITLE : PX_LABEL, text, 100, 143, ink, PX_CENTER);
+        const PxFont f = pxTextWidth(PX_TITLE, text) <= 172 ? PX_TITLE : PX_LABEL;
+        const int w = pxTextWidth(f, text) + 6;
+        pxRect(100 - w / 2, 125, w, 24, paper());
+        pxText(f, text, 100, 143, ink, PX_CENTER);
     }
     drawButton(10, 180, 158, 32, tr(S_MATHS_GO_ON));
 }
 
 void pageMathsPrizes(const MathsScores &s)
 {
+    LevelMap m = {tr(S_MATHS_PRIZES), mathsTotal(s), 1, MATHS_LEVELS, s.chosen - 1, true, 6, false, false,
+                  tr((Str)(S_MATHS_LEVEL_1 + s.chosen - 1)), {}};
     const int cups = mathsCups(s);
-    pxHeader(tr(S_MATHS_PRIZES), T_BACK);
-    drawPoints(mathsTotal(s));
-    for (int row = 0; row < 2; row++)
-        pxRect(8, 87 + row * 70, 184, 4, pxInk());
     for (int i = 0; i < MATHS_LEVELS; i++)
-    {
-        const int x = 12 + i % 5 * 36, y = 88 + i / 5 * 70;
-        const bool won = i < cups, open = i <= cups, pressed = open && pxPressed == spot(i);
-        const uint8_t ink = pressed ? paper() : pxInk();
-        if (open)
-            pxArea(x - 2, y - 38, 36, 68, spot(i), false);
-        if (pressed)
-            pxBox(x - 2, y - 38, 36, 68, pxInk(), 3);
-        if (open)
-            place(won ? SP_MATHS_CUP_34 : SP_MATHS_CUP_34_EMPTY, x + 16, y - 19, ink, 7 - ink);
-        else
-            pxIcon(IC_LOCK, x + 16, y - 12, ink);
-        for (int k = 0; open && k < WAYS; k++)
-            if (s.level[i].stars >> k & 1)
-                pxSprite(SP_MATHS_PRIZE_STAR, x + 2 + k * 10, y + 6 + 1, ink);
-            else
-                pxRect(x + 2 + k * 10 + 4, y + 6 + 4, 2, 2, ink);
-        char text[4];
-        snprintf(text, sizeof(text), "%d", i + 1);
-        pxText(PX_LABEL, text, x + 16.5f, y + 27, ink, PX_CENTER);
-    }
+        m.node[i] = {i <= cups, i < cups, s.level[i].stars};
+    pageMap(m);
 }

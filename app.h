@@ -12,7 +12,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.9.0"
+#define FW_VERSION "0.10.0"
 
 extern Inkplate display;
 
@@ -212,7 +212,8 @@ enum ScreenId : uint8_t
     SCR_MATHS_DUEL,    // L6q: "Duell"
     SCR_MATHS_END,     // L6j, L6n-L6r
     SCR_MATHS_LEVEL,   // L6s: a cup, and a new level
-    SCR_MATHS_PRIZES,  // L6t: all the cups
+    SCR_MATHS_PRIZES,  // L6t: the map of its levels
+    SCR_BLOCKS_MAP,    // the maps of "Klossar"
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
     SCR_GIFT,          // O0: in its box, before first-time setup (gift.h)

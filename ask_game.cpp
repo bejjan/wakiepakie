@@ -12,6 +12,8 @@ static const unsigned long THINK_MS = 1500;
 static const unsigned long TURN_MS = 250; // between two pictures, at least (an update of the panel takes about as long)
 static const int ROLL_AFTER_MS = 200;     // from the last swing
 
+static AskDeck deck;
+static bool deckReady = false, deckChanged = false;
 static int answer = ASK_WAITING, turn = 0;
 static unsigned long answerAt = 0; // 0: he isn't thinking
 static unsigned long turnAt = 0;
@@ -122,7 +124,10 @@ void askTick()
         if (now)
         {
             answerAt = 0;
-            answer = askPick([](long n) -> long { return random(n); });
+            if (!deckReady)
+                askShuffle(deck);
+            deckReady = deckChanged = true;
+            answer = askPick(deck, [](long n) -> long { return random(n); });
         }
         else
         {
@@ -131,10 +136,12 @@ void askTick()
             pxMoreSoon();
         }
         drawScreen(false);
-        int count;
-        const Step *sound = askAnswerSound(answer, &count);
         if (now)
+        {
+            int count;
+            const Step *sound = askAnswerSound(answer, &count);
             audioPlay(sound, count, false);
+        }
         return;
     }
     if (answer != ASK_WAITING)
@@ -162,4 +169,26 @@ void askTick()
     if (step)
         pxMoreSoon();
     drawScreen(false);
+}
+
+// ---- Saving --------------------------------------------------------------------------------------
+
+void askLoad(Preferences &p)
+{
+    AskDeck saved;
+    deckReady = p.isKey("asked") && p.getBytesLength("asked") == sizeof(saved) &&
+                p.getBytes("asked", &saved, sizeof(saved)) == sizeof(saved) && askGood(saved);
+    if (deckReady)
+        deck = saved;
+}
+
+bool askChanged()
+{
+    return deckChanged;
+}
+
+void askSave(Preferences &p)
+{
+    p.putBytes("asked", &deck, sizeof(deck));
+    deckChanged = false;
 }

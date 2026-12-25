@@ -250,8 +250,13 @@ void pageWifiList(const char *const *names, int count, bool looking, PxSteps ste
                  looking ? 0 : T_NET_RESCAN, looking ? -1 : IC_RESET, PX_LIGHT, true);
 }
 
-static void key(int x, int y, int w, const PageKey &k, PxTone tone)
+static void key(int x, int y, int w, const PageKey &k, PxTone tone, bool off = false)
 {
+    if (off) // only its place is left
+    {
+        pxRect(x + w / 2 - 1, y + 12, 3, 3, pxInk());
+        return;
+    }
     PxFace f = pxButton(x, y, w, 28, tone, k.id, true, k.repeats, 1);
     if (!k.text)
         pxIcon(k.icon, x + w / 2.0f, pxMid(y, 28, f.d), f.ink);
@@ -265,14 +270,14 @@ static void key(int x, int y, int w, const PageKey &k, PxTone tone)
     }
 }
 
-static void keys(int x, int y, int total, const PageKey *k, int count)
+static void keys(int x, int y, int total, const PageKey *k, int count, bool off)
 {
     int ink[11], width[11];
     for (int i = 0; i < count; i++)
         ink[i] = pxTextWidth(PX_LABEL, k[i].text);
     pxKeyWidths(ink, count, total, 1, width);
     for (int i = 0; i < count; x += width[i++] + 1)
-        key(x, y, width[i], k[i], PX_LIGHT);
+        key(x, y, width[i], k[i], PX_LIGHT, off);
 }
 
 void pageKeyboard(const KeyboardPage &p)
@@ -281,7 +286,7 @@ void pageKeyboard(const KeyboardPage &p)
         pxHeader(p.title, T_BACK);
     else
         wifiHeader(p.steps);
-    PxFace f = pxPanel(10, 39, 180, 32);
+    PxFace f = pxPanel(10, 39, 180, 32, p.full ? PX_DARK : PX_LIGHT);
     char heading[80];
     pxUpper(p.heading, heading, sizeof(heading));
     pxFit(PX_SMALL, heading, 164);
@@ -297,14 +302,14 @@ void pageKeyboard(const KeyboardPage &p)
         w += 4; // spaces at the end move the cursor
     pxRect(18 + w + (w ? 2 : 0), 54, 1, 12, f.ink);
 
-    keys(10, 73, 180, p.rows[0], 11);
-    keys(10, 102, 180, p.rows[1], 11);
+    keys(10, 73, 180, p.rows[0], 11, p.full);
+    keys(10, 102, 180, p.rows[1], 11, p.full);
     key(10, 131, 26, p.shift, PX_DARK);
-    keys(37, 131, 125, p.letters, p.letterCount);
+    keys(37, 131, 125, p.letters, p.letterCount, p.full);
     key(163, 131, 27, p.erase, PX_DARK);
     key(10, 161, 28, p.layer, PX_DARK);
-    key(39, 161, 76, p.space, PX_LIGHT);
-    key(116, 161, 17, p.dot, PX_LIGHT);
+    key(39, 161, 76, p.space, PX_LIGHT, p.full);
+    key(116, 161, 17, p.dot, PX_LIGHT, p.full);
     key(134, 161, 56, p.connect, PX_DARK);
 }
 

@@ -38,6 +38,8 @@ extern unsigned long lastInteraction; // millis() of the last tap
 // Everyday (screens_everyday.cpp)
 void drawClock(bool full);
 void drawSetAlarm(bool full);
+void drawAlarmDays(bool full);
+void drawPickDays(bool full);
 void drawAlarmConfirm(bool full);
 void drawNight(bool full);
 void drawTooEarly(bool full);

@@ -148,8 +148,8 @@ int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *
 
 // A switch: right edge at xr, centred on cy. Not a button by itself.
 void pxSwitch(int xr, float cy, bool on, uint8_t ink);
-// The weekdays as small letters, the chosen ones on chips; days: bit 0 Monday. off: faint.
-void pxDays(int x, int y, uint8_t days, bool off, const PxFace &on);
+// For a choice where only one can be on: a ring, with a dot in it if it's this one.
+void pxDot(int x, float cy, bool on, uint8_t ink);
 // How far something has come: fraction 0 - 1, in ink on its opposite, with an outline.
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink);
 // First-time setup's steps, at the top right: at of them done.

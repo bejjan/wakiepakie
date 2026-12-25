@@ -1,5 +1,7 @@
 #include "alarms.h"
 
+#include <stdio.h>
+
 static const int DAY = 24 * 60, WEEK = 7;
 static const uint8_t VERSION = 1;
 
@@ -154,4 +156,28 @@ int stepTime(int value, bool up, int step, int count)
 {
     int next = up ? (value / step + 1) * step : (value + step - 1) / step * step - step;
     return next >= count ? 0 : next < 0 ? (count - 1) / step * step : next;
+}
+
+void alarmDaysText(uint8_t days, const char *const *names, const char *every, const char *once, char *out, int size)
+{
+    days &= EVERY_DAY;
+    if (!days || days == EVERY_DAY)
+    {
+        snprintf(out, size, "%s", days ? every : once);
+        return;
+    }
+    out[0] = 0;
+    for (int i = 0, n = 0; i < WEEK && n < size; i++)
+    {
+        if (!(days >> i & 1))
+            continue;
+        int last = i;
+        while (last + 1 < WEEK && days >> (last + 1) & 1)
+            last++;
+        const char *comma = n ? ", " : "";
+        if (last - i >= 2) // three in a row, or more
+            n += snprintf(out + n, size - n, "%s%s\u2013%s", comma, names[i], names[last]), i = last;
+        else
+            n += snprintf(out + n, size - n, "%s%s", comma, names[i]);
+    }
 }

@@ -37,6 +37,10 @@ int alarmsLookedAt(); // the latest minute, or -1
 // alarm that rings in it, which ends it, or -1.
 int alarmInNight(int start, int end, int weekday, int minuteOfDay);
 
+// The days in words: "Mån–fre", "Mån, ons, fre". names: seven short ones, Monday first; every: for all
+// of them; once: for none.
+void alarmDaysText(uint8_t days, const char *const *names, const char *every, const char *once, char *out, int size);
+
 // For saving: a version byte, then the alarms. load: false if it isn't one of these.
 const int ALARMS_BYTES = 1 + ALARMS_MAX * 4;
 int alarmsPack(uint8_t *out); // how many bytes

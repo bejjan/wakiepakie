@@ -12,7 +12,7 @@
 #include "ota.h"
 
 // Shown on the update page; the future OTA manifest compares against it.
-#define FW_VERSION "0.10.1"
+#define FW_VERSION "0.10.2"
 
 extern Inkplate display;
 
@@ -215,6 +215,8 @@ enum ScreenId : uint8_t
     SCR_MATHS_PRIZES,  // L6t: the map of its levels
     SCR_BLOCKS_MAP,    // the maps of "Klossar"
     SCR_GAME_WON,      // L2c, L3c, L4c
+    SCR_ALARM_DAYS,    // which days an alarm rings: all, or
+    SCR_PICK_DAYS,     // those she picks
     SCR_ALARM_SETTINGS, // M3: "Alarmet", how the alarm wakes her
     SCR_GIFT,          // O0: in its box, before first-time setup (gift.h)
     SCR_GIFT_AWAKE,    // O0b: just woken
@@ -362,6 +364,10 @@ enum TargetId : uint8_t
     T_SPOT_0,         // .. + 11: the app page and its games (game_pages.h)
     T_SPOT_11 = T_SPOT_0 + 11,
 };
+// The numbers above are used up (level_map.cpp needs the last ones), so these share theirs with buttons
+// that are on other screens.
+const uint8_t T_ALARM_DAYS = T_DAY_0; // an alarm's page: to its days
+const uint8_t T_DAY_ALL = T_ALARM_NEW, T_DAY_PICK = T_ALARM_PAGE, T_DAYS_DONE = T_ALARM_DONE; // the pages with its days
 
 extern ScreenId screen;
 void goTo(ScreenId s, bool full = false); // switch screen and draw it

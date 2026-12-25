@@ -77,6 +77,7 @@ void pageAir(PxHead head, const char *word, const char *const lines[2], const Px
 // where on the scale; NAN when there's nothing to show.
 void popupAir(int which, const char *value, float number);
 
+void alarmDaysLine(uint8_t days, char *out, int size); // which days, in words, at most 108 wide
 struct AlarmRow
 {
     char time[8];
@@ -102,6 +103,8 @@ void pageTimerUp(uint8_t character);                                            
 
 // A2, A2b. days: bit 0 Monday .. bit 6 Sunday.
 void pageEditAlarm(int hour, int minute, uint8_t days, bool isNew);
+void pageAlarmDays(uint8_t days); // all of them, or some
+void pagePickDays(uint8_t days);  // a switch for each
 
 // A special day on the clock face (H11 - H15): the head to the right, saying something to the
 // left. Only on the cells x 8 - 190, y 77 - 151, in pure black and white.

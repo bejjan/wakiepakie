@@ -76,7 +76,8 @@ static bool begin(bool plain)
         return false;
     pxPlain = plain;
     // The pages look the same day and night. (The clock face, in kompis2.cpp, has a night of its own.)
-    pxNight = screen == SCR_TOO_EARLY || screen == SCR_GIFT || screen == SCR_TREE_LIT;
+    pxNight = screen == SCR_TOO_EARLY || screen == SCR_GIFT || screen == SCR_TREE_LIT ||
+              screen == SCR_ASK;
     pxClear();
     return true;
 }
@@ -85,9 +86,9 @@ bool pxBeginPlain()
 {
     if (!begin(true))
         return false;
-    const int KEY = 1 << 20;
-    if (KEY != keptScenery && kompis2LineFrame(scenery, 7 - pxInk(), pxInk()))
-        keptScenery = KEY;
+    const int key = 1 << 20 | pxNight; // white lines on black, then
+    if (key != keptScenery && kompis2LineFrame(scenery, pxNight ? 0 : 7, pxNight ? 7 : 0))
+        keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
 }

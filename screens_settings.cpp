@@ -28,7 +28,7 @@ void drawSettingsMenu(bool full)
         {IC_SUN, tr(S_TECH_LIGHT), nullptr, T_SET_LIGHT, true},
         {IC_GEAR, tr(S_SETTINGS_TECH), nullptr, T_SET_TECH, true},
     };
-    pageRows(tr(S_SETTINGS_MENU_TITLE), ROWS, 4, 30);
+    pageRows(tr(S_SETTINGS_MENU_TITLE), ROWS, 4, 30, true);
     pxShow(full);
 }
 

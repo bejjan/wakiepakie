@@ -1,10 +1,16 @@
 {
- "note": "layers: x, y = the upper left corner on the screen. Drawing order: robe, head, hat, ball, words, hands, stars",
+ "note": "layers: x, y = the upper left corner on the screen. Drawing order: black page with the white line frame, sky, robe, head, hat, ball, words, hands, stars, bubble, the white Close button",
  "layers": {
+  "sky": {
+   "x": 8,
+   "y": 8,
+   "w": 186,
+   "h": 176
+  },
   "robe": {
-   "x": 17,
+   "x": 16,
    "y": 90,
-   "w": 166,
+   "w": 168,
    "h": 103
   },
   "hat": {
@@ -14,10 +20,10 @@
    "h": 50
   },
   "hands": {
-   "x": 41,
-   "y": 159,
-   "w": 118,
-   "h": 29
+   "x": 36,
+   "y": 149,
+   "w": 128,
+   "h": 44
   },
   "ball_light": {
    "x": 49,
@@ -25,11 +31,23 @@
    "w": 102,
    "h": 101
   },
-  "stars_day": {
-   "x": 14,
-   "y": 84,
-   "w": 173,
-   "h": 50
+  "stars": {
+   "x": 9,
+   "y": 81,
+   "w": 183,
+   "h": 45
+  },
+  "bubble_sv": {
+   "x": 137,
+   "y": 50,
+   "w": 56,
+   "h": 34
+  },
+  "bubble_en": {
+   "x": 136,
+   "y": 50,
+   "w": 57,
+   "h": 34
   },
   "ball_dark_0": {
    "x": 49,
@@ -307,8 +325,8 @@
    ],
    "face": "laugh",
    "stars": true,
-   "size_sv": "jersey15",
-   "size_en": "jersey15"
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
   },
   {
    "sv": [
@@ -377,7 +395,7 @@
    ],
    "face": "laugh",
    "stars": true,
-   "size_sv": "jersey15",
+   "size_sv": "jersey10",
    "size_en": "jersey15"
   },
   {
@@ -502,7 +520,7 @@
    ],
    "face": "laugh",
    "stars": true,
-   "size_sv": "jersey15",
+   "size_sv": "jersey10",
    "size_en": "jersey10"
   },
   {
@@ -791,7 +809,7 @@
    ],
    "face": "angry",
    "stars": false,
-   "size_sv": "jersey15",
+   "size_sv": "jersey10",
    "size_en": "jersey15"
   },
   {
@@ -1134,6 +1152,26 @@
  },
  "thinking": {
   "face": "thinking"
+ },
+ "again": {
+  "sv": [
+   "Skaka",
+   "igen!"
+  ],
+  "en": [
+   "Shake",
+   "again!"
+  ],
+  "after_ms": 3000,
+  "middle_x": {
+   "sv": 168.0,
+   "en": 167.5
+  },
+  "font": "jersey10",
+  "line_middles": [
+   61.5,
+   72.5
+  ]
  },
  "shaking": {
   "lean": 5,

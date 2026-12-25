@@ -79,33 +79,15 @@ void pageApps(WeatherCond weather)
 
 // ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
 
-static void drawRibbon(const char *text, int y)
+void pageGameTitle(bool goingOn)
 {
-    const int w = pxTextWidth(PX_LABEL, text) + 18, x = 100 - w / 2, H = 15, END = 6;
-    pxRect(x, y, w, H, 0);
-    for (int k = 0; k < END; k++) // its ends, with a notch
-        for (int j = 0; j < 13; j++)
-            if (abs(j - 6) > k)
-                pxRect(x - END + k, y + 2 + j, 1, 1, 1), pxRect(x + w + END - 1 - k, y + 2 + j, 1, 1, 1);
-    pxTextMid(PX_LABEL, text, x + w / 2.0f, y + H / 2.0f, 7);
-}
-
-void pageGameTitle(const char *line, const char *more)
-{
-    const int Y = 162, H = 28, RIGHT = 190;
-    drawRibbon(line, 54);
+    const int Y = 162, H = 30;
+    const char *text = tr(goingOn ? S_TITLE_GO_ON : S_TITLE_START);
+    const int w = max(96, pxTextWidth(PX_TITLE, text) + 32);
     pxPlain = true; // the buttons are black and white, so that a press is sharp without a full refresh
-    pxIconButton(10, Y, 28, H, IC_BACK, T_BACK, PX_LIGHT);
-    int right = RIGHT;
-    if (more)
-    {
-        const int w = pxTextWidth(PX_LABEL, more) + 16;
-        const PxFace f = pxButton(RIGHT - w, Y, w, H, PX_LIGHT, T_SPOT_0 + SPOT_MORE);
-        pxTextMid(PX_LABEL, more, RIGHT - w / 2.0f, pxMid(Y, H, f.d), f.ink);
-        right -= w + 2;
-    }
-    const PxFace f = pxButton(40, Y, right - 40, H, PX_DARK, T_SPOT_0 + SPOT_START);
-    pxTextMid(PX_TITLE, tr(S_TITLE_START), (40 + right) / 2.0f, pxMid(Y, H, f.d), f.ink);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    const PxFace f = pxButton(100 - w / 2, Y, w, H, PX_LIGHT, T_SPOT_0);
+    pxTextMid(PX_TITLE, text, 100, pxMid(Y, H, f.d) + (strstr(text, "Ä") != nullptr), f.ink); // (its dots need room)
     pxPlain = false;
 }
 
@@ -466,7 +448,7 @@ void pageSolitaire(const SolitairePage &p)
 
     const int Y = 177, H = 22;
     static const struct { PxIcon icon; int text; uint8_t id; int x, w; bool stays; } BUTTONS[] = {
-        {IC_BACK, -1, T_BACK, 3, 30, false},
+        {IC_CLOSE, -1, T_BACK, 3, 30, false},
         {IC_UNDO, S_CARDS_UNDO, T_SPOT_0 + SPOT_UNDO, 35, 62, true},
         {IC_BULB, S_CARDS_TIP, T_SPOT_0 + SPOT_TIP, 99, 55, true},
         {IC_CARDS, -1, T_SPOT_0 + SPOT_NEW, 156, 41, false},
@@ -613,15 +595,16 @@ static const struct
 {
     Str text; // with its lines
     PxSprite face;
+    bool small[LANG_COUNT]; // in small letters, or the thumbs would touch them
 } ANSWERS[] = { // the yeses, the noes and then the rest (ask.h)
     {S_ANSWER_YES_1, SP_ASK_HEAD_EXCITED},
     {S_ANSWER_YES_2, SP_ASK_HEAD_HAPPY},
-    {S_ANSWER_YES_3, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_3, SP_ASK_HEAD_LAUGH, {true, true}},
     {S_ANSWER_YES_4, SP_ASK_HEAD_EXCITED},
     {S_ANSWER_YES_5, SP_ASK_HEAD_HAPPY},
     {S_ANSWER_YES_6, SP_ASK_HEAD_LAUGH},
     {S_ANSWER_YES_7, SP_ASK_HEAD_HAPPY},
-    {S_ANSWER_YES_8, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_8, SP_ASK_HEAD_LAUGH, {true, false}},
     {S_ANSWER_YES_9, SP_ASK_HEAD_REFRESHED},
     {S_ANSWER_YES_10, SP_ASK_HEAD_EXCITED},
     {S_ANSWER_YES_11, SP_ASK_HEAD_HAPPY},
@@ -630,7 +613,7 @@ static const struct
     {S_ANSWER_YES_14, SP_ASK_HEAD_HAPPY},
     {S_ANSWER_YES_15, SP_ASK_HEAD_EXCITED},
     {S_ANSWER_YES_16, SP_ASK_HEAD_SURPRISED},
-    {S_ANSWER_YES_17, SP_ASK_HEAD_LAUGH},
+    {S_ANSWER_YES_17, SP_ASK_HEAD_LAUGH, {true, true}},
     {S_ANSWER_YES_18, SP_ASK_HEAD_LAUGH},
     {S_ANSWER_YES_19, SP_ASK_HEAD_HAPPY},
     {S_ANSWER_YES_20, SP_ASK_HEAD_EXCITED},
@@ -651,7 +634,7 @@ static const struct
     {S_ANSWER_NO_5, SP_ASK_HEAD_SHOCKED},
     {S_ANSWER_NO_6, SP_ASK_HEAD_NEUTRAL},
     {S_ANSWER_NO_7, SP_ASK_HEAD_HAPPY},
-    {S_ANSWER_NO_8, SP_ASK_HEAD_ANGRY},
+    {S_ANSWER_NO_8, SP_ASK_HEAD_ANGRY, {true, false}},
     {S_ANSWER_NO_9, SP_ASK_HEAD_LAUGH},
     {S_ANSWER_NO_10, SP_ASK_HEAD_NEUTRAL},
     {S_ANSWER_NO_11, SP_ASK_HEAD_TIRED},
@@ -679,9 +662,9 @@ static const struct
 static_assert(sizeof(ANSWERS) / sizeof(*ANSWERS) == ASK_ANSWERS, "ask.h says how many");
 
 // In the ball, in the largest letters that fit: a short word in twice the size of the titles.
-static void sayInBall(const char *text)
+static void sayInBall(const char *text, bool small)
 {
-    const int CX = 100, CY = 143, RADIUS = 47, TEXT_Y = 138; // (clear of the hands)
+    const int CX = 100, CY = 143, RADIUS = 47, TEXT_Y = 137; // (clear of the hands)
     char line[4][24];
     int lines = 0, letters = 0;
     for (const char *s = text; *s && lines < 4; lines++)
@@ -709,7 +692,7 @@ static void sayInBall(const char *text)
             const float up = fabsf(top + i * step - CY), down = fabsf(top + i * step + cap - CY);
             fits = fits && hypotf(pxTextWidth(f, line[i]) / 2.0f, max(up, down)) <= RADIUS - 5;
         }
-        if (!fits && f != PX_LABEL)
+        if (f == PX_TITLE && (small || !fits))
             continue;
         for (int i = 0; i < lines; i++)
             pxText(f, line[i], CX, (int)lrintf(top) + cap + i * step, 0, PX_CENTER);
@@ -717,22 +700,38 @@ static void sayInBall(const char *text)
     }
 }
 
-void pageAsk(int answer, int turn)
+// The night sky on the black page, with a full moon, and his robe in front of it.
+static void drawSky()
+{
+    pxSpriteInPlace(SP_ASK_SKY);
+    pxSpriteInPlace(SP_ASK_ROBE);
+}
+
+void pageAsk(int answer, int turn, bool again)
 {
     static const PxSprite SWIRL[ASK_TURNS] = {SP_ASK_BALL_DARK_0, SP_ASK_BALL_DARK_1, SP_ASK_BALL_DARK_2};
     const bool thinking = answer == ASK_THINKING, answered = answer >= 0;
-    pxSpriteInPlace(SP_ASK_ROBE);
+    drawSky();
     pxSpriteInPlace(thinking ? SP_ASK_HEAD_THINKING : answered ? ANSWERS[answer].face : SP_ASK_HEAD_NEUTRAL);
     pxSpriteInPlace(SP_ASK_HAT);
-    pxSpriteInPlace(thinking ? SWIRL[turn % ASK_TURNS] : SP_ASK_BALL_LIGHT);
-    if (!thinking)
-        sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE));
+    const bool pressed = answered && pxPressed == T_SPOT_0;
+    pxSpriteInPlace(thinking || pressed ? SWIRL[turn % ASK_TURNS] : SP_ASK_BALL_LIGHT);
+    if (!thinking && !pressed)
+        sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE), answered && ANSWERS[answer].small[language]);
     pxSpriteInPlace(SP_ASK_HANDS);
     if (answered && askKind(answer) == ASK_KIND_YES)
-        pxSpriteInPlace(SP_ASK_STARS_DAY);
+        pxSpriteInPlace(SP_ASK_STARS);
+    if (again)
+    {
+        const bool english = language != LANG_SV;
+        pxSpriteInPlace(english ? SP_ASK_BUBBLE_EN : SP_ASK_BUBBLE_SV);
+        const float middle = english ? 167.5f : 168;
+        pxTextMid(PX_LABEL, tr(S_ASK_AGAIN_1), middle, 61.5f, 0);
+        pxTextMid(PX_LABEL, tr(S_ASK_AGAIN_2), middle, 72.5f, 0);
+    }
     if (answered)
         pxArea(48, 91, 104, 104, T_SPOT_0, true);
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
 }
 
 void pageAskShaking(int step, int side, int turn)
@@ -750,16 +749,16 @@ void pageAskShaking(int step, int side, int turn)
                                          {SP_ASK_SPARKS_5_LEFT, SP_ASK_SPARKS_5_RIGHT},
                                          {SP_ASK_SPARKS_6_LEFT, SP_ASK_SPARKS_6_RIGHT}};
     const bool right = side > 0;
-    pxSpriteInPlace(SP_ASK_ROBE);
+    drawSky();
     pxSpriteAside(step < 4 ? SP_ASK_HEAD_SURPRISED : SP_ASK_HEAD_SHOCKED, right ? LEAN : -LEAN, 0);
     pxSpriteAside(SP_ASK_HAT, right ? LEAN : -LEAN, step < 4 ? 0 : -1);
-    pxSpriteInPlace(right ? SP_ASK_SWISH_LEFT : SP_ASK_SWISH_RIGHT, 0, pxInk()); // where it came from
+    pxSpriteInPlace(right ? SP_ASK_SWISH_LEFT : SP_ASK_SWISH_RIGHT); // where it came from
     pxSpriteInPlace(SP_ASK_BALL_LIGHT);
     pxSpriteInPlace(BALL[step - 1][turn % ASK_TURNS]);
     pxSpriteInPlace(SP_ASK_HANDS);
     if (step > 1)
-        pxSpriteInPlace(SPARKS[step - 2][right], 0, pxInk());
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+        pxSpriteInPlace(SPARKS[step - 2][right]);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
 }
 
 // ---- Well done! ----------------------------------------------------------------------------------

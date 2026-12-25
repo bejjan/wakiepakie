@@ -57,7 +57,7 @@ void pageMap(const LevelMap &m)
 {
     const uint8_t ink = pxInk();
     char text[12];
-    pxHeader(m.title, T_BACK);
+    pxHeader(m.title, T_BACK, !m.cups);
     snprintf(text, sizeof(text), "%d", m.total);
     pxText(PX_TITLE, text, 190, 30, ink, PX_RIGHT);
     pxSprite(SP_MATHS_POINT_STAR, 190 - pxTextWidth(PX_TITLE, text) - 5 - pxSpriteWidth(SP_MATHS_POINT_STAR), 17, ink);

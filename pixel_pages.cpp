@@ -65,7 +65,7 @@ static void bigDegrees(const char *t, int y, float cx)
 
 void pageWeather(const WeatherPage &p)
 {
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
     pxTitle(PX_LABEL, p.city, 100, 20, PX_CENTER);
     if (!p.data)
     {

@@ -36,7 +36,7 @@ enum PxTone : uint8_t
 };
 
 extern uint8_t *pxCanvas; // PX_N x PX_N grays
-extern bool pxNight;      // the night plates: for the clock face's buttons, the gift page and the lit tree only
+extern bool pxNight;      // the night plates: for the clock face's buttons, the gift page, the lit tree and "Fråga pappa" only
 extern bool pxPlain;      // pure black and white (Update 59): no scenery, grays, bevels or outlined titles
 extern uint8_t pxPressed; // the target id under the finger, 0 = none
 

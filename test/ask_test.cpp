@@ -60,6 +60,35 @@ static void testBall()
     assert(askStep(b) == 1);
 }
 
+static void testNextQuestion()
+{
+    // It's full, he thinks and answers: swings don't count until she has held it still for half a second.
+    AskBall b = {};
+    uint32_t now = 0xFFFFFFFF - 4000;
+    for (int i = 0; i < ASK_STEPS * ASK_SWINGS; i++)
+        assert(askSwing(b, now += 150, 1));
+    for (int i = 0; i < 10; i++) // while he thinks
+        assert(!askSwing(b, now += 150, 1));
+    askEmpty(b);
+    assert(!askStep(b));
+    for (int i = 0; i < 10; i++) // she goes on
+    {
+        assert(!askSwing(b, now += 499, 1));
+        assert(!askStep(b) && !b.swings);
+    }
+    assert(askSwing(b, now += 500, -1) && askSwing(b, now += 200, 1));
+    assert(askStep(b) == 1);
+    askCalm(b, now + 700); // and stops: the answer comes back, and she can shake again at once
+    assert(!askStep(b) && !b.swings);
+    for (int i = 0; i < ASK_STEPS * ASK_SWINGS; i++)
+        assert(askSwing(b, now += 150, 1));
+    assert(askStep(b) == ASK_STEPS);
+
+    // She was still already when the answer came: the first swing counts.
+    askEmpty(b);
+    assert(askSwing(b, now + 1500, 1) && b.swings == 1);
+}
+
 static void testSounds()
 {
     Step s[ASK_ROLL_MAX];
@@ -101,6 +130,7 @@ static void testSounds()
 int main()
 {
     testBall();
+    testNextQuestion();
     testSounds();
     // Everything once before anything comes back, and then not what was just heard.
     const int ROUNDS = 700;

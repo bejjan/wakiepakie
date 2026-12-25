@@ -138,7 +138,7 @@ void pageMathsStart(const MathsStartPage &p)
 {
     static const struct { Str name, about; } ROWS[WAYS] = {
         {S_MATHS_PRACTICE, S_MATHS_PRACTICE_IS}, {S_MATHS_BLITZ, S_MATHS_BLITZ_IS}, {S_MATHS_DUEL, S_MATHS_DUEL_IS}};
-    pxHeader(tr(S_MATHS_PICK), T_BACK);
+    pxHeader(tr(S_MATHS_PICK), T_BACK, true);
     for (int i = 0; i < WAYS; i++)
     {
         const int y = 39 + i * 41, H = 40;

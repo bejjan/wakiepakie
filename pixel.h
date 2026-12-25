@@ -11,6 +11,7 @@
 #include <stdint.h>
 
 #include "art/pixel3_icons.h"
+#include "characters.h"
 
 const int PX_N = 200;
 
@@ -152,6 +153,8 @@ void pxSwitch(int xr, float cy, bool on, uint8_t ink);
 void pxDot(int x, float cy, bool on, uint8_t ink);
 // The smiling star, around its middle: with an outline on white, without one where it would be black on black.
 void pxStarFace(float cx, float cy, uint8_t ink);
+// The two of them as small as they get, for buttons, the same way: a light edge where ink is light.
+void pxSmallHead(CharacterId who, float cx, float cy, uint8_t ink);
 // How far something has come: fraction 0 - 1, in ink on its opposite, with an outline.
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink);
 // First-time setup's steps, at the top right: at of them done.

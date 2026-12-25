@@ -653,6 +653,18 @@ void pxStarFace(float cx, float cy, uint8_t ink)
     pxSprite(s, fl(cx - pxSpriteWidth(s) / 2.0f + .5f), fl(cy - pxSpriteHeight(s) / 2.0f + .5f));
 }
 
+void pxSmallHead(CharacterId who, float cx, float cy, uint8_t ink)
+{
+    const PxSprite s = who == CHAR_MOA ? SP_MATHS_HEAD_MOA : SP_MATHS_HEAD_DAD;
+    const int x = fl(cx - pxSpriteWidth(s) / 2.0f + .5f), y = fl(cy - pxSpriteHeight(s) / 2.0f + .5f);
+    if (ink)
+    {
+        pxSprite(s, x - 1, y, 7, 7), pxSprite(s, x + 1, y, 7, 7);
+        pxSprite(s, x, y - 1, 7, 7), pxSprite(s, x, y + 1, 7, 7);
+    }
+    pxSprite(s, x, y);
+}
+
 void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink)
 {
     pxBox(x, y, w, h, ink, 2);

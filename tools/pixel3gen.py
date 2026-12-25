@@ -170,7 +170,7 @@ def sprites(out):
             x, y = place['x'], place['y']
             name = 'ASK_' + name
         if folder in ('worn', 'wardrobe'):
-            place = dress[folder].get(os.path.basename(path)[:-4], {'x': 0, 'y': 0}) # (the faces have none)
+            place = dress[folder][os.path.basename(path)[:-4]]
             x, y = place['x'], place['y']
             if folder == 'worn':
                 x, y = x + dress['middle_column'], y + dress['neck_row']

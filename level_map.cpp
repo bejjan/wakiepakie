@@ -107,7 +107,7 @@ void pageMap(const LevelMap &m)
             const float middle = pxMid(y, H, f.d);
             if (m.cups)
             {
-                const PxSprite cup = n.done ? SP_MATHS_CUP_22 : SP_MATHS_CUP_22_EMPTY;
+                const PxSprite cup = n.done ? SP_MATHS_CUP_14 : SP_MATHS_CUP_14_EMPTY;
                 pxSprite(cup, cx - pxSpriteWidth(cup) / 2, (int)lrintf(middle - pxSpriteHeight(cup) / 2.0f), f.ink, 7 - f.ink);
             }
             else if (here)

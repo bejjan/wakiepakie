@@ -338,10 +338,10 @@ void drawWifiOnPage(bool full)
 
 // ---- T7: updates over Wi-Fi (ota.cpp) -------------------------------------------------------
 
-// While installing, redraw the progress bar every 10 %.
+// While installing: the bar at once, as it can take seconds to connect, and then every 5 %.
 static void updateProgress(int percent)
 {
-    if (screen == SCR_UPDATE && (percent / 10 != shownProgress / 10 || percent == 100))
+    if (screen == SCR_UPDATE && (otaState() != shownOta || percent / 5 != shownProgress / 5))
         drawScreen(false);
 }
 
@@ -980,6 +980,7 @@ void techTarget(uint8_t id)
                 return;
             }
             otaOnProgress = updateProgress;
+            pxPressed = 0; // the button goes at once: the panel mustn't stay powered for as long as this takes
             otaInstall(); // blocks while downloading; the bar redraws as it goes
             drawScreen(false);
         }

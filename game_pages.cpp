@@ -269,16 +269,13 @@ static void drawWardrobe(const Outfit &o)
 
 void pageDress(const DressPage &p)
 {
-    static const PxSprite HEADS[CHARACTER_COUNT][2] = {{SP_WARDROBE_HEAD_DAD, SP_WARDROBE_HEAD_DAD_RIM},
-                                                       {SP_WARDROBE_HEAD_MOA, SP_WARDROBE_HEAD_MOA_RIM}};
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
     drawWardrobe(p.outfit);
     for (int i = 0; i < CHARACTER_COUNT; i++)
     {
         const int x = 67 + i * 29;
         PxFace f = pxButton(x, 10, 27, 26, i == p.character ? PX_CHOSEN : PX_LIGHT, T_SPOT_0 + SPOT_DRESS_FACE + i, true);
-        PxSprite head = HEADS[i][f.ink == 7];
-        pxSprite(head, x + 13 - pxSpriteWidth(head) / 2 + (f.ink == 0), (int)(pxMid(10, 26, f.d) - pxSpriteHeight(head) / 2.0f));
+        pxSmallHead((CharacterId)i, x + 13.5f, pxMid(10, 26, f.d) - .5f, f.ink);
     }
     drawDoll(p);
 }

@@ -45,7 +45,7 @@ static void drawFace(MathsPlayer who, float cx, float cy, uint8_t ink)
     if (who == PLAYER_STAR)
         pxStarFace(cx, cy, ink);
     else
-        place(who == PLAYER_DAD ? SP_MATHS_HEAD_DAD : SP_MATHS_HEAD_MOA, cx, cy, 0, 7, NO_EDGES, ink == 7);
+        pxSmallHead(who == PLAYER_DAD ? CHAR_DAD : CHAR_MOA, cx, cy, ink);
 }
 
 // ---- Parts --------------------------------------------------------------------------------------

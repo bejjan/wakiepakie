@@ -7,7 +7,7 @@
 #include "screens.h"
 
 static const uint8_t DAY = 45, NIGHT = 18; // of 63: softer in the dark
-static const unsigned long AT_ONCE_MS = 80, SOFT_MS = 800;
+static const unsigned long AT_ONCE_MS = 80, SOFT_MS = 800, SLOW_MS = 2500;
 static const unsigned long STEP_MS = 10, LONGEST_STEP_MS = 40; // after something slow it goes on from where it was
 static const unsigned long AUTO_STEP_MS = 80;                  // the auto light changes slowly: 0 to 22 in under two seconds
 
@@ -57,7 +57,7 @@ static void step()
     show(to > from ? from + lroundf((to - from) * t * t) : to + lroundf((from - to) * (1 - t) * (1 - t)));
 }
 
-static void light(unsigned long ms, bool soft)
+static void light(unsigned long ms, unsigned long riseMs)
 {
     if (showActive() || screen == SCR_GIFT)
         return; // the sunrise is in charge, or it's in its box
@@ -66,10 +66,12 @@ static void light(unsigned long ms, bool soft)
         until = end;
     const int target = max(level, screen == SCR_NIGHT || screen == SCR_TOO_EARLY ? (int)NIGHT : (int)DAY);
     const bool rising = changing && to > from;
-    if (soft)
+    if (rising && changeMs >= max(riseMs, SLOW_MS))
+        return;
+    if (riseMs > AT_ONCE_MS)
     {
-        if (!rising)
-            change(target, SOFT_MS);
+        if (!rising || changeMs < riseMs)
+            change(target, riseMs);
         return;
     }
     change(rising ? max(to, target) : target, AT_ONCE_MS);
@@ -79,17 +81,22 @@ static void light(unsigned long ms, bool soft)
 
 void touchLight()
 {
-    light(TOUCH_LIGHT_MS, false);
+    light(TOUCH_LIGHT_MS, AT_ONCE_MS);
 }
 
 void touchLightFor(unsigned long ms)
 {
-    light(ms, false);
+    light(ms, AT_ONCE_MS);
 }
 
 void softLightFor(unsigned long ms)
 {
-    light(ms, true);
+    light(ms, SOFT_MS);
+}
+
+void slowLightFor(unsigned long ms)
+{
+    light(ms, SLOW_MS);
 }
 
 bool lightIsUp()

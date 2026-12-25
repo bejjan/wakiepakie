@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "gift.h"
+#include "lifted.h"
 #include "light.h"
 #include "moved.h"
 #include "power.h"
@@ -24,7 +25,7 @@ bool moveJustNoticed(unsigned long ms)
     return noticedAt && millis() - noticedAt < ms;
 }
 
-static void moved()
+static bool jolted() // false: that's all there is to it
 {
     noticed++;
     unsigned long now = millis();
@@ -32,16 +33,24 @@ static void moved()
     if (screen == SCR_GIFT) // no light in the box
     {
         giftMoved();
-        return;
+        return false;
     }
     if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy())
-        return;
+        return false;
     static unsigned long notedAt = 0;
     if (!notedAt || now - notedAt >= 1000) // one a second: the log has room for so many
     {
         touchNote(NOTE_KNOCK);
         notedAt = now;
     }
+    return true;
+}
+
+static void moved()
+{
+    const unsigned long now = millis();
+    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy()) // (since the jolt)
+        return;
     if (!lastMovedAt || now - lastMovedAt > STILL_MS || (long)(lastInteraction - movingSince) > 0)
         movingSince = now;
     lastMovedAt = now;
@@ -54,7 +63,9 @@ static void moved()
         return;
     }
     lit++;
-    softLightFor(TOUCH_LIGHT_MS);
+    if (!lightIsUp())
+        touchNote(NOTE_MOVED);
+    slowLightFor(TOUCH_LIGHT_MS);
     nightFaceWake();
 }
 
@@ -64,12 +75,53 @@ static const uint8_t EXPANDER_INT_PIN = 34; // (shared with proximity.cpp)
 static const unsigned long SETTLE_MS = 6000; // the filter starts from zero, so gravity looks like a movement
 // Registers (ST AN4650, 4.3).
 static const uint8_t CTRL1_XL = 0x10, CTRL3_C = 0x12, CTRL6_C = 0x15, CTRL8_XL = 0x17, WAKE_UP_SRC = 0x1B, WHO_AM_I = 0x0F,
+                     STATUS_REG = 0x1E, OUTX_L_XL = 0x28,
                      TAP_CFG = 0x58, WAKE_UP_THS = 0x5B, WAKE_UP_DUR = 0x5C, MD1_CFG = 0x5E;
 
 static bool watching = false, settled = false, sensorFound = false;
 static unsigned long watchingSince = 0, lastLook = 0;
 static uint8_t threshold = 2; // of 2 g / 64: 62 mg
 static enum { NO_TEST, TEST_NEXT_NAP, TEST_NAPPED } napTest = NO_TEST;
+
+static Lifted lifted = {};
+static unsigned long joltedAt = 0;
+static const unsigned long JUDGE_MOST_MS = 1500; // the sensor doesn't answer
+
+// How it stands, or moves, right now, in g; false: nothing new since the last look. (The high-pass
+// filter is only for the wake-up: gravity is still in here.)
+static bool readGravity(float g[3])
+{
+    int16_t v[3];
+    uint8_t status = 0;
+    display.i2cLock();
+    auto &s = display.lsm6ds3;
+    const bool ok = s.readRegister(&status, STATUS_REG) == IMU_SUCCESS && (status & 0x01) &&
+                    s.readRegisterRegion((uint8_t *)v, OUTX_L_XL, sizeof(v)) == IMU_SUCCESS;
+    display.i2cUnlock();
+    for (int i = 0; i < 3; i++)
+        g[i] = v[i] * 0.000061f; // up to 2 g
+    return ok;
+}
+
+static void judge()
+{
+    static unsigned long looked = 0;
+    if (millis() - looked < 20)
+        return;
+    looked = millis();
+    float g[3];
+    LiftedAnswer a = LIFTED_WAIT;
+    if (readGravity(g))
+        a = liftedLook(lifted, g);
+    else if (millis() - joltedAt > JUDGE_MOST_MS)
+        lifted.judging = false;
+    if (a == LIFTED_WAIT)
+        return;
+    Serial.printf("[%lu] Moved: %s, away %d of %d looks, %.0f mg at most\n", millis(), a == LIFTED_YES ? "yes" : "no, only shaken",
+                  lifted.away, lifted.looks, lifted.most * 1000);
+    if (a == LIFTED_YES)
+        moved();
+}
 
 static void watch()
 {
@@ -103,6 +155,7 @@ void moveRelease()
     if (!watching)
         return;
     watching = false;
+    lifted = {};
     display.i2cLock();
     auto &s = display.lsm6ds3;
     uint8_t v = 0;
@@ -130,6 +183,11 @@ bool moveSettled()
 bool moveWakePending()
 {
     return watching && digitalRead(EXPANDER_INT_PIN) == LOW;
+}
+
+bool moveJudging()
+{
+    return watching && lifted.judging;
 }
 
 // "Q move nap": at threshold 0 the sensor goes off by its own noise, a few times a second.
@@ -160,6 +218,8 @@ void moveTick()
         watch();
         return;
     }
+    if (lifted.judging)
+        judge();
     bool woke = moveWakePending();
     if (!woke && millis() - lastLook < LOOK_EVERY_MS)
         return;
@@ -186,7 +246,15 @@ void moveTick()
         wasIgnoring = wasIgnoring && !settled;
     }
     else if (src & 0x08)
-        moved();
+    {
+        if (jolted() && !lifted.judging)
+        {
+            liftedJolt(lifted);
+            joltedAt = millis();
+        }
+    }
+    else if (float g[3]; !lifted.judging && readGravity(g))
+        liftedRest(lifted, g);
 }
 
 static void printSensor()
@@ -227,6 +295,10 @@ bool moveWakePending()
 {
     return false;
 }
+bool moveJudging()
+{
+    return false;
+}
 static void printSensor()
 {
     Serial.print("Moved: no sensor, ");
@@ -241,7 +313,10 @@ void moveCommand(const char *arg)
     while (*arg == ' ')
         arg++;
     if (!strncasecmp(arg, "now", 3))
-        moved();
+    {
+        if (jolted())
+            moved();
+    }
     else if (!strncasecmp(arg, "nap", 3))
         testNextNap();
     else if (isdigit((unsigned char)*arg))

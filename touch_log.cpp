@@ -29,7 +29,7 @@ void touchLogPrint()
 {
     static const char *const NAMES[NOTE_COUNT] = {"down", "up", "down, on no button", "down, too soon after a page change",
                                                   "nothing to report", "signal missed, line low", "ended a nap",
-                                                  "KNOCK without a finger"};
+                                                  "KNOCK without a finger", "MOVED, light on slowly", "HAND by the side, light on softly"};
     std::lock_guard<std::mutex> hold(lock);
     const uint32_t from = noted > (uint32_t)NOTES ? noted - NOTES : 0;
     Serial.printf("Touches: %lu notes, now [%lu]\n", (unsigned long)(noted - from), millis());

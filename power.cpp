@@ -186,7 +186,7 @@ static bool mayNap()
         return false;
     // The wave watch (wave.cpp) or the movement watch (moved.cpp) went off since it last
     // looked: let it look first.
-    return !proxWakePending() && !moveWakePending();
+    return !proxWakePending() && !moveWakePending() && !moveJudging();
 }
 
 static void nap(uint32_t napMs)

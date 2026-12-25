@@ -11,6 +11,7 @@
 #include "moved.h"
 #include "proximity.h"
 #include "screens.h"
+#include "touch_log.h"
 #include "wave.h"
 
 static const int NEAR_ABOVE = 12, GONE_BELOW = 6;         // above the resting level; noise is about +-3
@@ -66,6 +67,8 @@ void waveTick()
         {
             near = true;
             nearSince = now;
+            if (!lightIsUp())
+                touchNote(NOTE_HAND);
         }
         else
             rest += FOLLOW * (v - rest);

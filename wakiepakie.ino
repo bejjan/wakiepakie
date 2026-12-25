@@ -121,7 +121,7 @@ int previewStepCount = 0;
 uint8_t tuneIndex = 0;
 String customTune; // saved from serial with 'C'; empty if none
 
-const Step CLICK_SOUND[] = {{2400, 14}};
+const Step CLICK_SOUND[] = {{1800, 14}}; // (2400 was a bit grating)
 const Step MISS_SOUND[] = {{640, 45}};
 
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew

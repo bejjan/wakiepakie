@@ -50,6 +50,7 @@
 //   Q theremin [normal|wide|high|max] [smooth] | off  the theremin screen (default: wide, pentatonic)
 //   Q sleep test [start]  where the sleeping current goes: armed by start, runs unplugged, then prints
 //   + Name [YYYY-]MM-DD  save a birthday (kept on the clock only); "+" alone lists them
+//   = Name MM-DD          their name day, if it's another than the calendar's; "= Name": the calendar's
 //   - Name         remove it
 //   # [YYYY-]MM-DD what Kompis says on a date, as if it were today; "#" alone: back to the real date
 //   Z              send the frame buffer over serial (debug: screen to PNG)
@@ -120,7 +121,7 @@ int previewStepCount = 0;
 uint8_t tuneIndex = 0;
 String customTune; // saved from serial with 'C'; empty if none
 
-const Step CLICK_SOUND[] = {{2400, 14}};
+const Step CLICK_SOUND[] = {{1800, 14}}; // (2400 was a bit grating)
 const Step MISS_SOUND[] = {{640, 45}};
 
 unsigned long screenUpdates = 0; // lets tap handling tell whether an action redrew
@@ -1370,7 +1371,7 @@ void handleSerial()
             redraw = everyday;
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | + Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | S");
+                           "G [n] | K | + Name date | = Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | S");
         if (redraw)
             drawScreen(false);
         printStatus();

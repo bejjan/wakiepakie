@@ -89,6 +89,8 @@ const Day DAYS[] = {
      {"Du är bäst!", "You're the best!"}, {}},
     {FIXED, 3, 25, 0, HAT_NONE, MOOD_EXCITED, {"Våffeldagen!", "Waffle day!"}, {"Med sylt och grädde!", "With jam and cream!"}, {}},
     {FIXED, 4, 1, 0, HAT_NONE, MOOD_LAUGH, {"April, april!", "April Fools!"}, {"Jag lurade dig!", "Got you!"}, {}},
+    {FIXED, 4, 10, 0, HAT_NONE, MOOD_EXCITED, {"Bulle med bulle-dagen!", "Bun in a bun day!"},
+     {"En chokladboll i en fralla!", "A chocolate ball in a roll!"}, {}},
     {FIXED, 4, 30, 0, HAT_NONE, MOOD_HAPPY, {"Glad Valborg!", "Happy Walpurgis!"}, {"Nu är det vår!", "It's spring!"}, {}},
     {ON_OR_AFTER, 5, 25, SUN, HAT_NONE, MOOD_HAPPY, {"Grattis alla mammor!", "Happy Mother's Day!"},
      {"Krama mamma!", "Hug your mum!"}, {"I morgon är det mors dag!", "Mother's Day tomorrow!"}},
@@ -98,6 +100,8 @@ const Day DAYS[] = {
     {FIXED, 10, 4, 0, HAT_NONE, MOOD_EXCITED, {"Kanelbullens dag!", "Cinnamon bun day!"}, {"Mums!", "Yum!"}, {}},
     {FIXED, 10, 31, 0, HAT_NONE, MOOD_LAUGH, {"Bu! Glad Halloween!", "Boo! Happy Halloween!"},
      {"Bus eller godis?", "Trick or treat?"}, {}},
+    {FIXED, 11, 7, 0, HAT_NONE, MOOD_EXCITED, {"Kladdkakans dag!", "Sticky cake day!"},
+     {"Kladdigast vinner!", "The stickiest wins!"}, {}},
     {ON_OR_AFTER, 11, 8, SUN, HAT_NONE, MOOD_HAPPY, {"Grattis alla pappor!", "Happy Father's Day!"},
      {"Krama pappa!", "Hug your dad!"}, {"I morgon är det fars dag!", "Father's Day tomorrow!"}},
     {ON_OR_AFTER, 11, 27, SUN, HAT_NONE, MOOD_HAPPY, {"Första advent!", "First Advent!"}, {"Tänd ett ljus!", "Light one candle!"}, {}},
@@ -155,7 +159,7 @@ void easterSunday(int year, int *month, int *day)
 }
 
 void specialDay(int year, int month, int day, uint8_t lang, const Birthday *birthdays, int count, const char *self,
-                SpecialToday *out)
+                SpecialToday *out, const NameDay *nameDays)
 {
     memset(out, 0, sizeof(*out));
     int en = lang == 1;
@@ -189,6 +193,27 @@ void specialDay(int year, int month, int day, uint8_t lang, const Birthday *birt
     }
     if (birthday)
         add(out, en ? "Hip hip hooray!" : "Hurra, hurra, hurra!");
+
+    // Name days, without a hat.
+    for (int i = 0; nameDays && i < count; i++)
+    {
+        if (nameDays[i].month != month || nameDays[i].day != day)
+            continue;
+        if (!out->lines)
+            out->mood = MOOD_HAPPY;
+        const bool own = self && sameName(self, birthdays[i].name);
+        if (own)
+            snprintf(s, sizeof(s), "%s", en ? "It's my name day!" : "Jag har namnsdag i dag!");
+        else
+            snprintf(s, sizeof(s), en ? "It's %s's name day!" : "%s har namnsdag!", birthdays[i].name);
+        capitalizeFirst(s);
+        add(out, s);
+        if (own)
+            continue;
+        // (with the name: whoever is looking may be somebody else)
+        snprintf(s, sizeof(s), en ? "Happy name day %s!" : "Grattis %s!", birthdays[i].name);
+        add(out, s);
+    }
 
     // Holidays.
     for (const Day &d : DAYS)

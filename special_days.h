@@ -1,4 +1,4 @@
-// The days Kompis makes something of: birthdays and notable days in Sweden, and what
+// The days Kompis makes something of: birthdays, name days and notable days in Sweden, and what
 // she or he says on them. To add a day or a line, edit the table in special_days.cpp.
 //
 // No Arduino dependencies, so it can be tested on the host (see test/). Birthdays come
@@ -15,6 +15,10 @@ struct Birthday
     uint8_t month, day;
 };
 const int MAX_BIRTHDAYS = 16;
+struct NameDay
+{
+    uint8_t month, day; // 0: none
+};
 
 enum DayMood : uint8_t
 {
@@ -39,11 +43,12 @@ struct SpecialToday
     DayMood mood;
 };
 
-// What's special about a date. A birthday comes before a holiday, and what's today before
-// what's tomorrow; each adds its lines. lang: 0 Swedish, 1 English. self: the character
-// that says it (on their own birthday they say "I"), or nullptr.
+// What's special about a date. A birthday comes before a name day and that before a holiday, and
+// what's today before what's tomorrow; each adds its lines. lang: 0 Swedish, 1 English. self: the
+// character that says it (on their own day they say "I"), or nullptr. nameDays: of the same people,
+// as many, or nullptr.
 void specialDay(int year, int month, int day, uint8_t lang, const Birthday *birthdays, int count, const char *self,
-                SpecialToday *out);
+                SpecialToday *out, const NameDay *nameDays = nullptr);
 
 // "Moa 2019-05-03" or "Moa 05-03" (a name may have spaces). False if it isn't one.
 bool parseBirthday(const char *text, Birthday *out);

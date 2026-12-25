@@ -71,6 +71,8 @@ int main(int argc, char **argv)
     first(2027, 11, 28, "Första advent!");
     first(2028, 12, 3, "Första advent!");
     first(2026, 12, 20, "Fjärde advent!");
+    first(2027, 4, 10, "Bulle med bulle-dagen!");
+    first(2027, 11, 7, "Kladdkakans dag!");
     // Two on one day: the bigger one first, the other still said.
     first(2026, 12, 13, "Glad Lucia!");
     assert(says(on(2026, 12, 13), "Tredje advent!"));
@@ -103,6 +105,19 @@ int main(int argc, char **argv)
     Birthday granny[] = {{"farmor Åsa", 1950, 7, 1}};
     specialDay(2027, 7, 1, 0, granny, 1, nullptr, &t);
     assert(!strcmp(t.line[0], "Grattis farmor Åsa!") && !strcmp(t.line[1], "Farmor Åsa fyller 77 år!"));
+    // Name days: after a birthday, before a holiday, and no hat.
+    static const NameDay NAMES[] = {{5, 3}, {4, 10}, {0, 0}, {7, 14}};
+    specialDay(2027, 5, 3, 0, PEOPLE, 4, nullptr, &t, NAMES);
+    assert(!strcmp(t.line[0], "Grattis Alva!") && says(t, "Alva har namnsdag!") && t.hat == HAT_PARTY);
+    specialDay(2027, 4, 10, 0, PEOPLE, 4, nullptr, &t, NAMES);
+    assert(!strcmp(t.line[0], "Åke har namnsdag!") && !strcmp(t.line[1], "Grattis Åke!"));
+    assert(says(t, "Bulle med bulle-dagen!") && t.hat == HAT_NONE);
+    specialDay(2027, 7, 14, 0, PEOPLE, 4, "bo", &t, NAMES);
+    assert(t.lines == 1 && !strcmp(t.line[0], "Jag har namnsdag i dag!"));
+    specialDay(2027, 7, 14, 1, PEOPLE, 4, nullptr, &t, NAMES);
+    assert(!strcmp(t.line[0], "It's Bo's name day!") && !strcmp(t.line[1], "Happy name day Bo!"));
+    specialDay(2027, 7, 1, 0, granny, 1, nullptr, &t, (const NameDay[]){{7, 1}});
+    assert(says(t, "Farmor Åsa har namnsdag!") && says(t, "Grattis farmor Åsa!"));
     // 29 February.
     assert(on(2027, 2, 28, 4).hat == HAT_PARTY && on(2028, 2, 28, 4).hat == HAT_NONE && on(2028, 2, 29, 4).hat == HAT_PARTY);
     assert(says(on(2028, 2, 28, 4), "I morgon fyller Skott år!"));

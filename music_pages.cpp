@@ -377,7 +377,7 @@ void pageSong(const char *name, const Song &song, bool wakes)
         drawName(name, 43, 23, 117, pxInk());
     pxIconButton(164, 10, 26, 26, IC_TRASH, T_SONG_DELETE, PX_DARK);
     PxFace f = pxPanel(10, 39, 180, 64);
-    pxSpriteInPlace(pxNight ? SP_CARD_DAD_EXCITED_56_BLACK : SP_CARD_DAD_EXCITED_56);
+    pxSpriteInPlace(SP_CARD_DAD_EXCITED_56);
     picture(song, 83, 55, 3, 4, 32, f.ink);
     pxTextButton(10, 106, 89, 27, tr(S_TUNE_PLAY), T_SONG_PLAY, IC_PLAY, PX_LIGHT, true);
     pxTextButton(101, 106, 89, 27, tr(S_MUSIC_CHANGE), T_SONG_EDIT, IC_PEN, PX_LIGHT);
@@ -394,7 +394,7 @@ void pageDeleteSong(const char *name)
 {
     pxHeader(tr(S_MUSIC_DELETE_TITLE), T_BACK);
     PxFace f = pxPanel(10, 39, 180, 83);
-    pxSpriteInPlace(pxNight ? SP_CARD_MOA_SURPRISED_62_BLACK : SP_CARD_MOA_SURPRISED_62);
+    pxSpriteInPlace(SP_CARD_MOA_SURPRISED_62);
     char fitted[SONG_NAME_SIZE + 4];
     snprintf(fitted, sizeof(fitted), "%s", name);
     bool fits = pxTextWidth(PX_TITLE, name) <= 106;

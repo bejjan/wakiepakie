@@ -31,12 +31,6 @@
    "w": 173,
    "h": 50
   },
-  "stars_night": {
-   "x": 14,
-   "y": 84,
-   "w": 173,
-   "h": 50
-  },
   "ball_dark_0": {
    "x": 49,
    "y": 92,
@@ -305,14 +299,15 @@
   },
   {
    "sv": [
-    "Jajjavovve!"
+    "Jajja-",
+    "mänsan!"
    ],
    "en": [
     "You bet!"
    ],
    "face": "laugh",
    "stars": true,
-   "size_sv": "jersey10",
+   "size_sv": "jersey15",
    "size_en": "jersey15"
   },
   {
@@ -345,16 +340,353 @@
   },
   {
    "sv": [
-    "Klart du",
-    "får!"
+    "Själv-",
+    "klart!"
    ],
    "en": [
-    "Sure you",
-    "can!"
+    "Of",
+    "course!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Japp!"
+   ],
+   "en": [
+    "Yep!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Japp,",
+    "japp,",
+    "japp!"
+   ],
+   "en": [
+    "Yep,",
+    "yep,",
+    "yep!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Såklart!"
+   ],
+   "en": [
+    "Sure!"
+   ],
+   "face": "refreshed",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Ja, ja",
+    "och JA!"
+   ],
+   "en": [
+    "Yes, yes",
+    "and YES!"
+   ],
+   "face": "excited",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Bergis!"
+   ],
+   "en": [
+    "For",
+    "sure!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Utan",
+    "tvekan!"
+   ],
+   "en": [
+    "No doubt",
+    "about it!"
+   ],
+   "face": "refreshed",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Det kan",
+    "du ge dig",
+    "på!"
+   ],
+   "en": [
+    "You can",
+    "bet on",
+    "it!"
    ],
    "face": "laugh",
    "stars": true,
    "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Jodå!"
+   ],
+   "en": [
+    "Oh yes!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Kulan",
+    "säger",
+    "JA!"
+   ],
+   "en": [
+    "The ball",
+    "says",
+    "YES!"
+   ],
+   "face": "excited",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Stjärnorna",
+    "säger ja!"
+   ],
+   "en": [
+    "The stars",
+    "say yes!"
+   ],
+   "face": "surprised",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Ja, för",
+    "bövelen!"
+   ],
+   "en": [
+    "Yes, by",
+    "thunder!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Prutt-",
+    "säkert!"
+   ],
+   "en": [
+    "As sure",
+    "as farts",
+    "smell!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Ja, sa",
+    "katten!"
+   ],
+   "en": [
+    "Yes, said",
+    "the cat!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Bomb-",
+    "säkert!"
+   ],
+   "en": [
+    "Rock",
+    "solid",
+    "yes!"
+   ],
+   "face": "excited",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Säkert som",
+    "fredags-",
+    "mys!"
+   ],
+   "en": [
+    "Sure as",
+    "Friday",
+    "treats!"
+   ],
+   "face": "refreshed",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Tusen",
+    "gånger",
+    "ja!"
+   ],
+   "en": [
+    "A thousand",
+    "times",
+    "yes!"
+   ],
+   "face": "excited",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Oj, ja!"
+   ],
+   "en": [
+    "Oh wow,",
+    "yes!"
+   ],
+   "face": "surprised",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Mm-hm!"
+   ],
+   "en": [
+    "Mm-hm!"
+   ],
+   "face": "neutral",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Ja, det",
+    "svär jag",
+    "på!"
+   ],
+   "en": [
+    "Yes, I",
+    "swear!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Jajjavovve!"
+   ],
+   "en": [
+    "Yes siree!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Klart som",
+    "korvspad!"
+   ],
+   "en": [
+    "Clear as",
+    "day, yes!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Hurra,",
+    "ja!"
+   ],
+   "en": [
+    "Hooray,",
+    "yes!"
+   ],
+   "face": "excited",
+   "stars": true,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Yes box!"
+   ],
+   "en": [
+    "Okey",
+    "dokey!"
+   ],
+   "face": "happy",
+   "stars": true,
+   "size_sv": "jersey10",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Gissa",
+    "om!"
+   ],
+   "en": [
+    "You",
+    "guessed",
+    "it: yes!"
+   ],
+   "face": "laugh",
+   "stars": true,
+   "size_sv": "jersey15",
    "size_en": "jersey10"
   },
   {
@@ -426,24 +758,106 @@
   },
   {
    "sv": [
-    "Kanske"
+    "Nä!"
    ],
    "en": [
-    "Maybe"
+    "Nah!"
    ],
-   "face": "thinking",
+   "face": "neutral",
+   "stars": false,
+   "size_sv": "big",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Nope!"
+   ],
+   "en": [
+    "Nope!"
+   ],
+   "face": "happy",
    "stars": false,
    "size_sv": "jersey15",
    "size_en": "jersey15"
   },
   {
    "sv": [
-    "Fråga",
-    "mamma!"
+    "Nej, nej",
+    "och NEJ!"
    ],
    "en": [
-    "Ask",
-    "mum!"
+    "No, no",
+    "and NO!"
+   ],
+   "face": "angry",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Inte en",
+    "chans!"
+   ],
+   "en": [
+    "Not a",
+    "chance!"
+   ],
+   "face": "laugh",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Kulan",
+    "säger",
+    "nej!"
+   ],
+   "en": [
+    "The ball",
+    "says",
+    "no!"
+   ],
+   "face": "neutral",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Stjärnorna",
+    "säger nej."
+   ],
+   "en": [
+    "The stars",
+    "say no."
+   ],
+   "face": "tired",
+   "stars": false,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Nej,",
+    "tyvärr."
+   ],
+   "en": [
+    "Sorry,",
+    "no."
+   ],
+   "face": "tired",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Nääääj!"
+   ],
+   "en": [
+    "Nooooo!"
    ],
    "face": "shocked",
    "stars": false,
@@ -452,102 +866,255 @@
   },
   {
    "sv": [
-    "Fråga",
-    "imorgon"
+    "Glöm",
+    "det!"
    ],
    "en": [
-    "Ask me",
-    "tomorrow"
+    "Forget",
+    "it!"
    ],
-   "face": "neutral",
-   "stars": false,
-   "size_sv": "jersey15",
-   "size_en": "jersey10"
-  },
-  {
-   "sv": [
-    "Om du",
-    "städar"
-   ],
-   "en": [
-    "If you",
-    "tidy up"
-   ],
-   "face": "neutral",
+   "face": "angry",
    "stars": false,
    "size_sv": "jersey15",
    "size_en": "jersey15"
   },
   {
    "sv": [
-    "Efter",
-    "maten"
+    "När grisar",
+    "kan flyga!"
    ],
    "en": [
-    "After",
-    "dinner"
+    "When",
+    "pigs",
+    "fly!"
    ],
-   "face": "refreshed",
+   "face": "laugh",
    "stars": false,
-   "size_sv": "jersey15",
+   "size_sv": "jersey10",
    "size_en": "jersey15"
   },
   {
    "sv": [
-    "Får jag",
-    "en kram",
-    "först?"
+    "Nej, sa",
+    "hunden!"
    ],
    "en": [
-    "Can I",
-    "have a hug",
-    "first?"
+    "No, said",
+    "the dog!"
    ],
    "face": "happy",
    "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Blä,",
+    "nej!"
+   ],
+   "en": [
+    "Yuck,",
+    "no!"
+   ],
+   "face": "shocked",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Ajabaja,",
+    "nej!"
+   ],
+   "en": [
+    "Uh-uh,",
+    "no!"
+   ],
+   "face": "angry",
+   "stars": false,
+   "size_sv": "jersey10",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Icke, sa",
+    "Nicke!"
+   ],
+   "en": [
+    "No go,",
+    "Joe!"
+   ],
+   "face": "laugh",
+   "stars": false,
+   "size_sv": "jersey10",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Nej, det",
+    "luktar",
+    "prutt!"
+   ],
+   "en": [
+    "No, that",
+    "smells",
+    "of fart!"
+   ],
+   "face": "shocked",
+   "stars": false,
    "size_sv": "jersey10",
    "size_en": "jersey10"
   },
   {
    "sv": [
-    "Vad var",
-    "frågan?"
+    "Kanske!"
    ],
    "en": [
-    "What was",
-    "the",
-    "question?"
+    "Maybe!"
+   ],
+   "face": "thinking",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Hmm...",
+    "kanske!"
+   ],
+   "en": [
+    "Hmm...",
+    "maybe!"
+   ],
+   "face": "thinking",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Lite",
+    "grann!"
+   ],
+   "en": [
+    "A little",
+    "bit!"
+   ],
+   "face": "happy",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Både ja",
+    "och nej!"
+   ],
+   "en": [
+    "Both yes",
+    "and no!"
    ],
    "face": "surprised",
    "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Nja..."
+   ],
+   "en": [
+    "Well..."
+   ],
+   "face": "thinking",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Troligen!"
+   ],
+   "en": [
+    "Probably!"
+   ],
+   "face": "refreshed",
+   "stars": false,
    "size_sv": "jersey10",
    "size_en": "jersey10"
   },
   {
    "sv": [
-    "Zzz"
+    "Troligen",
+    "inte."
    ],
    "en": [
-    "Zzz"
+    "Probably",
+    "not."
    ],
-   "face": "sleeping",
+   "face": "tired",
    "stars": false,
-   "size_sv": "big",
-   "size_en": "big"
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
   },
   {
    "sv": [
-    "Oj, hmm,",
-    "ja du..."
+    "Jag tror",
+    "det!"
    ],
    "en": [
-    "Oh, hmm,",
-    "well..."
+    "I think",
+    "so!"
    ],
    "face": "thinking",
    "stars": false,
    "size_sv": "jersey10",
+   "size_en": "jersey15"
+  },
+  {
+   "sv": [
+    "Jag tror",
+    "inte",
+    "det."
+   ],
+   "en": [
+    "I don't",
+    "think",
+    "so."
+   ],
+   "face": "neutral",
+   "stars": false,
+   "size_sv": "jersey10",
    "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Bara på",
+    "tisdagar!"
+   ],
+   "en": [
+    "Only on",
+    "Tuesdays!"
+   ],
+   "face": "laugh",
+   "stars": false,
+   "size_sv": "jersey10",
+   "size_en": "jersey10"
+  },
+  {
+   "sv": [
+    "Ja...",
+    "eller",
+    "nej!"
+   ],
+   "en": [
+    "Yes...",
+    "or no!"
+   ],
+   "face": "shocked",
+   "stars": false,
+   "size_sv": "jersey15",
+   "size_en": "jersey15"
   }
  ],
  "idle": {
@@ -577,7 +1144,7 @@
   "screen_order": "robe, head and hat moved by lean, swish on the other side, ball_light without words, grow (step 6: ball_dark), hands, sparks"
  },
  "sounds": {
-  "note": "steps of [Hz, ms], 0 Hz = silence",
+  "note": "steps of [Hz, ms], 0 Hz = silence. yes, no, other: answer number i (from 0) plays number i % 3",
   "swing_base": [
    0,
    740,
@@ -1059,106 +1626,194 @@
   ],
   "yes": [
    [
-    1047,
-    80
+    [
+     1047,
+     80
+    ],
+    [
+     1319,
+     80
+    ],
+    [
+     1568,
+     80
+    ],
+    [
+     2093,
+     220
+    ]
    ],
    [
-    1319,
-    80
+    [
+     1568,
+     70
+    ],
+    [
+     0,
+     20
+    ],
+    [
+     1568,
+     70
+    ],
+    [
+     0,
+     20
+    ],
+    [
+     2093,
+     260
+    ]
    ],
    [
-    1568,
-    80
-   ],
-   [
-    2093,
-    220
+    [
+     1319,
+     70
+    ],
+    [
+     1568,
+     70
+    ],
+    [
+     2093,
+     70
+    ],
+    [
+     1568,
+     70
+    ],
+    [
+     2093,
+     70
+    ],
+    [
+     2637,
+     200
+    ]
    ]
   ],
   "no": [
    [
-    880,
-    170
+    [
+     880,
+     170
+    ],
+    [
+     0,
+     30
+    ],
+    [
+     660,
+     380
+    ]
    ],
    [
-    0,
-    30
+    [
+     988,
+     110
+    ],
+    [
+     0,
+     20
+    ],
+    [
+     880,
+     110
+    ],
+    [
+     0,
+     20
+    ],
+    [
+     740,
+     330
+    ]
    ],
    [
-    660,
-    380
+    [
+     740,
+     90
+    ],
+    [
+     0,
+     40
+    ],
+    [
+     740,
+     90
+    ],
+    [
+     0,
+     40
+    ],
+    [
+     660,
+     300
+    ]
    ]
   ],
   "other": [
    [
-    988,
-    90
+    [
+     988,
+     90
+    ],
+    [
+     1245,
+     90
+    ],
+    [
+     988,
+     90
+    ],
+    [
+     1245,
+     90
+    ],
+    [
+     1109,
+     160
+    ]
    ],
    [
-    1245,
-    90
+    [
+     1047,
+     120
+    ],
+    [
+     1175,
+     120
+    ],
+    [
+     1319,
+     120
+    ],
+    [
+     1245,
+     220
+    ]
    ],
    [
-    988,
-    90
-   ],
-   [
-    1245,
-    90
-   ],
-   [
-    1109,
-    160
-   ]
-  ],
-  "zzz": [
-   [
-    1000,
-    45
-   ],
-   [
-    970,
-    45
-   ],
-   [
-    940,
-    45
-   ],
-   [
-    910,
-    45
-   ],
-   [
-    880,
-    45
-   ],
-   [
-    850,
-    45
-   ],
-   [
-    820,
-    45
-   ],
-   [
-    790,
-    45
-   ],
-   [
-    760,
-    45
-   ],
-   [
-    730,
-    45
-   ],
-   [
-    700,
-    45
-   ],
-   [
-    670,
-    45
+    [
+     1319,
+     110
+    ],
+    [
+     988,
+     110
+    ],
+    [
+     1319,
+     110
+    ],
+    [
+     988,
+     110
+    ],
+    [
+     1175,
+     180
+    ]
    ]
   ]
  }

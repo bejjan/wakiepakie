@@ -31,11 +31,11 @@ static void drawPlank(int y)
     const int X = 8, W = 184, H = 16;
     static const uint8_t GRAIN[][2] = {{3, 30}, {60, 22}, {120, 40}, {20, 18}, {95, 26}, {150, 24}}; // column, length
     pxRect(X, y, W, H, 0);
-    pxRect(X + 1, y + 1, W - 2, 3, pxNight ? 3 : 5);
-    pxRect(X + 1, y + 5, W - 2, 10, pxNight ? 2 : 3);
-    pxRect(X + 1, y + 14, W - 2, 1, pxNight ? 0 : 1);
+    pxRect(X + 1, y + 1, W - 2, 3, 5);
+    pxRect(X + 1, y + 5, W - 2, 10, 3);
+    pxRect(X + 1, y + 14, W - 2, 1, 1);
     for (int i = 0; i < 6; i++)
-        pxRect(X + 1 + GRAIN[i][0], y + 6 + i % 3 * 3 + i / 3, GRAIN[i][1], 1, pxNight ? 1 : 2);
+        pxRect(X + 1 + GRAIN[i][0], y + 6 + i % 3 * 3 + i / 3, GRAIN[i][1], 1, 2);
     for (int j = 0; j < 3; j++) // its shadow on the wall
         for (int i = j % 2; i < W; i += 2)
             pxRect(X + i, y + H + j, 1, 1, 0);
@@ -70,7 +70,7 @@ void pageApps(WeatherCond weather)
         if (!pressed)
         {
             pxRect(x, plank + 3, w, 13, 0);
-            pxRect(x + 1, plank + 4, w - 2, 11, pxNight ? 6 : 7);
+            pxRect(x + 1, plank + 4, w - 2, 11, 7);
         }
         pxText(PX_NAME, name, x + 3, plank + 13, pressed ? paper() : 0);
         pxArea(a.x, plank - ABOVE, a.w, H, T_SPOT_0 + i, false);
@@ -107,54 +107,18 @@ static const struct
     {SLOT_SCARF, 1, SP_WORN_HALSDUK},
 };
 
-// The figure is put together in pxRoom(), where it is on the screen, with nothing (or, later, the
-// outside) around it. It has the columns from DOLL_X on, with a margin for its white edge at night.
-static const int DOLL_X = 125, DOLL_W = PX_N - DOLL_X, DOLL_H = PX_N, MIDDLE = 157, CHIN = 105;
-static const uint8_t NOTHING = 255, OUTSIDE = 254;
+// The figure is put together in pxRoom(), where it is on the screen, with nothing around it. It has the
+// columns from DOLL_X on.
+static const int DOLL_X = 125, MIDDLE = 157, CHIN = 105;
+static const uint8_t NOTHING = 255;
 
-// The outside: the empty cells that can be reached from the corner.
-static void findOutside(uint8_t *room)
+// From pxRoom() to the canvas.
+static void layDoll(const uint8_t *room)
 {
-    room += DOLL_X;
-    room[0] = OUTSIDE;
-    for (bool more = true; more;)
-    {
-        more = false;
-        for (int back = 0; back < 2; back++)
-            for (int k = 0; k < DOLL_W * DOLL_H; k++)
-            {
-                int i = back ? DOLL_W * DOLL_H - 1 - k : k, x = i % DOLL_W, y = i / DOLL_W, step = back ? 1 : -1;
-                uint8_t *p = room + y * PX_N + x;
-                bool besides = back ? x < DOLL_W - 1 : x > 0, above = back ? y < DOLL_H - 1 : y > 0;
-                if (*p == NOTHING && ((besides && p[step] == OUTSIDE) || (above && p[step * PX_N] == OUTSIDE)))
-                    *p = OUTSIDE, more = true;
-            }
-    }
-}
-
-// From pxRoom() to the canvas. At night with a white edge, a cell wide.
-static void layDoll(uint8_t *room)
-{
-    if (pxNight)
-        findOutside(room);
-    for (int y = 0; y < DOLL_H; y++)
+    for (int y = 0; y < PX_N; y++)
         for (int x = DOLL_X; x < PX_N; x++)
-        {
-            uint8_t v = room[y * PX_N + x];
-            if (v > 7)
-            {
-                if (!pxNight)
-                    continue;
-                bool edge = false;
-                for (int b = max(0, y - 1); b <= min(DOLL_H - 1, y + 1); b++)
-                    for (int a = max(DOLL_X, x - 1); a <= min(PX_N - 1, x + 1); a++)
-                        edge = edge || room[b * PX_N + a] != OUTSIDE;
-                if (!edge)
-                    continue;
-                v = 7;
-            }
-            pxCanvas[y * PX_N + x] = v;
-        }
+            if (room[y * PX_N + x] != NOTHING)
+                pxCanvas[y * PX_N + x] = room[y * PX_N + x];
 }
 
 static void drawDoll(const DressPage &p)
@@ -255,14 +219,14 @@ static void drawWardrobe(const Outfit &o)
             pxIconButton(x + 1, y + 1, 26, 26, IC_DICE, T_SPOT_0 + SPOT_DRESS_DICE, PX_LIGHT, true);
             break;
         }
-        const bool worn = o.worn[WARDROBE[i].slot] == WARDROBE[i].worn, dark = worn != pxNight, hangs = row == 2 || row == 3;
+        const bool worn = o.worn[WARDROBE[i].slot] == WARDROBE[i].worn, hangs = row == 2 || row == 3;
         if (hangs)
             pxRect(max(x, X + 2), y + 3, min(W, X + COLUMNS * W - max(x, X + 2)), 1, pxInk());
         if (worn)
             pxBox(x + 1, y + 1, W - 2, H - 2, pxInk());
-        const PxSprite picture = PICTURES[i][dark];
+        const PxSprite picture = PICTURES[i][worn];
         if (hangs)
-            pxRect(x + W / 2 - 1, y + 2, 2, max(pxSpriteTop(picture) - y - 1, 2), dark ? 7 : 0);
+            pxRect(x + W / 2 - 1, y + 2, 2, max(pxSpriteTop(picture) - y - 1, 2), worn ? 7 : 0);
         pxSpriteInPlace(picture);
     }
 }
@@ -320,7 +284,7 @@ void pageMemory(const MemoryPage &p)
         if (p.card[i] == CARD_DOWN)
         {
             // Black with a sun on it, twice as large as the icon.
-            PxFace f = pxKey(x, y, W, H, false, pxNight ? PX_LIGHT : PX_DARK);
+            PxFace f = pxKey(x, y, W, H, false, PX_DARK);
             pxIconTwice(IC_SUN, x + W / 2, y + 23, f.ink);
             if (i == p.pressed)
                 frameMemory(x, y, W, H, f.ink);
@@ -361,7 +325,7 @@ static void drawCard(int card, int x, int y, bool covered)
     int suit = solSuit(card), rank = solRank(card);
     bool black = suit % 2; // spades and clubs: a black strip at the top
     uint8_t ink = black ? 7 : 0;
-    pxBox(x, y, CARD_W, CARD_H, pxNight ? 7 : 0, 2);
+    pxBox(x, y, CARD_W, CARD_H, 0, 2);
     pxBox(x + 1, y + 1, CARD_W - 2, CARD_H - 2, 7, 1);
     if (black)
         pxBox(x + 1, y + 1, CARD_W - 2, 12, 0, 1);
@@ -432,8 +396,6 @@ int solitaireAt(const Solitaire &s, int x, int y, int *card, int *strip)
 static void frameCard(int x, int y, int h)
 {
     pxFrame(x - 2, y - 2, CARD_W + 4, h + 4, 3, 2, 2, pxInk());
-    if (pxNight)
-        pxFrame(x, y, CARD_W, h, 2, 1, 1, 0);
 }
 
 void solitairePlace(const Solitaire &s, int at, int card, int *x, int *y)
@@ -463,8 +425,6 @@ static void drawPressed(const SolitairePage &p)
                 drawCard(s.pile[at].cards[k], x, y + cardY(s.pile[at], k, nullptr) - top, k < s.pile[at].count - 1);
     }
     pxFrame(x - 2, y - 2 + covers, CARD_W + 4, h + 4 - covers, 3, 2, 2, pxInk());
-    if (pxNight)
-        pxFrame(x, y + covers, CARD_W, h - covers, 2, 1, 1, 0);
 }
 
 static void drawPopup(const char *line)
@@ -797,7 +757,7 @@ void pageAsk(int answer, int turn)
         sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE));
     pxSpriteInPlace(SP_ASK_HANDS);
     if (answered && askKind(answer) == ASK_KIND_YES)
-        pxSpriteInPlace(pxNight ? SP_ASK_STARS_NIGHT : SP_ASK_STARS_DAY);
+        pxSpriteInPlace(SP_ASK_STARS_DAY);
     if (answered)
         pxArea(48, 91, 104, 104, T_SPOT_0, true);
     pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
@@ -837,7 +797,7 @@ void pageWon(PxSprite head, const char *shout, const char *small, const char *bu
     drawConfetti();
     pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
     pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
-    pxBurst(172, 34, 103, pxNight);
+    pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);
     const int before = stars ? 3 * 13 + 4 : 0, x = 100 - (before + pxTextWidth(PX_LABEL, small)) / 2;
     if (stars)

@@ -499,11 +499,11 @@ bool kompis2Scenery(uint8_t *cells, bool nightScreen)
     return true;
 }
 
-bool kompis2MenuScenery(uint8_t *cells, bool night, bool weather, uint8_t cond)
+bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond)
 {
     if (!ensureBuffers())
         return false;
-    Light light = night ? LIGHT_NIGHT : weather ? lightNow(false) : LIGHT_DAY;
+    Light light = weather ? lightNow(false) : LIGHT_DAY;
     uint8_t *kept = native; // the clock face's own scenery stays as it is
     native = cells;
     drawSky(light, (WeatherCond)cond);

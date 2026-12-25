@@ -36,13 +36,13 @@ enum PxTone : uint8_t
 };
 
 extern uint8_t *pxCanvas; // PX_N x PX_N grays
-extern bool pxNight;      // the night palette
+extern bool pxNight;      // the night plates: for the clock face's buttons and the gift page only
 extern bool pxPlain;      // pure black and white (Update 59): no scenery, grays, bevels or outlined titles
 extern uint8_t pxPressed; // the target id under the finger, 0 = none
 
-inline uint8_t pxInk() { return pxNight ? 7 : 0; }   // on a light plate
-inline uint8_t pxLine() { return pxPlain ? pxInk() : pxNight ? 3 : 4; }  // dividing lines on a light plate
-inline uint8_t pxFaint() { return pxPlain ? pxInk() : pxNight ? 5 : 3; } // text of something that's off
+constexpr uint8_t pxInk() { return 0; }              // on a light plate
+inline uint8_t pxLine() { return pxPlain ? pxInk() : 4; }  // dividing lines on a light plate
+inline uint8_t pxFaint() { return pxPlain ? pxInk() : 3; } // text of something that's off
 
 void pxRect(int x, int y, int w, int h, uint8_t gray);
 void pxBox(int x, int y, int w, int h, uint8_t gray, int cut = 2); // with stepped corners

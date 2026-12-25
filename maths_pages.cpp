@@ -21,16 +21,10 @@ struct Edges
 };
 static const Edges NO_EDGES = {}, POINT_STAR = {13, 13, 1, 1}, CROSS = {30, 30, 4, 3};
 
-static void place(PxSprite s, float cx, float cy, uint8_t black = 0, uint8_t white = 7, const Edges &e = NO_EDGES,
-                  bool rim = false)
+static void place(PxSprite s, float cx, float cy, uint8_t black = 0, uint8_t white = 7, const Edges &e = NO_EDGES)
 {
     const int w = e.w ? e.w : pxSpriteWidth(s), h = e.h ? e.h : pxSpriteHeight(s);
     const int x = (int)floorf(cx - w / 2.0f + .5f) + e.x, y = (int)floorf(cy - h / 2.0f + .5f) + e.y;
-    if (rim) // a white outline, as it's on black
-    {
-        pxSprite(s, x - 1, y, 7, 7), pxSprite(s, x + 1, y, 7, 7);
-        pxSprite(s, x, y - 1, 7, 7), pxSprite(s, x, y + 1, 7, 7);
-    }
     pxSprite(s, x, y, black, white);
 }
 
@@ -88,7 +82,7 @@ static void drawShout(const char *text)
 {
     const bool marks = strchr(text, '\xC3') != nullptr; // on the capitals: they need more room
     const int y = marks ? 6 : 8, h = marks ? 34 : 30;
-    pxBurst(150, h, y, pxNight);
+    pxBurst(150, h, y);
     pxText(PX_TITLE, text, 100, y + 2 + (h - 15) / 2 + 15, pxInk(), PX_CENTER);
 }
 
@@ -218,7 +212,7 @@ static void drawPile(int garment, int n, float x0, float width, int columns = 0,
             place(SP_MATHS_EMPTY_PLACE, x, y, pxInk());
             continue;
         }
-        place(GARMENTS[garment], x, y, 0, 7, NO_EDGES, pxNight);
+        place(GARMENTS[garment], x, y);
         if (m == MARK_TAKEN)
             place(SP_MATHS_TAKEN_CROSS, x, y, pxInk(), paper(), CROSS);
     }
@@ -375,9 +369,9 @@ void pageMathsResult(MathsPlayer who, int right, int points, float fill)
     char text[24];
     drawConfetti();
     snprintf(text, sizeof(text), tr(S_MATHS_RIGHT_OF), right);
-    pxBurst(130, 30, 8, pxNight);
+    pxBurst(130, 30, 8);
     pxText(PX_TITLE, text, 100, 32, pxInk(), PX_CENTER);
-    place(who == PLAYER_STAR ? SP_MATHS_STAR_FACE_70 : PODIUM_FACE[who][0], 100, 77, 0, 7, NO_EDGES, pxNight);
+    place(who == PLAYER_STAR ? SP_MATHS_STAR_FACE_70 : PODIUM_FACE[who][0], 100, 77);
     snprintf(text, sizeof(text), "+%d", points);
     pxText(PX_TITLE, text, 92, 133, pxInk(), PX_CENTER);
     drawPointStar(92 + pxTextWidth(PX_TITLE, text) / 2.0f + 11, 126);
@@ -408,9 +402,9 @@ void pageMathsPodium(const MathsPodiumPage &p)
             pxTextLarge(PX_TITLE, "1", middle, y + 15, 1, ink);
         pxText(font, text, middle, y + h - (i == 2 ? 5 : 6) - (font == PX_LABEL ? 2 : 0), ink, PX_CENTER);
         const PxSprite face = PODIUM_FACE[who][i];
-        place(face, middle, y - pxSpriteHeight(face) / 2.0f + (who != PLAYER_STAR), 0, 7, NO_EDGES, pxNight);
+        place(face, middle, y - pxSpriteHeight(face) / 2.0f + (who != PLAYER_STAR));
         if (!i) // the winner's crown
-            place(SP_GAME_HAT_KRONA, middle, y - pxSpriteHeight(face) - 1, 0, 7, NO_EDGES, pxNight);
+            place(SP_GAME_HAT_KRONA, middle, y - pxSpriteHeight(face) - 1);
     }
     drawCloseAndAgain();
 }
@@ -424,7 +418,7 @@ void pageMathsLevel(int cup, int next)
     drawConfetti();
     if (next)
         snprintf(text, sizeof(text), tr(S_MATHS_NEW_LEVEL), next);
-    pxBurst(130, 36, 7, pxNight);
+    pxBurst(130, 36, 7);
     pxText(PX_TITLE, next ? text : tr(S_MATHS_ALL_TEN), 100, 34, ink, PX_CENTER);
     place(SP_MATHS_CUP_66, 100, 89, ink, paper());
     snprintf(text, sizeof(text), "%d", cup);

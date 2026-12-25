@@ -75,7 +75,8 @@ static bool begin(bool plain)
     if (!pxAllocate())
         return false;
     pxPlain = plain;
-    pxNight = nightColours(screen);
+    // The pages look the same day and night. (The clock face, in kompis2.cpp, has a night of its own.)
+    pxNight = screen == SCR_TOO_EARLY || screen == SCR_GIFT;
     pxClear();
     return true;
 }
@@ -84,9 +85,9 @@ bool pxBeginPlain()
 {
     if (!begin(true))
         return false;
-    int key = 1 << 20 | pxNight;
-    if (key != keptScenery && kompis2LineFrame(scenery, 7 - pxInk(), pxInk()))
-        keptScenery = key;
+    const int KEY = 1 << 20;
+    if (KEY != keptScenery && kompis2LineFrame(scenery, 7 - pxInk(), pxInk()))
+        keptScenery = KEY;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
 }
@@ -95,21 +96,21 @@ bool pxBeginWallpaper()
 {
     if (!begin(false))
         return false;
-    int key = 1 << 21 | pxNight;
-    if (key != keptScenery)
+    const int KEY = 1 << 21;
+    if (KEY != keptScenery)
     {
         const int STRIPE = 10;
-        const uint8_t odd = pxNight ? 2 : 6, cross = pxNight ? 3 : 7;
+        const uint8_t ODD = 6, CROSS = 7;
         for (int y = 0, i = 0; y < PX_N; y++)
             for (int x = 0; x < PX_N; x++, i++)
             {
                 int dx = abs(x % (2 * STRIPE) - 14), dy = abs(y % 14 - 6);
-                scenery[i] = dx + dy < 2 ? cross : x / STRIPE % 2 ? odd : odd - 1;
+                scenery[i] = dx + dy < 2 ? CROSS : x / STRIPE % 2 ? ODD : ODD - 1;
             }
         keptScenery = -1;
         if (!kompis2Frame(scenery))
             return false;
-        keptScenery = key;
+        keptScenery = KEY;
     }
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
@@ -152,8 +153,8 @@ bool pxBegin(bool weather, int cond)
     int m = nowMinuteOfDay();
     if (cond < 0)
         cond = weather ? weatherCondition() : COND_NONE;
-    int key = pxNight | weather << 1 | (weather ? cond << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
-    if (key != keptScenery && kompis2MenuScenery(scenery, pxNight, weather, cond))
+    int key = weather << 1 | (weather ? cond << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
+    if (key != keptScenery && kompis2MenuScenery(scenery, weather, cond))
         keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
@@ -403,11 +404,6 @@ void pxLeft()
     onPanel = false;
     pxPressed = 0;
     display.einkOff();
-}
-
-bool pxShownNight()
-{
-    return shownNight;
 }
 
 void pxTap(uint8_t id, bool repeats)

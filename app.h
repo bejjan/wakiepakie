@@ -217,6 +217,7 @@ enum ScreenId : uint8_t
     SCR_RITA,          // B1: "Rita", its start
     SCR_TREE,          // B2: "Julgran"
     SCR_TREE_LIT,      // B3
+    SCR_DRAW,          // B4, B5: "Fritt" and "Spegel"
     SCR_GAME_WON,      // L2c, L3c, L4c
     SCR_ALARM_DAYS,    // which days an alarm rings: all, or
     SCR_PICK_DAYS,     // those she picks

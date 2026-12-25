@@ -95,6 +95,8 @@ struct SolitairePage
 void solitairePlace(const Solitaire &s, int at, int card, int *x, int *y); // where it is, in cells
 const uint8_t SPOT_TABLE = 0, SPOT_UNDO = 1, SPOT_TIP = 2, SPOT_NEW = 3, SPOT_NO = 4, SPOT_YES = 5;
 void pageSolitaire(const SolitairePage &p);
+// A box with a question or a tip on top of a page; its buttons go below, at 22-178, 108-136.
+void pagePopup(const char *title, const char *line);
 // Which card is at a cell on the table: a pile, SOL_TURNED, SOL_STOCK or SOL_SUIT + suit; -1: nothing.
 // strip: how much of the open cards under others shows, 0 if there are none.
 int solitaireAt(const Solitaire &s, int x, int y, int *card, int *strip);

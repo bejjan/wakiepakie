@@ -838,6 +838,7 @@ void gameLeft()
 {
     if (screen == SCR_ASK)
         askLeft();
+    ritaLeft();
     if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged() && !ritaChanged())
         return;
     Preferences p;

@@ -262,6 +262,7 @@ void drawScreen(bool full)
     case SCR_RITA:
     case SCR_TREE:
     case SCR_TREE_LIT:
+    case SCR_DRAW:
     case SCR_GAME_WON: drawGame(full); break;
     }
 }

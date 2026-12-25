@@ -84,21 +84,261 @@
    122,
    148
   ],
-  "tile_tree": [
-   80,
-   105
+  "start_free": [
+   76,
+   44
   ],
-  "tile_tree_rim": [
-   82,
-   107
+  "start_free_pressed": [
+   76,
+   44
   ],
-  "tile_dress": [
-   65,
-   119
+  "start_mirror": [
+   53,
+   42
   ],
-  "tile_dress_rim": [
-   67,
-   121
+  "start_mirror_pressed": [
+   55,
+   44
+  ],
+  "start_tree": [
+   44,
+   46
+  ],
+  "start_tree_pressed": [
+   46,
+   48
+  ],
+  "start_dress": [
+   48,
+   35
+  ],
+  "start_dress_pressed": [
+   50,
+   37
+  ],
+  "tool_pen_black": [
+   17,
+   17
+  ],
+  "tool_pen_white": [
+   17,
+   17
+  ],
+  "tool_wand_black": [
+   19,
+   19
+  ],
+  "tool_wand_white": [
+   19,
+   19
+  ],
+  "tool_stamp_black": [
+   19,
+   19
+  ],
+  "tool_stamp_white": [
+   19,
+   19
+  ],
+  "tool_eraser_black": [
+   18,
+   14
+  ],
+  "tool_eraser_white": [
+   18,
+   14
+  ],
+  "tool_mirror_black": [
+   19,
+   17
+  ],
+  "tool_mirror_white": [
+   19,
+   17
+  ],
+  "pen_vine": [
+   22,
+   22
+  ],
+  "pen_vine_on": [
+   22,
+   22
+  ],
+  "pen_grass": [
+   22,
+   22
+  ],
+  "pen_grass_on": [
+   22,
+   22
+  ],
+  "pen_houses": [
+   22,
+   22
+  ],
+  "pen_houses_on": [
+   22,
+   22
+  ],
+  "pen_caterpillar": [
+   22,
+   22
+  ],
+  "pen_caterpillar_on": [
+   22,
+   22
+  ],
+  "pen_rainbow": [
+   22,
+   22
+  ],
+  "pen_rainbow_on": [
+   22,
+   22
+  ],
+  "pen_paws": [
+   22,
+   22
+  ],
+  "pen_paws_on": [
+   22,
+   22
+  ],
+  "stamp_star": [
+   19,
+   19
+  ],
+  "stamp_star_on": [
+   21,
+   21
+  ],
+  "stamp_heart": [
+   15,
+   14
+  ],
+  "stamp_heart_on": [
+   17,
+   16
+  ],
+  "stamp_flower": [
+   19,
+   19
+  ],
+  "stamp_flower_on": [
+   21,
+   21
+  ],
+  "stamp_cat": [
+   17,
+   15
+  ],
+  "stamp_cat_on": [
+   19,
+   17
+  ],
+  "stamp_dad": [
+   21,
+   21
+  ],
+  "stamp_dad_on": [
+   23,
+   23
+  ],
+  "stamp_moa": [
+   21,
+   21
+  ],
+  "stamp_moa_on": [
+   23,
+   23
+  ],
+  "mirror_2_on": [
+   21,
+   21
+  ],
+  "mirror_4": [
+   21,
+   21
+  ],
+  "mirror_10": [
+   21,
+   21
+  ],
+  "mirror_16": [
+   21,
+   21
+  ],
+  "mirror_2": [
+   21,
+   21
+  ],
+  "mirror_4_on": [
+   21,
+   21
+  ],
+  "mirror_10_on": [
+   21,
+   21
+  ],
+  "mirror_16_on": [
+   21,
+   21
+  ],
+  "width_3_on": [
+   3,
+   3
+  ],
+  "width_6": [
+   6,
+   6
+  ],
+  "width_10": [
+   10,
+   10
+  ],
+  "fill_0_on": [
+   17,
+   17
+  ],
+  "fill_1": [
+   17,
+   17
+  ],
+  "fill_2": [
+   17,
+   17
+  ],
+  "fill_3": [
+   17,
+   17
+  ],
+  "width_3": [
+   3,
+   3
+  ],
+  "width_6_on": [
+   6,
+   6
+  ],
+  "fill_0": [
+   17,
+   17
+  ],
+  "fill_1_on": [
+   17,
+   17
+  ],
+  "width_10_on": [
+   10,
+   10
+  ],
+  "fill_2_on": [
+   17,
+   17
+  ],
+  "fill_3_on": [
+   17,
+   17
   ],
   "santa_dad": [
    56,
@@ -111,37 +351,302 @@
   "shelf_rita": [
    33,
    43
+  ],
+  "examples/vine": [
+   150,
+   150
+  ],
+  "examples/vine_tap": [
+   150,
+   150
+  ],
+  "examples/vine_back_and_three": [
+   150,
+   150
+  ],
+  "examples/vine_mirror_10": [
+   150,
+   150
+  ],
+  "examples/grass": [
+   150,
+   150
+  ],
+  "examples/grass_tap": [
+   150,
+   150
+  ],
+  "examples/grass_back_and_three": [
+   150,
+   150
+  ],
+  "examples/grass_mirror_10": [
+   150,
+   150
+  ],
+  "examples/houses": [
+   150,
+   150
+  ],
+  "examples/houses_tap": [
+   150,
+   150
+  ],
+  "examples/houses_back_and_three": [
+   150,
+   150
+  ],
+  "examples/houses_mirror_10": [
+   150,
+   150
+  ],
+  "examples/caterpillar": [
+   150,
+   150
+  ],
+  "examples/caterpillar_tap": [
+   150,
+   150
+  ],
+  "examples/caterpillar_back_and_three": [
+   150,
+   150
+  ],
+  "examples/caterpillar_mirror_10": [
+   150,
+   150
+  ],
+  "examples/rainbow": [
+   150,
+   150
+  ],
+  "examples/rainbow_tap": [
+   150,
+   150
+  ],
+  "examples/rainbow_back_and_three": [
+   150,
+   150
+  ],
+  "examples/rainbow_mirror_10": [
+   150,
+   150
+  ],
+  "examples/paws": [
+   150,
+   150
+  ],
+  "examples/paws_tap": [
+   150,
+   150
+  ],
+  "examples/paws_back_and_three": [
+   150,
+   150
+  ],
+  "examples/paws_mirror_10": [
+   150,
+   150
+  ],
+  "examples/vine_mirror_2": [
+   150,
+   150
+  ],
+  "examples/vine_mirror_4": [
+   150,
+   150
+  ],
+  "examples/vine_mirror_16": [
+   150,
+   150
+  ],
+  "examples/pen_3": [
+   150,
+   150
+  ],
+  "examples/pen_6": [
+   150,
+   150
+  ],
+  "examples/pen_10": [
+   150,
+   150
+  ],
+  "examples/pen_dot": [
+   150,
+   150
   ]
  },
  "start": {
-  "tiles": [
-   [
+  "tiles": {
+   "free": [
     10,
     39,
     89,
-    151
+    74
    ],
-   [
+   "mirror": [
     101,
     39,
     89,
-    151
+    74
+   ],
+   "tree": [
+    10,
+    116,
+    89,
+    74
+   ],
+   "dress": [
+    101,
+    116,
+    89,
+    74
    ]
-  ],
-  "picture_middle_x": 44,
-  "tree_middle_y": 61,
-  "dress_bottom_y": 120,
-  "band": [
-   3,
-   120,
-   83,
+  },
+  "picture_middle": [
+   44,
    26
   ],
   "text_middle": [
    44.5,
-   134
+   59
   ],
   "font": "jersey15"
+ },
+ "drawing": {
+  "paper": [
+   40,
+   10,
+   150,
+   150
+  ],
+  "back": [
+   10,
+   10,
+   28,
+   28
+  ],
+  "column": {
+   "x": 10,
+   "w": 28,
+   "y_h": [
+    [
+     41,
+     28
+    ],
+    [
+     72,
+     28
+    ],
+    [
+     103,
+     28
+    ],
+    [
+     134,
+     27
+    ],
+    [
+     164,
+     26
+    ]
+   ],
+   "free": [
+    "pen",
+    "wand",
+    "stamp",
+    "eraser",
+    "undo"
+   ],
+   "mirror": [
+    "pen",
+    "wand",
+    "mirror",
+    "eraser",
+    "undo"
+   ]
+  },
+  "tray": [
+   40,
+   162,
+   150,
+   28
+  ],
+  "tray_cells": {
+   "widths": {
+    "x": 41,
+    "w": 21,
+    "cells": [
+     3,
+     6,
+     10
+    ]
+   },
+   "fills": {
+    "x": 105,
+    "w": 21,
+    "cells": [
+     "black",
+     "checked",
+     "dotted",
+     "white"
+    ]
+   },
+   "line_x": 104,
+   "erase_all": [
+    105,
+    163,
+    84,
+    26
+   ],
+   "pens": {
+    "x": 43,
+    "w": 24,
+    "cells": [
+     "vine",
+     "grass",
+     "houses",
+     "caterpillar",
+     "rainbow",
+     "paws"
+    ]
+   },
+   "stamps": {
+    "x": 43,
+    "w": 24,
+    "cells": [
+     "star",
+     "heart",
+     "flower",
+     "cat",
+     "dad",
+     "moa"
+    ]
+   },
+   "mirrors": {
+    "x": 41,
+    "w": 37,
+    "cells": [
+     2,
+     4,
+     10,
+     16
+    ]
+   }
+  },
+  "tray_cell_y_h": [
+   163,
+   26
+  ],
+  "tip": {
+   "middle_x": 115,
+   "y": 152,
+   "font": "tiny5",
+   "help_lines_end_above_paper_y": 136
+  },
+  "joins_within_cells": 20,
+  "joins_within_ms": 200
  },
  "page": {
   "back": [
@@ -276,6 +781,20 @@
  "texts": {
   "sv": {
    "app": "Rita",
+   "free": "Fritt",
+   "mirror": "Spegel",
+   "erase": "Sudda allt",
+   "tip_mirror": {
+    "2": "ETT STRECK BLIR TVÅ",
+    "4": "ETT STRECK BLIR FYRA",
+    "10": "ETT STRECK BLIR TIO",
+    "16": "ETT STRECK BLIR SEXTON"
+   },
+   "cable": [
+    "Sätt i sladden!",
+    "Då följer pennan bättre.",
+    "Okej"
+   ],
    "tree": "Julgran",
    "dress": "Klä på",
    "light": "Tänd granen!",
@@ -291,6 +810,20 @@
   },
   "en": {
    "app": "Draw",
+   "free": "Free",
+   "mirror": "Mirror",
+   "erase": "Erase all",
+   "tip_mirror": {
+    "2": "ONE LINE MAKES TWO",
+    "4": "ONE LINE MAKES FOUR",
+    "10": "ONE LINE MAKES TEN",
+    "16": "ONE LINE MAKES SIXTEEN"
+   },
+   "cable": [
+    "Plug it in!",
+    "The pen works better.",
+    "Okay"
+   ],
    "tree": "Tree",
    "dress": "Dress",
    "light": "Light it up!",

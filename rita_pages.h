@@ -1,12 +1,14 @@
-// The pages of "Rita" (design Update 107), on the pixel canvas (pixel.h). They only draw what they're
-// given; rita_game.cpp has the rest. "Klä på", which opens from here, is in game_pages.cpp.
+// The pages of "Rita" (design Updates 107 and 109), on the pixel canvas (pixel.h). They only draw what
+// they're given; rita_game.cpp and paper_game.cpp have the rest. "Klä på", which opens from here, is in
+// game_pages.cpp.
 #pragma once
 
+#include "paper.h"
 #include "pixel.h"
 #include "tree.h"
 
 // ---- B1: what to do. T_SPOT_0 + one of these -----------------------------------------------------
-const uint8_t SPOT_RITA_TREE = 0, SPOT_RITA_DRESS = 1;
+const uint8_t SPOT_RITA_FREE = 0, SPOT_RITA_MIRROR = 1, SPOT_RITA_TREE = 2, SPOT_RITA_DRESS = 3;
 void pageRita();
 
 // ---- B2: the tree. T_SPOT_0 + one of these -------------------------------------------------------
@@ -26,3 +28,29 @@ void treeThingSize(TreeThing t, int *w, int *h); // as it hangs, with its light 
 // ---- B3: the tree with its lights on, in grays. The whole canvas is its own ------------------------
 // candles: 0 or 1, which way the flames lean. sameRoom: only that has changed since the last time.
 void pageTreeLit(const Tree &t, int candles, bool sameRoom);
+
+// ---- B4 and B5: a paper, "Fritt" and "Spegel". T_SPOT_0 + one of these -------------------------------
+const uint8_t SPOT_PAPER = 0, SPOT_TOOL = 1 /* + DrawTool */, SPOT_DRAW_UNDO = 5, SPOT_TRAY = 6, SPOT_ERASE_ALL = 7,
+              SPOT_CABLE_OKAY = 8;
+enum DrawTool : uint8_t
+{
+    TOOL_PEN,
+    TOOL_WAND,
+    TOOL_STAMP, // in "Spegel": how many copies
+    TOOL_ERASER,
+    DRAW_TOOLS,
+};
+const int WIDTHS = 3, STAMPS = 6, MIRRORS = 4;
+extern const uint8_t WIDTH[WIDTHS], MIRROR[MIRRORS]; // in cells; copies
+struct DrawPage
+{
+    const Paper *paper;
+    bool mirror; // "Spegel"
+    bool cable;  // the tip about it is on top
+    DrawTool tool;
+    uint8_t width, fill, eraser, wand, stamp, copies; // what's chosen of each: 0 is the first
+};
+void pageDraw(const DrawPage &p);
+const int PAPER_X = 40, PAPER_Y = 10;             // where it is on the page
+int trayAt(const DrawPage &p, int x);             // which of the tray's choices is at this column; -1: none
+void stampOn(Paper &paper, int stamp, int x, int y); // its middle there

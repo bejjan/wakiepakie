@@ -4,9 +4,9 @@
 // by itself: only the accelerometer watches (0.024 mA). Moving the clock, as when it's lifted out of the
 // box, turns the touch controller on for a minute.
 //
-// A new clock starts there, and one that has been reset. "Slå in som present" under Avancerat makes the
-// clock like new, but keeps the network and the birthdays (factoryReset()). No alarm rings, and the air
-// log waits.
+// A new clock starts there, and one that has been reset. "Slå in som present" in the developer tools
+// makes the clock like new, but keeps the network and the birthdays (factoryReset()). No alarm rings, and
+// the air log waits.
 #pragma once
 #include <stdint.h>
 

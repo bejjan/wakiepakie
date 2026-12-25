@@ -632,9 +632,8 @@ void drawAdvancedPage(bool full)
         {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
         // On: a DEV button on the home screen opens the developer tools.
         {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
-        {IC_PRESENT, tr(S_GIFT_PACK), nullptr, T_ADV_GIFT, true},
     };
-    pageRows(tr(S_TECH_ADVANCED), ROWS, 3, 30);
+    pageRows(tr(S_TECH_ADVANCED), ROWS, 2, 30);
     pxShow(full);
 }
 
@@ -664,8 +663,9 @@ void drawDevToolsPage(bool full)
         {IC_SPEAKER, tr(S_DEV_TESTS), nullptr, T_DEV_TESTS, true},
         {IC_SUN, tr(S_DEV_WEATHER), weatherName(devWeather), T_DEV_WEATHER, false},
         {IC_NOTE, tr(S_DEV_THEREMIN), nullptr, T_DEV_THEREMIN, true},
+        {IC_PRESENT, tr(S_GIFT_PACK), nullptr, T_DEV_GIFT, true},
     };
-    pageRows(tr(S_DEV_TITLE), ROWS, 6, 25);
+    pageRows(tr(S_DEV_TITLE), ROWS, 7, 21);
     pxShow(full);
 }
 
@@ -754,7 +754,7 @@ void techTarget(uint8_t id)
         else if (screen == SCR_WIFI_KEYBOARD)
             goTo(SCR_WIFI_LIST);
         else if (screen == SCR_RESET)
-            goTo(SCR_ADVANCED);
+            goTo(resetGift ? SCR_DEV_TOOLS : SCR_ADVANCED);
         else if (screen == SCR_DEV_TOOLS)
             goTo(homeScreen()); // they're opened from the home screen's DEV button
         else if (screen == SCR_WIFI_LIST)
@@ -798,9 +798,9 @@ void techTarget(uint8_t id)
         break;
 
     case SCR_ADVANCED:
-        if (id == T_TECH_RESET || id == T_ADV_GIFT)
+        if (id == T_TECH_RESET)
         {
-            resetGift = id == T_ADV_GIFT;
+            resetGift = false;
             goTo(SCR_RESET);
         }
         else if (id == T_ADV_DEV_MODE)
@@ -833,6 +833,11 @@ void techTarget(uint8_t id)
             goTo(SCR_TESTS);
         else if (id == T_DEV_THEREMIN)
             openTheremin(screen);
+        else if (id == T_DEV_GIFT)
+        {
+            resetGift = true;
+            goTo(SCR_RESET);
+        }
         else if (id == T_DEV_WEATHER)
         {
             devWeather = devWeather >= COND_COUNT - 1 ? -1 : devWeather + 1; // auto, then each WeatherCond

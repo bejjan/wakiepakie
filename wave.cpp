@@ -13,12 +13,15 @@
 #include "screens.h"
 #include "wave.h"
 
-static const int NEAR_ABOVE = 12, GONE_BELOW = 6; // above the resting level; noise is about +-3
+static const int NEAR_ABOVE = 12, GONE_BELOW = 6;         // above the resting level; noise is about +-3
+static const int NEAR_ABOVE_LOW = 5, GONE_BELOW_LOW = 3; // with the sensor turned down: both the hand and the noise are less
 static const unsigned long LOOK_EVERY_MS = 50;
 static const unsigned long HOLD_MS = 2000;            // on after the hand has gone, before the fade
 static const unsigned long ABSORB_AFTER_MS = 10000;   // "near" this long: it's not a hand
 static const unsigned long STILL_MS = 2000;           // this long since it moved: what's next to it now is where it stands
 static const float FOLLOW = 0.03f;                    // how fast the resting level follows
+static const int TOO_HIGH = 200, TOO_LOW = 5;         // a resting level that leaves a hand no room; and one where it could be more sensitive
+static const unsigned long ADAPT_EVERY_MS = 30000;    // at most
 
 static float rest = -1;
 static bool near = false;
@@ -42,6 +45,7 @@ void waveTick()
         proxWatch(255); // first: start the engine; the resting level comes from the next readings
         return;
     }
+    const int nearAbove = proxAdapted() ? NEAR_ABOVE_LOW : NEAR_ABOVE, goneBelow = proxAdapted() ? GONE_BELOW_LOW : GONE_BELOW;
     int v = proxNow();
     if (woke)
         proxClearWake();
@@ -58,7 +62,7 @@ void waveTick()
     }
     else if (!near)
     {
-        if (v > rest + NEAR_ABOVE)
+        if (v > rest + nearAbove)
         {
             near = true;
             nearSince = now;
@@ -66,7 +70,7 @@ void waveTick()
         else
             rest += FOLLOW * (v - rest);
     }
-    else if (v < rest + GONE_BELOW)
+    else if (v < rest + goneBelow)
         near = false;
     else if (now - nearSince > ABSORB_AFTER_MS)
     {
@@ -74,13 +78,25 @@ void waveTick()
         rest = v;
         near = false;
     }
+    // Something by the sensor (or a case around it) can fill its whole range. It's looked at again
+    // when that has gone.
+    static unsigned long adaptedAt = 0;
+    if (!near && (rest > TOO_HIGH || (rest < TOO_LOW && proxAdapted())) && (!adaptedAt || now - adaptedAt > ADAPT_EVERY_MS))
+    {
+        adaptedAt = now;
+        if (proxAdapt())
+        {
+            rest = -1; // from the next reading
+            return;
+        }
+    }
     if (near)
     {
         softLightFor(HOLD_MS); // held while the hand stays
         nightFaceWake();
     }
     // Wake (and on battery, wake the clock) a little above the resting level.
-    proxWatch((uint8_t)min(255, (int)lroundf(rest) + NEAR_ABOVE));
+    proxWatch((uint8_t)min(255, (int)lroundf(rest) + nearAbove));
 }
 
 void wavePrint()

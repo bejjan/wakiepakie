@@ -32,7 +32,8 @@
 //   Q w [ms]       calibration: play raw pitch setting w (0-127) for ms (default 500)
 //   Q batt [clear] the drain measured on battery (and the sleep stats); clear starts over
 //   Q sleep [auto|never|always]  light sleep: on battery only (default), never, or on USB too
-//   Q prox [s] [normal|wide|high|max]  stream the proximity sensor's readings for s seconds (default 20)
+//   Q prox sweep   the proximity sensor at rising strengths (covered, or broken?)
+//   Q prox [s] [normal|wide|high|max|low]  stream the proximity sensor's readings for s seconds (default 20)
 //   Q autolight    the auto light's room reading and front light level
 //   Q soft ms      how long a note sounds at low volume (30), to try by ear; until a restart
 //   Q shake        pretend the clock was shaken (shake to snooze)
@@ -1242,6 +1243,11 @@ void handleSerial()
         {
             int n = 20;
             char preset[8] = "";
+            if (strstr(arg, "sweep"))
+            {
+                proxSweep();
+                continue;
+            }
             sscanf(arg + 4, "%d %7s", &n, preset);
             proxStream(n * 1000UL, preset);
             continue;

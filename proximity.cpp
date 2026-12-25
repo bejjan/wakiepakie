@@ -31,12 +31,20 @@ static const ProxPreset PRESETS[] = {
     {"wide", PGAIN_8X, LED_BOOST_200, 0x8F, true},    // as high, with the case's reflection cancelled
     {"high", PGAIN_8X, LED_BOOST_200, 0x8F, false},   // 16 pulses of 16 us
     {"max", PGAIN_8X, LED_BOOST_300, 0xDF, false},    // 32 pulses of 32 us
+    {"low", PGAIN_1X, LED_BOOST_100, 0x00, false},    // 1 pulse of 4 us, a hundredth of normal: to tell a covered sensor from a broken one
 };
 
 static bool present = false, began = false;
 static bool lightOn = false;  // the ambient light engine is running
 static int watchAbove = -1;   // the wave watch's threshold, -1 = not watching
 static bool exclusive = false; // proxStart() has it
+
+// The wave watch's sensitivity. If something by the sensor reflects so much that the reading is at
+// its top, a hand can't be told from nothing: then it's turned down, and part of that reflection is
+// cancelled (proxAdapt).
+static const uint8_t WATCH_PULSES[] = {0x87, 0x83, 0x43, 0x41, 0x40}; // at 4x: 128, 64, 32, 16 and 8 us of light
+static const int WATCH_LEVELS = sizeof(WATCH_PULSES);
+static int watchLevel = 0, watchOffset = 0;
 
 // The library keeps its register writes private; these have no setter.
 static void apdsWrite(uint8_t reg, uint8_t value)
@@ -94,6 +102,8 @@ void proxWatch(uint8_t above)
     display.apds9960.setProximityIntHighThreshold(above);
     if (watchAbove < 0)
     {
+        apdsWrite(APDS9960_PPULSE, WATCH_PULSES[watchLevel]);
+        setOffset(watchOffset);
         display.apds9960.clearProximityInt();
         display.apds9960.setProximityIntEnable(1);
         display.apds9960.enablePower();
@@ -217,6 +227,57 @@ static void cancelCase(int target)
     Serial.printf("prox: case reflection cancelled with offset %d\n", hi);
 }
 
+bool proxAdapt()
+{
+    if (exclusive || watchAbove < 0)
+        return false;
+    static const int REST = 60, MOST_OFFSET = 127; // a positive offset lowers the reading
+    auto reading = [](int offset) {
+        setOffset(offset);
+        delay(25);
+        int sum = 0;
+        for (int i = 0; i < 3; i++, delay(5))
+        {
+            uint8_t v = 0;
+            display.apds9960.readProximity(v);
+            sum += v;
+        }
+        return sum / 3;
+    };
+    display.i2cLock();
+    display.apds9960.setMode(WAIT, 0);
+    display.apds9960.setMode(AMBIENT_LIGHT, 0); // they take turns, and this one is slow
+    lightOn = false;                            // lightRead() starts it again
+    delay(220);                                 // what it was in the middle of
+    int v = 0;
+    for (watchLevel = 0; watchLevel < WATCH_LEVELS; watchLevel++)
+    {
+        apdsWrite(APDS9960_PPULSE, WATCH_PULSES[watchLevel]);
+        if ((v = reading(MOST_OFFSET)) <= REST)
+            break;
+    }
+    watchLevel = min(watchLevel, WATCH_LEVELS - 1);
+    int lo = 0, hi = MOST_OFFSET; // the least offset that brings it down to REST
+    if (v <= REST && (v = reading(0)) <= REST)
+        hi = 0;
+    while (hi - lo > 1 && v > REST)
+    {
+        int mid = (lo + hi) / 2;
+        (reading(mid) > REST ? lo : hi) = mid;
+    }
+    watchOffset = hi;
+    v = reading(watchOffset);
+    display.apds9960.setMode(WAIT, 1);
+    display.i2cUnlock();
+    Serial.printf("Proximity: sensitivity 1/%d, offset %d, now reads %d\n", 1 << watchLevel, watchOffset, v);
+    return true;
+}
+
+bool proxAdapted()
+{
+    return watchLevel > 0 || watchOffset > 0;
+}
+
 bool proxStart(const char *preset)
 {
     if (!proxBegin())
@@ -265,6 +326,51 @@ void proxStop()
     exclusive = false;
 }
 
+// Reads one register.
+static int apdsRead(uint8_t reg)
+{
+    Wire.beginTransmission(APDS9960_I2C_ADDR);
+    Wire.write(reg);
+    if (Wire.endTransmission() != 0 || Wire.requestFrom((int)APDS9960_I2C_ADDR, 1) != 1)
+        return -1;
+    return Wire.read();
+}
+
+void proxSweep()
+{
+    static const uint8_t REG_CONFIG3 = 0x9F, PULSES[] = {0x00, 0x01, 0x03, 0x43, 0x47, 0x87, 0x8F}; // length (4, 8, 16 us) and count - 1
+    static const uint8_t MASKS[] = {0x00, 0x2A, 0x25}; // all four photodiodes, only down and right, only up and left
+    if (!proxStart("normal"))
+        return;
+    display.i2cLock();
+    Serial.printf("sweep: id 0x%02X\n", apdsRead(APDS9960_ID));
+    for (uint8_t mask : MASKS)
+        for (uint8_t drive : {3, 0}) // 12.5 and 100 mA
+            for (uint8_t gain : {0, 2}) // 1x and 4x
+            {
+                Serial.printf("sweep: mask %02X, %s mA, gain %dx:", mask, drive ? "12.5" : "100", 1 << gain);
+                for (uint8_t pulses : PULSES)
+                {
+                    display.apds9960.setMode(PROXIMITY, 0);
+                    apdsWrite(REG_CONFIG3, mask);
+                    display.apds9960.setLEDDrive(drive);
+                    display.apds9960.setProximityGain(gain);
+                    apdsWrite(APDS9960_PPULSE, pulses);
+                    display.apds9960.setMode(PROXIMITY, 1);
+                    delay(25);
+                    int sum = 0;
+                    for (int i = 0; i < 4; i++, delay(6))
+                        sum += apdsRead(APDS9960_PDATA);
+                    int us = (4 << (pulses >> 6)) * ((pulses & 0x3F) + 1);
+                    Serial.printf(" %dus=%d%s", us, sum / 4, apdsRead(APDS9960_STATUS) & 0x40 ? "!" : ""); // !: too much light
+                }
+                Serial.println();
+            }
+    apdsWrite(REG_CONFIG3, 0);
+    display.i2cUnlock();
+    proxStop();
+}
+
 void proxStream(unsigned long ms, const char *preset)
 {
     if (!proxStart(preset))
@@ -310,6 +416,15 @@ bool proxStart(const char *)
     return false;
 }
 void proxStop() {}
+bool proxAdapt()
+{
+    return false;
+}
+bool proxAdapted()
+{
+    return false;
+}
 void proxRecancel() {}
 void proxStream(unsigned long, const char *) {}
+void proxSweep() {}
 #endif

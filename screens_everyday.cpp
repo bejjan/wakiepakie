@@ -247,6 +247,9 @@ void drawScreen(bool full)
     case SCR_APPS: drawAppsPage(full); break;
     case SCR_DRESS:
     case SCR_MEMORY:
+    case SCR_MEMORY_ALONE:
+    case SCR_MEMORY_RIVAL:
+    case SCR_MEMORY_END:
     case SCR_SOLITAIRE:
     case SCR_BLOCKS:
     case SCR_ASK:

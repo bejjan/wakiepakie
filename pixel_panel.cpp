@@ -226,7 +226,7 @@ static bool shadowsShow()
         return false;
     if (!playing())
         return turned > pxShadowCells;
-    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MUSIC;
+    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MEMORY_END || screen == SCR_MUSIC;
     return pause && turned > 3 * pxShadowCells;
 }
 

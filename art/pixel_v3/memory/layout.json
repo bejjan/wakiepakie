@@ -1,0 +1,458 @@
+{
+ "size": {
+  "talk_dad_excited": [
+   41,
+   47
+  ],
+  "talk_dad_happy": [
+   41,
+   47
+  ],
+  "talk_dad_laugh": [
+   40,
+   46
+  ],
+  "talk_dad_shocked": [
+   41,
+   47
+  ],
+  "talk_dad_suspicious": [
+   38,
+   45
+  ],
+  "talk_dad_thinking": [
+   39,
+   45
+  ],
+  "talk_moa_excited": [
+   42,
+   46
+  ],
+  "talk_moa_happy": [
+   42,
+   46
+  ],
+  "talk_moa_surprised": [
+   41,
+   46
+  ],
+  "talk_moa_thinking": [
+   42,
+   44
+  ],
+  "choose_dad": [
+   40,
+   46
+  ],
+  "choose_dad_pressed": [
+   42,
+   48
+  ],
+  "choose_moa": [
+   42,
+   46
+  ],
+  "choose_moa_pressed": [
+   44,
+   48
+  ],
+  "end_dad_first": [
+   40,
+   46
+  ],
+  "end_dad_second": [
+   41,
+   47
+  ],
+  "end_moa_first": [
+   42,
+   46
+  ],
+  "end_moa_second": [
+   41,
+   45
+  ],
+  "end_star": [
+   50,
+   48
+  ],
+  "crown": [
+   29,
+   19
+  ],
+  "frame_hers": [
+   44,
+   39
+  ],
+  "frame_theirs": [
+   44,
+   39
+  ],
+  "place_taken": [
+   44,
+   39
+  ],
+  "bubble": [
+   132,
+   25
+  ],
+  "pair_star": [
+   25,
+   23
+  ],
+  "pair_moa": [
+   25,
+   25
+  ],
+  "card": [
+   44,
+   39
+  ],
+  "pair_dad": [
+   25,
+   25
+  ],
+  "no_wins_yet": [
+   11,
+   11
+  ],
+  "win_star": [
+   11,
+   11
+  ]
+ },
+ "cards": {
+  "x": [
+   10,
+   55,
+   101,
+   146
+  ],
+  "y": [
+   69,
+   110,
+   151
+  ],
+  "w": 44,
+  "h": 39,
+  "face_middle": [
+   22,
+   20
+  ],
+  "mark_at_bottom_right": 1
+ },
+ "start": {
+  "tiles": {
+   "dad": [
+    10,
+    42,
+    89,
+    112
+   ],
+   "moa": [
+    101,
+    42,
+    89,
+    112
+   ],
+   "alone": [
+    10,
+    159,
+    180,
+    31
+   ]
+  },
+  "face_middle_y": 75,
+  "name_y": 111,
+  "is_y": 127,
+  "wins_y": 143
+ },
+ "top": {
+  "score_hers": [
+   43,
+   11,
+   45,
+   26
+  ],
+  "score_theirs": [
+   91,
+   11,
+   45,
+   26
+  ],
+  "head_middle": [
+   13,
+   13
+  ],
+  "number_middle_x": 35,
+  "bubble": [
+   10,
+   41,
+   124,
+   25
+  ],
+  "text_middle": [
+   72,
+   53.5
+  ],
+  "face_middle": [
+   165,
+   38
+  ]
+ },
+ "end": {
+  "note": "steps: x, height, 58 wide, all end at y 158",
+  "won": {
+   "hers": [
+    41,
+    52
+   ],
+   "theirs": [
+    101,
+    38
+   ]
+  },
+  "lost": {
+   "theirs": [
+    116,
+    52
+   ],
+   "hers": [
+    56,
+    38
+   ]
+  },
+  "draw": {
+   "hers": [
+    41,
+    40
+   ],
+   "theirs": [
+    101,
+    40
+   ]
+  },
+  "comment": [
+   11,
+   41
+  ]
+ },
+ "ms": {
+  "my_turn": 1000,
+  "first_card_then_think": 1500,
+  "second_card_then_result": 500,
+  "their_pair_stays": 2000,
+  "their_miss_then_your_turn": 1500,
+  "her_pair_stays": 1500,
+  "her_miss_stays": 3000
+ },
+ "rules": {
+  "who": {
+   "dad": {
+    "room": 3,
+    "sees": 70,
+    "slips": 30
+   },
+   "moa": {
+    "room": 4,
+    "sees": 70,
+    "slips": 10
+   }
+  },
+  "room_low": 1,
+  "room_high_above_start": 2,
+  "wins_in_a_row": 2
+ },
+ "look": {
+  "dad": {
+   "her_turn": "happy",
+   "her_pair": "shocked",
+   "her_miss": "laugh",
+   "my_turn": "excited",
+   "think": "thinking",
+   "pair": "laugh",
+   "miss": "suspicious"
+  },
+  "moa": {
+   "her_turn": "happy",
+   "her_pair": "surprised",
+   "her_miss": "happy",
+   "my_turn": "excited",
+   "think": "thinking",
+   "pair": "excited",
+   "miss": "surprised"
+  }
+ },
+ "sv": {
+  "dad": "Pappa",
+  "moa": "Moa",
+  "dad_is": "gl\u00f6msk",
+  "moa_is": "minns bra",
+  "alone": "Sj\u00e4lv",
+  "best": "rekord %d f\u00f6rs\u00f6k",
+  "none": "6 par",
+  "again": "Igen!",
+  "rematch": "Revansch!",
+  "won": "DU VANN!",
+  "draw": "LIKA!",
+  "dad_won": "PAPPA VANN?!",
+  "moa_won": "MOA VANN!",
+  "lost_dad": [
+   "Jag bara",
+   "gissade!"
+  ],
+  "lost_moa": [
+   "Bra",
+   "k\u00e4mpat!"
+  ],
+  "record": "NYTT REKORD!",
+  "say": {
+   "dad": {
+    "her_turn": [
+     "Din tur!"
+    ],
+    "her_pair": [
+     "Va?! Hur d\u00e5?",
+     "Nyb\u00f6rjartur!",
+     "Hall\u00e5! Mitt par!"
+    ],
+    "her_miss": [
+     "S\u00e5 n\u00e4ra!",
+     "Oj, oj, oj!"
+    ],
+    "my_turn": [
+     "Min tur!",
+     "Se och l\u00e4r!"
+    ],
+    "think": [
+     "Hmm... jag vet!",
+     "Den \u00e4r h\u00e4r!"
+    ],
+    "pair": [
+     "HA! Geni!",
+     "L\u00e4tt som en pl\u00e4tt!"
+    ],
+    "miss": [
+     "Vem flyttade det?",
+     "Den l\u00e5g ju h\u00e4r!",
+     "Jag blinkade!"
+    ]
+   },
+   "moa": {
+    "her_turn": [
+     "Din tur!"
+    ],
+    "her_pair": [
+     "Wow, snyggt!",
+     "Oj, vad bra!"
+    ],
+    "her_miss": [
+     "N\u00e4stan!",
+     "N\u00e4ra!"
+    ],
+    "my_turn": [
+     "Min tur!",
+     "Nu jag!"
+    ],
+    "think": [
+     "Hmm...",
+     "Jag tror..."
+    ],
+    "pair": [
+     "Ett par till mig!",
+     "Jippi!"
+    ],
+    "miss": [
+     "\u00c4sch!",
+     "Attans!"
+    ]
+   }
+  }
+ },
+ "en": {
+  "dad": "Dad",
+  "moa": "Moa",
+  "dad_is": "forgetful",
+  "moa_is": "sharp",
+  "alone": "Solo",
+  "best": "best %d tries",
+  "none": "6 pairs",
+  "again": "Again!",
+  "rematch": "Rematch!",
+  "won": "YOU WON!",
+  "draw": "A DRAW!",
+  "dad_won": "DAD WON?!",
+  "moa_won": "MOA WON!",
+  "lost_dad": [
+   "I just",
+   "guessed!"
+  ],
+  "lost_moa": [
+   "Good",
+   "game!"
+  ],
+  "record": "NEW RECORD!",
+  "say": {
+   "dad": {
+    "her_turn": [
+     "Your turn!"
+    ],
+    "her_pair": [
+     "What?! How?",
+     "Lucky you!",
+     "Hey! My pair!"
+    ],
+    "her_miss": [
+     "So close!",
+     "Oh dear!"
+    ],
+    "my_turn": [
+     "My turn!",
+     "Watch this!"
+    ],
+    "think": [
+     "Hmm... I know!",
+     "It is here!"
+    ],
+    "pair": [
+     "HA! Genius!",
+     "Easy peasy!"
+    ],
+    "miss": [
+     "Who moved it?",
+     "It was here!",
+     "I blinked!"
+    ]
+   },
+   "moa": {
+    "her_turn": [
+     "Your turn!"
+    ],
+    "her_pair": [
+     "Wow, nice!",
+     "So good!"
+    ],
+    "her_miss": [
+     "Almost!",
+     "Close!"
+    ],
+    "my_turn": [
+     "My turn!",
+     "Now me!"
+    ],
+    "think": [
+     "Hmm...",
+     "I think..."
+    ],
+    "pair": [
+     "A pair for me!",
+     "Yippee!"
+    ],
+    "miss": [
+     "Oh no!",
+     "Darn!"
+    ]
+   }
+  }
+ }
+}

@@ -5,6 +5,7 @@
 #include "level_map.h"
 #include "game_pages.h"
 #include "maths_game.h"
+#include "memory_game.h"
 #include "ask_game.h"
 #include "pixel_panel.h"
 #include "rita_game.h"
@@ -16,11 +17,6 @@
 
 static const unsigned long WON_AFTER_MS = 900;     // the finished board is seen first
 static const unsigned long FINISH_EVERY_MS = 450;  // the last cards go up by themselves
-static const unsigned long TURN_BACK_MS = 3000;    // two cards that don't match turn back
-
-static const unsigned long PAIR_AFTER_MS = 500;    // both faces are seen first, then...
-static const unsigned long PAIR_SHOWN_MS = 1500;   // ..."Ett par!"
-static const Step PAIR_SOUND[] = {{1047, 70}, {1319, 70}, {1568, 70}, {2093, 160}};
 
 static unsigned long wonAt = 0;    // when to say so; 0: not won
 static unsigned long finishAt = 0; // when the next card goes up; 0: none does
@@ -75,95 +71,6 @@ static void dressTap(int spot)
         dressed.face = FACE_HAPPY;
     }
     dressChanged = true;
-}
-
-// ---- Memory --------------------------------------------------------------------------------------
-
-static MemoryPage memory;
-static int memoryTries = 0;
-static bool memoryReady = false;
-static unsigned long turnBackAt = 0; // when the two that don't match do; 0: there are none
-static unsigned long pairAt = 0;     // when to cheer about a pair just found, and then when to stop
-
-template <typename T> static void shuffle(T *list, int n)
-{
-    for (int i = n - 1; i > 0; i--)
-    {
-        int k = random(i + 1);
-        T t = list[i];
-        list[i] = list[k], list[k] = t;
-    }
-}
-
-static void newMemory()
-{
-    uint8_t faces[MEMORY_FACES];
-    for (int i = 0; i < MEMORY_FACES; i++)
-        faces[i] = i;
-    shuffle(faces, MEMORY_FACES);
-    for (int i = 0; i < MEMORY_CARDS; i++)
-    {
-        memory.face[i] = faces[i / 2];
-        memory.card[i] = CARD_DOWN;
-    }
-    shuffle(memory.face, MEMORY_CARDS);
-    memory.found = memoryTries = 0;
-    memory.pair = -1;
-    memoryReady = true;
-}
-
-static int memoryChosen(int chosen[2])
-{
-    int n = 0;
-    for (int i = 0; i < MEMORY_CARDS; i++)
-        if (memory.card[i] == CARD_CHOSEN)
-            chosen[n++] = i;
-    return n;
-}
-
-// The two that don't match, without a shadow of their faces that would give them away.
-static bool turnBack()
-{
-    int chosen[2];
-    turnBackAt = 0;
-    if (memoryChosen(chosen) < 2)
-        return false;
-    for (int card : chosen)
-    {
-        int x, y, w, h;
-        memoryCardPlace(card, &x, &y, &w, &h);
-        pxWipe(x - 1, y - 1, w + 2, h + 2);
-        memory.card[card] = CARD_DOWN;
-    }
-    return true;
-}
-
-static void memoryTap(int card)
-{
-    memory.pair = -1, pairAt = 0;
-    if (memory.card[card] == CARD_FOUND)
-        return;
-    bool wasUp = memory.card[card] == CARD_CHOSEN;
-    bool wipes = turnBack(); // she needn't wait for it
-    int chosen[2], n = memoryChosen(chosen);
-    if (wasUp)
-        return;
-    memory.card[card] = CARD_CHOSEN;
-    halfway = !wipes; // (that is movement enough)
-    if (!n)
-        return;
-    memoryTries++;
-    if (memory.face[card] != memory.face[chosen[0]])
-    {
-        turnBackAt = later(TURN_BACK_MS);
-        return;
-    }
-    memory.card[card] = memory.card[chosen[0]] = CARD_FOUND;
-    memory.pair = memory.face[card];
-    memory.cheer = false;
-    pairAt = later(PAIR_AFTER_MS);
-    if (++memory.found == MEMORY_PAIRS)
-        wonAt = later(WON_AFTER_MS);
 }
 
 // ---- "Patiens" -----------------------------------------------------------------------------------
@@ -508,7 +415,7 @@ static void blocksTap(int spot)
 
 // ---- Won -----------------------------------------------------------------------------------------
 
-static ScreenId wonGame = SCR_MEMORY;
+static ScreenId wonGame = SCR_SOLITAIRE;
 
 static bool sameWorld() // the next level is on the same map, and there is one
 {
@@ -518,12 +425,7 @@ static bool sameWorld() // the next level is on the same map, and there is one
 static void drawWon()
 {
     char small[40], button[24];
-    if (wonGame == SCR_MEMORY)
-    {
-        snprintf(small, sizeof(small), tr(S_MEMORY_TRIES), memoryTries);
-        pageWon(SP_GAME_WON_MOA_LAUGH, tr(S_MEMORY_WON), small, tr(S_GAMES_AGAIN));
-    }
-    else if (wonGame == SCR_SOLITAIRE)
+    if (wonGame == SCR_SOLITAIRE)
         pageWon(SP_GAME_WON_DAD_EXCITED, tr(S_CARDS_WON), tr(S_CARDS_ALL), tr(S_CARDS_NEW));
     else
     {
@@ -575,15 +477,8 @@ void drawGame(bool full)
         pxCounting(); // no full refresh in the middle of it
     if (screen == SCR_DRESS)
         pageDress(dressed);
-    else if (screen == SCR_MEMORY)
-    {
-        if (!memoryReady)
-            newMemory();
-        int card = pxPressed - T_SPOT_0;
-        memory.pressed = card >= 0 && card < MEMORY_CARDS ? card : -1;
-        memory.turning = halfway ? memory.pressed : -1;
-        pageMemory(memory);
-    }
+    else if (memoryScreen(screen))
+        drawMemory();
     else if (screen == SCR_SOLITAIRE)
     {
         if (!cardsReady)
@@ -613,14 +508,7 @@ void drawGame(bool full)
 static void openGame(ScreenId s)
 {
     wonAt = finishAt = 0;
-    if (s == SCR_MEMORY)
-    {
-        turnBack();
-        memory.pair = -1, pairAt = 0;
-        if (memory.found == MEMORY_PAIRS)
-            newMemory();
-    }
-    else if (s == SCR_SOLITAIRE)
+    if (s == SCR_SOLITAIRE)
     {
         tipMove = tipStock = false;
         ask = ASK_NOTHING;
@@ -653,7 +541,7 @@ void appsTarget(uint8_t id)
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
     case APP_RITA: ritaOpen(); break;
-    case APP_MEMORY: openGame(SCR_MEMORY); break;
+    case APP_MEMORY: memoryOpen(); break;
     case APP_SOLITAIRE: openGame(SCR_SOLITAIRE); break;
     case APP_BLOCKS: openMap(true); break;
     case APP_SETTINGS: goTo(SCR_SETTINGS); break;
@@ -670,6 +558,11 @@ void gameTarget(uint8_t id)
     if (ritaScreen(screen))
     {
         ritaTarget(id);
+        return;
+    }
+    if (memoryScreen(screen))
+    {
+        memoryTarget(id);
         return;
     }
     if (screen == SCR_ASK)
@@ -704,21 +597,14 @@ void gameTarget(uint8_t id)
         return;
     if (screen == SCR_DRESS)
         dressTap(spot);
-    else if (screen == SCR_MEMORY)
-        memoryTap(spot);
     else if (screen == SCR_SOLITAIRE)
         cardsTap(spot);
     else
         blocksTap(spot);
     drawHalfway();
     drawScreen(false);
-    // From when it can be seen:
-    if (pairAt)
-        pairAt = later(PAIR_AFTER_MS);
-    if (wonAt)
-        wonAt = later(pairAt ? PAIR_AFTER_MS + PAIR_SHOWN_MS : WON_AFTER_MS);
-    if (turnBackAt)
-        turnBackAt = later(TURN_BACK_MS);
+    if (wonAt) // from when it can be seen
+        wonAt = later(WON_AFTER_MS);
 }
 
 bool gameTakes(uint8_t id)
@@ -734,6 +620,7 @@ void gamesTick()
     mathsTick();
     askTick();
     ritaTick();
+    memoryTick();
     dragTick();
     cheerTick();
 
@@ -755,22 +642,7 @@ void gamesTick()
     }
 
     if (!gameScreen(screen) || screen == SCR_GAME_WON)
-        wonAt = finishAt = turnBackAt = pairAt = 0;
-    if (due(turnBackAt) && !pxPressed)
-    {
-        turnBack();
-        drawScreen(false);
-    }
-    if (due(pairAt) && !pxPressed && (!memory.cheer || !wonAt))
-    {
-        memory.cheer = !memory.cheer;
-        if (memory.cheer)
-            audioPlay(PAIR_SOUND, 4, false);
-        else
-            memory.pair = -1;
-        pairAt = memory.cheer ? later(PAIR_SHOWN_MS) : 0;
-        drawScreen(false);
-    }
+        wonAt = finishAt = 0;
     if (due(wonAt))
     {
         wonAt = 0;
@@ -828,6 +700,7 @@ void gamesLoad()
     mathsLoad(p);
     askLoad(p);
     ritaLoad(p);
+    memoryLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -839,7 +712,8 @@ void gameLeft()
     if (screen == SCR_ASK)
         askLeft();
     ritaLeft();
-    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged() && !ritaChanged())
+    if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged() && !ritaChanged() &&
+        !memoryChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -867,6 +741,8 @@ void gameLeft()
         askSave(p);
     if (ritaChanged())
         ritaSave(p);
+    if (memoryChanged())
+        memorySave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
     dressChanged = levelChanged = helpChanged = cardsChanged = false;

@@ -11,13 +11,13 @@
 
 // ---- W1: the weather ---------------------------------------------------------------------
 
-// "Ute" or "Inne": a button with its name and an arrow in a dark bar (light at night), and values
+// "Ute" or "Inne": a button with its name and an arrow in a dark bar, and values
 // under it. Under a finger it turns black and white, and the bar the other way round.
 static void weatherBlock(int x, const char *name, uint8_t id, const PxBlock &b)
 {
     const int Y = 130, W = 89, BAR = 14;
     PxFace f = pxButton(x, Y, W, 60, PX_LIGHT, id);
-    uint8_t bar = f.pressed ? (pxNight ? 0 : 7) : pxNight ? 6 : 2, ink = bar > 3 ? 0 : 7;
+    uint8_t bar = f.pressed ? 7 : 2, ink = bar > 3 ? 0 : 7;
     int y = f.pressed ? Y + 4 : Y + 1, in = f.pressed ? 2 : 1;
     pxBoxTop(x + in, y, W - 2 * in, BAR, bar);
     pxTextMid(PX_LABEL, name, x + 7, y + BAR / 2, ink, PX_LEFT);
@@ -81,14 +81,13 @@ void pageWeather(const WeatherPage &p)
         bigDegrees(p.temperature, 21, 100);
         pxTitle(PX_LABEL, p.words, 100, 84, PX_CENTER);
 
-        // What to wear, standing in a row, each with its name on a tag (at night the sky will do).
+        // What to wear, standing in a row, each with its name on a tag.
         for (int i = 0; i < p.clothes; i++)
         {
             float cx = 12 + 176.0f / p.clothes * (i + 0.5f);
             pxWear(p.wear[i].what, cx, 114);
             int w = pxTextWidth(PX_SMALL, p.wear[i].name) + 4, x = (int)floorf(cx - w / 2.0f + 0.5f);
-            if (!pxNight)
-                pxBox(x, 117, w, 9, 0, 1);
+            pxBox(x, 117, w, 9, 0, 1);
             pxText(PX_SMALL, p.wear[i].name, x + 2, 124, 7);
         }
     }
@@ -116,9 +115,9 @@ void pageDays(const PxDay *days, int count)
         float cy = y + H / 2.0f;
         bool pressed = pxPressed == id;
         pxArea(X, y, W, H, id, false);
-        // The day in a dark key (light at night). Under a finger the row turns black, and the key
+        // The day in a dark key. Under a finger the row turns black, and the key
         // the other way round. The last row follows the panel's corners.
-        uint8_t key = pressed ? (pxNight ? 0 : 7) : pxNight ? 6 : 2, onKey = key > 3 ? 0 : 7;
+        uint8_t key = pressed ? 7 : 2, onKey = key > 3 ? 0 : 7;
         uint8_t ink = pressed ? 7 - f.ink : f.ink;
         pxBoxPart(X, 42, W, 147, pressed ? f.ink : key, 2, X, y, pressed ? W : KEY, H);
         if (pressed)
@@ -127,7 +126,7 @@ void pageDays(const PxDay *days, int count)
         pxIcon(IC_FORWARD, 57, cy, onKey);
         pxIcon(d.icon, ICON_X, cy, ink);
         pxTextMid(PX_LABEL, d.chance, CHANCE_X, cy, ink);
-        pxTextMid(PX_LABEL, d.low, LOW_X, cy, pressed ? ink : pxNight ? 5 : 2, PX_RIGHT);
+        pxTextMid(PX_LABEL, d.low, LOW_X, cy, pressed ? ink : 2, PX_RIGHT);
         pxTextMid(PX_LABEL, d.high, HIGH_X, cy, ink, PX_RIGHT);
     }
 }
@@ -170,7 +169,7 @@ void pageDay(const DayPage &p)
             pxRect(x, 94, 1, 46, pxLine());
             pxRect(x, 152, 1, 33, pxLine());
         }
-        uint8_t ink = i < p.over ? (pxNight ? 5 : 3) : f.ink;
+        uint8_t ink = i < p.over ? 3 : f.ink;
         pxText(PX_SMALL, tr(PARTS[i]), cx, 98, ink, PX_CENTER);
         pxIcon(p.parts[i].icon, cx, 107.5f, ink);
         pxText(PX_LABEL, p.parts[i].temperature, cx, 127, ink, PX_CENTER);
@@ -188,15 +187,9 @@ void pageDay(const DayPage &p)
 static PxFace headPanel(PxHead head, const char *word, int wordY, const char *const lines[2], int first)
 {
     PxFace f = pxPanel(10, 40, 180, 86);
-    if (!pxNight)
-        pxSpriteInPlace(head == HEAD_MOA_THINKING    ? SP_CARD_MOA_THINKING_BIG
-                        : head == HEAD_MOA_SURPRISED ? SP_CARD_MOA_SURPRISED_BIG
-                                                     : SP_CARD_DAD_THINKING_BIG);
-    else if (head == HEAD_MOA_SURPRISED)
-        pxSpriteInPlace(SP_CARD_MOA_SURPRISED_BIG_BLACK);
-    else // the clock face's, with their white edge
-        pxSprite(head == HEAD_MOA_THINKING ? SP_BIG_MOA_THINKING : SP_BIG_DAD_THINKING,
-                 head == HEAD_MOA_THINKING ? 17 : 21, head == HEAD_MOA_THINKING ? 41 : 42);
+    pxSpriteInPlace(head == HEAD_MOA_THINKING    ? SP_CARD_MOA_THINKING_BIG
+                    : head == HEAD_MOA_SURPRISED ? SP_CARD_MOA_SURPRISED_BIG
+                                                 : SP_CARD_DAD_THINKING_BIG);
     pxText(pxTextWidth(PX_TITLE, word) > 84 ? PX_LABEL : PX_TITLE, word, 103, wordY, f.ink); // "Learning…"
     for (int i = 0; i < 2; i++)
         pxText(PX_LABEL, lines[i], 103, first + i * 14, f.ink);
@@ -403,10 +396,7 @@ void pageTimerRun(int minutes, int seconds, bool paused, float left)
 void pageTimerUp(uint8_t character)
 {
     pxTitle(PX_TITLE, tr(S_TIMER_UP), 100, 28, PX_CENTER);
-    if (pxNight) // with a white edge
-        pxSpriteInPlace(character ? SP_CARD_MOA_EXCITED_BIG_BLACK : SP_CARD_DAD_EXCITED_BIG_BLACK);
-    else
-        pxSpriteInPlace(character ? SP_BIG_MOA_EXCITED : SP_BIG_DAD_EXCITED, -23); // higher than on the clock face
+    pxSpriteInPlace(character ? SP_BIG_MOA_EXCITED : SP_BIG_DAD_EXCITED, -23); // higher than on the clock face
     pxTextButton(10, 146, 88, 44, tr(S_TIMER_AGAIN), T_TIMER_AGAIN, IC_RESET, PX_LIGHT);
     pxTextButton(102, 146, 88, 44, tr(S_COMMON_DONE), T_TIMER_DONE, IC_CHECK, PX_DARK);
 }

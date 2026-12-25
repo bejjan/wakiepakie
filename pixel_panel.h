@@ -34,13 +34,12 @@ void pxQuick();
 // grays among them become dot patterns until the next gray refresh.
 void pxShow(bool full);
 
-bool pxOnPanel(); // the panel shows a screen drawn this way
 // A full gray refresh of the frame, powered up already. After a tap that goes to or from the home
 // screen or the page of apps, it's a circle that grows from the finger (ripple.cpp); otherwise it's
 // the library's.
 void pxFullRefresh();
+bool pxOnPanel(); // the panel shows a screen drawn this way
 void pxLeft();    // another kind of screen has been drawn
-bool pxShownNight();
 
 // A tap on target id of a pixel screen, instead of the outline other screens draw.
 // Does the action too (onTarget). repeats: more taps on it are likely.

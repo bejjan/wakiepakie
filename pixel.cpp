@@ -514,12 +514,12 @@ static const Tone TONES[3][2] = {{{6, 7, 4, 0, 2, 0}, {1, 1, 0, 7, 0, 7}},  // l
                                  {{2, 4, 1, 7, 0, 0}, {6, 7, 4, 0, 2, 0}}}; // chosen: dark by day, the light day plate at night
 
 // Pure black and white: buttons are outlined, with a thick lower edge; what's on, and actions, are filled.
-static const Tone PLAIN[2][2] = {{{7, 7, 7, 0, 0, 0}, {0, 0, 0, 7, 7, 7}},  // light: day, night
-                                 {{0, 0, 0, 7, 7, 0}, {7, 7, 7, 0, 0, 7}}}; // dark and chosen
+static const Tone PLAIN[2] = {{7, 7, 7, 0, 0, 0},  // light
+                              {0, 0, 0, 7, 7, 0}}; // dark and chosen
 
 static PxFace plate(int x, int y, int w, int h, PxTone tone, bool pressed, bool flat, int cut)
 {
-    const Tone &t = pxPlain ? PLAIN[tone != PX_LIGHT][pxNight] : TONES[tone][pxNight];
+    const Tone &t = pxPlain ? PLAIN[tone != PX_LIGHT] : TONES[tone][pxNight];
     int L = flat ? 0 : LIP;
     if (pressed) // sunk into its own socket, colours swapped, pure black and white
     {
@@ -689,12 +689,10 @@ void pxTabs(int selected)
     const int X = 10, Y = 159, W = 180, H = 31, SEG = 58, PITCH = 59;
     static const struct { PxIcon icon; Str label; } TABS[] = {
         {IC_BELL, S_TABS_ALARM}, {IC_STOPWATCH, S_TABS_STOPWATCH}, {IC_TIMER, S_TABS_TIMER}};
-    const uint8_t ink = pxPlain ? pxInk() : 7, paper = 7 - ink; // plain by day: a white bar with a black piece
-    pxBox(X, Y, W, H, pxPlain ? ink : pxNight ? 7 : 0, 4);
+    const uint8_t ink = pxPlain ? pxInk() : 7, paper = 7 - ink; // plain: a white bar with a black piece
+    pxBox(X, Y, W, H, pxPlain ? ink : 0, 4);
     if (pxPlain)
         pxBox(X + 1, Y + 1, W - 2, H - 2, paper, 3);
-    else if (pxNight)
-        pxBox(X + 1, Y + 1, W - 2, H - 2, 0, 3);
     else
         pxRect(X + 4, Y + H - 1, W - 8, 1, 7);
     for (int i = 1; i < 3; i++)

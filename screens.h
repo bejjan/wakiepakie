@@ -29,9 +29,6 @@ DayPhase dayPhase(int minuteOfDay);
 // The wake-up show ended: night counts as morning for a while (see dayPhase).
 void wokeUp();
 void forgetWokeUp();
-// Whether a screen has its night colours now: at night, those she can open. Never the wake-up show
-// or first-time setup.
-bool nightColours(ScreenId s);
 
 extern unsigned long lastInteraction; // millis() of the last tap
 

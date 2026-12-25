@@ -122,14 +122,6 @@ DayPhase dayPhase(int m)
     return PHASE_DAY;
 }
 
-bool nightColours(ScreenId s)
-{
-    if (s == SCR_TOO_EARLY || s == SCR_GIFT)
-        return true;
-    // Only the clock itself: the pages she opens from it look the same day and night.
-    return s == SCR_NIGHT || (s == SCR_CLOCK && isNight(nowMinuteOfDay()));
-}
-
 bool isNight(int m)
 {
     return dayPhase(m) == PHASE_NIGHT;
@@ -433,8 +425,6 @@ void screensTick()
             else
                 drawScreen(false); // (kompis2.cpp knows when it takes a full refresh)
         }
-        else if (!showActive() && pxOnPanel() && nightColours(screen) != pxShownNight())
-            drawScreen(false); // night began or ended on another screen: its other colours, with a full refresh
     }
 }
 

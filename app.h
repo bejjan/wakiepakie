@@ -273,7 +273,6 @@ enum TargetId : uint8_t
     T_TECH_RESET,
     T_TECH_ADVANCED,
     T_ADV_DEV_MODE,
-    T_ADV_GIFT,
     T_KOMPIS_AVATAR, // tapping Kompis: a short reaction
     T_ADV_DEV_TOOLS,
     T_DEV_RUN_SETUP,
@@ -282,6 +281,7 @@ enum TargetId : uint8_t
     T_DEV_TESTS,
     T_DEV_WEATHER,
     T_DEV_THEREMIN,
+    T_DEV_GIFT,
     T_NIGHT_START_ROW,
     T_NIGHT_END_ROW,
     T_DUSK_ROW,

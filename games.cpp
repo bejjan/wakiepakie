@@ -341,10 +341,18 @@ static void drawMap()
     pageMap(m);
 }
 
-static void openMap(bool full = false)
+static void openMap()
 {
     world = level / BLOCKS_IN_WORLD;
-    goTo(SCR_BLOCKS_MAP, full);
+    goTo(SCR_BLOCKS_MAP);
+}
+
+static void playLevel() // the one she's at
+{
+    if (!blocksReady || boardLevel != level || blocksSolved(blocks)) // or it's as she left it
+        newBoard();
+    chosen = -1;
+    goTo(SCR_BLOCKS);
 }
 
 static void mapTap(int spot)
@@ -356,10 +364,7 @@ static void mapTap(int spot)
         level = at, levelChanged = true;
     else
     {
-        if (!blocksReady || boardLevel != level || blocksSolved(blocks)) // or it's as she left it
-            newBoard();
-        chosen = -1;
-        goTo(SCR_BLOCKS);
+        playLevel();
         return;
     }
     drawScreen(false);
@@ -458,8 +463,34 @@ void drawAppsPage(bool full)
     pxShow(full);
 }
 
+static GameTitle title = TITLE_MEMORY; // whose title screen it is
+
+static bool cardsGoingOn() { return cardsReady && cards.moveCount && !solWon(cards); }
+
+static void drawTitle(bool full)
+{
+    static const Str LINE[] = {S_TITLE_MEMORY, S_TITLE_SOLITAIRE, S_TITLE_BLOCKS, S_TITLE_MATHS};
+    const bool goingOn = title == TITLE_SOLITAIRE && cardsGoingOn();
+    char button[24];
+    const char *more = goingOn ? tr(S_TITLE_NEW_DEAL) : nullptr;
+    if (title == TITLE_BLOCKS || title == TITLE_MATHS)
+    {
+        snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), title == TITLE_BLOCKS ? level + 1 : mathsLevel());
+        more = button;
+    }
+    if (!pxBeginGameTitle(title, language != LANG_SV))
+        return;
+    pageGameTitle(tr(goingOn ? S_TITLE_GO_ON : LINE[title]), more);
+    pxShow(full);
+}
+
 void drawGame(bool full)
 {
+    if (screen == SCR_GAME_TITLE)
+    {
+        drawTitle(full);
+        return;
+    }
     if (mathsScreen(screen))
     {
         drawMaths(full);
@@ -504,8 +535,8 @@ void drawGame(bool full)
     pxShow(full);
 }
 
-// As it was left, or a new round if that one was won.
-static void openGame(ScreenId s)
+// As it was left, or a new round if that one was won. newDealToo: "Patiens" asks for one, too.
+static void openGame(ScreenId s, bool newDealToo = false)
 {
     wonAt = finishAt = 0;
     if (s == SCR_SOLITAIRE)
@@ -515,6 +546,8 @@ static void openGame(ScreenId s)
         if (!cardsReady || solWon(cards))
             newDeal();
         finishIfOpen();
+        if (newDealToo)
+            ask = ASK_NEW;
     }
     else if (s == SCR_BLOCKS)
     {
@@ -527,6 +560,27 @@ static void openGame(ScreenId s)
     goTo(s);
 }
 
+static void openTitle(GameTitle t)
+{
+    title = t;
+    goTo(SCR_GAME_TITLE);
+}
+
+static void titleTarget(uint8_t id)
+{
+    const bool more = id == T_SPOT_0 + SPOT_MORE;
+    if (id == T_BACK)
+        goTo(SCR_APPS);
+    else if (title == TITLE_MEMORY)
+        memoryOpen();
+    else if (title == TITLE_SOLITAIRE)
+        openGame(SCR_SOLITAIRE, more);
+    else if (title == TITLE_BLOCKS)
+        more ? openMap() : playLevel();
+    else
+        more ? mathsOpenLevels() : mathsOpen();
+}
+
 void appsTarget(uint8_t id)
 {
     if (id == T_BACK)
@@ -536,20 +590,25 @@ void appsTarget(uint8_t id)
     }
     switch (id - T_SPOT_0)
     {
-    case APP_MATHS: mathsOpen(); break;
+    case APP_MATHS: openTitle(TITLE_MATHS); break;
     case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
     case APP_RITA: ritaOpen(); break;
-    case APP_MEMORY: memoryOpen(); break;
-    case APP_SOLITAIRE: openGame(SCR_SOLITAIRE); break;
-    case APP_BLOCKS: openMap(true); break;
+    case APP_MEMORY: openTitle(TITLE_MEMORY); break;
+    case APP_SOLITAIRE: openTitle(TITLE_SOLITAIRE); break;
+    case APP_BLOCKS: openTitle(TITLE_BLOCKS); break;
     case APP_SETTINGS: goTo(SCR_SETTINGS); break;
     }
 }
 
 void gameTarget(uint8_t id)
 {
+    if (screen == SCR_GAME_TITLE)
+    {
+        titleTarget(id);
+        return;
+    }
     if (mathsScreen(screen))
     {
         mathsTarget(id);

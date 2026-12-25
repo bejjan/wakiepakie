@@ -27,6 +27,18 @@ enum App : uint8_t
 };
 void pageApps(WeatherCond weather);
 
+// ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
+// Its picture is there already (pxBeginGameTitle()).
+enum GameTitle : uint8_t // as GAME_TITLES in tools/kompis2gen.py
+{
+    TITLE_MEMORY,
+    TITLE_SOLITAIRE,
+    TITLE_BLOCKS,
+    TITLE_MATHS,
+};
+const uint8_t SPOT_START = 0, SPOT_MORE = 1;
+void pageGameTitle(const char *line, const char *more); // more: on a button of its own, or nullptr
+
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 enum DressFace : uint8_t
 {

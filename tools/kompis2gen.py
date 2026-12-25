@@ -9,6 +9,8 @@ Inputs:
     art/kompis_v2/city/           the city backgrounds as loose pieces, the same format, and city.json:
                                   each piece's place, back to front
     art/kompis_v2/ui/day|night/   the battery (the plates and icons there aren't used any more), the same format
+    art/pixel_v3/titles/          the title screens of the games (Update 112), the same format, and
+                                  layout.json with their places
     art/kompis_v2/palettes.json   the gray palette, the light-role tables, the band's dot patterns
     art/kompis_v2/scenes.json     the reference screens (positions; read by kompis2.cpp's author)
 
@@ -25,17 +27,14 @@ them in that order.
 import json
 import os
 import re
-import sys
 import zlib
 
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from imageruns import c_array  # noqa: E402
-
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'art', 'kompis_v2')
 OUT = os.path.join(ROOT, 'art', 'kompis2_gen.h')
+TITLES = os.path.join(ROOT, 'art', 'pixel_v3', 'titles')
 TRANSPARENT = 8
 
 UI_NAMES = ['battery/low', 'battery/25pct', 'battery/50pct', 'battery/75pct', 'battery/100pct'] # the rest is in pixel3gen.py
@@ -68,6 +67,14 @@ def load_layer(path, palette):
     return w, h, bytes(out)
 
 
+def c_array(name, data):
+    lines = [f'static const uint8_t {name}[] PROGMEM = {{ // {len(data)} bytes']
+    for i in range(0, len(data), 24):
+        lines.append('    ' + ', '.join(f'0x{b:02X}' for b in data[i:i + 24]) + ',')
+    lines.append('};')
+    return '\n'.join(lines)
+
+
 def layer_entry(name, w, h, data, out, arrays):
     z = zlib.compress(data, 9)
     arr = f'z_{c_ident(name).lower()}'
@@ -76,6 +83,9 @@ def layer_entry(name, w, h, data, out, arrays):
     return len(z)
 
 
+# The games as in GameTitle (game_pages.h): the scene, and the logo in Swedish and in English.
+GAME_TITLES = (('memory', 'memory', 'memory'), ('solitaire', 'patiens', 'solitaire'),
+               ('blocks', 'klossar', 'blocks'), ('maths', 'matte', 'maths'))
 CITY_LAYERS = ('far', 'art', 'early', 'late', 'snow', 'glow')
 
 
@@ -156,6 +166,29 @@ def main():
             out.append(f'    {{{x}, {y}, {entry}}}, // {note}')
         out.append('  },')
     out.append('};')
+    # ---- The title screens ----
+    place = json.load(open(os.path.join(TITLES, 'layout.json'), encoding='utf-8'))['place']
+    before, packed = zbytes, {None: '{0, 0, {0, 0, 0, nullptr}}'}
+
+    def title_part(name):
+        if name not in packed:
+            w, h, data = load_layer(os.path.join(TITLES, name + '.png'), palette)
+            table = []
+            nonlocal zbytes
+            zbytes += layer_entry('title_' + name, w, h, data, table, arrays)
+            x, y = place.get(name, (0, 0))
+            packed[name] = f"{{{x}, {y}, {table[0].strip().split(', // ')[0]}}}"
+        return packed[name]
+
+    out.append('struct GameTitleParts\n{\n    CityLayer scene, english, logo[2]; // english: what differs in its scene\n};')
+    out.append(f'const GameTitleParts GAME_TITLES[{len(GAME_TITLES)}] = {{')
+    for scene, sv, en in GAME_TITLES:
+        patch = f'scene_{scene}_en'
+        parts = [title_part(f'scene_{scene}'), title_part(patch if patch in place else None)]
+        logos = [title_part(f'logo_{n}') for n in (sv, en)]
+        out.append(f'    {{{parts[0]},\n     {parts[1]},\n     {{{logos[0]},\n      {logos[1]}}}}}, // {scene}')
+    out.append('};')
+    tbytes = zbytes - before
     # ---- UI, day and night ----
     out.append('enum UiId : uint8_t\n{')
     out.extend(f'    U_{c_ident(n)},' for n in UI_NAMES)
@@ -201,7 +234,7 @@ def main():
             '']
     open(OUT, 'w').write('\n'.join(head + arrays + [''] + out + ['} // namespace k2', '']))
     print(f'{os.path.relpath(OUT, ROOT)}: {len(scen)} scenery layers, 2 cities and {2 * len(UI_NAMES)} UI images '
-          f'({zbytes} bytes zlib)')
+          f'({zbytes} bytes zlib, {tbytes} of them the title screens)')
 
 
 if __name__ == '__main__':

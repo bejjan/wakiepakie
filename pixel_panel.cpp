@@ -92,6 +92,22 @@ bool pxBeginPlain()
     return true;
 }
 
+bool pxBeginGameTitle(int game, bool english)
+{
+    if (!begin(false))
+        return false;
+    const int KEY = 1 << 22 | game << 1 | english;
+    if (KEY != keptScenery)
+    {
+        keptScenery = -1;
+        if (!kompis2GameTitle(scenery, game, english))
+            return false;
+        keptScenery = KEY;
+    }
+    memcpy(pxCanvas, scenery, PX_N * PX_N);
+    return true;
+}
+
 bool pxBeginWallpaper()
 {
     if (!begin(false))

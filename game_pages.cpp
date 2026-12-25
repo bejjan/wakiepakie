@@ -77,6 +77,38 @@ void pageApps(WeatherCond weather)
     }
 }
 
+// ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
+
+static void drawRibbon(const char *text, int y)
+{
+    const int w = pxTextWidth(PX_LABEL, text) + 18, x = 100 - w / 2, H = 15, END = 6;
+    pxRect(x, y, w, H, 0);
+    for (int k = 0; k < END; k++) // its ends, with a notch
+        for (int j = 0; j < 13; j++)
+            if (abs(j - 6) > k)
+                pxRect(x - END + k, y + 2 + j, 1, 1, 1), pxRect(x + w + END - 1 - k, y + 2 + j, 1, 1, 1);
+    pxTextMid(PX_LABEL, text, x + w / 2.0f, y + H / 2.0f, 7);
+}
+
+void pageGameTitle(const char *line, const char *more)
+{
+    const int Y = 162, H = 28, RIGHT = 190;
+    drawRibbon(line, 54);
+    pxPlain = true; // the buttons are black and white, so that a press is sharp without a full refresh
+    pxIconButton(10, Y, 28, H, IC_BACK, T_BACK, PX_LIGHT);
+    int right = RIGHT;
+    if (more)
+    {
+        const int w = pxTextWidth(PX_LABEL, more) + 16;
+        const PxFace f = pxButton(RIGHT - w, Y, w, H, PX_LIGHT, T_SPOT_0 + SPOT_MORE);
+        pxTextMid(PX_LABEL, more, RIGHT - w / 2.0f, pxMid(Y, H, f.d), f.ink);
+        right -= w + 2;
+    }
+    const PxFace f = pxButton(40, Y, right - 40, H, PX_DARK, T_SPOT_0 + SPOT_START);
+    pxTextMid(PX_TITLE, tr(S_TITLE_START), (40 + right) / 2.0f, pxMid(Y, H, f.d), f.ink);
+    pxPlain = false;
+}
+
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 
 static const PxSprite DRESS_HEAD[CHARACTER_COUNT][3] = {

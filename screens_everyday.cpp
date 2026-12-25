@@ -262,6 +262,7 @@ void drawScreen(bool full)
     case SCR_MATHS_LEVEL:
     case SCR_MATHS_PRIZES:
     case SCR_BLOCKS_MAP:
+    case SCR_GAME_TITLE:
     case SCR_RITA:
     case SCR_TREE:
     case SCR_TREE_LIT:

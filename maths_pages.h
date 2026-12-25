@@ -6,17 +6,14 @@
 #include "maths.h"
 #include "pixel.h"
 
-// L6: the start. SPOT_PLAYER + MathsPlayer, SPOT_LEVEL, SPOT_WAY + MathsWay
+// L6: "Välj spel". SPOT_WAY + MathsWay, SPOT_LEVEL
 struct MathsStartPage
 {
-    MathsPlayer player;
     int level;
     uint8_t stars; // hers on this level: a bit for each way
-    float fill;    // of the bar towards the cup
     bool cup;      // she has it
-    int record;    // dad's or Moa's, when it's one of them
 };
-const uint8_t SPOT_PLAYER = 0, SPOT_LEVEL = 3, SPOT_WAY = 4;
+const uint8_t SPOT_WAY = 0, SPOT_LEVEL = SPOT_WAY + WAYS;
 void pageMathsStart(const MathsStartPage &p);
 
 // The question on the page and what has been answered. T_SPOT_0 + 0 to 3: the answers.
@@ -51,7 +48,7 @@ struct MathsDuelPage
 void pageMathsDuel(const MathsDuelPage &p);
 
 // After a round. T_BACK closes; T_SPOT_0: again
-void pageMathsResult(MathsPlayer who, int right, int points, float fill); // "Öva". fill < 0: no bar
+void pageMathsResult(int right, int points, float fill); // "Öva". fill: of the bar towards the cup
 struct MathsPodiumPage
 {
     const char *shout;

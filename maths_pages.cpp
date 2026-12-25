@@ -132,57 +132,43 @@ static void drawSum(const MathsQuestion &q, float cy, bool solved = false)
     pxTextLarge(f, text, 100, cy, 2, pxInk());
 }
 
-// ---- L6 -----------------------------------------------------------------------------------------
+// ---- L6: "Välj spel" ----------------------------------------------------------------------------
 
 void pageMathsStart(const MathsStartPage &p)
 {
-    const bool hers = p.player == PLAYER_STAR;
-    char text[32];
-    pxHeader(tr(S_APPS_MATHS), T_BACK);
-    for (int i = 0; i < PLAYERS; i++)
-    {
-        const int x = 113 + i * 26;
-        PxFace f = pxButton(x, 10, 25, 26, i == p.player ? PX_CHOSEN : PX_LIGHT, spot(SPOT_PLAYER + i), true);
-        drawFace((MathsPlayer)i, x + 12.5f, pxMid(10, 26, f.d) - .5f, f.ink);
-    }
-
-    PxFace f = pxButton(10, 42, 180, 48, PX_LIGHT, spot(SPOT_LEVEL));
-    snprintf(text, sizeof(text), tr(S_BLOCKS_LEVEL), p.level);
-    pxText(PX_TITLE, text, 18, 60 + f.d, f.ink);
-    pxText(PX_LABEL, tr((Str)(S_MATHS_LEVEL_1 + p.level - 1)), 18 + pxTextWidth(PX_TITLE, text) + 5, 59 + f.d, f.ink);
-    place(p.cup ? SP_MATHS_CUP_22 : SP_MATHS_CUP_22_EMPTY, 174, 65 + f.d, f.ink);
-    if (hers)
-        drawBar(18, 68 + f.d, 138, 13, p.fill);
-    else
-    {
-        snprintf(text, sizeof(text), tr(S_MATHS_RECORD_IS), p.record);
-        pxText(PX_LABEL, text, 18, 80 + f.d, f.ink);
-    }
-
-    static const struct { PxIcon icon; Str name, more; } ROWS[WAYS] = {
-        {IC_CHECK, S_MATHS_PRACTICE, S_MATHS_PRACTICE_IS},
-        {IC_BOLT, S_MATHS_BLITZ, S_MATHS_BLITZ_IS},
-        {IC_FLAG, S_MATHS_DUEL, S_MATHS_DUEL_US},
-    };
+    static const struct { Str name, about; } ROWS[WAYS] = {
+        {S_MATHS_PRACTICE, S_MATHS_PRACTICE_IS}, {S_MATHS_BLITZ, S_MATHS_BLITZ_IS}, {S_MATHS_DUEL, S_MATHS_DUEL_IS}};
+    pxHeader(tr(S_MATHS_PICK), T_BACK);
     for (int i = 0; i < WAYS; i++)
     {
-        const int y = 95 + i * 32, right = hers ? 164 : 183;
-        PxFace f = pxButton(10, y, 180, 30, i == WAY_BLITZ ? PX_DARK : PX_LIGHT, spot(SPOT_WAY + i));
-        const float middle = pxMid(y, 30, f.d);
-        const char *name = tr(ROWS[i].name), *more = tr(i == WAY_DUEL && !hers ? S_MATHS_DUEL_THEM : ROWS[i].more);
-        pxIcon(ROWS[i].icon, 26, middle, f.ink);
-        pxTextMid(PX_TITLE, name, 42, middle, f.ink, PX_LEFT);
-        if (hers)
-        {
-            const int top = (int)floorf(middle) - 6;
-            if (p.stars >> i & 1)
-                pxSprite(SP_MATHS_POINT_STAR, 171 + POINT_STAR.x, top + POINT_STAR.y, f.ink);
-            else
-                pxRect(171 + 5, top + 5, 3, 3, f.ink);
-        }
-        if (42 + pxTextWidth(PX_TITLE, name) + 6 + pxTextWidth(PX_LABEL, more) <= right)
-            pxTextMid(PX_LABEL, more, right, middle + .5f, f.ink, PX_RIGHT);
+        const int y = 39 + i * 41, H = 40;
+        const PxFace f = pxButton(10, y, 180, H, PX_LIGHT, spot(SPOT_WAY + i));
+        const float middle = pxMid(y, H, f.d);
+        if (i == WAY_PRACTICE)
+            for (int k = 0; k < 3; k++)
+                pxTextLarge(PX_TITLE, (const char *[]){"1", "+", "2"}[k], 20 + k * 11, middle, 1, f.ink);
+        else if (i == WAY_BLITZ)
+            pxIconTwice(IC_BOLT, 31, middle, f.ink, false);
+        else // with a white edge between them
+            pxSmallHead(CHAR_MOA, 40, middle + 3, 7), pxSmallHead(CHAR_DAD, 24, middle - 3, 7);
+        const char *name = tr(ROWS[i].name);
+        const bool dots = (uint8_t)name[0] == 0xC3; // on the capital: they need more room
+        pxText(PX_TITLE, name, 55, y + (dots ? 23 : 20) + f.d, f.ink);
+        pxText(PX_LABEL, tr(ROWS[i].about), 55, y + 34 + f.d, f.ink);
+        if (p.stars >> i & 1)
+            place(SP_MATHS_POINT_STAR, 176, y + 12 + f.d, f.ink, 7, POINT_STAR);
+        else
+            place(SP_MEMORY_NO_WINS_YET, 176, y + 12 + f.d, f.ink, 7 - f.ink);
     }
+
+    const PxFace f = pxButton(10, 163, 180, 27, PX_LIGHT, spot(SPOT_LEVEL));
+    const float middle = pxMid(163, 27, f.d);
+    char text[24];
+    snprintf(text, sizeof(text), tr(S_BLOCKS_LEVEL), p.level);
+    place(p.cup ? SP_MATHS_CUP_14 : SP_MATHS_CUP_14_EMPTY, 27, middle, f.ink, 7 - f.ink);
+    pxTextMid(PX_LABEL, text, 43, middle, f.ink, PX_LEFT);
+    pxTextMid(PX_LABEL, tr((Str)(S_MATHS_LEVEL_1 + p.level - 1)), 43 + pxTextWidth(PX_LABEL, text) + 8, middle, f.ink, PX_LEFT);
+    pxIcon(IC_FORWARD, 179.5f, middle, f.ink);
 }
 
 // ---- L6b to L6i: "Öva" --------------------------------------------------------------------------
@@ -364,19 +350,18 @@ static const PxSprite PODIUM_FACE[PLAYERS][3] = {
     {SP_MATHS_PODIUM_MOA_1, SP_MATHS_PODIUM_MOA_2, SP_MATHS_PODIUM_MOA_3},
 };
 
-void pageMathsResult(MathsPlayer who, int right, int points, float fill)
+void pageMathsResult(int right, int points, float fill)
 {
     char text[24];
     drawConfetti();
     snprintf(text, sizeof(text), tr(S_MATHS_RIGHT_OF), right);
     pxBurst(130, 30, 8);
     pxText(PX_TITLE, text, 100, 32, pxInk(), PX_CENTER);
-    place(who == PLAYER_STAR ? SP_MATHS_STAR_FACE_70 : PODIUM_FACE[who][0], 100, 77);
+    place(SP_MATHS_STAR_FACE_70, 100, 77);
     snprintf(text, sizeof(text), "+%d", points);
     pxText(PX_TITLE, text, 92, 133, pxInk(), PX_CENTER);
     drawPointStar(92 + pxTextWidth(PX_TITLE, text) / 2.0f + 11, 126);
-    if (fill >= 0)
-        drawBar(20, 140, 160, 14, fill);
+    drawBar(20, 140, 160, 14, fill);
     drawCloseAndAgain();
 }
 

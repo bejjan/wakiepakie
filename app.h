@@ -221,6 +221,7 @@ enum ScreenId : uint8_t
     SCR_TREE,          // B2: "Julgran"
     SCR_TREE_LIT,      // B3
     SCR_DRAW,          // B4, B5: "Fritt" and "Spegel"
+    SCR_GAME_TITLE,    // L2a, L3a, L3f, L4a, L6a: a game's title screen, from the shelf
     SCR_GAME_WON,      // L3c, L4c
     SCR_ALARM_DAYS,    // which days an alarm rings: all, or
     SCR_PICK_DAYS,     // those she picks

@@ -7,6 +7,8 @@
 // The wake-up show's sunrise and the theremin have it to themselves while they run.
 #pragma once
 
+#include <stdint.h>
+
 const unsigned long TOUCH_LIGHT_MS = 15000; // after a tap, or being moved
 
 void touchLight();                    // a tap: at once, for the usual time
@@ -18,3 +20,5 @@ bool lightChanging();                 // on its way up or down: a redraw now wou
 bool lightIsOn();                     // shining at all, the auto light's glow included
 void lightTaken();                    // something else has used it, and switched it off
 void lightTick();                     // from loop()
+
+void frontlightOn(uint8_t level); // the lamp itself, 0 (dark) to 63. Never switch it off: it flashes when it comes on

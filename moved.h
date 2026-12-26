@@ -8,7 +8,7 @@ void moveTick();    // from loop()
 void moveRelease(); // the shake watch or the theremin is about to use the accelerometer
 bool moveWatching();
 bool moveSettled(); // the sensor is there, watching, and would notice
-bool moveJustNoticed(unsigned long ms); // within the last ms, taps' jolts included
+bool moveJustNoticed(unsigned long ms); // moved, or tapped, within the last ms; not if only the floor shook
 void moveBeforeNap(); // the clock is about to nap
 bool moveWakePending(); // GPIO34 is low: something went off since moveTick() last looked
 bool moveJudging();     // it went off, and is being looked at for a moment: don't nap

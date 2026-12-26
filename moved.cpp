@@ -29,28 +29,23 @@ static bool jolted() // false: that's all there is to it
 {
     noticed++;
     unsigned long now = millis();
-    noticedAt = max(now, 1UL);
     if (screen == SCR_GIFT) // no light in the box
     {
         giftMoved();
         return false;
     }
     if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy())
+    {
+        noticedAt = max(now, 1UL);
         return false;
+    }
     static unsigned long notedAt = 0;
     if (!notedAt || now - notedAt >= 1000) // one a second: the log has room for so many
     {
         touchNote(NOTE_KNOCK);
         notedAt = now;
     }
-    return true;
-}
-
-static void moved()
-{
-    const unsigned long now = millis();
-    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy()) // (since the jolt)
-        return;
+    // Also when each jolt turns out to be only shaking: looking at them keeps it awake.
     if (!lastMovedAt || now - lastMovedAt > STILL_MS || (long)(lastInteraction - movingSince) > 0)
         movingSince = now;
     lastMovedAt = now;
@@ -60,8 +55,17 @@ static void moved()
         moveRelease();
         ignoring = true;
         ignoringSince = now;
-        return;
+        return false;
     }
+    return true;
+}
+
+static void moved()
+{
+    const unsigned long now = millis();
+    noticedAt = max(now, 1UL);
+    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy()) // (since the jolt)
+        return;
     lit++;
     if (!lightIsUp())
         touchNote(NOTE_MOVED);

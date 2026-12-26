@@ -18,14 +18,52 @@ static bool changing = false;
 static int from = 0, to = 0;
 static unsigned long changeMs = 0, changed = 0, lastStep = 0;
 
+// One switch powers both the LEDs' driver and the chip that sets their brightness (an MCP47A1), whose
+// output has to be high for them to be dim. Right after switching on it's still low, so the lamp
+// begins with a flash. That's why it's switched on once and then stays on, at level 0, which is as
+// dark as off. Only in its box, where the battery has to last, is it off.
+static const unsigned long CHIP_WAKES_US = 4000;
+static bool lampOn = false;
+
+static void chipTold(uint8_t l)
+{
+    display.i2cLock();
+    display.frontlight.setBrightness(l);
+    display.i2cUnlock();
+}
+
+void frontlightOn(uint8_t l)
+{
+    if (lampOn)
+    {
+        chipTold(l);
+        return;
+    }
+    display.i2cLock(); // (the buzzer's task writes to the same register)
+    display.frontlight.setState(true);
+    display.i2cUnlock();
+    lampOn = true;
+    const unsigned long start = micros();
+    do
+        chipTold(l); // it doesn't hear until it's awake
+    while (micros() - start < CHIP_WAKES_US);
+}
+
+static void lampOff()
+{
+    if (!lampOn)
+        return;
+    display.i2cLock();
+    display.frontlight.setState(false);
+    display.i2cUnlock();
+    lampOn = false;
+}
+
 static void show(int l)
 {
     if (l == level)
         return;
-    // The brightness first: switched on, it shines as brightly as it was last told to.
-    display.frontlight.setBrightness(l);
-    if (!l || !level)
-        display.frontlight.setState(l > 0);
+    frontlightOn(l);
     level = l;
 }
 
@@ -37,6 +75,8 @@ static void change(int target, unsigned long ms)
     changed = 0;
     lastStep = millis();
     changing = from != to;
+    if (changing)
+        Serial.printf("[%lu] Light: %d to %d in %lu ms\n", millis(), from, to, ms);
 }
 
 static void step()
@@ -132,10 +172,12 @@ void lightTick()
 {
     if (screen == SCR_GIFT) // in its box: dark
     {
-        show(0);
+        lampOff();
         lightTaken();
         return;
     }
+    if (!lampOn)
+        frontlightOn(0);
     if (showActive() || thereminActive())
     {
         lightTaken(); // they switch it off as they end

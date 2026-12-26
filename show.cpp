@@ -17,6 +17,7 @@
 #include "characters.h"
 #include "pixel_panel.h"
 #include "games.h"
+#include "light.h"
 #include "screens.h"
 #include "shake.h"
 #include "show_pages.h"
@@ -111,10 +112,7 @@ void showStart()
     light = 0;
     lastLight = 0;
     if (sunriseLight)
-    {
-        display.frontlight.setState(true);
-        display.frontlight.setBrightness(0);
-    }
+        frontlightOn(0);
     audioSetVolume(min(userVolume, VOLUME_LOW)); // psst quietly (or not at all when the sound is off)
     audioPlay(PSST_BEEPS, sizeof(PSST_BEEPS) / sizeof(*PSST_BEEPS), true);
     Serial.println("Show: start");
@@ -128,7 +126,7 @@ void showStop()
     phase = PH_OFF;
     audioStop();
     audioSetVolume(userVolume);
-    display.frontlight.setState(false);
+    frontlightOn(0);
     shakeWatch(false);
     wokeUp(); // she's up: the clock shows the morning, not the night
     Serial.println("Show: stop");
@@ -195,7 +193,7 @@ void showTick()
     if (sunriseLight && phase != PH_SNOOZE && light < 63 && now - lastLight > 500)
     {
         lastLight = now;
-        display.frontlight.setBrightness(++light);
+        frontlightOn(++light);
     }
 
     switch (phase)

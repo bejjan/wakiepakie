@@ -75,7 +75,7 @@ static void countTaps(uint8_t *taps)
     {
         if (flashedAt && millis() - flashedAt >= FLASH_MS)
         {
-            display.frontlight.setBrightness(LIGHT);
+            frontlightOn(LIGHT);
             flashedAt = 0;
         }
         bool signal = display.touchscreen.available();
@@ -93,13 +93,13 @@ static void countTaps(uint8_t *taps)
         if (n && !down)
         {
             ++*taps;
-            display.frontlight.setBrightness(FLASH);
+            frontlightOn(FLASH);
             flashedAt = millis() | 1;
             audioPlay(FELT, 1, false);
         }
         down = n;
     }
-    display.frontlight.setBrightness(LIGHT);
+    frontlightOn(LIGHT);
 }
 
 void runTapTest()
@@ -109,8 +109,7 @@ void runTapTest()
     const uint8_t volumeBefore = audioGetVolume();
     audioSetVolume(VOLUME_NORMAL); // heard with the sound off, too
     Serial.println("Tap test: pull the cable to start (send x to abort)");
-    display.frontlight.setState(true);
-    display.frontlight.setBrightness(LIGHT);
+    frontlightOn(LIGHT);
     page("Tap test", "Pull the cable now.", "Then hold it as usual.", true);
     bool go = waitFor(CABLE_WAIT_MS, true) && waitFor(4000, false);
     for (int i = 0; go && i < COUNT; i++)
@@ -124,7 +123,6 @@ void runTapTest()
         countTaps(&r.taps[i]);
         go = !aborted();
     }
-    display.frontlight.setState(true);
     if (go)
     {
         Preferences store;
@@ -146,7 +144,7 @@ void runTapTest()
     }
     else
         Serial.println("Tap test: not finished");
-    display.frontlight.setState(false);
+    frontlightOn(0);
     lightTaken();
     audioSetVolume(volumeBefore);
     dropCaughtTaps();

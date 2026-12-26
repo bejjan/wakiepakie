@@ -18,6 +18,7 @@
 // the inverse square of the distance, so the reading is mapped by its log).
 
 #include "app.h"
+#include "light.h"
 #include "pixel_panel.h"
 #include "proximity.h"
 #include "screens.h"
@@ -76,9 +77,7 @@ bool thereminActive()
 static void setLight(uint8_t level)
 {
     display.i2cLock();
-    display.frontlight.setState(level > 0);
-    if (level)
-        display.frontlight.setBrightness(level);
+    frontlightOn(level);
     display.i2cUnlock();
 }
 

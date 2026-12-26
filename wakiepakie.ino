@@ -1178,15 +1178,14 @@ void handleSerial()
             static const int LEVELS[] = {0, 10, 30, 63};
             for (int level : LEVELS)
             {
-                display.frontlight.setState(level > 0);
-                display.frontlight.setBrightness(level);
+                frontlightOn(level);
                 delay(300);
                 int a = lightRead();
                 delay(150);
                 int b = lightRead();
                 Serial.printf("light: front light %d -> ambient %d, %d\n", level, a, b);
             }
-            display.frontlight.setState(false);
+            frontlightOn(0);
             lightTaken();
             continue;
         }
@@ -1397,7 +1396,6 @@ void setup()
     // clean-ups happen when going home and once an hour on the idle clock
     // (screensTick) instead.
     display.setFullUpdateThreshold(0);
-    display.frontlight.setState(false);
 
     if (!display.touchscreen.init(true))
         Serial.println("Touchscreen init failed");

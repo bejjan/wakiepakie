@@ -56,6 +56,8 @@ void waveTick()
     if (rest < 0)
         rest = v;
     unsigned long now = millis();
+    if (moveJudging() && !near)
+        return; // is it only the floor that shakes? If it's lifted, the light comes on more slowly
     if (moveJustNoticed(STILL_MS)) // laid down on its side, the table is no hand (and moving it lights it up anyway)
     {
         near = false;

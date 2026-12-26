@@ -231,7 +231,7 @@ void pageMathsPractice(const MathsPracticePage &p)
 {
     const MathsQuestion &q = *p.answers.question;
     const uint8_t ink = pxInk();
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     drawPoints(p.points);
     for (int i = 0; i < MATHS_QUESTIONS; i++) // how far she is; small: that one took more than one try
     {
@@ -279,7 +279,7 @@ void pageMathsReady(int count, bool race)
 {
     char text[8];
     snprintf(text, sizeof(text), "%d", count);
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     pxText(PX_LABEL, tr(S_MATHS_READY), 114, 29, pxInk(), PX_CENTER);
     pxTextLarge(PX_TITLE, text, 100, race ? 98 : 112, race ? 6 : 7, pxInk());
     if (!race)
@@ -290,7 +290,7 @@ void pageMathsReady(int count, bool race)
 
 void pageMathsBlitz(const MathsBlitzPage &p)
 {
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     drawPoints(p.points);
     char text[12];
     snprintf(text, sizeof(text), "%d", p.points);
@@ -311,7 +311,7 @@ void pageMathsBlitz(const MathsBlitzPage &p)
 void pageMathsDuel(const MathsDuelPage &p)
 {
     const uint8_t ink = pxInk();
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     if (p.answers.wrong >= 0)
         drawAlmost(114, 23, PX_TITLE);
     else

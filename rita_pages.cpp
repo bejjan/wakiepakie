@@ -128,7 +128,7 @@ void pageTree(const TreePage &p)
 {
     const bool empty = treeEmpty(*p.tree);
     findTreeCells();
-    pxIconButton(10, 10, 28, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 28, 26, IC_BACK, T_BACK, PX_LIGHT);
     pxIconButton(39, 10, 28, 26, IC_UNDO, T_SPOT_0 + SPOT_TREE_UNDO, PX_LIGHT, true);
     drawBox(p.chosen);
     if (p.drag || empty)
@@ -221,7 +221,7 @@ void pageTreeLit(const Tree &t, int candles, bool sameRoom)
     drawHung(t, LIT_X, LIT_Y, candles);
     pxSprite(SP_RITA_SANTA_DAD, 4, 144);
     pxSprite(SP_RITA_SANTA_MOA, 140, 147);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
 }
 
 // ---- B4 and B5 -----------------------------------------------------------------------------------

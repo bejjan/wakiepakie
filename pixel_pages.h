@@ -95,8 +95,6 @@ struct LapRow
 // S1 - S3. laps: up to four, the newest first.
 void pageStopwatch(int minutes, int seconds, bool running, bool zero, const LapRow *laps, int count);
 
-const int TIMER_CHOICES = 3;
-const uint8_t TIMER_CHOICE[TIMER_CHOICES] = {2, 5, 10}; // minutes
 void pageTimerSet(int minutes, int seconds);                                           // R1
 void pageTimerRun(int minutes, int seconds, bool paused, float left);                  // R2; left: 1 .. 0
 void pageTimerUp(uint8_t character);                                                   // R3

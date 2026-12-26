@@ -337,8 +337,6 @@ enum TargetId : uint8_t
     T_ALARM_ONOFF_2 = T_ALARM_ONOFF_0 + 2,
     T_WATCH_LEFT,     // the stopwatch: lap / reset
     T_WATCH_GO,       // start / stop
-    T_TIMER_CHOICE_0, // .. + 2
-    T_TIMER_CHOICE_2 = T_TIMER_CHOICE_0 + 2,
     T_TIMER_CANCEL,
     T_TIMER_GO,       // start / pause / resume
     T_TIMER_AGAIN,

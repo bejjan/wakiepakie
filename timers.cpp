@@ -229,8 +229,6 @@ void timersTarget(uint8_t id)
             m = stepTime(m, id == T_HOUR_UP, timeStep, 100);
         else if (id == T_MIN_UP || id == T_MIN_DOWN)
             sec = stepTime(sec, id == T_MIN_UP, timeStep, 60);
-        else if (id >= T_TIMER_CHOICE_0 && id <= T_TIMER_CHOICE_2)
-            m = TIMER_CHOICE[id - T_TIMER_CHOICE_0], sec = 0;
         else if (id == T_TIMER_CANCEL)
             timer = TIMER_SET;
         else if (id == T_TIMER_GO)

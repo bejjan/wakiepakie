@@ -1,8 +1,9 @@
 // The wake-up show (Figma section 1, I1-I6): the illustrated parent peeks
 // (I1), then shouts (I2), strobing to an inverted grimace (I3) on the beat.
 // A tap asks for high fives (I4): three hits on the bobbing hand and she's up
-// (I6). "Snooza" snoozes (I5) for five minutes, at most twice - and so does
-// shaking the clock, while it's calling her (I1-I4), if "Skaka klockan" is on.
+// (I6). "Snooza" snoozes (I5) for five minutes, at most twice. Shaking the
+// clock while it's calling her (I1-I4) turns it off, just as three high fives
+// do, if "Skaka klockan" is on.
 //
 // "Hur vild?" sets how far it escalates:
 //   Lugn  - I1, then I2 only, slower, no inverted strobe
@@ -19,9 +20,12 @@
 #include "games.h"
 #include "light.h"
 #include "screens.h"
+#include "ask.h"
 #include "shake.h"
 #include "show_pages.h"
 #include "touch_catch.h"
+
+#include <mutex>
 
 enum Phase : uint8_t
 {
@@ -68,12 +72,54 @@ static const Step PSST_BEEPS[] = {{1760, 40}, {0, 160}, {1760, 40}, {0, 1260}};
 static const Step HIT_1[] = {{1568, 40}, {0, 15}, {2093, 70}};
 static const Step HIT_2[] = {{1760, 40}, {0, 15}, {2349, 70}};
 // A little fanfare for I6.
-static const Step SHAKEN[] = {{1319, 60}, {0, 20}, {988, 60}, {0, 20}, {659, 160}}; // down to sleep
 static const Step FANFARE[] = {{1175, 120}, {0, 30}, {1480, 120}, {0, 30}, {1760, 120}, {0, 30}, {2349, 500}};
 
 bool showActive()
 {
     return phase != PH_OFF;
+}
+
+uint8_t showVolume()
+{
+    return userVolume;
+}
+
+// ---- Shaking it ----------------------------------------------------------------
+//
+// It counts and sounds like the ball in "Fråga pappa" (ask.h): twelve swings, and if she stops halfway
+// it goes back down and the alarm goes on. The swings come from the sensor's own task, with their
+// sounds, so that they don't wait for the screen.
+
+static std::mutex shakeLock;
+static AskBall shaking = {};
+static bool rattled = false;                    // the alarm's tune has given way
+static int shownStep = 0, shownSide = 0;        // on the screen
+static unsigned long turnedAt = 0;
+static const unsigned long TURN_MS = 250;       // between two pictures, at least
+static const unsigned long IN_BITS_MS = 600;    // the last one stays for this long
+
+static void swung(int side, float speed)
+{
+    static Step slides[2][ASK_SLIDE]; // (one plays while the next is written)
+    static int at = 0;
+    std::lock_guard<std::mutex> hold(shakeLock);
+    if (!askSwing(shaking, millis(), side) || !shaking.begun) // (the first: it may only have been moved)
+        return;
+    Serial.printf("Show: swing %d of %d\n", shaking.swings, ASK_STEPS * ASK_SWINGS);
+    rattled = true;
+    at = !at;
+    audioSetVolume(userVolume);
+    audioPlay(slides[at], askSlide(slides[at], shaking.swings, side, speed), false);
+}
+
+static void listen(bool on)
+{
+    swingsWatch(on ? swung : nullptr); // (when that returns, none is on its way)
+    if (on)
+        return;
+    shaking = {};
+    rattled = false;
+    shownStep = 0;
 }
 
 // ---- Phases --------------------------------------------------------------------
@@ -92,6 +138,12 @@ static void playAlarm()
 {
     audioSetVolume(userVolume);
     audioPlay(alarmSteps, alarmStepCount, true);
+}
+
+static void playPsst() // quietly (or not at all when the sound is off)
+{
+    audioSetVolume(min(userVolume, VOLUME_LOW));
+    audioPlay(PSST_BEEPS, sizeof(PSST_BEEPS) / sizeof(*PSST_BEEPS), true);
 }
 
 void showStart()
@@ -113,8 +165,7 @@ void showStart()
     lastLight = 0;
     if (sunriseLight)
         frontlightOn(0);
-    audioSetVolume(min(userVolume, VOLUME_LOW)); // psst quietly (or not at all when the sound is off)
-    audioPlay(PSST_BEEPS, sizeof(PSST_BEEPS) / sizeof(*PSST_BEEPS), true);
+    playPsst();
     Serial.println("Show: start");
     enter(PH_PSST, true);
 }
@@ -127,7 +178,7 @@ void showStop()
     audioStop();
     audioSetVolume(userVolume);
     frontlightOn(0);
-    shakeWatch(false);
+    listen(false);
     wokeUp(); // she's up: the clock shows the morning, not the night
     Serial.println("Show: stop");
 }
@@ -150,6 +201,7 @@ static void enterHighfive()
 
 static void enterSnooze()
 {
+    listen(false);
     snoozes++;
     audioStop();
     enter(PH_SNOOZE, true);
@@ -157,6 +209,7 @@ static void enterSnooze()
 
 static void enterDone()
 {
+    listen(false);
     audioSetVolume(userVolume);
     audioPlay(FANFARE, sizeof(FANFARE) / sizeof(*FANFARE), false);
     Serial.println("Show: up!");
@@ -172,22 +225,54 @@ static int snoozeSecondsLeft()
 
 // ---- Tick and taps ---------------------------------------------------------------
 
+// True while she shakes it: nothing else happens then.
+static bool shakeTick()
+{
+    const bool calling = phase == PH_PSST || phase == PH_SHOUT || phase == PH_HIGHFIVE;
+    listen(calling && shakeStops);
+    if (!calling || !shakeStops)
+        return false;
+    AskBall b;
+    bool stopped;
+    {
+        std::lock_guard<std::mutex> hold(shakeLock);
+        askCalm(shaking, millis());
+        b = shaking;
+        stopped = rattled && !askStep(b);
+        rattled = rattled && !stopped;
+    }
+    const int step = askStep(b);
+    if (b.swings == ASK_STEPS * ASK_SWINGS && shownStep == ASK_STEPS && millis() - turnedAt >= IN_BITS_MS)
+    {
+        Serial.println("Show: shaken");
+        enterDone();
+        return true;
+    }
+    if (stopped)
+    {
+        // Not all the way: it goes on where it was.
+        phase == PH_PSST ? playPsst() : playAlarm();
+        lastBeat = lastHit = millis();
+    }
+    if (step == shownStep && (!step || b.side == shownSide))
+        return step;
+    if (step && shownStep && millis() - turnedAt < TURN_MS)
+        return true;
+    shownStep = step, shownSide = b.side;
+    turnedAt = millis();
+    if (step)
+        pxMoreSoon();
+    drawScreen(false);
+    return step;
+}
+
 void showTick()
 {
     unsigned long now = millis();
 
-    // Shake to snooze: while it's calling her, and snoozes are left.
-    bool calling = phase == PH_PSST || phase == PH_SHOUT || phase == PH_HIGHFIVE;
-    bool canShake = shakeSnooze && calling && snoozes < MAX_SNOOZES;
-    shakeWatch(canShake);
-    if (canShake && shakeTake())
-    {
-        Serial.println("Show: shaken");
-        enterSnooze();
-        audioSetVolume(userVolume);
-        audioPlay(SHAKEN, sizeof(SHAKEN) / sizeof(*SHAKEN), false);
+    if (shakeTick())
         return;
-    }
+    now = millis(); // (a picture takes a while)
 
     // Sunrise light: fades up over ~30 s while the show runs.
     if (sunriseLight && phase != PH_SNOOZE && light < 63 && now - lastLight > 500)
@@ -267,6 +352,8 @@ void showTick()
 
 void showTarget(uint8_t id)
 {
+    if (shownStep)
+        return; // her hands are all over it
     switch (phase)
     {
     case PH_PSST:
@@ -317,6 +404,13 @@ void drawShow(bool full)
     if (!pxBeginPlain())
     {
         addTarget(T_SHOW_RING, 0, 0, 600, 600); // no memory for pictures: it can still be stopped
+        return;
+    }
+    if (shownStep)
+    {
+        static const Str SHAKEN[] = {S_SHOW_SHAKEN_1, S_SHOW_SHAKEN_2, S_SHOW_SHAKEN_3};
+        pageShaken(character, tr(SHAKEN[(shownStep - 1) / 2]), shownStep, shownSide);
+        pxShow(full);
         return;
     }
     char buf[64];

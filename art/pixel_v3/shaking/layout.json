@@ -1,0 +1,227 @@
+{
+ "note": "x, y, w, h of each picture on the 200 x 200 page. White page. Order: swing_lines, shaken, dizzy_stars, flying_glasses, alarm_clock, burst, text. left / right = the side the head is thrown to",
+ "order": [
+  "swing_lines",
+  "shaken",
+  "dizzy_stars",
+  "flying_glasses",
+  "alarm_clock",
+  "burst",
+  "text"
+ ],
+ "face_of_step": [
+  1,
+  1,
+  2,
+  2,
+  3,
+  3
+ ],
+ "place": {
+  "swing_lines_1_left": [
+   163,
+   35,
+   26,
+   102
+  ],
+  "shaken_dad_1_left": [
+   19,
+   8,
+   143,
+   162
+  ],
+  "alarm_clock_1": [
+   6,
+   146,
+   48,
+   54
+  ],
+  "swing_lines_1_right": [
+   11,
+   35,
+   26,
+   102
+  ],
+  "shaken_dad_1_right": [
+   40,
+   9,
+   141,
+   161
+  ],
+  "alarm_clock_2": [
+   6,
+   146,
+   48,
+   54
+  ],
+  "swing_lines_2_left": [
+   161,
+   32,
+   35,
+   108
+  ],
+  "shaken_dad_2_left": [
+   19,
+   8,
+   142,
+   162
+  ],
+  "alarm_clock_3": [
+   6,
+   144,
+   53,
+   56
+  ],
+  "swing_lines_2_right": [
+   4,
+   32,
+   35,
+   108
+  ],
+  "shaken_dad_2_right": [
+   41,
+   10,
+   139,
+   160
+  ],
+  "alarm_clock_4": [
+   2,
+   142,
+   58,
+   58
+  ],
+  "shaken_dad_3_left": [
+   19,
+   6,
+   143,
+   164
+  ],
+  "dizzy_stars_dad_left": [
+   114,
+   0,
+   79,
+   52
+  ],
+  "flying_glasses_left": [
+   143,
+   92,
+   56,
+   37
+  ],
+  "alarm_clock_5": [
+   0,
+   138,
+   60,
+   62
+  ],
+  "shaken_dad_3_right": [
+   41,
+   8,
+   138,
+   162
+  ],
+  "dizzy_stars_dad_right": [
+   7,
+   0,
+   79,
+   52
+  ],
+  "flying_glasses_right": [
+   1,
+   92,
+   56,
+   37
+  ],
+  "alarm_clock_6": [
+   0,
+   146,
+   60,
+   54
+  ],
+  "shaken_moa_1_left": [
+   23,
+   12,
+   148,
+   160
+  ],
+  "shaken_moa_1_right": [
+   26,
+   12,
+   149,
+   160
+  ],
+  "shaken_moa_2_left": [
+   19,
+   12,
+   162,
+   160
+  ],
+  "shaken_moa_2_right": [
+   19,
+   12,
+   161,
+   160
+  ],
+  "swing_lines_moa_3_left": [
+   167,
+   89,
+   22,
+   44
+  ],
+  "shaken_moa_3_left": [
+   17,
+   13,
+   158,
+   159
+  ],
+  "dizzy_stars_moa_left": [
+   123,
+   0,
+   72,
+   66
+  ],
+  "swing_lines_moa_3_right": [
+   12,
+   89,
+   22,
+   44
+  ],
+  "shaken_moa_3_right": [
+   21,
+   12,
+   162,
+   160
+  ],
+  "dizzy_stars_moa_right": [
+   5,
+   0,
+   72,
+   66
+  ]
+ },
+ "burst": {
+  "x": 59,
+  "y": 162,
+  "w": 138,
+  "h": 37,
+  "call": [
+   134,
+   33
+  ]
+ },
+ "text": {
+  "middle_x": 128.0,
+  "baseline_y": 188,
+  "font": "jersey15",
+  "sv": [
+   "OJ!",
+   "OJ OJ!",
+   "OJ OJ OJ!"
+  ],
+  "en": [
+   "WHOA!",
+   "WHOOOA!",
+   "WHOOOOOA!"
+  ]
+ }
+}

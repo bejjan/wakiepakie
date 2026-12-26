@@ -44,6 +44,9 @@ enum Lang : uint8_t
     X(SHOW_HIGHFIVE, "GE MIG 3 HIGH FIVES!", "GIVE ME 3 HIGH FIVES!")                                              \
     X(SHOW_TWO_MORE, "TVÅ TILL!", "TWO MORE!")                                                                     \
     X(SHOW_ONE_MORE, "EN TILL!", "ONE MORE!")                                                                      \
+    X(SHOW_SHAKEN_1, "OJ!", "WHOA!")                                                                               \
+    X(SHOW_SHAKEN_2, "OJ OJ!", "WHOOOA!")                                                                          \
+    X(SHOW_SHAKEN_3, "OJ OJ OJ!", "WHOOOOOA!")                                                                     \
     X(SHOW_SNOOZE_BUTTON, "Snooza", "Snooze")                                                                      \
     X(SHOW_SNOOZE_MORE, "fem minuter till", "five more minutes")                                                   \
     /* The theremin (a toy, from the developer tools) */                                                         \
@@ -64,8 +67,8 @@ enum Lang : uint8_t
     X(SETTINGS_SUNRISE, "Gryningsljus", "Sunrise light")                                                           \
     X(SETTINGS_ALARM, "Alarmet", "Alarm")                                                                          \
     X(SETTINGS_SHAKE, "Skaka klockan", "Shake it")                                                                 \
-    X(SETTINGS_SHAKE_HELP, "När den ringer, så får du\nsova fem minuter till",                                     \
-      "When it rings, to sleep\nfor five more minutes")                                                            \
+    X(SETTINGS_SHAKE_HELP, "När den ringer, för att\nstänga av larmet",                                           \
+      "When it rings, to turn\noff the alarm")                                                                     \
     /* Settings pages (G2a-G2e) */                                                                                 \
     X(VOLUME_TITLE, "Hur högt?", "How loud?")                                                                  \
     X(VOLUME_OFF, "Av", "Off")                                                                                     \

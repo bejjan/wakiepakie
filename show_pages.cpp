@@ -107,6 +107,41 @@ void pageShoutDark(uint8_t character, const char *text)
     pxArea(0, 0, PX_N, PX_N, T_ANYWHERE, false);
 }
 
+// Surprised, screaming, dizzy, while the alarm clock in the corner falls to bits.
+void pageShaken(uint8_t character, const char *text, int step, int side)
+{
+    static const PxSprite FACES[2][3][2] = {
+        {{SP_SHAKE_SHAKEN_DAD_1_LEFT, SP_SHAKE_SHAKEN_DAD_1_RIGHT},
+         {SP_SHAKE_SHAKEN_DAD_2_LEFT, SP_SHAKE_SHAKEN_DAD_2_RIGHT},
+         {SP_SHAKE_SHAKEN_DAD_3_LEFT, SP_SHAKE_SHAKEN_DAD_3_RIGHT}},
+        {{SP_SHAKE_SHAKEN_MOA_1_LEFT, SP_SHAKE_SHAKEN_MOA_1_RIGHT},
+         {SP_SHAKE_SHAKEN_MOA_2_LEFT, SP_SHAKE_SHAKEN_MOA_2_RIGHT},
+         {SP_SHAKE_SHAKEN_MOA_3_LEFT, SP_SHAKE_SHAKEN_MOA_3_RIGHT}},
+    };
+    static const PxSprite LINES[3][2] = {{SP_SHAKE_SWING_LINES_1_LEFT, SP_SHAKE_SWING_LINES_1_RIGHT},
+                                         {SP_SHAKE_SWING_LINES_2_LEFT, SP_SHAKE_SWING_LINES_2_RIGHT},
+                                         {SP_SHAKE_SWING_LINES_MOA_3_LEFT, SP_SHAKE_SWING_LINES_MOA_3_RIGHT}};
+    static const PxSprite STARS[2][2] = {{SP_SHAKE_DIZZY_STARS_DAD_LEFT, SP_SHAKE_DIZZY_STARS_DAD_RIGHT},
+                                         {SP_SHAKE_DIZZY_STARS_MOA_LEFT, SP_SHAKE_DIZZY_STARS_MOA_RIGHT}};
+    static const PxSprite CLOCKS[] = {SP_SHAKE_ALARM_CLOCK_1, SP_SHAKE_ALARM_CLOCK_2, SP_SHAKE_ALARM_CLOCK_3,
+                                      SP_SHAKE_ALARM_CLOCK_4, SP_SHAKE_ALARM_CLOCK_5, SP_SHAKE_ALARM_CLOCK_6};
+    const int MIDDLE = 128; // of the burst: the clock is to the left of it
+    const int face = (step - 1) / 2, who = character ? 1 : 0, right = side > 0;
+    const bool dizzy = face == 2;
+
+    blank(7);
+    if (!dizzy || who)
+        pxSpriteInPlace(LINES[face][right]);
+    pxSpriteInPlace(FACES[who][face][right]);
+    if (dizzy)
+        pxSpriteInPlace(STARS[who][right]);
+    if (dizzy && !who)
+        pxSpriteInPlace(right ? SP_SHAKE_FLYING_GLASSES_RIGHT : SP_SHAKE_FLYING_GLASSES_LEFT);
+    pxSpriteInPlace(CLOCKS[step - 1]);
+    pxBurst(134, 33, 162, false, MIDDLE);
+    pxText(PX_TITLE, text, MIDDLE, 188, 0, PX_CENTER);
+}
+
 static void snoozeButton(const char *first, const char *second)
 {
     const int X = 6, Y = 6, H = 36, GAP = 8;

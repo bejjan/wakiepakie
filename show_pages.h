@@ -11,6 +11,8 @@
 void pagePsst(uint8_t character, const char *text, int down); // I1; down: head and hand, on the beat
 void pageShout(uint8_t character, const char *text);          // I2
 void pageShoutDark(uint8_t character, const char *text);      // I3: black and white swapped
+// While she shakes it: thrown to that side, step 1 to 6 (ask.h).
+void pageShaken(uint8_t character, const char *text, int step, int side);
 struct HighFivePage // I4
 {
     const char *text;

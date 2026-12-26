@@ -102,7 +102,7 @@ template <typename Row> void forPolygon(const Point *p, int n, int width, int he
 }
 } // namespace
 
-void pxBurst(int w, int h, int y, bool dark)
+void pxBurst(int w, int h, int y, bool dark, int middle)
 {
     const int N = 11, OUTLINE = 2;
     const double DEPTH = 7 * .7;
@@ -118,7 +118,7 @@ void pxBurst(int w, int h, int y, bool dark)
         add(along(i), h - down(i));
     add(0, h * .78), add(9, h * .5), add(0, h * .22);
 
-    int x0 = (PX_N - (w + 2 * OUTLINE)) / 2 + OUTLINE, y0 = y + OUTLINE;
+    int x0 = middle - (w + 2 * OUTLINE) / 2 + OUTLINE, y0 = y + OUTLINE;
     for (int pass = 0; pass < 2; pass++) // the outline, grown by two cells each way, and the inside
         forPolygon(p, n, w, h, [=](int cy, const bool *inside) {
             for (int cx = 0, end; cx < w; cx = end + 1)

@@ -102,7 +102,7 @@ void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1);
 
 // ---- Shapes that fit their text (pixel_shapes.cpp) --------------------------------------
 // A shout: w x h, and an outline of two cells around it, whose top is at y. In the middle of the screen.
-void pxBurst(int w, int h, int y, bool dark = false);
+void pxBurst(int w, int h, int y, bool dark = false, int middle = PX_N / 2);
 // A speech bubble with a tail from its top or bottom edge at baseX to the tip.
 void pxBubble(int x, int y, int w, int h, int baseX, int tipX, int tipY);
 

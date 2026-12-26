@@ -673,7 +673,7 @@ void gamesTick()
 
     // Shaking the clock throws the dice, if shaking does anything at all.
     static bool watching = false;
-    bool watch = screen == SCR_DRESS && shakeSnooze;
+    bool watch = screen == SCR_DRESS && shakeStops;
     if (watch != watching)
     {
         watching = watch;

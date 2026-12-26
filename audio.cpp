@@ -162,7 +162,7 @@ static void audioTask(void *)
         }
 
         unsigned long now = millis();
-        if (idx < 0 || now >= stepEnd)
+        if (idx < 0 || (long)(now - stepEnd) >= 0)
         {
             idx++;
             if (idx >= len)

@@ -18,11 +18,6 @@ extern Inkplate display;
 
 // ---- UI helpers (wakiepakie.ino) -------------------------------------------
 
-// The case's frame covers the outermost pixels of the 600x600 panel, so keep
-// everything at least this far from every edge. Measure it with the serial
-// 'F' command (edge calibration screen).
-const int16_t SAFE_MARGIN = 32;             // padding at every edge (design Update 24)
-
 // Returns true once per finger-down, with the touch position in screen
 // coordinates (the saved touch correction applied).
 bool pollTap(uint16_t *x, uint16_t *y);
@@ -104,14 +99,14 @@ extern uint8_t duskMinutes, dawnMinutes; // the dusk / dawn phases before and af
 extern uint8_t cityIndex; // CITIES[], sets sunrise/sunset
 extern bool clockAuto;    // set the clock over Wi-Fi (NTP); off = manual time, never overwritten
 extern bool setupDone;   // the first-time setup has been completed
-extern bool devMode;     // developer mode: a DEV button on the home screen opens the developer tools
+extern bool devMode;     // developer mode: a bug on the home screen opens the developer tools
 extern int8_t devPhase;  // developer tools: force the time of day (a DayPhase), -1 = auto; not saved
 
-// Erases every setting, Wi-Fi and the streak, then restarts into the first-time setup.
+// Erases every setting and Wi-Fi, then restarts into the first-time setup.
 // gift: before it's wrapped as a present (gift.h). Like new, but it keeps the network, the birthdays,
 // the language and the air log. (The touch correction always stays.)
 void factoryReset(bool gift = false);
-extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
+extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (ota.cpp)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
 extern bool shakeStops; // shaking the clock turns off the alarm (show.cpp)
@@ -128,7 +123,7 @@ extern int alarmStepCount;
 extern Step previewSteps[];
 extern int previewStepCount;
 
-void saveSettings(); // alarm, volume, clock face, wild level, sunrise light, night start, OTA at night
+void saveSettings(); // the alarms, the volume and everything else that's set in the settings
 void setLanguage(uint8_t lang);
 bool tuneExists(int i);
 int tuneCount();         // how many there are to choose from
@@ -148,7 +143,7 @@ extern const Step MISS_SOUND[];
 
 enum ScreenId : uint8_t
 {
-    SCR_CLOCK,         // E1 / E1b
+    SCR_CLOCK,         // E1
     SCR_SET_ALARM,     // E2
     SCR_ALARM_CONFIRM, // E2c
     SCR_NIGHT,         // E3
@@ -181,7 +176,7 @@ enum ScreenId : uint8_t
     SCR_WIFI_LIST,     // T5b: pick a network to type in on the clock
     SCR_WIFI_KEYBOARD, // T5c: its password, on an on-screen keyboard
     SCR_ADVANCED,      // System -> Avancerat: reset, developer mode
-    SCR_DEV_TOOLS,     // developer tools, from the home screen's DEV button
+    SCR_DEV_TOOLS,     // developer tools, from the bug on the home screen
     SCR_LIGHT,         // Ljus: auto light, wave for light
     SCR_THEREMIN,      // the theremin: the proximity sensor plays the buzzer
     SCR_WEATHER,       // W1: the weather, from the temperature on the Kompis clock

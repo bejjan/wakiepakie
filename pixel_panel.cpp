@@ -171,7 +171,7 @@ bool pxBeginTitle()
 {
     if (!begin(false))
         return false;
-    const int key = 1 << 22 | pxNight;
+    const int key = 1 << 23 | pxNight;
     if (key != keptScenery && !kompis2TitleScenery(scenery, pxNight))
     {
         keptScenery = -1;
@@ -324,6 +324,24 @@ static bool wiped(int x, int y)
     return false;
 }
 
+#if GRAY_DEVICE
+// A cell that's black or white all over, into the 1-bit buffers, however the panel is turned.
+static void driveCell(int cx, int cy, bool white)
+{
+    int x0 = cx * 3, y0 = cy * 3, x1 = x0 + 2, y1 = y0 + 2;
+    toPanel(x0, y0);
+    toPanel(x1, y1);
+    const int px = min(x0, x1), py = min(y0, y1), bits = 7 << (px % 8);
+    uint8_t *row = (white ? display.DMemoryNew : display._partial) + E_INK_WIDTH / 8 * py + px / 8;
+    for (int i = 0; i < 3; i++, row += E_INK_WIDTH / 8)
+    {
+        row[0] |= bits;
+        if (bits > 255)
+            row[1] |= bits >> 8;
+    }
+}
+#endif
+
 // The cells that differ from what's on the panel, as a 1-bit update. A gray can't be reached
 // that way: it becomes its dot pattern. Cells that are right already aren't touched, except where
 // something is wiped: there every one is driven, to `blank` or (-1) to what's wanted.
@@ -338,8 +356,9 @@ static int quickUpdate(bool leaveOn, int blank = -1)
     memset(display._partial, 0, bitBytes);
 #endif
     dottedCells = 0;
-    for (int cy = 0; cy < PX_N; cy++)
-        for (int cx = 0; cx < PX_N; cx++)
+    // Column by column: those are the panel's rows, and its buffers are in slow memory.
+    for (int cx = 0; cx < PX_N; cx++)
+        for (int cy = 0; cy < PX_N; cy++)
         {
             uint8_t want = pxCanvas[cy * PX_N + cx], &is = shown[cy * PX_N + cx];
             const bool wipe = wipeCount && wiped(cx, cy);
@@ -352,7 +371,11 @@ static int quickUpdate(bool leaveOn, int blank = -1)
                 changed += !wipe; // (no shadow)
                 driven = true;
 #if GRAY_DEVICE
-                for (int y = cy * 3; y < cy * 3 + 3; y++)
+                const auto plain = [](uint8_t v) { return v == 0 || v == 7; };
+                const bool whole = plain(is) && plain(want);
+                if (whole)
+                    driveCell(cx, cy, want);
+                for (int y = cy * 3; y < cy * 3 + 3 && !whole; y++)
                     for (int x = cx * 3; x < cx * 3 + 3; x++)
                     {
                         uint8_t from = pixelIn(is, x, y);

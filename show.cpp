@@ -38,7 +38,7 @@ enum Phase : uint8_t
 };
 
 static Phase phase = PH_OFF;
-static unsigned long startedAt, phaseAt, lastBeat, lastHit, lastLight, hitFlashUntil;
+static unsigned long phaseAt, lastBeat, lastHit, lastLight, hitFlashUntil;
 static int beat, hits, snoozes, light;
 static bool inverted;
 static uint8_t userVolume;
@@ -157,7 +157,6 @@ void showStart()
     wifiRelease();  // if a Wi-Fi page was open
     display.rtc.getRtcData();
     startHour = display.rtc.getHour();
-    startedAt = millis();
     hits = 0;
     if (phase == PH_OFF)
         snoozes = 0;

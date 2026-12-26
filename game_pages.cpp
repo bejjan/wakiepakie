@@ -53,7 +53,7 @@ void pageApps(WeatherCond weather)
     const int ABOVE = 44, H = 60; // of a compartment: over the plank, and with it
     for (int row = 0; row < 3; row++)
         drawPlank(50 + row * 60);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
     for (int i = 0; i < APP_COUNT; i++)
     {
         const auto &a = APPS[i];
@@ -85,7 +85,7 @@ void pageGameTitle(bool goingOn)
     const char *text = tr(goingOn ? S_TITLE_GO_ON : S_TITLE_START);
     const int w = max(96, pxTextWidth(PX_TITLE, text) + 32);
     pxPlain = true; // the buttons are black and white, so that a press is sharp without a full refresh
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
     const PxFace f = pxButton(100 - w / 2, Y, w, H, PX_LIGHT, T_SPOT_0);
     pxTextMid(PX_TITLE, text, 100, pxMid(Y, H, f.d) + (strstr(text, "Ä") != nullptr), f.ink); // (its dots need room)
     pxPlain = false;
@@ -247,7 +247,7 @@ static void drawWardrobe(const Outfit &o)
 
 void pageDress(const DressPage &p)
 {
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
+    pxBackButton();
     drawWardrobe(p.outfit);
     for (int i = 0; i < CHARACTER_COUNT; i++)
     {
@@ -735,13 +735,15 @@ static void drawBulging(const BallText &flat)
     const int X = BallText::X, Y = BallText::Y, N = BallText::N, LENS_Y = BALL_Y - 3;
     // How much larger it is in the middle, and at the rim.
     const float middle = 1 / (flat.thin ? 1.3f : 1.4f), rim = 1 / (flat.thin ? .9f : .85f);
+    const float more = (rim - middle) / (BALL_R * BALL_R);
     // In the panel's pixels: in whole cells the gaps in the letters would close.
     auto inkOf = [&](int x, int y) {
         uint16_t ink = 0;
         for (int k = 0; k < 9; k++)
         {
-            const float dx = x + (k % 3 + .5f) / 3 - BALL_X, dy = y + (k / 3 + .5f) / 3 - LENS_Y;
-            const float from = middle + (rim - middle) * (dx * dx + dy * dy) / (BALL_R * BALL_R);
+            static const float AT[3] = {.5f / 3, 1.5f / 3, 2.5f / 3};
+            const float dx = x - BALL_X + AT[k % 3], dy = y - LENS_Y + AT[k / 3];
+            const float from = middle + more * (dx * dx + dy * dy);
             ink |= flat.at((int)floorf(BALL_X + dx * from), (int)floorf(LENS_Y + dy * from)) << k;
         }
         return ink;
@@ -761,7 +763,8 @@ static void drawBulging(const BallText &flat)
         for (int x = X; x < X + N; x++)
         {
             // (All of its long line, or what's left looks like part of a letter.)
-            const bool inside = hypotf(x + .5f - BALL_X, y + .5f - BALL_Y) < BALL_R - 3;
+            const float dx = x + .5f - BALL_X, dy = y + .5f - BALL_Y;
+            const bool inside = dx * dx + dy * dy < (BALL_R - 3) * (BALL_R - 3);
             if (inside && (near.at(x, y) || (cut && x < SHINE_X && y < BALL_Y)))
                 pxCanvas[y * PX_N + x] = pxFineCell(inkOf(x, y));
         }
@@ -777,14 +780,14 @@ static void drawSky()
     static const uint8_t ORDER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     const int EDGE = 5, DOT = 1; // (a gray, until all of them are in place)
     auto lit = [](int x, int y) { return pxCanvas[y * PX_N + x] == 7; };
-    for (int y = EDGE; y < PX_N - EDGE; y++)
+    for (int y = EDGE; y < TO; y++)
     {
         const float light = DUSK * fminf(1, (TO - y) / (TO - FROM));
         for (int x = EDGE; x < PX_N - EDGE; x++)
             if ((ORDER[y % 4][x % 4] + .5f) / 16 < light && !lit(x, y) && !lit(x - 1, y) && !lit(x + 1, y) && !lit(x, y - 1) && !lit(x, y + 1))
                 pxCanvas[y * PX_N + x] = DOT;
     }
-    for (int i = 0; i < PX_N * PX_N; i++)
+    for (int i = 0; i < (int)TO * PX_N; i++)
         if (pxCanvas[i] == DOT)
             pxCanvas[i] = 7;
     pxSpriteInPlace(SP_ASK_ROBE);
@@ -817,7 +820,7 @@ void pageAsk(int answer, int turn, bool again)
     }
     if (answered)
         pxArea(48, 91, 104, 104, T_SPOT_0, true);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
 }
 
 void pageAskShaking(int step, int side, int turn)
@@ -844,7 +847,7 @@ void pageAskShaking(int step, int side, int turn)
     pxSpriteInPlace(SP_ASK_HANDS);
     if (step > 1)
         pxSpriteInPlace(SPARKS[step - 2][right]);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
 }
 
 // ---- Well done! ----------------------------------------------------------------------------------
@@ -852,7 +855,7 @@ void pageAskShaking(int step, int side, int turn)
 void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars)
 {
     drawConfetti();
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
     pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
     pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);

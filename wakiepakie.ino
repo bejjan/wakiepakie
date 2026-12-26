@@ -1,8 +1,8 @@
 // wakiepakie — an alarm clock for a 7-year-old on the Inkplate 4TEMPERA.
 //
-// The UI follows the Figma design "wakiepakie UI": the clock (E1/E1b) with a
+// The UI follows the Figma design "wakiepakie UI": the clock (E1) with a
 // sleeping head, a toy-box alarm screen (E2), night screens (E3/E4), a page of
-// apps (M1) with four games (L1-L4) and the settings she can change herself, and the wake-up show
+// apps (M1) with games, music and the settings she can change herself, and the wake-up show
 // (I1-I6) starring an illustrated parent. See screens_*.cpp and show.cpp.
 //
 // Serial commands (115200 baud, one per line):
@@ -714,7 +714,7 @@ void setCity(uint8_t index)
     sunLongitude = CITIES[cityIndex].longitude;
 }
 
-// T10: forget everything (alarm, settings, Wi-Fi, streak, update state) and
+// T10: forget everything (alarms, settings, Wi-Fi, update state) and
 // start over with first-time setup. The touch calibration stays: it belongs to
 // this screen, not to the person using it.
 void factoryReset(bool gift)
@@ -1398,7 +1398,7 @@ void handleSerial()
             redraw = everyday;
         else if (cmd != 'S')
             Serial.println("Commands: T HH:MM[:SS] | A HH:MM / on / off | V 0-2 | L | N n | P rtttl | C [rtttl] | I | E | "
-                           "G [n] | K | + Name date | = Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | R | X | S");
+                           "G [n] | + Name date | = Name date | - Name | # date | W x y [ms] | F | H | J | O [install] | U [url] | Y lat lon | B [n] | Q ... | Z | R | X | S");
         if (redraw)
             drawScreen(false);
         printStatus();
@@ -1415,8 +1415,8 @@ void setup()
     display.setTextWrap(false); // a too-long line is cut off, not wrapped onto the screen below
     // No automatic full refresh after N partial updates: it struck at random,
     // often mid-tap, blinking the screen and blocking touches for a second. The
-    // clean-ups happen when going home and once an hour on the idle clock
-    // (screensTick) instead.
+    // clean-ups happen when going home, between pages once enough has changed (pixel_panel.cpp),
+    // and on the clock when it's alone (kompis2.cpp) instead.
     display.setFullUpdateThreshold(0);
 
     if (!display.touchscreen.init(true))

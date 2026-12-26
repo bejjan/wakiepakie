@@ -1,4 +1,4 @@
-// Everyday screens: clock (E1 digital, E1b analog), set alarm (E2, E2c),
+// Everyday screens: clock (E1), set alarm (E2, E2c),
 // night (E3) and "too early" (E4). Also the screen dispatcher and the
 // time-based behaviour every screen shares.
 
@@ -453,7 +453,7 @@ bool nextAlarmText(char *out, size_t size)
     return a;
 }
 
-// ---- E1 / E1b: clock -----------------------------------------------------------
+// ---- E1: clock ----------------------------------------------------------------
 
 void drawClock(bool full)
 {

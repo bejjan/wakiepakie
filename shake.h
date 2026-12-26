@@ -1,5 +1,6 @@
-// Shake to snooze: the 4TEMPERA's LSM6DS3 accelerometer, watched while the
-// alarm is going. The rest of the time it watches for the clock being moved (moved.h).
+// Shaking the clock, by the 4TEMPERA's LSM6DS3: a single shake for "Klä på", and each swing for
+// "Fråga pappa" and for turning off the alarm. The rest of the time it watches for the clock being
+// moved (moved.h).
 #pragma once
 
 // Start or stop watching; cheap to call every tick with the same value.

@@ -44,7 +44,7 @@ void drawAlarmSettings(bool full)
         {IC_FACE, tr(S_SETTINGS_WHO), characterName(character), T_SET_CHARACTER, true},
         {IC_NOTE, tr(S_SETTINGS_TUNE), tune, T_SET_TUNE, true},
         {IC_BOLT, tr(S_SETTINGS_WILD), wildName(wildLevel), T_SET_WILD, true},
-        {IC_SHAKE, tr(S_SETTINGS_SHAKE), nullptr, T_SET_SHAKE, false, true, shakeSnooze, tr(S_SETTINGS_SHAKE_HELP)},
+        {IC_SHAKE, tr(S_SETTINGS_SHAKE), nullptr, T_SET_SHAKE, false, true, shakeStops, tr(S_SETTINGS_SHAKE_HELP)},
         {IC_SUNRISE, tr(S_SETTINGS_SUNRISE), nullptr, T_LIGHT_SUNRISE, false, true, sunriseLight, tr(S_LIGHT_SUNRISE_HELP)},
     };
     pageRows(tr(S_SETTINGS_ALARM), ROWS, 5, 21);
@@ -233,7 +233,7 @@ void settingsTarget(uint8_t id)
             goTo(SCR_WILD);
         else if (id == T_SET_SHAKE || id == T_LIGHT_SUNRISE)
         {
-            bool &on = id == T_SET_SHAKE ? shakeSnooze : sunriseLight;
+            bool &on = id == T_SET_SHAKE ? shakeStops : sunriseLight;
             on = !on;
             saveSettings();
             drawScreen(false);

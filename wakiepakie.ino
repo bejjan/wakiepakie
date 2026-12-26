@@ -36,8 +36,8 @@
 //   Q prox [s] [normal|wide|high|max|low]  stream the proximity sensor's readings for s seconds (default 20)
 //   Q autolight    the auto light's room reading and front light level
 //   Q soft ms      how long a note sounds at low volume (30), to try by ear; until a restart
-//   Q shake        pretend the clock was shaken (shake to snooze)
-//   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa")
+//   Q shake        pretend the clock was shaken ("Klä på")
+//   Q swing [s]    pretend it was swung once, at s degrees a second ("Fråga pappa", and the alarm)
 //   Q swings       there: print how much the clock moves, or stop doing that
 //   Q gift         the page it shows wrapped as a present; erases nothing, and a restart ends it (gift.h)
 //   Q tap test     counts taps on battery on six pages; then Q tap result (tap_test.h)
@@ -111,7 +111,7 @@ uint8_t character = 0; // CharacterId: who wakes her ("Vem väcker?"), Dad by de
 bool otaAtNight = false;
 uint8_t wildLevel = WILD_SILLY;
 bool sunriseLight = true;
-bool shakeSnooze = true;
+bool shakeStops = true;
 bool autoLight = true;
 bool waveLight = true;
 
@@ -752,10 +752,10 @@ void saveSettings()
 {
     uint8_t list[ALARMS_BYTES];
     prefs.putBytes("alarms", list, alarmsPack(list));
-    prefs.putUChar("volume", audioGetVolume());
+    prefs.putUChar("volume", showActive() ? showVolume() : audioGetVolume());
     prefs.putUChar("wild", wildLevel);
     prefs.putBool("sun", sunriseLight);
-    prefs.putBool("shake", shakeSnooze);
+    prefs.putBool("shake", shakeStops);
     prefs.putBool("autolight", autoLight);
     prefs.putBool("wave", waveLight);
     prefs.putUShort("night", nightStartMinute);
@@ -815,7 +815,7 @@ void printStatus()
     Serial.printf("Time %02d:%02d:%02d  Alarm %s  Volume %s  Tune %s  %s  %s  sunrise %s  shake %s  screen %d%s\n",
                   display.rtc.getHour(), display.rtc.getMinute(), display.rtc.getSecond(), list,
                   volumeName(audioGetVolume()), name, languageName(language),
-                  WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeSnooze ? "on" : "off",
+                  WILD[wildLevel % 3], sunriseLight ? "on" : "off", shakeStops ? "on" : "off",
                   screen, showActive() ? "  SHOW" : "");
 }
 
@@ -1422,7 +1422,7 @@ void setup()
     language = prefs.getUChar("lang", LANG_SV);
     wildLevel = prefs.getUChar("wild", WILD_SILLY) % 3;
     sunriseLight = prefs.getBool("sun", true);
-    shakeSnooze = prefs.getBool("shake", true);
+    shakeStops = prefs.getBool("shake", true);
     autoLight = prefs.getBool("autolight", true);
     waveLight = prefs.getBool("wave", true);
     nightStartMinute = prefs.getUShort("night", DEFAULT_NIGHT_START_MINUTE) % 1440;

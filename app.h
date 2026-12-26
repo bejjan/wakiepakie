@@ -114,7 +114,7 @@ void factoryReset(bool gift = false);
 extern bool otaAtNight;           // "Uppdatera automatiskt på natten" (stored; OTA not built yet)
 extern uint8_t wildLevel;
 extern bool sunriseLight;
-extern bool shakeSnooze; // shaking the clock snoozes the alarm (shake.cpp)
+extern bool shakeStops; // shaking the clock turns off the alarm (show.cpp)
 extern bool autoLight;   // on USB, the front light follows the room (autolight.cpp)
 extern bool waveLight;   // a hand by the side sensor turns the light on (wave.cpp)
 bool thereminActive();   // theremin.cpp: the theremin screen has the side sensor
@@ -399,6 +399,7 @@ uint8_t dayOfWeek(int y, int m, int d); // 0 = Sunday
 void showStart();
 void showStop();
 bool showActive();
+uint8_t showVolume(); // hers, while the show plays more quietly
 void showTick();
 void showTarget(uint8_t id);
 void drawShow(bool full);

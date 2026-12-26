@@ -4,6 +4,7 @@
 #include "graypanel.h"
 #include "ripple.h"
 #include "screens.h"
+#include "touch_catch.h"
 #include "ui.h"
 #include "weather.h"
 
@@ -25,8 +26,10 @@ static int turned = 0; // cells that changed in quick updates since the last ful
 // While she plays (playing() below) it waits for a pause, and for three times as many.
 int pxShadowCells = PX_N * PX_N * 3 / 2;
 // Quick taps in a row: the button stays down between them, and the panel stays powered, which saves
-// time on each redraw. Longer where taps in a row are likely.
-static const unsigned long RELEASE_MS = 200, RELEASE_REPEATS_MS = 400;
+// time on each redraw. Longer where taps in a row are likely. And there only once the press has been
+// seen for a while: drawing one can take 400 ms by itself, and letting go at once after it switched
+// the panel off again, so that every tap in a row took 670 ms.
+static const unsigned long RELEASE_MS = 200, RELEASE_REPEATS_MS = 400, SEEN_REPEATS_MS = 250;
 static const unsigned long POWERED_MS = 1500; // a finger that rests on a button: not for longer than this
 static bool tapRepeats = false;
 static const unsigned long RETRY_MS = 2000; // after a refresh the panel didn\'t take
@@ -491,7 +494,8 @@ void pxTick(bool fingerDown)
     }
     if (fingerDown)
         touchedLast = millis();
-    else if (pxPressed && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS))
+    else if (pxPressed && !tapsWaiting() && millis() - touchedLast >= (tapRepeats ? RELEASE_REPEATS_MS : RELEASE_MS) &&
+             (!tapRepeats || millis() - shownAt >= SEEN_REPEATS_MS))
     {
         pxPressed = 0;
         drawScreen(false);

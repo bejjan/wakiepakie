@@ -837,6 +837,7 @@ const int REPEAT_ONES = 4; // then minutes and seconds go five at a time
 int16_t tapX, tapY;
 
 static uint8_t heldId = T_NONE;
+static ScreenId heldOn = SCR_CLOCK; // where it was pressed
 static bool heldRepeats = false;
 static int heldSteps = 0; // how many times it has repeated
 static unsigned long lastRepeat = 0;
@@ -913,6 +914,7 @@ void handleTap(uint16_t x, uint16_t y)
         if (quick)
             t = tapsAtOnce(t);
         heldId = t.id;
+        heldOn = screen;
         heldRepeats = t.repeat;
         lastRepeat = millis();
         pxTap(t.id, quick);
@@ -921,6 +923,7 @@ void handleTap(uint16_t x, uint16_t y)
     // The clock face: its buttons have a pressed look of their own, too, and Kompis answers with a laugh.
     kompis2Press(t.id);
     heldId = t.id;
+    heldOn = screen;
     heldRepeats = t.repeat;
 
     unsigned long updatesBefore = screenUpdates;
@@ -954,6 +957,8 @@ void handleTouch()
         heldId = T_NONE;
         return;
     }
+    if (screen != heldOn)
+        heldId = T_NONE; // an alarm went off meanwhile: its tune mustn't give way to more clicks
     unsigned long now = millis();
     if (!longPressDone && now - touchedAt > LONG_PRESS_MS && (screen == SCR_NIGHT || screen == SCR_TOO_EARLY))
     {

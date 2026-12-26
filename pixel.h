@@ -166,8 +166,8 @@ void pxBar(int x, int y, int w, int h, float fraction, uint8_t ink);
 void pxDots(int at, int count);
 // The bar of three tabs at the bottom (design Update 53): alarms, stopwatch, timer.
 void pxTabs(int selected);
-// A tap target without a plate; stays: as for pxButton().
-void pxArea(int x, int y, int w, int h, uint8_t id, bool stays);
+// A tap target without a plate; stays, repeats: as for pxButton().
+void pxArea(int x, int y, int w, int h, uint8_t id, bool stays, bool repeats = false);
 
 // ---- Screens ---------------------------------------------------------------------------
 void pxClear();                                                // forget what was drawn: a new screen begins

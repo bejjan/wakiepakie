@@ -630,7 +630,7 @@ void drawAdvancedPage(bool full)
         return;
     const PageRow ROWS[] = {
         {IC_RESET, tr(S_TECH_RESET), nullptr, T_TECH_RESET, true},
-        // On: a DEV button on the home screen opens the developer tools.
+        // On: a bug on the home screen opens the developer tools.
         {IC_BUG, tr(S_DEV_MODE), nullptr, T_ADV_DEV_MODE, false, true, devMode},
     };
     pageRows(tr(S_TECH_ADVANCED), ROWS, 2, 30);
@@ -756,7 +756,7 @@ void techTarget(uint8_t id)
         else if (screen == SCR_RESET)
             goTo(resetGift ? SCR_DEV_TOOLS : SCR_ADVANCED);
         else if (screen == SCR_DEV_TOOLS)
-            goTo(homeScreen()); // they're opened from the home screen's DEV button
+            goTo(homeScreen()); // they're opened from the home screen's bug
         else if (screen == SCR_WIFI_LIST)
             leaveWifiSetup(false); // back to the Wi-Fi question (setup) or the Wi-Fi page
         else

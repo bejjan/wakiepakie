@@ -25,6 +25,11 @@ bool moveJustNoticed(unsigned long ms)
     return noticedAt && millis() - noticedAt < ms;
 }
 
+static bool tapping() // that jolts it, too
+{
+    return touchIsDown() || millis() - lastInteraction < AFTER_TOUCH_MS || audioBusy();
+}
+
 static bool jolted() // false: that's all there is to it
 {
     noticed++;
@@ -34,7 +39,7 @@ static bool jolted() // false: that's all there is to it
         giftMoved();
         return false;
     }
-    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy())
+    if (tapping())
     {
         noticedAt = max(now, 1UL);
         return false;
@@ -62,9 +67,8 @@ static bool jolted() // false: that's all there is to it
 
 static void moved()
 {
-    const unsigned long now = millis();
-    noticedAt = max(now, 1UL);
-    if (touchIsDown() || now - lastInteraction < AFTER_TOUCH_MS || audioBusy()) // (since the jolt)
+    noticedAt = max(millis(), 1UL);
+    if (tapping()) // (since the jolt)
         return;
     lit++;
     if (!lightIsUp())

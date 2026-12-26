@@ -226,7 +226,7 @@ void runTouchTest()
 
 // Edge calibration: nested frames every 4 px from the panel edge, each
 // labelled with its inset. The smallest number whose frame is fully visible
-// on all four sides is how much the case hides; set SAFE_MARGIN from it.
+// on all four sides is how much the case hides.
 void runEdgeTest()
 {
     display.clearDisplay();

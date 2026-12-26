@@ -175,6 +175,7 @@ void pxArea(int x, int y, int w, int h, uint8_t id, bool stays, bool repeats = f
 // ---- Screens ---------------------------------------------------------------------------
 void pxClear();                                                // forget what was drawn: a new screen begins
 void pxHeader(const char *title, uint8_t backId, bool close = false); // back button (or an X) and title
+void pxBackButton(bool close = false);                         // the button alone (T_BACK)
 
 // Provided by pixel_panel.cpp (or a test).
 uint8_t *pxRoom(); // room for another picture of PX_N x PX_N cells, to put one together in; nullptr: no memory

@@ -23,7 +23,7 @@
 // (setFullUpdateThreshold(0) in setup()), or it would wipe the grays.
 //
 // Everything is composed at its native 1/3 scale (it's all on the 3 px grid; pixel_pages.cpp
-// has the layout, design Update 52), then scaled up. The battery goes on at full size.
+// has the layout, design Update 52), then scaled up.
 
 #include "screens.h"
 #include "battery.h"
@@ -124,6 +124,15 @@ bool ensureBuffers()
 #endif
 }
 
+// What follows is drawn there instead of on native, until the end of the block.
+struct DrawOn
+{
+    uint8_t *kept = native;
+    explicit DrawOn(uint8_t *cells) { native = cells; }
+    ~DrawOn() { native = kept; }
+    DrawOn(const DrawOn &) = delete;
+};
+
 // ---- Layers ---------------------------------------------------------------------------
 
 const uint8_t *inflate(const Layer &l)
@@ -169,28 +178,6 @@ void nativeLayer(const Layer &l, int x, int y, const uint8_t *roles = nullptr)
 void nativeLayer(LayerId id, int x, int y, const uint8_t *roles = nullptr)
 {
     nativeLayer(LAYERS[id], x, y, roles);
-}
-
-// A UI image at full size: (x, y) on the screen, each native pixel 3 x 3.
-void uiLayer(const Layer &l, int x, int y)
-{
-    const uint8_t *px = inflate(l);
-    if (!px)
-        return;
-    for (int j = 0; j < l.h; j++)
-        for (int i = 0; i < l.w; i++)
-        {
-            uint8_t v = px[j * l.w + i];
-            if (v >= 8)
-                continue;
-            for (int dy = 0; dy < 3; dy++)
-                for (int dx = 0; dx < 3; dx++)
-                {
-                    int sx = x + 3 * i + dx, sy = y + 3 * j + dy;
-                    if (sx >= 0 && sx < E_INK_WIDTH && sy >= 0 && sy < E_INK_HEIGHT)
-                        gset(sx, sy, v);
-                }
-        }
 }
 
 // ---- The scene --------------------------------------------------------------------------
@@ -389,12 +376,21 @@ int batteryUi(BatteryIcon b)
     }
 }
 
-// Rows 0 - BAND_ROWS-1 to black and white.
+// Rows 0 - BAND_ROWS-1 of the canvas, which is in the frame already, to black and white. (Column by
+// column: those are the panel's rows, and the frame is in slow memory.)
 void bandToBlackWhite()
 {
-    for (int y = 0; y < BAND_ROWS; y++)
-        for (int x = 0; x < E_INK_WIDTH; x++)
-            gset(x, y, grayDots(x, y, gget(x, y)));
+    static_assert(BAND_ROWS % 3 == 0, "whole cells");
+    for (int nx = 0; nx < N; nx++)
+        for (int ny = 0; ny < BAND_ROWS / 3; ny++)
+        {
+            const uint8_t v = pxCanvas[ny * N + nx];
+            for (int k = 0; k < 9 && v != 0 && v != 7; k++)
+            {
+                const int x = nx * 3 + k / 3, y = ny * 3 + k % 3;
+                gset(x, y, grayDots(x, y, v));
+            }
+        }
 }
 
 // Where a 1-bit update may change something: the band, below it the character (and, on a
@@ -508,12 +504,10 @@ bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond)
     if (!ensureBuffers())
         return false;
     Light light = weather ? lightNow(false) : LIGHT_DAY;
-    uint8_t *kept = native; // the clock face's own scenery stays as it is
-    native = cells;
+    DrawOn other(cells); // the clock face's own scenery stays as it is
     drawSky(light, (WeatherCond)cond);
     cityLayer(C_FAR, FAR_ROLES[light]);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
-    native = kept;
     return true;
 }
 
@@ -525,8 +519,7 @@ bool kompis2TitleScenery(uint8_t *cells, bool night)
         return false;
     const Light light = night ? LIGHT_NIGHT : LIGHT_DAY;
     const int STOCKHOLM = 0, WAXING_CRESCENT = 1;
-    uint8_t *kept = native;
-    native = cells;
+    DrawOn other(cells);
     drawSky(light, COND_SUNNY);
     if (night)
         nativeLayer(MOONS[WAXING_CRESCENT], 158, 17);
@@ -538,7 +531,6 @@ bool kompis2TitleScenery(uint8_t *cells, bool night)
         for (CityLayerId lit : {C_GLOW, C_EARLY, C_LATE})
             cityLayer(lit, nullptr, STOCKHOLM);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
-    native = kept;
     return true;
 }
 
@@ -547,15 +539,13 @@ bool kompis2GameTitle(uint8_t *cells, int game, bool english)
     if (!ensureBuffers())
         return false;
     const GameTitleParts &t = GAME_TITLES[game];
-    uint8_t *kept = native;
-    native = cells;
+    DrawOn other(cells);
     nativeLayer(t.scene.layer, t.scene.x, t.scene.y);
     if (english && t.english.layer.z)
         nativeLayer(t.english.layer, t.english.x, t.english.y);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
     for (const CityLayer &c : {t.logo[english], t.line[english]})
         nativeLayer(c.layer, c.x, c.y);
-    native = kept;
     return true;
 }
 
@@ -563,10 +553,8 @@ bool kompis2Frame(uint8_t *cells)
 {
     if (!ensureBuffers())
         return false;
-    uint8_t *kept = native;
-    native = cells;
+    DrawOn other(cells);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
-    native = kept;
     return true;
 }
 
@@ -680,7 +668,6 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
     // Compose in eight grays. The scenery is kept from one draw to the next.
     unsigned long started = millis();
     display.selectDisplayMode(INKPLATE_3BIT);
-    display.clearDisplay();
     keepScenery(light, cond, moon);
     // Everything is on the art's grid, over a copy of the scenery.
     memcpy(pxCanvas, native, N * N);
@@ -711,15 +698,12 @@ void kompis2Draw(bool full, bool nightScreen, bool tickled)
         pxIcon(IC_BUG, 173, 16.5f, 7);
         addTarget(T_ADV_DEV_TOOLS, 471 - 8, 27 - 12, 96 + 16, 45 + 24); // a little more to aim at
     }
-    grayFromCells(pxCanvas);
-    const Layer *U = UI[uiNight ? 1 : 0];
-    if (!devMode)
+    else if (const int b = batteryUi(batteryIcon()); b >= 0)
     {
-        int b = batteryUi(batteryIcon());
-        if (b >= 0)
-            uiLayer(U[b], 471, 27);
+        DrawOn canvas(pxCanvas);
+        nativeLayer(UI[uiNight ? 1 : 0][b], 157, 9);
     }
-
+    grayFromCells(pxCanvas);
     bandToBlackWhite();
 
     // The character can be tapped too (the buttons have added their own targets).

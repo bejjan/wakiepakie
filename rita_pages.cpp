@@ -221,7 +221,7 @@ void pageTreeLit(const Tree &t, int candles, bool sameRoom)
     drawHung(t, LIT_X, LIT_Y, candles);
     pxSprite(SP_RITA_SANTA_DAD, 4, 144);
     pxSprite(SP_RITA_SANTA_MOA, 140, 147);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
+    pxBackButton(true);
 }
 
 // ---- B4 and B5 -----------------------------------------------------------------------------------
@@ -370,7 +370,7 @@ void pageDraw(const DrawPage &p)
     const auto id = [&p](int id) -> uint8_t { return p.cable ? 0 : id; }; // nothing under the tip can be tapped
 
     drawPaper(p, p.mirror && paperBlank(*p.paper));
-    pxIconButton(X, 10, W, 28, IC_BACK, id(T_BACK), PX_DARK);
+    pxIconButton(X, 10, W, 28, IC_BACK, id(T_BACK), PX_LIGHT);
     for (int i = 0; i < DRAW_TOOLS; i++)
     {
         const PxFace f = pxButton(X, Y[i], W, H[i], i == p.tool ? PX_CHOSEN : PX_LIGHT, id(T_SPOT_0 + SPOT_TOOL + i), true);

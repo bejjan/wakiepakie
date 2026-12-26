@@ -844,8 +844,18 @@ int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *
     return y + h + 2;
 }
 
+static void cornerButton(bool close, uint8_t id)
+{
+    pxIconButton(10, 10, 26, 26, close ? IC_CLOSE : IC_BACK, id, PX_LIGHT);
+}
+
+void pxBackButton(bool close)
+{
+    cornerButton(close, T_BACK);
+}
+
 void pxHeader(const char *title, uint8_t backId, bool close)
 {
-    pxIconButton(10, 10, 26, 26, close ? IC_CLOSE : IC_BACK, backId, PX_LIGHT);
+    cornerButton(close, backId);
     pxTitle(PX_TITLE, title, 43, 30);
 }

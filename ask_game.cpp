@@ -28,7 +28,6 @@ static int shownStep = 0, shownSide = 0; // of the ball
 // and they shouldn't wait for it.
 static std::mutex ballLock;
 static AskBall ball = {};
-static bool asking = false; // the swings count
 static bool answered = false; // there's an answer on the screen
 static Step slides[2][ASK_SLIDE], lastSound[ASK_SLIDE + ASK_ROLL_MAX]; // (one plays while the next is written)
 static int slideAt = 0;
@@ -41,7 +40,7 @@ static void swung(int side, float speed)
 {
     std::lock_guard<std::mutex> hold(ballLock);
     const int full = ASK_STEPS * ASK_SWINGS;
-    if (!asking || !askSwing(ball, millis(), side))
+    if (!askSwing(ball, millis(), side))
         return;
     Serial.printf("Swing %d of %d: %s, %.0f degrees/s\n", ball.swings, full, side < 0 ? "left" : "right", speed);
     if (answered && !ball.begun) // the clock was only moved: he isn't interrupted
@@ -76,7 +75,7 @@ static void ballFor(bool anAnswer) // that's on the screen now, or the question
         askEmpty(ball);
     else
         ball = {};
-    asking = true, answered = anAnswer;
+    answered = anAnswer;
 }
 
 void askOpen()

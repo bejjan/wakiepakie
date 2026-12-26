@@ -15,7 +15,7 @@ struct PageRow
     bool isSwitch, on;    // a switch instead of a value
     const char *help;     // two lines of small print below; the row is taller then, 43
 };
-void pageRows(const char *title, const PageRow *rows, int count, int height);
+void pageRows(const char *title, const PageRow *rows, int count, int height, bool close = false); // close: an X, not an arrow
 
 // ---- Cards: G2a, G2c, G2e, T2 -------------------------------------------------------------------
 struct PageCard

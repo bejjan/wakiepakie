@@ -549,7 +549,8 @@ bool kompis2GameTitle(uint8_t *cells, int game, bool english)
     if (english && t.english.layer.z)
         nativeLayer(t.english.layer, t.english.x, t.english.y);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
-    nativeLayer(t.logo[english].layer, t.logo[english].x, t.logo[english].y);
+    for (const CityLayer &c : {t.logo[english], t.line[english]})
+        nativeLayer(c.layer, c.x, c.y);
     native = kept;
     return true;
 }

@@ -1,5 +1,5 @@
-// "Fråga pappa" (design Updates 94 and 97): she shakes the clock until the crystal ball is full, and dad
-// answers. games.cpp passes on what's meant for this screen.
+// "Fråga pappa" (design Updates 94, 97 and 114): she shakes the clock until the crystal ball is full, and dad
+// answers; from then on another shake is another question. games.cpp passes on what's meant for this screen.
 #pragma once
 
 #include "app.h"

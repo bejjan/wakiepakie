@@ -5,12 +5,8 @@
    "Find two alike!"
   ],
   "solitaire": [
-   "Lägg korten i ordning!",
-   "Put the cards in order!"
-  ],
-  "solitaire_going_on": [
-   "Fortsätt där du var!",
-   "Carry on!"
+   "Vuxna älskar sånt här!",
+   "Grown-ups love this!"
   ],
   "blocks": [
    "Hjälp stjärnan ut!",
@@ -24,9 +20,9 @@
    "START",
    "START"
   ],
-  "new_deal": [
-   "Ny giv",
-   "New"
+  "carry_on": [
+   "FORTSÄTT",
+   "CARRY ON"
   ],
   "level": [
    "Nivå 3",
@@ -63,79 +59,127 @@
  },
  "place": {
   "scene_blocks_en": [
-   163,
-   76
+   161,
+   92
   ],
   "scene_solitaire_en": [
    102,
-   81
+   98
   ],
   "logo_memory": [
    9,
-   10
+   31
+  ],
+  "line_memory": [
+   40,
+   76
+  ],
+  "line_memory_en": [
+   53,
+   78
   ],
   "logo_patiens": [
-   9,
-   10
+   12,
+   31
+  ],
+  "line_solitaire": [
+   25,
+   76
   ],
   "logo_solitaire": [
    10,
-   10
+   31
+  ],
+  "line_solitaire_en": [
+   32,
+   78
   ],
   "logo_klossar": [
    9,
-   10
+   31
+  ],
+  "line_blocks": [
+   43,
+   77
   ],
   "logo_blocks": [
-   9,
-   10
+   18,
+   31
+  ],
+  "line_blocks_en": [
+   42,
+   78
   ],
   "logo_matte": [
-   15,
-   10
+   27,
+   31
+  ],
+  "line_maths": [
+   22,
+   77
   ],
   "logo_maths": [
-   13,
-   10
+   26,
+   31
+  ],
+  "line_maths_en": [
+   36,
+   78
   ]
  },
  "frame": "frame_ornamental_border at (0, 0), as on the clock face",
- "ribbon": {
-  "y": 54,
-  "h": 15,
-  "black": "text width + 18, centred on column 100",
-  "ends": "6 cells on each side, 13 high from the second row: a notch in gray 7, the rest gray 1",
-  "text": "jersey10 in gray 7, on the middle line"
- },
+ "line": "line_*.png: the line under the logo, white with a black edge, at its place",
  "buttons": {
-  "back": [
+  "close": [
    10,
-   162,
-   28,
-   28
+   10,
+   26,
+   26
   ],
-  "start_alone": [
-   40,
+  "start": [
+   52,
    162,
-   150,
-   28
+   96,
+   30
   ],
-  "more": "text width + 16 wide, right edge at 190",
-  "start_with_more": "from 40 to 2 cells before the other button"
+  "carry_on": {
+   "FORTSÄTT": [
+    39,
+    162,
+    122,
+    30
+   ],
+   "CARRY ON": [
+    39,
+    162,
+    122,
+    30
+   ]
+  },
+  "look": "both light: white with black text, black when pressed",
+  "text": "jersey15, centred; one cell lower when it has Ä"
  },
  "bytes_packed": {
-  "scene_blocks": 1069,
+  "scene_blocks": 1050,
   "scene_blocks_en": 74,
-  "scene_maths": 2391,
-  "scene_memory": 2028,
-  "scene_solitaire": 1908,
-  "scene_solitaire_en": 29,
-  "logo_memory": 1011,
-  "logo_patiens": 1017,
-  "logo_solitaire": 970,
-  "logo_klossar": 990,
-  "logo_blocks": 1079,
-  "logo_matte": 921,
-  "logo_maths": 994
+  "scene_maths": 2327,
+  "scene_memory": 1955,
+  "scene_solitaire": 1791,
+  "scene_solitaire_en": 24,
+  "logo_memory": 1062,
+  "line_memory": 257,
+  "line_memory_en": 195,
+  "logo_patiens": 982,
+  "line_solitaire": 326,
+  "logo_solitaire": 988,
+  "line_solitaire_en": 295,
+  "logo_klossar": 1060,
+  "line_blocks": 253,
+  "logo_blocks": 955,
+  "line_blocks_en": 252,
+  "logo_matte": 802,
+  "line_maths": 311,
+  "logo_maths": 855,
+  "line_maths_en": 255
  }
 }

@@ -46,6 +46,7 @@ int askPick(AskDeck &d, long (*below)(long n))
 
 static const uint32_t BOTH_MS = 600;                      // the first two come within this, or it was only moved
 static const uint32_t CALM_MS = 700, SHRINK_EVERY_MS = 350;
+static const uint32_t STILL_MS = 500;                     // between two questions
 
 static bool past(uint32_t now, uint32_t at)
 {
@@ -57,15 +58,26 @@ int askStep(const AskBall &b)
     return b.begun ? (b.swings + ASK_SWINGS - 1) / ASK_SWINGS : 0;
 }
 
-void askSwing(AskBall &b, uint32_t now, int side)
+bool askSwing(AskBall &b, uint32_t now, int side)
 {
     askCalm(b, now);
-    if (b.swings == ASK_STEPS * ASK_SWINGS)
-        return;
+    if (b.resting && past(now, b.swungAt + STILL_MS))
+        b.resting = false;
+    b.swungAt = now;
+    if (b.resting || b.swings == ASK_STEPS * ASK_SWINGS)
+        return false;
     b.begun = b.swings > 0;
     b.swings++;
     b.side = side;
     b.calmAt = now + (b.begun ? CALM_MS : BOTH_MS);
+    return true;
+}
+
+void askEmpty(AskBall &b)
+{
+    b.swings = 0;
+    b.begun = false;
+    b.resting = true;
 }
 
 void askCalm(AskBall &b, uint32_t now)

@@ -11,12 +11,17 @@
 static const unsigned long THINK_MS = 1500;
 static const unsigned long TURN_MS = 250; // between two pictures, at least (an update of the panel takes about as long)
 static const int ROLL_AFTER_MS = 200;     // from the last swing
+static const unsigned long SHAKEN_ONLY_MS = 10 * 60000UL; // without a tap for this long, it may be shaking in a bag: that doesn't keep it open
+static const unsigned long AGAIN_MS = 3000; // from the answer until he asks her to shake again
 
 static AskDeck deck;
 static bool deckReady = false, deckChanged = false;
 static int answer = ASK_WAITING, turn = 0;
 static unsigned long answerAt = 0; // 0: he isn't thinking
 static unsigned long turnAt = 0;
+static unsigned long againAt = 0;  // 0: he has asked, or there's no answer
+static bool again = false;         // his bubble, with the answer
+static bool onlyBubble = false;    // it's all that changes
 static int shownStep = 0, shownSide = 0; // of the ball
 
 // The swings come from the sensor's task, and so do their sounds: the screen can take 0.3 s to change,
@@ -24,6 +29,7 @@ static int shownStep = 0, shownSide = 0; // of the ball
 static std::mutex ballLock;
 static AskBall ball = {};
 static bool asking = false; // the swings count
+static bool answered = false; // there's an answer on the screen
 static Step slides[2][ASK_SLIDE], lastSound[ASK_SLIDE + ASK_ROLL_MAX]; // (one plays while the next is written)
 static int slideAt = 0;
 
@@ -34,11 +40,12 @@ static bool due(unsigned long at) { return at && (long)(millis() - at) >= 0; }
 static void swung(int side, float speed)
 {
     std::lock_guard<std::mutex> hold(ballLock);
-    const int full = ASK_STEPS * ASK_SWINGS, before = ball.swings;
-    if (!asking || before == full)
+    const int full = ASK_STEPS * ASK_SWINGS;
+    if (!asking || !askSwing(ball, millis(), side))
         return;
-    askSwing(ball, millis(), side);
     Serial.printf("Swing %d of %d: %s, %.0f degrees/s\n", ball.swings, full, side < 0 ? "left" : "right", speed);
+    if (answered && !ball.begun) // the clock was only moved: he isn't interrupted
+        return;
     slideAt = !slideAt;
     const bool last = ball.swings == full;
     Step *s = last ? lastSound : slides[slideAt];
@@ -62,18 +69,22 @@ static AskBall ballNow()
     return ball;
 }
 
-static void ask(bool on)
+static void ballFor(bool anAnswer) // that's on the screen now, or the question
 {
     std::lock_guard<std::mutex> hold(ballLock);
-    ball = {};
-    asking = on;
+    if (anAnswer)
+        askEmpty(ball);
+    else
+        ball = {};
+    asking = true, answered = anAnswer;
 }
 
 void askOpen()
 {
-    answer = ASK_WAITING, answerAt = 0;
+    answer = ASK_WAITING, answerAt = againAt = 0;
     shownStep = 0;
-    ask(true);
+    again = false;
+    ballFor(false);
     hush();
 }
 
@@ -90,12 +101,12 @@ bool askBusy()
 
 void drawAsk()
 {
-    if (askBusy())
+    if (askBusy() || onlyBubble)
         pxCounting(); // no full refresh in the middle of it
     if (shownStep)
         pageAskShaking(shownStep, shownSide, turn);
     else
-        pageAsk(answer, turn);
+        pageAsk(answer, turn, again);
 }
 
 void askTarget(uint8_t id)
@@ -105,7 +116,7 @@ void askTarget(uint8_t id)
         goTo(SCR_APPS);
         return;
     }
-    askOpen(); // the ball, with an answer in it: she wants to ask something else
+    askOpen(); // the ball, with an answer in it: back to the question
     drawScreen(false);
 }
 
@@ -128,6 +139,7 @@ void askTick()
                 askShuffle(deck);
             deckReady = deckChanged = true;
             answer = askPick(deck, [](long n) -> long { return random(n); });
+            again = false;
         }
         else
         {
@@ -141,21 +153,34 @@ void askTick()
             int count;
             const Step *sound = askAnswerSound(answer, &count);
             audioPlay(sound, count, false);
+            ballFor(true);
+            againAt = later(AGAIN_MS); // from when it's seen
         }
         return;
     }
-    if (answer != ASK_WAITING)
-        return;
 
     // What's true right now: swings that came during the last update aren't drawn one by one.
     const AskBall b = ballNow();
     const int step = askStep(b);
     const bool filled = step == ASK_STEPS && shownStep == ASK_STEPS;
+    if (due(againAt) || (againAt && step)) // if she stops halfway the answer comes back, with his bubble
+    {
+        againAt = 0;
+        again = true;
+        if (!step)
+        {
+            onlyBubble = true;
+            drawScreen(false);
+            onlyBubble = false;
+            return;
+        }
+    }
     if (!filled && step == shownStep && (!step || b.side == shownSide))
         return;
     if (step && !due(turnAt) && shownStep)
         return;
-    lastInteraction = millis();
+    if (millis() - touchedAt < SHAKEN_ONLY_MS)
+        lastInteraction = millis();
     shownStep = step, shownSide = b.side;
     turn++;
     turnAt = later(TURN_MS);
@@ -163,8 +188,8 @@ void askTick()
     {
         shownStep = 0;
         answer = ASK_THINKING;
+        again = false; // he has been asked
         answerAt = later(THINK_MS);
-        ask(false);
     }
     if (step)
         pxMoreSoon();

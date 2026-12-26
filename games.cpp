@@ -469,18 +469,9 @@ static bool cardsGoingOn() { return cardsReady && cards.moveCount && !solWon(car
 
 static void drawTitle(bool full)
 {
-    static const Str LINE[] = {S_TITLE_MEMORY, S_TITLE_SOLITAIRE, S_TITLE_BLOCKS, S_TITLE_MATHS};
-    const bool goingOn = title == TITLE_SOLITAIRE && cardsGoingOn();
-    char button[24];
-    const char *more = goingOn ? tr(S_TITLE_NEW_DEAL) : nullptr;
-    if (title == TITLE_BLOCKS || title == TITLE_MATHS)
-    {
-        snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), title == TITLE_BLOCKS ? level + 1 : mathsLevel());
-        more = button;
-    }
     if (!pxBeginGameTitle(title, language != LANG_SV))
         return;
-    pageGameTitle(tr(goingOn ? S_TITLE_GO_ON : LINE[title]), more);
+    pageGameTitle(title == TITLE_SOLITAIRE && cardsGoingOn());
     pxShow(full);
 }
 
@@ -535,8 +526,8 @@ void drawGame(bool full)
     pxShow(full);
 }
 
-// As it was left, or a new round if that one was won. newDealToo: "Patiens" asks for one, too.
-static void openGame(ScreenId s, bool newDealToo = false)
+// As it was left, or a new round if that one was won.
+static void openGame(ScreenId s)
 {
     wonAt = finishAt = 0;
     if (s == SCR_SOLITAIRE)
@@ -546,8 +537,6 @@ static void openGame(ScreenId s, bool newDealToo = false)
         if (!cardsReady || solWon(cards))
             newDeal();
         finishIfOpen();
-        if (newDealToo)
-            ask = ASK_NEW;
     }
     else if (s == SCR_BLOCKS)
     {
@@ -568,17 +557,16 @@ static void openTitle(GameTitle t)
 
 static void titleTarget(uint8_t id)
 {
-    const bool more = id == T_SPOT_0 + SPOT_MORE;
     if (id == T_BACK)
         goTo(SCR_APPS);
     else if (title == TITLE_MEMORY)
         memoryOpen();
     else if (title == TITLE_SOLITAIRE)
-        openGame(SCR_SOLITAIRE, more);
+        openGame(SCR_SOLITAIRE);
     else if (title == TITLE_BLOCKS)
-        more ? openMap() : playLevel();
+        openMap();
     else
-        more ? mathsOpenLevels() : mathsOpen();
+        mathsOpen();
 }
 
 void appsTarget(uint8_t id)

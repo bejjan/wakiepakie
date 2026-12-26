@@ -56,9 +56,9 @@ static int card(int y, int h, int icon, const char *title, const char *const *li
 
 // ---- Rows ----------------------------------------------------------------------------------
 
-void pageRows(const char *title, const PageRow *rows, int count, int height)
+void pageRows(const char *title, const PageRow *rows, int count, int height, bool close)
 {
-    pxHeader(title, T_BACK);
+    pxHeader(title, T_BACK, close);
     int y = 39;
     for (int i = 0; i < count; i++)
     {

@@ -9,7 +9,8 @@
 // A circle that shrinks is the same with the delays turned round: the furthest place goes first.
 #include "ripple.h"
 
-int rippleGrow = 25, rippleFlash = 15;
+int rippleGrow = 25, rippleFlash = 15, rippleRow = 300;
+int fullBlack = BLACK_MOST;
 
 #if defined(ARDUINO_ARCH_ESP32) && !defined(WAKIE_SIM)
 
@@ -26,6 +27,19 @@ int rippleGrow = 25, rippleFlash = 15;
 #pragma GCC optimize("O2") // a pass must take no longer than the library's, or the grays change
 
 static const int FIRST_WHITE = 5, GRAYS = 8; // passes
+
+void panelBlack(int passes)
+{
+    static int now = BLACK_LIBRARY;
+    if (passes == now)
+        return;
+    now = passes;
+    // (The library's are passes 2 to 6: more are added before them, and then the one after.)
+    const int last = passes == GRAYS ? GRAYS - 1 : GRAYS - 2, first = last - passes + 1;
+    for (int pass = 0; pass < GRAYS; pass++)
+        display.waveform3Bit[0][pass] = pass >= first && pass <= last; // 1 drives it black, 0 leaves it
+    display.calculateLUTs();
+}
 
 static const int GROUPS = E_INK_WIDTH / 4; // the panel takes four pixels at a time...
 static const int BANDS = E_INK_HEIGHT / 4; // ...and rows share their delays four by four
@@ -66,8 +80,12 @@ struct Run
     uint32_t same;
 };
 
-static void IRAM_ATTR sendRow(const Run *run, const Run *end, const uint8_t *pixels)
+static uint32_t rowMost = 0, rowLeast = ~0u; // (measured)
+
+static void IRAM_ATTR sendRow(const Run *run, const Run *end, const uint8_t *pixels, uint32_t cycles)
 {
+    const uint32_t start = ESP.getCycleCount();
+    bool grays = false;
     const uint32_t *const G = display.GLUT, *const G2 = display.GLUT2;
     volatile uint32_t *const on = (volatile uint32_t *)&GPIO.out_w1ts, *const off = (volatile uint32_t *)&GPIO.out_w1tc;
     bool first = true;
@@ -92,6 +110,7 @@ static void IRAM_ATTR sendRow(const Run *run, const Run *end, const uint8_t *pix
         }
         else
         {
+            grays = true;
             const uint32_t *const g = G + run->gray, *const g2 = G2 + run->gray;
             if (first)
                 pixels -= 2, display.hscan_start(g2[pixels[1]] | g[pixels[0]]), n--;
@@ -106,6 +125,16 @@ static void IRAM_ATTR sendRow(const Run *run, const Run *end, const uint8_t *pix
     }
     *on = CL;
     *off = DATA | CL;
+    // The row is driven for as long as it takes to send, and what's alike is sent faster than grays. So
+    // a row that's partly in its grays would get less, half at worst, and its black be lighter than in the
+    // library's (30 us a row).
+    if (grays)
+    {
+        const uint32_t took = ESP.getCycleCount() - start;
+        rowMost = max(rowMost, took), rowLeast = min(rowLeast, took);
+        while (ESP.getCycleCount() - start < cycles)
+            ;
+    }
     display.vscan_end();
 }
 
@@ -114,6 +143,7 @@ static void IRAM_ATTR sendPass(const uint32_t *same, const int *gray)
 {
     static Run runs[GROUPS];
     const uint8_t *pixels = display.DMemory4Bit + E_INK_WIDTH * E_INK_HEIGHT / 2;
+    const uint32_t cycles = rippleRow * ESP.getCpuFreqMHz() / 10;
     display.vscan_start();
     for (int b = 0; b < BANDS; b++)
     {
@@ -129,7 +159,7 @@ static void IRAM_ATTR sendPass(const uint32_t *same, const int *gray)
                 runs[count++] = {pair[1], gray[d], same[d]};
         }
         for (int row = 0; row < 4; row++, pixels -= E_INK_WIDTH / 2)
-            sendRow(runs, runs + count, pixels);
+            sendRow(runs, runs + count, pixels, cycles);
     }
 }
 
@@ -169,8 +199,30 @@ bool rippleRefresh(int x, int y, bool shrinks)
     return true;
 }
 
+void rippleTimes()
+{
+    const float MHZ = ESP.getCpuFreqMHz();
+    unsigned long t = micros();
+    rippleRefresh(300, 300, false);
+    const unsigned long circle = micros() - t;
+    if (!display.einkOn())
+        return;
+    t = micros();
+    display.clean(0, 5), display.clean(1, 15), display.clean(0, 15), display.clean(1, 15), display.clean(0, 15), display.clean(3, 1);
+    const unsigned long clearing = micros() - t;
+    t = micros();
+    display.display3b(true);
+    const unsigned long all = micros() - t;
+    display.einkOff();
+    Serial.printf("Circle: %lu ms, rows with grays %.1f to %.1f us; the library's: %lu ms, a row in the clearing %.1f us, in grays %.1f us\n",
+                  circle / 1000, rowLeast / MHZ, rowMost / MHZ, all / 1000, clearing / 66.0f / 600, (all - clearing) / 8.0f / 600);
+    rowMost = 0, rowLeast = ~0u;
+}
+
 #else
 
 bool rippleRefresh(int, int, bool) { return false; } // the simulator shows no refreshes
+void panelBlack(int) {}
+void rippleTimes() {}
 
 #endif

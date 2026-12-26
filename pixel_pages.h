@@ -107,10 +107,12 @@ void pageAlarmDays(uint8_t days); // all of them, or some
 void pagePickDays(uint8_t days);  // a switch for each
 
 // A special day on the clock face (H11 - H15): the head to the right, saying something to the
-// left. Only on the cells x 8 - 190, y 77 - 151, in pure black and white.
+// left. Only on the cells x 8 - 190, y 77 to the buttons, in pure black and white.
 void pageSpecial(uint8_t character, DayMood mood, DayHat hat, const char *text);
 
-// The clock face's three buttons (H1 - H10), on the cells x 10 - 189, y 151 - 189.
+// The clock face's three buttons (H1 - H10), on the cells x 10 - 189, y HOME_BUTTONS_Y - 189. What stands on
+// them (the head, the speech bubble) is drawn for HEADS_STAND_ON, and goes down with them.
+const int HOME_BUTTONS_Y = 154, HOME_BUTTONS_END = 190, HEADS_STAND_ON = 151;
 void pageHomeButtons(PxIcon weather, const char *temperature, const char *alarm, bool alarmOn);
 // Above them: the date and the time, and the character, whose hair covers a little of the digits.
 const int HOME_DATE_MAX = 106; // cells; a wider date reaches the battery

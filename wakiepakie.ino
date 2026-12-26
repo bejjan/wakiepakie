@@ -41,6 +41,7 @@
 //   Q swings       there: print how much the clock moves, or stop doing that
 //   Q gift         the page it shows wrapped as a present; erases nothing, and a restart ends it (gift.h)
 //   Q tap test     counts taps on battery on six pages; then Q tap result (tap_test.h)
+//   Q plug [in|out]  when the cable went in and out; or hear its notes
 //   Q touches      the last touches, and the knocks without one (it works unplugged: read it afterwards)
 //   Q move [n|now|nap]  wake when moved: what it noticed; n sets the threshold (steps of 31 mg); see moved.h
 //   Q air          the air inside (temperature, humidity, pressure)
@@ -82,6 +83,7 @@
 #include "tap_test.h"
 #include "touch_log.h"
 #include "moved.h"
+#include "plug.h"
 #include "shake.h"
 #include "autolight.h"
 #include "light.h"
@@ -837,6 +839,7 @@ const int REPEAT_ONES = 4; // then minutes and seconds go five at a time
 int16_t tapX, tapY;
 
 static uint8_t heldId = T_NONE;
+static ScreenId heldOn = SCR_CLOCK; // where it was pressed
 static bool heldRepeats = false;
 static int heldSteps = 0; // how many times it has repeated
 static unsigned long lastRepeat = 0;
@@ -913,6 +916,7 @@ void handleTap(uint16_t x, uint16_t y)
         if (quick)
             t = tapsAtOnce(t);
         heldId = t.id;
+        heldOn = screen;
         heldRepeats = t.repeat;
         lastRepeat = millis();
         pxTap(t.id, quick);
@@ -921,6 +925,7 @@ void handleTap(uint16_t x, uint16_t y)
     // The clock face: its buttons have a pressed look of their own, too, and Kompis answers with a laugh.
     kompis2Press(t.id);
     heldId = t.id;
+    heldOn = screen;
     heldRepeats = t.repeat;
 
     unsigned long updatesBefore = screenUpdates;
@@ -954,6 +959,8 @@ void handleTouch()
         heldId = T_NONE;
         return;
     }
+    if (screen != heldOn)
+        heldId = T_NONE; // an alarm went off meanwhile: its tune mustn't give way to more clicks
     unsigned long now = millis();
     if (!longPressDone && now - touchedAt > LONG_PRESS_MS && (screen == SCR_NIGHT || screen == SCR_TOO_EARLY))
     {
@@ -994,11 +1001,12 @@ void handleSerial()
     static char line[640]; // room for a pasted RTTTL tune
     static uint16_t len = 0;
 
-    if (Serial.available())
-        powerStayAwake(); // someone is typing: no naps that would eat the next line
     while (Serial.available())
     {
         char c = Serial.read();
+        if (!c)
+            continue; // the cable came out: the line went low
+        powerStayAwake(); // someone is typing: no naps that would eat the next line
         if (c != '\n' && c != '\r')
         {
             if (len < sizeof(line) - 1)
@@ -1200,6 +1208,11 @@ void handleSerial()
             Serial.printf("Low volume: notes sound for at most %d ms\n", h);
             continue;
         }
+        else if (cmd == 'Q' && strncasecmp(arg, "plug", 4) == 0)
+        {
+            plugCommand(arg + 4);
+            continue;
+        }
         else if (cmd == 'Q' && strncasecmp(arg, "shake", 5) == 0)
         {
             shakeSimulate(); // as if it had been shaken
@@ -1389,6 +1402,7 @@ void handleSerial()
 void setup()
 {
     Serial.begin(115200);
+    plugBegin();
     display.begin();
     display.setTextWrap(false); // a too-long line is cut off, not wrapped onto the screen below
     // No automatic full refresh after N partial updates: it struck at random,
@@ -1510,6 +1524,7 @@ void loop()
     timed("ota", otaTick);
     timed("weather", weatherTick);
     timed("battery", batteryDrainTick);
+    timed("cable", plugTick);
     if (screen != SCR_GIFT || airLogReading()) // (one that has begun is finished)
         timed("air log", airLogTick);
     timed("wave", waveTick);

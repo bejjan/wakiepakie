@@ -756,9 +756,9 @@ void pxTabs(int selected)
     }
 }
 
-void pxArea(int x, int y, int w, int h, uint8_t id, bool stays)
+void pxArea(int x, int y, int w, int h, uint8_t id, bool stays, bool repeats)
 {
-    pxTarget(id, x, y, w, h, false);
+    pxTarget(id, x, y, w, h, repeats);
     if (stays)
         staysIds[id / 8] |= 1 << (id % 8);
 }
@@ -788,7 +788,7 @@ PxMiddle pxArrowBox(int y, int h, int arrows, const PxColumn *columns, int count
             uint8_t id = down ? c.down : c.up;
             int top = down ? bottom : y + 1;
             bool pressed = id == pxPressed;
-            pxArea(x, top, c.width, arrows, id, true);
+            pxArea(x, top, c.width, arrows, id, true, true);
             if (pressed) // all of it, up to the lines; only the box's own corners are cut
                 pxBoxPart(X + 1, y + 1, W - 2, h - 2, pxInk(), 2, x, top, c.width, arrows);
             pxIcon(down ? IC_DOWN_SMALL : IC_UP_SMALL, c.middle, top + arrows / 2.0f, pressed ? 7 - pxInk() : pxInk());
@@ -834,8 +834,8 @@ int pxTimeSetter(int y, int arrows, int frame, int left, int right, const char *
             pxText(PX_SMALL, i ? rightName : leftName, c.middle, y + arrows + 56, pxInk(), PX_CENTER);
         pxIcon(IC_UP, c.middle, y + 2 + arrows / 2.0f, pxInk());
         pxIcon(IC_DOWN, c.middle, y + h - 2 - arrows / 2.0f, pxInk());
-        pxArea(c.x, y, c.w, half - y, c.up, true);
-        pxArea(c.x, half, c.w, y + h - half, c.down, true);
+        pxArea(c.x, y, c.w, half - y, c.up, true, true); // (held, it goes on)
+        pxArea(c.x, half, c.w, y + h - half, c.down, true, true);
         if (pxPressed == c.up)
             invert(c.shownX, y + 2, c.shownW, half - y - 2, 2);
         else if (pxPressed == c.down)

@@ -3,6 +3,7 @@
 #include "app.h"
 #include "battery.h"
 #include "moved.h"
+#include "plug.h"
 #include "power.h"
 #include "proximity.h"
 #include "screens.h"
@@ -186,7 +187,7 @@ static bool mayNap()
         return false;
     // The wave watch (wave.cpp) or the movement watch (moved.cpp) went off since it last
     // looked: let it look first.
-    return !proxWakePending() && !moveWakePending() && !moveJudging();
+    return !proxWakePending() && !moveWakePending() && !moveJudging() && !plugChanging();
 }
 
 static void nap(uint32_t napMs)
@@ -200,6 +201,7 @@ static void nap(uint32_t napMs)
         esp_sleep_enable_ext0_wakeup(GPIO_NUM_36, 0); // the touch controller (and the WAKE button)
     uart_set_wakeup_threshold(UART_NUM_0, 3);
     esp_sleep_enable_uart_wakeup(0);
+    plugBeforeNap();
 
     int64_t t0 = esp_timer_get_time();
     if (wokeAt)
@@ -220,6 +222,7 @@ static void nap(uint32_t napMs)
     if (!touchOff)
         rtc_gpio_deinit(GPIO_NUM_36);
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+    plugAfterNap();
 
     switch (esp_sleep_get_wakeup_cause())
     {

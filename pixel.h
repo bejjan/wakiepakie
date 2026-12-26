@@ -36,6 +36,9 @@ enum PxTone : uint8_t
 };
 
 extern uint8_t *pxCanvas; // PX_N x PX_N grays
+// A cell is 3 x 3 of the panel's pixels. For what's too fine for cells: one with black in only some of
+// them (bit 3 * row + column), to put in the canvas.
+uint8_t pxFineCell(uint16_t black);
 extern bool pxNight;      // the night plates: for the clock face's buttons, the gift page, the lit tree and "Fråga pappa" only
 extern bool pxPlain;      // pure black and white (Update 59): no scenery, grays, bevels or outlined titles
 extern uint8_t pxPressed; // the target id under the finger, 0 = none

@@ -11,6 +11,7 @@
 static const unsigned long THINK_MS = 1500;
 static const unsigned long TURN_MS = 250; // between two pictures, at least (an update of the panel takes about as long)
 static const int ROLL_AFTER_MS = 200;     // from the last swing
+static const unsigned long SHAKEN_ONLY_MS = 10 * 60000UL; // without a tap for this long, it may be shaking in a bag: that doesn't keep it open
 static const unsigned long AGAIN_MS = 3000; // from the answer until he asks her to shake again
 
 static AskDeck deck;
@@ -178,7 +179,8 @@ void askTick()
         return;
     if (step && !due(turnAt) && shownStep)
         return;
-    lastInteraction = millis();
+    if (millis() - touchedAt < SHAKEN_ONLY_MS)
+        lastInteraction = millis();
     shownStep = step, shownSide = b.side;
     turn++;
     turnAt = later(TURN_MS);
@@ -186,6 +188,7 @@ void askTick()
     {
         shownStep = 0;
         answer = ASK_THINKING;
+        again = false; // he has been asked
         answerAt = later(THINK_MS);
     }
     if (step)

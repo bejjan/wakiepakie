@@ -7,8 +7,12 @@
 #include "ui.h"
 #include "weather.h"
 
-// What the panel shows, by cell: a gray 0-7, or DOTS + a gray that's there as a dot pattern.
-static const uint8_t DOTS = 8;
+// What the panel shows, by cell: a gray 0-7, or DOTS + a gray that's there as a dot pattern, or
+// FINE + the number of a pattern that has been asked for (pxFineCell()). Those keep their numbers.
+static const uint8_t DOTS = 8, FINE = 16;
+static const int FINE_MAX = 256 - FINE; // (the texts in "Fråga pappa" have about 140 between them)
+static uint16_t *finePatterns = nullptr;
+static int fineCount = 0;
 static uint8_t *shown = nullptr;
 static uint8_t *scenery = nullptr; // the background, kept from one draw to the next
 static bool onPanel = false;
@@ -44,6 +48,33 @@ static uint8_t *cellBuffer()
 void pxTarget(uint8_t id, int x, int y, int w, int h, bool repeats)
 {
     addTarget(id, x * 3, y * 3, w * 3, h * 3, repeats);
+}
+
+uint8_t pxFineCell(uint16_t black)
+{
+    const int ink = __builtin_popcount(black & 0x1FF);
+    if (ink == 0 || ink == 9)
+        return ink ? 0 : 7;
+    if (!finePatterns)
+        finePatterns = (uint16_t *)malloc(FINE_MAX * sizeof(uint16_t));
+    for (int i = 0; i < fineCount; i++)
+        if (finePatterns[i] == black)
+            return FINE + i;
+    if (!finePatterns || fineCount == FINE_MAX)
+        return ink > 4 ? 0 : 7;
+    finePatterns[fineCount] = black;
+    return FINE + fineCount++;
+}
+
+static bool dots(uint8_t v)
+{
+    return v >= DOTS && v < FINE;
+}
+
+// The gray of one of the panel's pixels in a cell like that.
+static uint8_t pixelIn(uint8_t v, int x, int y)
+{
+    return v >= FINE ? (finePatterns[v - FINE] >> (y % 3 * 3 + x % 3) & 1 ? 0 : 7) : v >= DOTS ? grayDots(x, y, v - DOTS) : v;
 }
 
 bool pxAllocate()
@@ -184,10 +215,10 @@ bool pxBegin(bool weather, int cond)
 
 static bool inGrays(uint8_t v)
 {
-    return v != 0 && v != 7;
+    return v != 0 && v < 7;
 }
 
-void grayFromCells(const uint8_t *cells)
+static void coarseFromCells(const uint8_t *cells)
 {
     const int N = PX_N;
 #if GRAY_DEVICE
@@ -216,6 +247,18 @@ void grayFromCells(const uint8_t *cells)
         for (int x = 0; x < E_INK_WIDTH; x++)
             gset(x, y, row[x / 3]);
     }
+}
+
+void grayFromCells(const uint8_t *cells)
+{
+    coarseFromCells(cells);
+    for (int i = 0; i < PX_N * PX_N && fineCount; i++)
+        if (cells[i] >= FINE)
+            for (int k = 0; k < 9; k++)
+            {
+                const int x = i % PX_N * 3 + k % 3, y = i / PX_N * 3 + k / 3;
+                gset(x, y, pixelIn(cells[i], x, y));
+            }
 }
 
 static bool differs() // is there anything to update?
@@ -301,8 +344,8 @@ static int quickUpdate(bool leaveOn, int blank = -1)
                 for (int y = cy * 3; y < cy * 3 + 3; y++)
                     for (int x = cx * 3; x < cx * 3 + 3; x++)
                     {
-                        uint8_t from = is >= DOTS ? grayDots(x, y, is - DOTS) : is;
-                        uint8_t to = want >= DOTS ? grayDots(x, y, want - DOTS) : want;
+                        uint8_t from = pixelIn(is, x, y);
+                        uint8_t to = pixelIn(want, x, y);
                         if (from == to && !wipe)
                             continue;
                         // Black before for a pixel turning white, black after for one turning
@@ -314,7 +357,7 @@ static int quickUpdate(bool leaveOn, int blank = -1)
 #endif
                 is = want;
             }
-            dottedCells += is >= DOTS;
+            dottedCells += dots(is);
         }
 #if GRAY_DEVICE
     if (driven)
@@ -331,7 +374,7 @@ static int quickUpdate(bool leaveOn, int blank = -1)
         for (int x = 0; x < E_INK_WIDTH; x++)
         {
             uint8_t v = shown[y / 3 * PX_N + x / 3];
-            gset(x, y, v >= DOTS ? grayDots(x, y, v - DOTS) : v);
+            gset(x, y, pixelIn(v, x, y));
         }
     display.partialUpdate();
     display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)

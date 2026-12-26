@@ -53,7 +53,7 @@ void pageApps(WeatherCond weather)
     const int ABOVE = 44, H = 60; // of a compartment: over the plank, and with it
     for (int row = 0; row < 3; row++)
         drawPlank(50 + row * 60);
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
     for (int i = 0; i < APP_COUNT; i++)
     {
         const auto &a = APPS[i];
@@ -247,7 +247,7 @@ static void drawWardrobe(const Outfit &o)
 
 void pageDress(const DressPage &p)
 {
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     drawWardrobe(p.outfit);
     for (int i = 0; i < CHARACTER_COUNT; i++)
     {
@@ -661,10 +661,26 @@ static const struct
 };
 static_assert(sizeof(ANSWERS) / sizeof(*ANSWERS) == ASK_ANSWERS, "ask.h says how many");
 
-// In the ball, in the largest letters that fit: a short word in twice the size of the titles.
-static void sayInBall(const char *text, bool small)
+// What he says bulges with the glass. It's written flat first, on an empty page, and read back from there.
+static const int BALL_X = 100, BALL_Y = 143, BALL_R = 47;
+struct BallText
 {
-    const int CX = 100, CY = 143, RADIUS = 47, TEXT_Y = 137; // (clear of the hands)
+    static const int X = BALL_X - BALL_R, Y = BALL_Y - BALL_R, N = 2 * BALL_R;
+    uint8_t rows[N][(N + 7) / 8];
+    bool thin; // the small letters
+
+    bool at(int x, int y) const
+    {
+        x -= X, y -= Y;
+        return x >= 0 && y >= 0 && x < N && y < N && rows[y][x / 8] >> (x % 8) & 1;
+    }
+    void set(int x, int y) { rows[y - Y][(x - X) / 8] |= 1 << ((x - X) % 8); }
+};
+
+// In the largest letters that fit: a short word in twice the size of the titles. True: in the small ones.
+static bool writeFlat(const char *text, bool small)
+{
+    const int CX = BALL_X, CY = BALL_Y, RADIUS = BALL_R, TEXT_Y = 137; // (clear of the hands)
     char line[4][24];
     int lines = 0, letters = 0;
     for (const char *s = text; *s && lines < 4; lines++)
@@ -680,7 +696,7 @@ static void sayInBall(const char *text, bool small)
     if (lines == 1 && letters <= 4 && hypotf(w, h) <= RADIUS - 6)
     {
         pxTextLarge(PX_TITLE, text, CX, TEXT_Y, 2, 0);
-        return;
+        return false;
     }
     for (PxFont f : {PX_TITLE, PX_LABEL})
     {
@@ -696,14 +712,81 @@ static void sayInBall(const char *text, bool small)
             continue;
         for (int i = 0; i < lines; i++)
             pxText(f, line[i], CX, (int)lrintf(top) + cap + i * step, 0, PX_CENTER);
-        return;
+        return f == PX_LABEL;
     }
+    return false;
+}
+
+static void readFlat(BallText &t, const char *text, bool small) // before anything else is drawn
+{
+    const int X = BallText::X, Y = BallText::Y, N = BallText::N;
+    t = {};
+    pxRect(X, Y, N, N, 7);
+    t.thin = writeFlat(text, small);
+    for (int y = Y; y < Y + N; y++)
+        for (int x = X; x < X + N; x++)
+            if (!pxCanvas[y * PX_N + x])
+                t.set(x, y);
+    pxRect(X, Y, N, N, paper());
+}
+
+static void drawBulging(const BallText &flat)
+{
+    const int X = BallText::X, Y = BallText::Y, N = BallText::N, LENS_Y = BALL_Y - 3;
+    // How much larger it is in the middle, and at the rim.
+    const float middle = 1 / (flat.thin ? 1.3f : 1.4f), rim = 1 / (flat.thin ? .9f : .85f);
+    // In the panel's pixels: in whole cells the gaps in the letters would close.
+    auto inkOf = [&](int x, int y) {
+        uint16_t ink = 0;
+        for (int k = 0; k < 9; k++)
+        {
+            const float dx = x + (k % 3 + .5f) / 3 - BALL_X, dy = y + (k / 3 + .5f) / 3 - LENS_Y;
+            const float from = middle + (rim - middle) * (dx * dx + dy * dy) / (BALL_R * BALL_R);
+            ink |= flat.at((int)floorf(BALL_X + dx * from), (int)floorf(LENS_Y + dy * from)) << k;
+        }
+        return ink;
+    };
+    // The shine in the glass makes way for the letters.
+    BallText near = {};
+    for (int y = Y + 2; y < Y + N - 2; y++)
+        for (int x = X + 2; x < X + N - 2; x++)
+            for (int k = 0, ink = inkOf(x, y); k < 25 && ink; k++)
+                near.set(x + k % 5 - 2, y + k / 5 - 2);
+    const int SHINE_X = BALL_X - 15;
+    bool cut = false;
+    for (int y = Y; y < BALL_Y; y++)
+        for (int x = X; x < SHINE_X; x++)
+            cut = cut || (near.at(x, y) && !pxCanvas[y * PX_N + x]);
+    for (int y = Y; y < Y + N; y++)
+        for (int x = X; x < X + N; x++)
+        {
+            // (All of its long line, or what's left looks like part of a letter.)
+            const bool inside = hypotf(x + .5f - BALL_X, y + .5f - BALL_Y) < BALL_R - 3;
+            if (inside && (near.at(x, y) || (cut && x < SHINE_X && y < BALL_Y)))
+                pxCanvas[y * PX_N + x] = pxFineCell(inkOf(x, y));
+        }
 }
 
 // The night sky on the black page, with a full moon, and his robe in front of it.
 static void drawSky()
 {
     pxSpriteInPlace(SP_ASK_SKY);
+    // Dusk, in dots, that fades to black halfway down. The moon, the stars and the frame keep a
+    // black edge.
+    const float DUSK = .25f, FROM = 45, TO = 125;
+    static const uint8_t ORDER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    const int EDGE = 5, DOT = 1; // (a gray, until all of them are in place)
+    auto lit = [](int x, int y) { return pxCanvas[y * PX_N + x] == 7; };
+    for (int y = EDGE; y < PX_N - EDGE; y++)
+    {
+        const float light = DUSK * fminf(1, (TO - y) / (TO - FROM));
+        for (int x = EDGE; x < PX_N - EDGE; x++)
+            if ((ORDER[y % 4][x % 4] + .5f) / 16 < light && !lit(x, y) && !lit(x - 1, y) && !lit(x + 1, y) && !lit(x, y - 1) && !lit(x, y + 1))
+                pxCanvas[y * PX_N + x] = DOT;
+    }
+    for (int i = 0; i < PX_N * PX_N; i++)
+        if (pxCanvas[i] == DOT)
+            pxCanvas[i] = 7;
     pxSpriteInPlace(SP_ASK_ROBE);
 }
 
@@ -711,13 +794,16 @@ void pageAsk(int answer, int turn, bool again)
 {
     static const PxSprite SWIRL[ASK_TURNS] = {SP_ASK_BALL_DARK_0, SP_ASK_BALL_DARK_1, SP_ASK_BALL_DARK_2};
     const bool thinking = answer == ASK_THINKING, answered = answer >= 0;
+    const bool pressed = answered && pxPressed == T_SPOT_0, says = !thinking && !pressed;
+    BallText text;
+    if (says)
+        readFlat(text, tr(answered ? ANSWERS[answer].text : S_ASK_IDLE), answered && ANSWERS[answer].small[language]);
     drawSky();
     pxSpriteInPlace(thinking ? SP_ASK_HEAD_THINKING : answered ? ANSWERS[answer].face : SP_ASK_HEAD_NEUTRAL);
     pxSpriteInPlace(SP_ASK_HAT);
-    const bool pressed = answered && pxPressed == T_SPOT_0;
     pxSpriteInPlace(thinking || pressed ? SWIRL[turn % ASK_TURNS] : SP_ASK_BALL_LIGHT);
-    if (!thinking && !pressed)
-        sayInBall(tr(answered ? ANSWERS[answer].text : S_ASK_IDLE), answered && ANSWERS[answer].small[language]);
+    if (says)
+        drawBulging(text);
     pxSpriteInPlace(SP_ASK_HANDS);
     if (answered && askKind(answer) == ASK_KIND_YES)
         pxSpriteInPlace(SP_ASK_STARS);
@@ -766,7 +852,7 @@ void pageAskShaking(int step, int side, int turn)
 void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars)
 {
     drawConfetti();
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
     pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
     pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);

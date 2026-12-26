@@ -413,14 +413,6 @@ void mathsOpen()
     goTo(cupWon ? SCR_MATHS_LEVEL : SCR_MATHS);
 }
 
-int mathsLevel() { return saved().chosen; }
-
-void mathsOpenLevels()
-{
-    rounds.on = false;
-    goTo(cupWon ? SCR_MATHS_LEVEL : SCR_MATHS_PRIZES);
-}
-
 void mathsTarget(uint8_t id)
 {
     const int spot = id - T_SPOT_0;

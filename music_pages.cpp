@@ -55,7 +55,7 @@ static void drawName(const char *name, int x, float middle, int width, uint8_t i
 
 void pageSongs(const SongRow *rows, int count, const char *page, bool canAdd)
 {
-    pxHeader(tr(page ? S_MUSIC_TITLE_SHORT : S_MUSIC_TITLE), T_BACK);
+    pxHeader(tr(page ? S_MUSIC_TITLE_SHORT : S_MUSIC_TITLE), T_BACK, true);
     if (page)
         pxTextButton(147, 10, 43, 26, page, T_SONG_PAGE, -1, PX_DARK, true);
     if (!count)

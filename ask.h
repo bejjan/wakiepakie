@@ -1,4 +1,4 @@
-// "Fråga pappa" (design Updates 94 and 97): how the ball fills while she shakes, how it sounds, and which
+// "Fråga pappa" (design Updates 94, 97 and 114): how the ball fills while she shakes, how it sounds, and which
 // answer comes next. No Arduino dependencies, so it can be tested on the host (see test/). The answers
 // themselves are in game_pages.cpp and strings.h.
 #pragma once
@@ -42,11 +42,14 @@ struct AskBall // empty: {}
     bool begun;      // more than one swing: it shows
     int side;        // the way the last one went
     uint32_t calmAt; // when it shrinks, or forgets the only one
+    bool resting;    // she hasn't stopped since it was full
+    uint32_t swungAt; // the last time, also when it didn't count
 };
 
 int askStep(const AskBall &b);                        // 0 (nothing shows) to ASK_STEPS
-void askSwing(AskBall &b, uint32_t now, int side);    // nothing happens once it's full
+bool askSwing(AskBall &b, uint32_t now, int side);    // false: it doesn't count, as it's full or resting
 void askCalm(AskBall &b, uint32_t now);               // as time goes by
+void askEmpty(AskBall &b);                            // for the next question, once the clock has been still for a moment
 
 // ---- Sounds --------------------------------------------------------------------------------------
 

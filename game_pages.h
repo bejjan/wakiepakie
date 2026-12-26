@@ -28,7 +28,7 @@ enum App : uint8_t
 void pageApps(WeatherCond weather);
 
 // ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
-// Its picture is there already (pxBeginGameTitle()).
+// Its picture is there already (pxBeginGameTitle()), with the logo and what to do. T_SPOT_0: the button.
 enum GameTitle : uint8_t // as GAME_TITLES in tools/kompis2gen.py
 {
     TITLE_MEMORY,
@@ -36,8 +36,7 @@ enum GameTitle : uint8_t // as GAME_TITLES in tools/kompis2gen.py
     TITLE_BLOCKS,
     TITLE_MATHS,
 };
-const uint8_t SPOT_START = 0, SPOT_MORE = 1;
-void pageGameTitle(const char *line, const char *more); // more: on a button of its own, or nullptr
+void pageGameTitle(bool goingOn); // goingOn: it says so instead of START
 
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
 enum DressFace : uint8_t
@@ -102,7 +101,7 @@ void blocksCell(int x, int y, int *column, int *row);    // the square at (or ne
 
 // ---- L5: "Fråga pappa". T_SPOT_0: the crystal ball, with an answer in it ------------------------
 const int ASK_WAITING = -1, ASK_THINKING = -2, ASK_TURNS = 3; // instead of an answer; the pictures of its swirl
-void pageAsk(int answer, int turn);
+void pageAsk(int answer, int turn, bool again); // again: he asks her to shake again
 void pageAskShaking(int step, int side, int turn); // step: 1 to 6, how full the ball is; side: -1 or 1, the head's
 
 // ---- L2c, L2r, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------

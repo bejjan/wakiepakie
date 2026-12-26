@@ -85,12 +85,12 @@
    148
   ],
   "start_free": [
-   76,
-   44
+   77,
+   45
   ],
   "start_free_pressed": [
-   76,
-   44
+   77,
+   45
   ],
   "start_mirror": [
    53,
@@ -117,44 +117,52 @@
    37
   ],
   "tool_pen_black": [
-   17,
-   17
+   18,
+   18
   ],
   "tool_pen_white": [
-   17,
-   17
+   18,
+   18
   ],
   "tool_wand_black": [
-   19,
-   19
+   18,
+   18
   ],
   "tool_wand_white": [
-   19,
-   19
+   18,
+   18
   ],
   "tool_stamp_black": [
-   19,
-   19
+   18,
+   17
   ],
   "tool_stamp_white": [
-   19,
-   19
+   18,
+   17
   ],
   "tool_eraser_black": [
    18,
-   14
+   18
   ],
   "tool_eraser_white": [
    18,
-   14
+   18
   ],
   "tool_mirror_black": [
-   19,
-   17
+   18,
+   18
   ],
   "tool_mirror_white": [
-   19,
-   17
+   18,
+   18
+  ],
+  "tool_undo_black": [
+   18,
+   15
+  ],
+  "tool_undo_white": [
+   18,
+   15
   ],
   "pen_vine": [
    22,

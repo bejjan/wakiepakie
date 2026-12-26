@@ -65,7 +65,7 @@ void pageMemoryStart(const MemoryScore *scores, int record)
     static const PxSprite FACE[RIVALS][2] = {{SP_MEMORY_TALK_DAD_LAUGH, SP_MEMORY_CHOOSE_DAD_PRESSED},
                                              {SP_MEMORY_TALK_MOA_HAPPY, SP_MEMORY_CHOOSE_MOA_PRESSED}};
     char text[24];
-    pxHeader(tr(S_APPS_MEMORY), T_BACK);
+    pxHeader(tr(S_APPS_MEMORY), T_BACK, true);
     for (int i = 0; i < RIVALS; i++)
     {
         const int x = 10 + i * 91;

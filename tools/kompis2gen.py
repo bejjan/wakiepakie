@@ -83,7 +83,8 @@ def layer_entry(name, w, h, data, out, arrays):
     return len(z)
 
 
-# The games as in GameTitle (game_pages.h): the scene, and the logo in Swedish and in English.
+# The games as in GameTitle (game_pages.h): the scene (and the line under the logo), and the logo in
+# Swedish and in English.
 GAME_TITLES = (('memory', 'memory', 'memory'), ('solitaire', 'patiens', 'solitaire'),
                ('blocks', 'klossar', 'blocks'), ('maths', 'matte', 'maths'))
 CITY_LAYERS = ('far', 'art', 'early', 'late', 'snow', 'glow')
@@ -180,13 +181,14 @@ def main():
             packed[name] = f"{{{x}, {y}, {table[0].strip().split(', // ')[0]}}}"
         return packed[name]
 
-    out.append('struct GameTitleParts\n{\n    CityLayer scene, english, logo[2]; // english: what differs in its scene\n};')
+    out.append('struct GameTitleParts\n{\n    CityLayer scene, english, logo[2], line[2]; // english: what differs in its scene; line: what to do\n};')
     out.append(f'const GameTitleParts GAME_TITLES[{len(GAME_TITLES)}] = {{')
     for scene, sv, en in GAME_TITLES:
         patch = f'scene_{scene}_en'
         parts = [title_part(f'scene_{scene}'), title_part(patch if patch in place else None)]
         logos = [title_part(f'logo_{n}') for n in (sv, en)]
-        out.append(f'    {{{parts[0]},\n     {parts[1]},\n     {{{logos[0]},\n      {logos[1]}}}}}, // {scene}')
+        lines = [title_part(f'line_{n}') for n in (scene, scene + '_en')]
+        out.append(f'    {{{parts[0]},\n     {parts[1]},\n     {{{logos[0]},\n      {logos[1]}}},\n     {{{lines[0]},\n      {lines[1]}}}}}, // {scene}')
     out.append('};')
     tbytes = zbytes - before
     # ---- UI, day and night ----

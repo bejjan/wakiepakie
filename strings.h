@@ -115,13 +115,8 @@ enum Lang : uint8_t
     X(MUSIC_KEEP, "Nej, spara den", "No, keep it")                                                                 \
     X(MUSIC_DELETE, "Ja, ta bort", "Yes, delete")                                                                  \
     /* The app page (M1) and its games (L1-L5) */                                                                   \
-    X(TITLE_MEMORY, "Hitta två likadana!", "Find two alike!")                                                       \
-    X(TITLE_SOLITAIRE, "Lägg korten i ordning!", "Put the cards in order!")                                         \
-    X(TITLE_BLOCKS, "Hjälp stjärnan ut!", "Help the star out!")                                                     \
-    X(TITLE_MATHS, "Räkna fortast och vinn!", "Count fast and win!")                                                \
-    X(TITLE_GO_ON, "Fortsätt där du var!", "Carry on!")                                                             \
     X(TITLE_START, "START", "START")                                                                                \
-    X(TITLE_NEW_DEAL, "Ny giv", "New")                                                                              \
+    X(TITLE_GO_ON, "FORTSÄTT", "CARRY ON")                                                                          \
     X(APPS_MATHS, "Matte", "Maths")                                                                                 \
     X(APPS_ASK, "Fråga", "Ask")                                                                                     \
     X(APPS_WEATHER, "Väder", "Weather")                                                                             \
@@ -147,6 +142,8 @@ enum Lang : uint8_t
     X(RITA_CABLE, "Sätt i sladden!", "Plug it in!")                                                                 \
     X(RITA_CABLE_WHY, "Då följer pennan bättre.", "The pen works better.")                                          \
     X(ASK_IDLE, "Ställ en\nfråga och\nskaka mig!", "Ask me a\nquestion\nand shake!")                                \
+    X(ASK_AGAIN_1, "Skaka", "Shake")                                                                                \
+    X(ASK_AGAIN_2, "igen!", "again!")                                                                               \
     X(ANSWER_YES_1, "Ja!", "Yes!")                                                                                  \
     X(ANSWER_YES_2, "Absolut!", "Absolutely!")                                                                      \
     X(ANSWER_YES_3, "Jajja-\nmänsan!", "You bet!")                                                                  \

@@ -18,7 +18,7 @@ void pageRita()
                  {S_RITA_MIRROR, SP_RITA_START_MIRROR, SP_RITA_START_MIRROR_PRESSED},
                  {S_RITA_TREE, SP_RITA_START_TREE, SP_RITA_START_TREE_PRESSED},
                  {S_RITA_DRESS, SP_RITA_START_DRESS, SP_RITA_START_DRESS_PRESSED}};
-    pxHeader(tr(S_APPS_RITA), T_BACK);
+    pxHeader(tr(S_APPS_RITA), T_BACK, true);
     for (int i = 0; i < 4; i++)
     {
         const int x = 10 + i % 2 * 91, y = 39 + i / 2 * 77;
@@ -360,8 +360,13 @@ void pageDraw(const DrawPage &p)
                                                       {SP_RITA_TOOL_STAMP_BLACK, SP_RITA_TOOL_STAMP_WHITE},
                                                       {SP_RITA_TOOL_ERASER_BLACK, SP_RITA_TOOL_ERASER_WHITE},
                                                       {SP_RITA_TOOL_MIRROR_BLACK, SP_RITA_TOOL_MIRROR_WHITE}};
+    static const PxSprite UNDO[2] = {SP_RITA_TOOL_UNDO_BLACK, SP_RITA_TOOL_UNDO_WHITE};
     static const uint8_t Y[DRAW_TOOLS] = {41, 72, 103, 134}, H[DRAW_TOOLS] = {28, 28, 28, 27};
     const int X = 10, W = 28;
+    const auto tool = [](const PxSprite art[2], int y, int h, const PxFace &f) {
+        const PxSprite s = art[f.ink == 7];
+        pxSprite(s, X + W / 2 - pxSpriteWidth(s) / 2, y + f.d + (h - 2 - pxSpriteHeight(s)) / 2);
+    };
     const auto id = [&p](int id) -> uint8_t { return p.cable ? 0 : id; }; // nothing under the tip can be tapped
 
     drawPaper(p, p.mirror && paperBlank(*p.paper));
@@ -369,10 +374,9 @@ void pageDraw(const DrawPage &p)
     for (int i = 0; i < DRAW_TOOLS; i++)
     {
         const PxFace f = pxButton(X, Y[i], W, H[i], i == p.tool ? PX_CHOSEN : PX_LIGHT, id(T_SPOT_0 + SPOT_TOOL + i), true);
-        const PxSprite s = TOOLS[i == TOOL_STAMP && p.mirror ? DRAW_TOOLS : i][f.ink == 7];
-        pxSprite(s, X + W / 2 - pxSpriteWidth(s) / 2, (int)floorf(pxMid(Y[i], H[i], f.d) - pxSpriteHeight(s) / 2.0f) + 1);
+        tool(TOOLS[i == TOOL_STAMP && p.mirror ? DRAW_TOOLS : i], Y[i], H[i], f);
     }
-    pxIconButton(X, 164, W, 26, IC_UNDO, id(T_SPOT_0 + SPOT_DRAW_UNDO), PX_LIGHT, true);
+    tool(UNDO, 164, 26, pxButton(X, 164, W, 26, PX_LIGHT, id(T_SPOT_0 + SPOT_DRAW_UNDO), true));
     drawTray(p);
     if (!p.cable)
     {

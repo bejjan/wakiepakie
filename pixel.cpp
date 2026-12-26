@@ -551,12 +551,13 @@ static const Tone TONES[3][2] = {{{6, 7, 4, 0, 2, 0}, {1, 1, 0, 7, 0, 7}},  // l
                                  {{2, 4, 1, 7, 0, 0}, {6, 7, 4, 0, 2, 0}}}; // chosen: dark by day, the light day plate at night
 
 // Pure black and white: buttons are outlined, with a thick lower edge; what's on, and actions, are filled.
-static const Tone PLAIN[2] = {{7, 7, 7, 0, 0, 0},  // light
-                              {0, 0, 0, 7, 7, 0}}; // dark and chosen
+static const Tone PLAIN[3] = {{7, 7, 7, 0, 0, 0},  // light
+                              {0, 0, 0, 7, 7, 0},  // dark and chosen
+                              {7, 7, 7, 0, 0, 7}}; // on a black page: a white rim
 
 static PxFace plate(int x, int y, int w, int h, PxTone tone, bool pressed, bool flat, int cut)
 {
-    const Tone &t = pxPlain ? PLAIN[tone != PX_LIGHT] : TONES[tone][pxNight];
+    const Tone &t = pxPlain ? PLAIN[pxNight ? 2 : tone != PX_LIGHT] : TONES[tone][pxNight];
     int L = flat ? 0 : LIP;
     if (pressed) // sunk into its own socket, colours swapped, pure black and white
     {

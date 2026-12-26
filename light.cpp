@@ -7,7 +7,7 @@
 #include "screens.h"
 
 static const uint8_t DAY = 45, NIGHT = 18; // of 63: softer in the dark
-static const unsigned long AT_ONCE_MS = 80, SOFT_MS = 800;
+static const unsigned long AT_ONCE_MS = 80, SOFT_MS = 800, SLOW_MS = 2500;
 static const unsigned long STEP_MS = 10, LONGEST_STEP_MS = 40; // after something slow it goes on from where it was
 static const unsigned long AUTO_STEP_MS = 80;                  // the auto light changes slowly: 0 to 22 in under two seconds
 
@@ -18,14 +18,52 @@ static bool changing = false;
 static int from = 0, to = 0;
 static unsigned long changeMs = 0, changed = 0, lastStep = 0;
 
+// One switch powers both the LEDs' driver and the chip that sets their brightness (an MCP47A1), whose
+// output has to be high for them to be dim. Right after switching on it's still low, so the lamp
+// begins with a flash. That's why it's switched on once and then stays on, at level 0, which is as
+// dark as off. Only in its box, where the battery has to last, is it off.
+static const unsigned long CHIP_WAKES_US = 4000;
+static bool lampOn = false;
+
+static void chipTold(uint8_t l)
+{
+    display.i2cLock();
+    display.frontlight.setBrightness(l);
+    display.i2cUnlock();
+}
+
+void frontlightOn(uint8_t l)
+{
+    if (lampOn)
+    {
+        chipTold(l);
+        return;
+    }
+    display.i2cLock(); // (the buzzer's task writes to the same register)
+    display.frontlight.setState(true);
+    display.i2cUnlock();
+    lampOn = true;
+    const unsigned long start = micros();
+    do
+        chipTold(l); // it doesn't hear until it's awake
+    while (micros() - start < CHIP_WAKES_US);
+}
+
+static void lampOff()
+{
+    if (!lampOn)
+        return;
+    display.i2cLock();
+    display.frontlight.setState(false);
+    display.i2cUnlock();
+    lampOn = false;
+}
+
 static void show(int l)
 {
     if (l == level)
         return;
-    // The brightness first: switched on, it shines as brightly as it was last told to.
-    display.frontlight.setBrightness(l);
-    if (!l || !level)
-        display.frontlight.setState(l > 0);
+    frontlightOn(l);
     level = l;
 }
 
@@ -37,6 +75,8 @@ static void change(int target, unsigned long ms)
     changed = 0;
     lastStep = millis();
     changing = from != to;
+    if (changing)
+        Serial.printf("[%lu] Light: %d to %d in %lu ms\n", millis(), from, to, ms);
 }
 
 static void step()
@@ -57,7 +97,7 @@ static void step()
     show(to > from ? from + lroundf((to - from) * t * t) : to + lroundf((from - to) * (1 - t) * (1 - t)));
 }
 
-static void light(unsigned long ms, bool soft)
+static void light(unsigned long ms, unsigned long riseMs)
 {
     if (showActive() || screen == SCR_GIFT)
         return; // the sunrise is in charge, or it's in its box
@@ -66,10 +106,12 @@ static void light(unsigned long ms, bool soft)
         until = end;
     const int target = max(level, screen == SCR_NIGHT || screen == SCR_TOO_EARLY ? (int)NIGHT : (int)DAY);
     const bool rising = changing && to > from;
-    if (soft)
+    if (rising && changeMs >= max(riseMs, SLOW_MS))
+        return;
+    if (riseMs > AT_ONCE_MS)
     {
-        if (!rising)
-            change(target, SOFT_MS);
+        if (!rising || changeMs < riseMs)
+            change(target, riseMs);
         return;
     }
     change(rising ? max(to, target) : target, AT_ONCE_MS);
@@ -79,17 +121,22 @@ static void light(unsigned long ms, bool soft)
 
 void touchLight()
 {
-    light(TOUCH_LIGHT_MS, false);
+    light(TOUCH_LIGHT_MS, AT_ONCE_MS);
 }
 
 void touchLightFor(unsigned long ms)
 {
-    light(ms, false);
+    light(ms, AT_ONCE_MS);
 }
 
 void softLightFor(unsigned long ms)
 {
-    light(ms, true);
+    light(ms, SOFT_MS);
+}
+
+void slowLightFor(unsigned long ms)
+{
+    light(ms, SLOW_MS);
 }
 
 bool lightIsUp()
@@ -125,10 +172,12 @@ void lightTick()
 {
     if (screen == SCR_GIFT) // in its box: dark
     {
-        show(0);
+        lampOff();
         lightTaken();
         return;
     }
+    if (!lampOn)
+        frontlightOn(0);
     if (showActive() || thereminActive())
     {
         lightTaken(); // they switch it off as they end

@@ -11,6 +11,7 @@
 #include "moved.h"
 #include "proximity.h"
 #include "screens.h"
+#include "touch_log.h"
 #include "wave.h"
 
 static const int NEAR_ABOVE = 12, GONE_BELOW = 6;         // above the resting level; noise is about +-3
@@ -55,6 +56,8 @@ void waveTick()
     if (rest < 0)
         rest = v;
     unsigned long now = millis();
+    if (moveJudging() && !near)
+        return; // is it only the floor that shakes? If it's lifted, the light comes on more slowly
     if (moveJustNoticed(STILL_MS)) // laid down on its side, the table is no hand (and moving it lights it up anyway)
     {
         near = false;
@@ -66,6 +69,8 @@ void waveTick()
         {
             near = true;
             nearSince = now;
+            if (!lightIsUp())
+                touchNote(NOTE_HAND);
         }
         else
             rest += FOLLOW * (v - rest);

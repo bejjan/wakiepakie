@@ -14,6 +14,8 @@ enum TouchNote : uint8_t
     NOTE_LINE,    // its signal had gone unnoticed; its line was still low
     NOTE_WOKE,    // it ended a nap
     NOTE_KNOCK,   // the clock moved, but no finger was felt
+    NOTE_MOVED,   // somebody moved it: the light comes on, slowly
+    NOTE_HAND,    // a hand by the side sensor: it comes on, softly
     NOTE_COUNT
 };
 

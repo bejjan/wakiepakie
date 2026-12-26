@@ -27,7 +27,7 @@ static int turned = 0; // cells that changed in quick updates since the last ful
 
 // Quick updates leave faint shadows. A full refresh clears them, but it flashes, so it only comes
 // when another screen opens once this many cells have turned: never by itself, nor on the same screen.
-// While she plays (playing() below) it waits for a pause, and for three times as many.
+// While she plays or sets an alarm (playing() below) it waits for a pause, and for three times as many.
 int pxShadowCells = PX_N * PX_N * 3 / 2;
 // Quick taps in a row: the button stays down between them, and the panel stays powered, which saves
 // time on each redraw. Longer where taps in a row are likely. And there only once the press has been
@@ -277,10 +277,17 @@ static bool musicScreen(ScreenId s)
     return s >= SCR_MUSIC && s <= SCR_SONG_SETTINGS;
 }
 
-// From one page of a game to another, or among a song's.
+// The alarms, the stopwatch and the timer: going between two of them turns a fifth of the cells already.
+static bool alarmScreen(ScreenId s)
+{
+    return s == SCR_ALARMS || s == SCR_SET_ALARM || s == SCR_ALARM_DAYS || s == SCR_PICK_DAYS || s == SCR_STOPWATCH || s == SCR_TIMER;
+}
+
+// From one page of a game to another, or among a song's or the alarms'.
 static bool playing()
 {
-    return (gameScreen(shownScreen) && gameScreen(screen)) || (musicScreen(shownScreen) && musicScreen(screen));
+    return (gameScreen(shownScreen) && gameScreen(screen)) || (musicScreen(shownScreen) && musicScreen(screen)) ||
+           (alarmScreen(shownScreen) && alarmScreen(screen));
 }
 
 static bool shadowsShow()
@@ -289,7 +296,8 @@ static bool shadowsShow()
         return false;
     if (!playing())
         return turned > pxShadowCells;
-    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MEMORY_END || screen == SCR_MUSIC;
+    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MEMORY_END || screen == SCR_MUSIC ||
+                       screen == SCR_ALARMS;
     return pause && turned > 3 * pxShadowCells;
 }
 
@@ -394,27 +402,25 @@ static unsigned long shownAt = 0;
 
 void pxFullRefresh()
 {
+    panelBlack(fullBlack);
     const bool toHome = screen == SCR_CLOCK || screen == SCR_NIGHT, fromHome = !onPanel; // (that isn't drawn here)
     const bool toApps = screen == SCR_APPS, fromApps = onPanel && shownScreen == SCR_APPS;
     const bool tapped = touchedAt && millis() - touchedAt < 3000; // it didn't change by itself
     if (tapped && (toHome != fromHome || toApps != fromApps))
     {
-        // Something that opens grows from the finger, and when it closes it shrinks back to there.
+        // Something that opens grows from the finger. An app that closes shrinks back to where it was
+        // tapped on the shelf; on the way to the clock it shrinks to the finger.
         struct Place
         {
             int x, y;
         };
-        static Place onHome = {-1, -1}, onApps = {-1, -1}; // what was tapped there last, to open something
+        static Place onApps = {-1, -1}; // what was tapped there last, to open something
         Place at = {tapX, tapY};
         const bool closes = toHome || (toApps && !fromHome);
-        if (closes)
-        {
-            const Place &opened = toHome ? onHome : onApps;
-            if (opened.x >= 0) // (not after a restart)
-                at = opened;
-        }
-        else
-            (fromHome ? onHome : onApps) = at;
+        if (fromApps && !closes)
+            onApps = at;
+        else if (toApps && !fromHome && onApps.x >= 0) // (not after a restart)
+            at = onApps;
         Serial.printf("Circle: %s (%d, %d)\n", closes ? "shrinks to" : "grows from", at.x, at.y);
         if (rippleRefresh(at.x, at.y, closes))
             return;

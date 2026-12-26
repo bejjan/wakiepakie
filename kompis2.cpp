@@ -254,7 +254,11 @@ void cityLayer(CityLayerId id, const uint8_t *roles = nullptr, int city = kompis
 
 void composeScenery(Light light, WeatherCond cond, uint8_t moon)
 {
-    const uint8_t *cloud = CLOUD_ROLES[light];
+    // The night's clouds are darker than drawn, so that the moon and the windows are what shines.
+    static const uint8_t DARKER[8] = {0, 0, 1, 1, 1, 2, 3, 4};
+    uint8_t cloud[8];
+    for (int i = 0; i < 8; i++)
+        cloud[i] = light == LIGHT_NIGHT ? DARKER[CLOUD_ROLES[light][i]] : CLOUD_ROLES[light][i];
     bool snowy = cond == COND_SNOW;
 
     drawSky(light, cond);
@@ -396,13 +400,13 @@ void bandToBlackWhite()
 // Where a 1-bit update may change something: the band, below it the character (and, on a
 // special day, the speech bubble), and the buttons, which only change when pressed.
 int AVATAR_X0 = 140, AVATAR_X1 = 460;
-const int BUTTONS_Y0 = 453;
+const int BUTTONS_Y0 = HOME_BUTTONS_Y * 3;
 
 // A plate's text is about to change (cells x0 - x1): all of its gray becomes dots, as only a full refresh can
 // make a gray, and dots just where the old text was would look like a stain.
 void dotPlate(int x0, int x1)
 {
-    const int TOP = 151, BOTTOM = 190; // (pageHomeButtons())
+    const int TOP = HOME_BUTTONS_Y, BOTTOM = HOME_BUTTONS_END;
     const uint8_t gray = pxCanvas[(TOP + 3) * N + (x0 + x1) / 2];
     for (int y = TOP * 3; y < BOTTOM * 3; y++)
         for (int x = x0 * 3; x < x1 * 3; x++)
@@ -610,7 +614,7 @@ bool kompis2Press(uint8_t id)
     display.selectDisplayMode(INKPLATE_3BIT);
     memcpy(grayBuffer(), onPanel, GRAY_BYTES);
     // On cells of their own, then on top of what's shown.
-    const int TOP = BUTTONS_Y0 / 3, BOTTOM = 190;
+    const int TOP = HOME_BUTTONS_Y, BOTTOM = HOME_BUTTONS_END;
     const uint8_t NOTHING = 255;
     memset(pxCanvas + TOP * N, NOTHING, (BOTTOM - TOP) * N);
     pxPressed = id;

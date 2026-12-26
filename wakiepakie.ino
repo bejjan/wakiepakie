@@ -1319,9 +1319,17 @@ void handleSerial()
         {
             // The refresh that grows from the finger: how slowly, and how long it flashes.
             int grow = rippleGrow, flash = rippleFlash;
-            sscanf(arg + 6, "%d %d", &grow, &flash);
+            if (sscanf(arg + 6, "%d %d %d", &grow, &flash, &rippleRow) == 3)
+                rippleTimes();
             rippleGrow = constrain(grow, 0, RIPPLE_MOST), rippleFlash = constrain(flash, 5, 15);
             Serial.printf("Circle: grows for %d passes, black and white for %d\n", rippleGrow, rippleFlash);
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "black", 5) == 0)
+        {
+            // How black a full refresh makes black: the passes that drive it, from 5 (as in the library) to 8.
+            if (arg[5])
+                fullBlack = constrain(atoi(arg + 5), BLACK_LIBRARY, BLACK_MOST), drawScreen(true);
+            Serial.printf("Black takes %d passes\n", fullBlack);
         }
         else if (cmd == 'Q' && strncasecmp(arg, "wipe", 4) == 0)
         {

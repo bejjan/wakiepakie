@@ -521,10 +521,12 @@ static bool tallCapitals(const char *s)
     return false;
 }
 
+static const int LOWER = HOME_BUTTONS_Y - HEADS_STAND_ON;
+
 // The speech bubble: as large as its text, its right edge fixed, its tail at the mouth.
 static void speech(const char *text, int mouthY)
 {
-    const int X0 = 10, X1 = 111, Y0 = 79, Y1 = 148; // its room
+    const int X0 = 10, X1 = 111, Y0 = 79 + LOWER, Y1 = 148 + LOWER; // its room
     char lines[MAX_LINES][LINE_SIZE];
     PxFont font = PX_TITLE;
     int cap = 15, pitch = 21, width = X1 - X0 - 14;
@@ -598,23 +600,23 @@ void pageSpecial(uint8_t character, DayMood mood, DayHat hat, const char *text)
          {SP_HEAD_MOA_LAUGH, 121, 89, 152, 77, 127, 79}},
     };
     const auto &h = HEADS[character ? 1 : 0][mood];
-    speech(text, h.y + pxSpriteHeight(h.head) * 7 / 10);
-    pxSprite(h.head, h.x, h.y);
+    speech(text, h.y + LOWER + pxSpriteHeight(h.head) * 7 / 10);
+    pxSprite(h.head, h.x, h.y + LOWER);
     if (hat == HAT_PARTY)
-        pxSprite(SP_PARTY_HAT, h.partyX, h.partyY);
+        pxSprite(SP_PARTY_HAT, h.partyX, h.partyY + LOWER);
     else if (hat == HAT_SANTA)
-        pxSprite(SP_SANTA_HAT, h.santaX, h.santaY);
+        pxSprite(SP_SANTA_HAT, h.santaX, h.santaY + LOWER);
 }
 
 // ---- H1 - H10: the clock face's buttons --------------------------------------------------------
 
 void pageHomeButtons(PxIcon weather, const char *temperature, const char *alarm, bool alarmOn)
 {
-    const int Y = 151, H = 39;
+    const int Y = HOME_BUTTONS_Y, H = HOME_BUTTONS_END - Y;
     PxFace p = pxButton(10, Y, 53, H, PX_LIGHT, T_WEATHER_CARD);
     pxGroup(10, 63, pxMid(Y, H, p.d), weather, PX_LABEL, temperature, p.ink, 4);
     p = pxButton(66, Y, 85, H, PX_LIGHT, T_ALARM_CARD);
-    pxGroup(66, 151, pxMid(Y, H, p.d), alarmOn ? IC_BELL : IC_BELLOFF, PX_TITLE, alarm, p.ink, 6);
+    pxGroup(66, 151, pxMid(Y, H, p.d), alarmOn ? IC_BELL : IC_BELLOFF, PX_LABEL, alarm, p.ink, 4);
     pxIconButton(154, Y, 36, H, IC_MENU, T_GEAR, PX_LIGHT);
 }
 
@@ -629,15 +631,15 @@ void pageHomeHead(uint8_t character, ExpressionId expr)
     bool moa = character != 0;
     switch (expr)
     {
-    case EXPR_REFRESHED: pxSpriteInPlace(moa ? SP_BIG_MOA_REFRESHED : SP_BIG_DAD_REFRESHED); break;
-    case EXPR_LAUGH: pxSpriteInPlace(moa ? SP_BIG_MOA_LAUGH : SP_BIG_DAD_LAUGH); break;
-    case EXPR_SUSPICIOUS: pxSpriteInPlace(moa ? SP_BIG_MOA_SUSPICIOUS : SP_BIG_DAD_SUSPICIOUS); break;
-    case EXPR_EXCITED: pxSpriteInPlace(moa ? SP_BIG_MOA_EXCITED : SP_BIG_DAD_EXCITED); break;
-    case EXPR_TIRED: pxSpriteInPlace(moa ? SP_BIG_MOA_TIRED : SP_BIG_DAD_TIRED); break;
-    case EXPR_SLEEPING: pxSpriteInPlace(moa ? SP_BIG_MOA_SLEEPING : SP_BIG_DAD_SLEEPING); break;
-    case EXPR_SHOCKED: pxSpriteInPlace(moa ? SP_BIG_MOA_SHOCKED : SP_BIG_DAD_SHOCKED); break;
-    case EXPR_THINKING: pxSpriteInPlace(moa ? SP_BIG_MOA_THINKING : SP_BIG_DAD_THINKING); break;
-    case EXPR_NEUTRAL: pxSpriteInPlace(moa ? SP_BIG_MOA_NEUTRAL : SP_BIG_DAD_NEUTRAL); break;
-    default: pxSpriteInPlace(moa ? SP_BIG_MOA_HAPPY : SP_BIG_DAD_HAPPY); break;
+    case EXPR_REFRESHED: pxSpriteInPlace(moa ? SP_BIG_MOA_REFRESHED : SP_BIG_DAD_REFRESHED, LOWER); break;
+    case EXPR_LAUGH: pxSpriteInPlace(moa ? SP_BIG_MOA_LAUGH : SP_BIG_DAD_LAUGH, LOWER); break;
+    case EXPR_SUSPICIOUS: pxSpriteInPlace(moa ? SP_BIG_MOA_SUSPICIOUS : SP_BIG_DAD_SUSPICIOUS, LOWER); break;
+    case EXPR_EXCITED: pxSpriteInPlace(moa ? SP_BIG_MOA_EXCITED : SP_BIG_DAD_EXCITED, LOWER); break;
+    case EXPR_TIRED: pxSpriteInPlace(moa ? SP_BIG_MOA_TIRED : SP_BIG_DAD_TIRED, LOWER); break;
+    case EXPR_SLEEPING: pxSpriteInPlace(moa ? SP_BIG_MOA_SLEEPING : SP_BIG_DAD_SLEEPING, LOWER); break;
+    case EXPR_SHOCKED: pxSpriteInPlace(moa ? SP_BIG_MOA_SHOCKED : SP_BIG_DAD_SHOCKED, LOWER); break;
+    case EXPR_THINKING: pxSpriteInPlace(moa ? SP_BIG_MOA_THINKING : SP_BIG_DAD_THINKING, LOWER); break;
+    case EXPR_NEUTRAL: pxSpriteInPlace(moa ? SP_BIG_MOA_NEUTRAL : SP_BIG_DAD_NEUTRAL, LOWER); break;
+    default: pxSpriteInPlace(moa ? SP_BIG_MOA_HAPPY : SP_BIG_DAD_HAPPY, LOWER); break;
     }
 }

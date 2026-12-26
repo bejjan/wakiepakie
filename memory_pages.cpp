@@ -199,7 +199,7 @@ static void drawScore(const MemoryRivalPage &p, bool hers)
 void pageMemoryRival(const MemoryRivalPage &p)
 {
     static const PxSprite MARK[RIVALS] = {SP_MEMORY_PAIR_DAD, SP_MEMORY_PAIR_MOA};
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     drawScore(p, true);
     drawScore(p, false);
     drawTalk(10, 41, 124, 25, 9);

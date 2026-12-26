@@ -270,7 +270,7 @@ static void barParts(const EditorPage &p)
 void pageEditor(const EditorPage &p)
 {
     const Song &s = *p.song;
-    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_BACK, T_BACK, PX_LIGHT);
     signs(p);
     pxTextButton(147, 10, 43, 26, tr(S_COMMON_DONE), T_SONG_DONE, -1, PX_DARK);
 

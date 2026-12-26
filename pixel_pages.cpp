@@ -65,7 +65,7 @@ static void bigDegrees(const char *t, int y, float cx)
 
 void pageWeather(const WeatherPage &p)
 {
-    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_DARK);
+    pxIconButton(10, 10, 26, 26, IC_CLOSE, T_BACK, PX_LIGHT);
     pxTitle(PX_LABEL, p.city, 100, 20, PX_CENTER);
     if (!p.data)
     {
@@ -299,7 +299,7 @@ void alarmDaysLine(uint8_t days, char *out, int size)
 
 void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
 {
-    pxHeader(tr(S_ALARMS_TITLE), T_BACK);
+    pxHeader(tr(S_ALARMS_TITLE), T_BACK, true);
     if (canAdd && count)
         pxIconButton(164, 10, 26, 26, IC_PLUS, T_ALARM_NEW, PX_DARK);
     if (page)
@@ -320,8 +320,8 @@ void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
         uint8_t ink = r.on || f.pressed ? f.ink : pxFaint();
         char days[48];
         alarmDaysLine(r.days, days, sizeof(days));
-        pxText(PX_TITLE, r.time, 18, y + 17 + f.d, ink);
-        pxText(PX_LABEL, days, 18, y + 30 + f.d, ink);
+        pxText(PX_TITLE, r.time, 18, y + 18 + f.d, ink); // (closer to the days, the ring of an å would touch it)
+        pxText(PX_LABEL, days, 18, y + 31 + f.d, ink);
         pxSwitch(182, pxMid(y, 37, f.d), r.on, f.ink);
     }
     pxTabs(0);
@@ -331,7 +331,7 @@ void pageAlarms(const AlarmRow *rows, int count, const char *page, bool canAdd)
 
 void pageStopwatch(int minutes, int seconds, bool running, bool zero, const LapRow *laps, int count)
 {
-    pxHeader(tr(S_STOPWATCH_TITLE), T_BACK);
+    pxHeader(tr(S_STOPWATCH_TITLE), T_BACK, true);
     pxBigTime(minutes, seconds, 37);
     bool reset = !running && !zero;
     if (!zero) // before it has started there's only one thing to do
@@ -358,27 +358,15 @@ void pageStopwatch(int minutes, int seconds, bool running, bool zero, const LapR
 
 void pageTimerSet(int minutes, int seconds)
 {
-    pxHeader(tr(S_TIMER_TITLE), T_BACK);
-    const char *min = tr(S_TIMER_MINUTES);
-    int y = pxTimeSetter(39, 18, 56, minutes, seconds, min, tr(S_TIMER_SECONDS));
-    for (int i = 0; i < TIMER_CHOICES; i++)
-    {
-        int x = 10 + i * 37;
-        PxFace f = pxButton(x, y, 36, 20, PX_LIGHT, T_TIMER_CHOICE_0 + i, true);
-        char number[4];
-        snprintf(number, sizeof(number), "%d", TIMER_CHOICE[i]);
-        int w = pxTextWidth(PX_LABEL, number);
-        x += (36 - w - 2 - pxTextWidth(PX_SMALL, min) + 1) / 2;
-        pxText(PX_LABEL, number, x, y + 13 + f.d, f.ink);
-        pxText(PX_SMALL, min, x + w + 2, y + 13 + f.d, f.ink);
-    }
-    pxTextButton(122, y, 68, 20, tr(S_STOPWATCH_START), T_TIMER_GO, -1, PX_DARK, true);
+    pxHeader(tr(S_TIMER_TITLE), T_BACK, true);
+    const int y = pxTimeSetter(39, 18, 56, minutes, seconds, tr(S_TIMER_MINUTES), tr(S_TIMER_SECONDS));
+    pxTextButton(10, y, 180, 20, tr(S_STOPWATCH_START), T_TIMER_GO, IC_PLAY, PX_DARK, true);
     pxTabs(2);
 }
 
 void pageTimerRun(int minutes, int seconds, bool paused, float left)
 {
-    pxHeader(tr(S_TIMER_TITLE), T_BACK);
+    pxHeader(tr(S_TIMER_TITLE), T_BACK, true);
     pxBigTime(minutes, seconds, 38);
     pxPanel(10, 94, 180, 20);
     int full = (int)lroundf(33 * left);

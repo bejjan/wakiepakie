@@ -162,7 +162,7 @@ void pageMathsStart(const int cups[WAYS])
             for (int k = 0; k < 3; k++)
                 pxTextLarge(PX_TITLE, (const char *[]){"1", "+", "2"}[k], 20 + k * 11, middle, 1, f.ink);
         else if (i == WAY_BLITZ)
-            pxIconTwice(IC_BOLT, 31, middle, f.ink, false);
+            pxIconTwice(IC_BOLT, 31, middle, f.ink);
         else // with a white edge between them
             pxSmallHead(CHAR_MOA, 40, middle + 3, 7), pxSmallHead(CHAR_DAD, 24, middle - 3, 7);
         const char *name = tr(GAMES[i].name);
@@ -430,7 +430,7 @@ void pageMathsDuel(const MathsDuelPage &p)
 // ---- L6j, L6n to L6r: how it went ---------------------------------------------------------------
 
 static const PxSprite PODIUM_FACE[PLAYERS][3] = {
-    {SP_MATHS_STAR_FACE_52, SP_MATHS_STAR_FACE_46, SP_MATHS_STAR_FACE_46},
+    {SP_MATHS_STAR_FACE_48, SP_MATHS_STAR_FACE_48, SP_MATHS_STAR_FACE_48},
     {SP_MATHS_PODIUM_DAD_1, SP_MATHS_PODIUM_DAD_2, SP_MATHS_PODIUM_DAD_3},
     {SP_MATHS_PODIUM_MOA_1, SP_MATHS_PODIUM_MOA_2, SP_MATHS_PODIUM_MOA_3},
 };
@@ -550,7 +550,7 @@ void pageMathsAllTen(MathsWay way)
 {
     drawConfetti();
     place(SP_MATHS_CUP_BIG, 100, 100);
-    place(SP_MATHS_STAR_FACE_46, 100, 73);
+    place(SP_MATHS_STAR_FACE_48, 100, 73);
     drawShout(tr(S_MATHS_ALL_TEN));
     place(SP_HEAD_DAD_EXCITED, 38, 122), place(SP_HEAD_MOA_EXCITED, 162, 123);
     const char *name = tr(GAMES[way].name); // on the foot

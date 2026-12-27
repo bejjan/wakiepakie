@@ -44,11 +44,12 @@ enum QuizStep : uint8_t
 };
 static const uint16_t STEP_MS[] = {0, 0, CHANCE_MS, 1200, 600, 2000, 1200};
 
-// The one that's going on waits as it was, until another way to play is chosen. 0 is the star, 1 the other.
+// The one that's going on waits as it was, until another way to play or another level is chosen. 0 is the star, 1 the other.
 static struct
 {
     bool on;
     QuizWay way;
+    QuizLevel level;
     bool sheStarted;
     uint8_t turn; // whose place it is
     uint8_t stars[2];
@@ -89,7 +90,9 @@ static uint16_t placesLeft()
     return left;
 }
 
-static int slotAt(int place) { return quizSlot(game.topic[place % QUIZ_CATEGORIES], quizStars(place)); }
+static int starsAt(int place) { return quizStars(game.level, place); }
+
+static int slotAt(int place) { return quizSlot(game.level, game.topic[place % QUIZ_CATEGORIES], starsAt(place)); }
 
 static const QuizQuestion &questionAt(int place) { return QUIZ_QUESTIONS[QUIZ_FIRST[slotAt(place)] + game.ask[place].question]; }
 
@@ -107,6 +110,7 @@ static void newGame(QuizWay way)
     game = {};
     game.on = true;
     game.way = way;
+    game.level = saved().level;
     game.at = game.wrong = game.chosen = -1;
     game.sheStarted = way == QUIZ_ALONE || !playedBefore[way] || memorySheStarts(lastResult[way], lastStarted[way]);
     game.turn = !game.sheStarted;
@@ -114,7 +118,7 @@ static void newGame(QuizWay way)
         p = NOT_PLAYED;
     quizTopics(saved(), game.topic, below);
     changed = true;
-    Serial.printf("Quiz: topics %d%d%d%d\n", game.topic[0], game.topic[1], game.topic[2], game.topic[3]); // (for testing)
+    Serial.printf("Quiz: level %d, topics %d%d%d%d\n", game.level, game.topic[0], game.topic[1], game.topic[2], game.topic[3]); // (for testing)
 }
 
 static void enter(QuizStep s)
@@ -189,19 +193,19 @@ static void endGame()
 {
     const QuizWay way = game.way;
     const MemoryResult r = game.stars[0] > game.stars[1] ? MEMORY_WON : game.stars[0] < game.stars[1] ? MEMORY_LOST : MEMORY_DRAW;
-    QuizMemory &m = saved();
+    QuizMemory::Played &p = saved().at[game.level];
     game.on = false;
     lastResult[way] = r, lastStarted[way] = game.sheStarted, playedBefore[way] = true;
     if (way == QUIZ_ALONE)
     {
-        newRecord = m.record && game.stars[0] > m.record;
-        m.record = max(m.record, game.stars[0]);
+        newRecord = p.record && game.stars[0] > p.record;
+        p.record = max(p.record, game.stars[0]);
         cheer(newRecord ? SOUND_FIRST : SOUND_WON, true);
     }
     else
     {
         if (way == QUIZ_MOM)
-            quizAdjust(m, r);
+            quizAdjust(p, r);
         const bool sad = way == QUIZ_MOM && r == MEMORY_LOST;
         cheer(sad ? SOUND_THIRD : r == MEMORY_DRAW ? SOUND_SECOND : SOUND_FIRST, !sad);
     }
@@ -253,7 +257,11 @@ static void openPlace(int place)
         int8_t tunes[QUIZ_MOST];
         for (int i = 0; i < count; i++)
             tunes[i] = QUIZ_QUESTIONS[first + i].text[language].tune;
-        a.question = quizPick(saved(), slot, count, tunes, &game.played, below);
+        uint16_t taken = 0; // (on the easy level all three in a column are from the same ones)
+        for (int i = 0; i < QUIZ_PLACES; i++)
+            if (game.ask[i].open && slotAt(i) == slot)
+                taken |= 1 << game.ask[i].question;
+        a.question = quizPick(saved(), slot, count, tunes, &game.played, below, taken);
         quizShuffle(a.order, below);
         a.open = changed = true;
     }
@@ -264,7 +272,7 @@ static void openPlace(int place)
                   questionAt(place).text[language].right, a.order[0], a.order[1], a.order[2]); // (for testing)
     melodyStop();
     askNow(false);
-    pxZoom(quizTileX(place), quizTileY(place), QUIZ_TILE_W, QUIZ_TILE_H);
+    pxZoom(quizBoxX(place), quizBoxY(place), QUIZ_BOX_W, QUIZ_BOX_H);
     goTo(SCR_QUIZ_ASK);
     if (melodyAt)
         melodyAt = later(TUNE_AFTER_MS); // from when it's seen
@@ -284,19 +292,19 @@ static void showAnswer(int who)
     if (player == PLAYS_MOM)
     {
         const int n = another(2, &lastMom);
-        a.line = tr((Str)(S_QUIZ_MOM_RIGHT_1 + n)), a.look = MOM_LOOK[n];
+        a.title = tr((Str)(S_QUIZ_MOM_RIGHT_1 + n)), a.look = MOM_LOOK[n];
     }
     else if (who >= 0)
     {
         const int n = another(3, &lastRight);
-        a.line = tr((Str)(S_QUIZ_RIGHT_1 + n)), a.look = RIGHT_LOOK[n];
+        a.title = tr((Str)(S_QUIZ_RIGHT_1 + n)), a.look = RIGHT_LOOK[n];
     }
     else if (game.way == QUIZ_ALONE)
-        a.line = tr(S_QUIZ_ALONE_WRONG);
+        a.title = tr(S_QUIZ_ALONE_WRONG);
     else
-        a.line = tr(S_QUIZ_NOBODY), a.look = LOOKS_SUSPICIOUS;
+        a.title = tr(S_QUIZ_NOBODY), a.look = LOOKS_SUSPICIOUS;
     if (who >= 0)
-        game.stars[who] += quizStars(place);
+        game.stars[who] += starsAt(place);
     game.place[place] = player;
     game.at = game.wrong = game.chosen = -1;
     if (game.way != QUIZ_ALONE)
@@ -311,7 +319,7 @@ static void answered(int where)
     const bool right = !game.ask[game.at].order[where];
     melodyStop();
     if (right)
-        gameSound(SOUND_RIGHT, 2 * quizStars(game.at));
+        gameSound(SOUND_RIGHT, 2 * starsAt(game.at));
     else
         gameSound(SOUND_DAD_SLIP);
     if (right || game.wrong >= 0 || game.way == QUIZ_ALONE)
@@ -345,7 +353,7 @@ static void nextStep()
     case STEP_MOM_THINKS:
     {
         const auto &a = game.ask[game.at];
-        const int answer = quizMomAnswers(quizStars(game.at), saved().skill, game.wrong < 0 ? -1 : a.order[game.wrong], below);
+        const int answer = quizMomAnswers(starsAt(game.at), saved().at[game.level].skill, game.wrong < 0 ? -1 : a.order[game.wrong], below);
         for (int i = 0; i < QUIZ_ANSWERS; i++)
             if (a.order[i] == answer)
                 game.chosen = i;
@@ -381,9 +389,9 @@ void drawQuiz()
 {
     switch (screen)
     {
-    case SCR_QUIZ: pageQuizStart(saved().record); break;
+    case SCR_QUIZ: pageQuizStart(saved().level, saved().at[saved().level].record); break;
     case SCR_QUIZ_BOARD:
-        pageQuizBoard({playerOf(1), playerOf(game.at < 0 ? game.turn : answers()), {game.stars[0], game.stars[1]}, saved().record, game.topic, game.place,
+        pageQuizBoard({playerOf(1), playerOf(game.at < 0 ? game.turn : answers()), {game.stars[0], game.stars[1]}, game.level, game.topic, game.place,
                        !quizWaits(), step == STEP_MOM_PRESSES ? momPicks : -1});
         break;
     case SCR_QUIZ_ASK:
@@ -399,7 +407,10 @@ void drawQuiz()
         else
         {
             char small[40];
-            snprintf(small, sizeof(small), tr(S_QUIZ_STARS), game.stars[0]);
+            int all = 0;
+            for (int i = 0; i < QUIZ_PLACES; i++)
+                all += starsAt(i);
+            snprintf(small, sizeof(small), tr(S_QUIZ_STARS), game.stars[0], all);
             pageWon(newRecord ? SP_GAME_WON_DAD_EXCITED : SP_GAME_WON_DAD_LAUGH, tr(newRecord ? S_MATHS_NEW_RECORD : S_QUIZ_DONE), small);
         }
         break;
@@ -416,9 +427,15 @@ void quizTarget(uint8_t id)
             goTo(SCR_GAMES);
         else if (spot >= 0 && spot < QUIZ_WAYS)
         {
-            if (!game.on || game.way != spot)
+            if (!game.on || game.way != spot || game.level != saved().level)
                 newGame((QuizWay)spot);
             toBoard(true);
+        }
+        else if (spot >= SPOT_QUIZ_LEVEL && spot < SPOT_QUIZ_LEVEL + QUIZ_LEVELS)
+        {
+            if (saved().level != spot - SPOT_QUIZ_LEVEL)
+                saved().level = (QuizLevel)(spot - SPOT_QUIZ_LEVEL), changed = true;
+            drawScreen(false);
         }
         break;
     case SCR_QUIZ_BOARD:

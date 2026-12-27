@@ -29,14 +29,17 @@ static void cardFromTheSide(int x, int y, int w, int h)
 static void cardDown(int x, int y, int w, int h, int back, bool pressed)
 {
     static const PxIcon ICON[] = {IC_SUN, IC_SNOW, IC_MOON, IC_NOTE, IC_LEAF, IC_BUG, IC_PRESENT};
-    static const PxSprite STAMP[] = {SP_RITA_STAMP_CAT, SP_RITA_STAMP_HEART}; // from "Rita"
+    static const PxSprite PICTURE[] = {SP_MEMORY_BACK_CAT, SP_MEMORY_BACK_HEART};
     const int ICONS = sizeof(ICON) / sizeof(*ICON);
-    static_assert(ICONS + sizeof(STAMP) / sizeof(*STAMP) == MEMORY_BACKS, "one for each");
+    static_assert(ICONS + sizeof(PICTURE) / sizeof(*PICTURE) == MEMORY_BACKS, "one for each");
     PxFace f = pxKey(x, y, w, h, false, PX_DARK);
     if (back < ICONS)
         pxIconTwice(ICON[back], x + w / 2, y + (h - 3) / 2, f.ink);
     else
-        pxSpriteTwice(STAMP[back - ICONS], x + w / 2, y + (h - 3) / 2, f.ink, 7 - f.ink);
+    {
+        const PxSprite s = PICTURE[back - ICONS];
+        pxSprite(s, x + (w - pxSpriteWidth(s)) / 2, y + (h - 3 - pxSpriteHeight(s)) / 2);
+    }
     if (pressed)
         framePressed(x, y, w, h, f.ink);
 }

@@ -15,6 +15,13 @@ static void place(PxSprite s, float cx, float cy, uint8_t ink = 0)
     pxSprite(s, (int)floorf(cx - pxSpriteWidth(s) / 2.0f + .5f), (int)floorf(cy - pxSpriteHeight(s) / 2.0f + .5f), ink, 7 - ink);
 }
 
+// Å, ä and so on, which need room above them.
+static bool hasDots(const char *letter)
+{
+    const uint8_t second = (uint8_t)letter[0] == 0xC3 ? (uint8_t)letter[1] & 0xDF : 0; // (as a capital)
+    return second == 0x85 || second == 0x84 || second == 0x96;
+}
+
 static void drawPlayer(QuizPlayer who, float cx, float cy, uint8_t ink)
 {
     if (who == PLAYS_STAR)
@@ -34,8 +41,6 @@ static void drawDad(QuizLook look, int y)
     const PxSprite s = FACE[look];
     pxSprite(s, 165 - pxSpriteWidth(s) / 2, y - pxSpriteHeight(s) / 2);
 }
-
-static const PxIcon TOPIC[QUIZ_TOPICS] = {IC_BUG, IC_GLOBE, IC_NOTE, IC_MOON, IC_HEART, IC_APPLE, IC_BOOK, IC_CASTLE};
 
 // Its lines in the middle of (cx, cy), `step` apart.
 static int linesOf(const char *text)
@@ -59,9 +64,24 @@ static void drawLines(const char *text, float cx, float cy, int step)
     }
 }
 
-// ---- L8b: who plays ------------------------------------------------------------------------------
+// ---- L8b: who plays, and how hard ----------------------------------------------------------------
 
-void pageQuizStart(int record)
+static void drawLevels(QuizLevel chosen)
+{
+    static const int Y = 162, W = 60, MIDDLE = 176;
+    pxSprite(SP_QUIZ_LEVEL_TRACK, 10, Y);
+    pxSprite(SP_QUIZ_LEVEL_CHOSEN, 12 + chosen * W, Y + 2);
+    for (int i = 0; i < QUIZ_LEVELS; i++)
+    {
+        const char *name = tr((Str)(S_QUIZ_LEVEL_1 + i));
+        pxTextMid(PX_LABEL, name, 40 + i * W, MIDDLE + hasDots(name + 1), i == chosen ? 0 : 7);
+        if (i && i != chosen && i - 1 != chosen)
+            pxRect(10 + i * W, Y + 8, 1, 12, 7);
+        pxArea(10 + i * W, Y, W, 28, T_SPOT_0 + SPOT_QUIZ_LEVEL + i, true);
+    }
+}
+
+void pageQuizStart(QuizLevel level, int record)
 {
     char best[40];
     snprintf(best, sizeof(best), tr(record ? S_QUIZ_ALONE_BEST : S_QUIZ_ALONE_FIRST), record);
@@ -70,80 +90,80 @@ void pageQuizStart(int record)
     pxHeader(tr(S_QUIZ_WHO), T_BACK, true);
     for (int i = 0; i < QUIZ_WAYS; i++)
     {
-        const int y = 39 + i * 51, H = 49;
+        const int y = 39 + i * 41, H = 40;
         const PxFace f = pxButton(10, y, 180, H, PX_LIGHT, T_SPOT_0 + i);
         const float middle = pxMid(y, H, f.d);
         if (i == QUIZ_TWO)
-            pxStarFace(25, middle - 4, f.ink), drawPlayer(PLAYS_CAT, 47, middle + 6, f.ink);
+            pxStarFace(25, middle - 4, f.ink), drawPlayer(PLAYS_CAT, 47, middle + 5, f.ink);
         else if (f.ink) // (the larger ones are for white)
             drawPlayer(i ? PLAYS_MOM : PLAYS_STAR, 37, middle, f.ink);
         else
             place(i ? SP_QUIZ_CHOOSE_MOM : SP_QUIZ_CHOOSE_STAR, 37, middle);
-        pxText(PX_TITLE, TEXT[i][0], 66, y + 24 + f.d, f.ink);
-        pxText(PX_LABEL, TEXT[i][1], 66, y + 39 + f.d, f.ink);
+        pxText(PX_TITLE, TEXT[i][0], 66, y + 19 + f.d, f.ink);
+        pxText(PX_LABEL, TEXT[i][1], 66, y + 35 + f.d, f.ink);
     }
+    drawLevels(level);
 }
 
-// ---- L8c, L8j, L8l: the board --------------------------------------------------------------------
+// ---- L8c, L8j, L8l, L8u, L8v: the board ----------------------------------------------------------
 
-int quizTileX(int place)
-{
-    static const uint8_t X[QUIZ_CATEGORIES] = {10, 55, 101, 146};
-    return X[place % QUIZ_CATEGORIES];
-}
+int quizBoxX(int place) { return 11 + place % QUIZ_CATEGORIES * 45; }
 
-int quizTileY(int place) { return 92 + place / QUIZ_CATEGORIES * 33; }
+int quizBoxY(int place) { return 94 + place / QUIZ_CATEGORIES * 32; }
 
 void pageQuizBoard(const QuizBoardPage &p)
 {
-    static const int W = QUIZ_TILE_W, H = QUIZ_TILE_H;
+    static const struct { PxIcon icon; Str name; } EVERYDAY[QUIZ_TOPICS] = {
+        {IC_BUG, S_QUIZ_ANIMALS}, {IC_GLOBE, S_QUIZ_WORLD}, {IC_NOTE, S_QUIZ_MUSIC}, {IC_MOON, S_QUIZ_SPACE},
+        {IC_HEART, S_QUIZ_BODY}, {IC_APPLE, S_QUIZ_FOOD}, {IC_BOOK, S_QUIZ_STORIES}, {IC_CASTLE, S_QUIZ_HISTORY},
+    }, HARD[QUIZ_TOPICS] = {
+        {IC_FILM, S_QUIZ_MOVIES}, {IC_BUG, S_QUIZ_ANIMALS}, {IC_GLOBE, S_QUIZ_WORLD}, {IC_NOTE, S_QUIZ_MUSIC},
+        {IC_MOON, S_QUIZ_SPACE}, {IC_APPLE, S_QUIZ_FOOD}, {IC_FLASK, S_QUIZ_SCIENCE}, {IC_CASTLE, S_QUIZ_HISTORY},
+    };
     const bool alone = p.other == PLAYS_NOBODY;
     const Str SAYS[] = {alone ? S_QUIZ_PICK : p.other == PLAYS_MOM ? S_QUIZ_PICK_HER : S_QUIZ_PICK_STAR, S_QUIZ_PICK_MOM,
                         S_QUIZ_PICK_CAT};
     pxBackButton();
-    drawDad(LOOKS_HAPPY, 41);
+    drawDad(LOOKS_HAPPY, 38);
     pxTalk(10, 40, 124, 22, 7);
     pxTextMid(PX_LABEL, tr(SAYS[p.turn]), 72, 51, pxInk());
     drawPlayer(PLAYS_STAR, 56, 24, memoryScoreBox(43, p.turn == PLAYS_STAR, p.stars[0]));
     if (!alone)
         drawPlayer(p.other, 104, 24, memoryScoreBox(91, p.turn != PLAYS_STAR, p.stars[1]));
-    else if (p.record)
-    {
-        char text[8];
-        snprintf(text, sizeof(text), "%d", p.record);
-        pxText(PX_SMALL, tr(S_QUIZ_RECORD), 113, 21, pxInk(), PX_CENTER);
-        pxTextMid(PX_LABEL, text, 113, 29, pxInk());
-    }
+    pxSprite(SP_QUIZ_BOARD, 10, 66, pxInk(), paper());
     for (int i = 0; i < QUIZ_CATEGORIES; i++)
     {
-        pxIcon(TOPIC[p.topic[i]], quizTileX(i) + W / 2, 73, pxInk());
-        pxText(PX_SMALL, tr((Str)(S_QUIZ_ANIMALS + p.topic[i])), quizTileX(i) + W / 2, 89, pxInk(), PX_CENTER);
+        const auto &topic = (p.level == QUIZ_HARD ? HARD : EVERYDAY)[p.topic[i]];
+        pxIcon(topic.icon, quizBoxX(i) + 21.5f, 76, pxInk());
+        pxText(PX_SMALL, tr(topic.name), quizBoxX(i) + QUIZ_BOX_W / 2, 91, pxInk(), PX_CENTER);
     }
     for (int i = 0; i < QUIZ_PLACES; i++)
     {
-        const int x = quizTileX(i), y = quizTileY(i);
+        const int boxX = quizBoxX(i), boxY = quizBoxY(i), boxW = i % QUIZ_CATEGORIES < 3 ? QUIZ_BOX_W : QUIZ_BOX_W - 1;
         if (p.place[i] != NOT_PLAYED)
         {
-            pxDotted(x, y, W, H);
-            drawPlayer((QuizPlayer)p.place[i], x + W / 2, y + H / 2.0f, pxInk());
+            drawPlayer((QuizPlayer)p.place[i], boxX + 22, boxY + 15.5f, pxInk()); // (nobody: an empty box)
             continue;
         }
-        const PxFace f = p.taps ? pxButton(x, y, W, H, PX_DARK, T_SPOT_0 + i) : pxKey(x, y, W, H, i == p.pressed, PX_DARK);
-        const int n = quizStars(i), left = (int)lrintf(x + W / 2 - (13 * n - 2) / 2.0f);
-        const float middle = pxMid(y, H, f.d);
+        const int x = boxX + 2, y = boxY + 2, w = boxW - 4, h = QUIZ_BOX_H - 4;
+        const uint8_t id = T_SPOT_0 + i;
+        const PxFace f = p.taps ? pxButton(x, y, w, h, PX_DARK, id) : pxKey(x, y, w, h, i == p.pressed, PX_DARK);
+        if (p.taps)
+            pxArea(boxX, boxY, boxW, QUIZ_BOX_H, id, false);
+        const int n = quizStars(p.level, i), step = 12;
+        const float middle = pxMid(y, h, f.d), first = x + w / 2.0f - (n - 1) * step / 2.0f;
         for (int k = 0; k < n; k++)
-            place(SP_QUIZ_STAR_11, left + 13 * k + 5.5f, middle, 7 - f.ink);
+            place(SP_QUIZ_STAR_11, first + k * step, middle, 7 - f.ink);
     }
 }
 
 // ---- The questions -------------------------------------------------------------------------------
 
-// What dad says, beside his face. With the answer: who got it, if there are two.
-static void drawTop(QuizPlayer who, const char *line, QuizLook look)
+// What dad says, beside his face.
+static void drawTop(const char *line, QuizLook look)
 {
     const int MIDDLE = 66; // of the bubble and the face
     pxBackButton();
-    drawPlayer(who, 54, 23, pxInk());
     drawDad(look, MIDDLE);
     const bool high = linesOf(line) > 2;
     const int h = high ? 48 : 42;
@@ -165,9 +185,7 @@ static PxFont fontFor(const QuizText &t) // the same for all three
 
 static void drawAnswer(PxFont font, const char *text, int x, float middle, uint8_t ink)
 {
-    const uint8_t second = (uint8_t)text[1];
-    const bool dots = (uint8_t)text[0] == 0xC3 && (second == 0x85 || second == 0x84 || second == 0x96); // Å, Ä, Ö need room
-    pxTextMid(font, text, x, middle + (font == PX_TITLE && dots ? 2 : 0), ink, PX_LEFT);
+    pxTextMid(font, text, x, middle + (font == PX_TITLE && hasDots(text) ? 2 : 0), ink, PX_LEFT);
 }
 
 // The black end of an answer's box, with its letter. h: of the whole box, as for pxKey().
@@ -221,7 +239,7 @@ static void drawPictures(const QuizAskPage &p)
 void pageQuizAsk(const QuizAskPage &p)
 {
     const QuizText &t = p.question->text[language];
-    drawTop(PLAYS_NOBODY, p.line ? p.line : t.question, p.look);
+    drawTop(p.line ? p.line : t.question, p.look);
     if (p.question->pictures)
     {
         drawPictures(p);
@@ -262,18 +280,26 @@ void pageQuizAsk(const QuizAskPage &p)
     }
 }
 
-// ---- L8e, L8k, L8o: the right answer -------------------------------------------------------------
+// ---- L8e, L8k, L8o, L8x: the right answer --------------------------------------------------------
 
 void pageQuizAnswer(const QuizAnswerPage &p)
 {
+    static const PxSprite FACE[] = {SP_QUIZ_DAD_LARGE_HAPPY, SP_QUIZ_DAD_LARGE_HAPPY, SP_QUIZ_DAD_LARGE_HAPPY,
+                                    SP_QUIZ_DAD_LARGE_SHOCKED, SP_QUIZ_DAD_LARGE_EXCITED, SP_QUIZ_DAD_LARGE_SURPRISED,
+                                    SP_QUIZ_DAD_LARGE_LAUGH, SP_QUIZ_DAD_LARGE_SUSPICIOUS}; // (he never thinks here)
     const QuizText &t = p.question->text[language];
-    drawTop(p.who, p.line, p.look);
-    pxBox(10, 94, 180, 28, pxInk(), 4);
-    pxIcon(IC_CHECK, 27, 108, paper());
-    drawAnswer(p.question->pictures || t.tune >= 0 ? fontFor(t.right) : fontFor(t), t.right, 44, 108, paper());
-    pxBox(10, 125, 180, 34, pxInk(), 3);
-    pxBox(12, 127, 176, 30, paper(), 2);
-    drawLines(t.learn, 100, 142, 13);
+    const bool one = linesOf(t.learn) == 1;
+    const PxSprite dad = FACE[p.look];
+    pxHeader(p.title, T_BACK);
+    drawPlayer(p.who, 176, 23, pxInk());
+    pxSprite(one ? SP_QUIZ_BUBBLE_FACT_1_LINE : SP_QUIZ_BUBBLE_FACT_2_LINES, 10, 40, pxInk(), paper());
+    const PxFont font = pxTextWidth(PX_TITLE, t.right) > 150 ? PX_LABEL : PX_TITLE;
+    const int tick = pxIconWidth(IC_CHECK), room = 180 - tick - 7 - pxTextWidth(font, t.right); // as pxGroup() does it
+    const int x = 10 + room / 2, before = tick + 7 + room % 2;
+    pxIcon(IC_CHECK, x + tick / 2.0f, 55 + (font == PX_TITLE && hasDots(t.right) ? 2 : 0), pxInk());
+    drawAnswer(font, t.right, x + before, 55, pxInk());
+    drawLines(t.learn, 100, one ? 76 : 81, 13);
+    pxSprite(dad, 120 - pxSpriteWidth(dad) / 2, 164 - pxSpriteHeight(dad));
     const PxFace f = pxButton(10, 162, 180, 28, PX_DARK, T_SPOT_0);
     pxTextMid(PX_TITLE, tr(S_GAMES_GO_ON), 100, pxMid(162, 28, f.d), f.ink);
 }

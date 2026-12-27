@@ -340,7 +340,7 @@ static void drawGrays(const uint8_t *runs, int w, int h, int x, int y)
     }
 }
 
-static void drawSprite(PxSprite s, int x, int y, int zoom, uint8_t black, uint8_t white)
+void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
 {
     const Sprite &p = SPRITES[s];
     RunReader r(p.runs);
@@ -351,20 +351,10 @@ static void drawSprite(PxSprite s, int x, int y, int zoom, uint8_t black, uint8_
         {
             int k = i % p.w, n = min(end - i, p.w - k);
             if (r.kind)
-                pxRect(x + k * zoom, y + i / p.w * zoom, n * zoom, zoom, r.kind == 1 ? white : black);
+                pxRect(x + k, y + i / p.w, n, 1, r.kind == 1 ? white : black);
             i += n;
         }
     }
-}
-
-void pxSprite(PxSprite s, int x, int y, uint8_t black, uint8_t white)
-{
-    drawSprite(s, x, y, 1, black, white);
-}
-
-void pxSpriteTwice(PxSprite s, int cx, int cy, uint8_t black, uint8_t white)
-{
-    drawSprite(s, cx - SPRITES[s].w, cy - SPRITES[s].h, 2, black, white);
 }
 
 void pxSpritePart(PxSprite s, int x, int y, int w, int h, int top)

@@ -1,4 +1,4 @@
-// The pages of "Pappa frågar" (design Update 117), in pure black and white on the pixel canvas (pixel.h).
+// The pages of "Pappa frågar" (design Updates 117 and 128), in pure black and white on the pixel canvas (pixel.h).
 // They only draw what they're given; quiz_game.cpp has the game.
 #pragma once
 
@@ -35,25 +35,26 @@ enum QuizPlayer : uint8_t
     NOT_PLAYED, // a place on the board
 };
 
-// L8b: who plays. T_SPOT_0 + QuizWay
-void pageQuizStart(int record); // 0: none yet
+// L8b: who plays, and how hard. T_SPOT_0 + QuizWay, or SPOT_QUIZ_LEVEL + QuizLevel
+const uint8_t SPOT_QUIZ_LEVEL = QUIZ_WAYS;
+void pageQuizStart(QuizLevel level, int record); // 0: none yet
 
-// L8c, L8j, L8l: the board. T_SPOT_0 + place
+// L8c, L8j, L8l, L8u, L8v: the board. T_SPOT_0 + place
 struct QuizBoardPage
 {
     QuizPlayer other;  // the second one; PLAYS_NOBODY: she's alone
     QuizPlayer turn;
     uint8_t stars[2];
-    int record;
+    QuizLevel level;
     const uint8_t *topic; // of each column
     const uint8_t *place; // QUIZ_PLACES: the QuizPlayer who got it, PLAYS_NOBODY or NOT_PLAYED
     bool taps;            // the places can be tapped
     int pressed;          // the one mom picks; -1: none
 };
-// Where a place is on the board, in cells.
-const int QUIZ_TILE_W = 44, QUIZ_TILE_H = 31;
-int quizTileX(int place);
-int quizTileY(int place);
+// Where a place is on the board, in cells: its box, which is a little larger than the button in it.
+const int QUIZ_BOX_W = 44, QUIZ_BOX_H = 31;
+int quizBoxX(int place);
+int quizBoxY(int place);
 void pageQuizBoard(const QuizBoardPage &p);
 
 enum QuizLook : uint8_t // dad's
@@ -84,12 +85,12 @@ struct QuizAskPage
 };
 void pageQuizAsk(const QuizAskPage &p);
 
-// L8e, L8k, L8o: the right answer. T_SPOT_0: on
+// L8e, L8k, L8o, L8x: the right answer. T_SPOT_0: on
 struct QuizAnswerPage
 {
     const QuizQuestion *question;
     QuizPlayer who; // got it, or PLAYS_NOBODY: nobody did, or there's only one
-    const char *line;
+    const char *title; // how it went
     QuizLook look;
 };
 void pageQuizAnswer(const QuizAnswerPage &p);

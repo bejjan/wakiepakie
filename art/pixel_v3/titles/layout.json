@@ -57,8 +57,8 @@
    "First to 10 right"
   ],
   "quiz": [
-   "Vågar du svara?",
-   "Dare to answer?"
+   "Det här klarar du aldrig!",
+   "You'll never manage this!"
   ]
  },
  "place": {
@@ -135,15 +135,15 @@
    12
   ],
   "line_quiz": [
-   45,
-   72
+   20,
+   73
   ],
   "logo_dad_asks": [
    49,
    13
   ],
   "line_quiz_en": [
-   44,
+   17,
    74
   ]
  },

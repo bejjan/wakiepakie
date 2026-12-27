@@ -297,13 +297,15 @@ enum Lang : uint8_t
     X(MATHS_ALL, "ALLA 30!", "ALL 30!")                                                                             \
     X(MATHS_CROWNED, "Kronan är din!", "You're crowned!")                                                           \
     X(QUIZ_WHO, "Vem spelar?", "Who's playing?")                                                                    \
-    X(QUIZ_ALONE_BEST, "slå ditt rekord: %d", "beat your best: %d")                                                 \
+    X(QUIZ_ALONE_BEST, "ditt rekord: %d", "your best: %d")                                                          \
     X(QUIZ_ALONE_FIRST, "samla stjärnor", "collect the stars")                                                      \
     X(QUIZ_MOM, "Mot Mamma", "Beat Mom")                                                                            \
     X(QUIZ_MOM_IS, "chansar ibland", "guesses a bit")                                                               \
     X(QUIZ_TWO, "Två spelare", "Two players")                                                                       \
     X(QUIZ_TWO_IS, "ni turas om", "take turns")                                                                     \
-    X(QUIZ_RECORD, "REKORD", "BEST")                                                                                \
+    X(QUIZ_LEVEL_1, "Lätt", "Easy")                                                                                 \
+    X(QUIZ_LEVEL_2, "Mellan", "Medium")                                                                             \
+    X(QUIZ_LEVEL_3, "Svårt", "Hard")                                                                                \
     X(QUIZ_ANIMALS, "DJUR", "ANIMALS")                                                                              \
     X(QUIZ_WORLD, "VÄRLDEN", "WORLD")                                                                               \
     X(QUIZ_MUSIC, "MUSIK", "MUSIC")                                                                                 \
@@ -312,28 +314,30 @@ enum Lang : uint8_t
     X(QUIZ_FOOD, "MATEN", "FOOD")                                                                                   \
     X(QUIZ_STORIES, "SAGOR", "STORIES")                                                                             \
     X(QUIZ_HISTORY, "HISTORIA", "HISTORY")                                                                          \
+    X(QUIZ_MOVIES, "FILM", "MOVIES")                                                                                \
+    X(QUIZ_SCIENCE, "LABBET", "SCIENCE")                                                                            \
     X(QUIZ_PICK, "Välj en fråga!", "Pick a question!")                                                              \
     X(QUIZ_PICK_HER, "Din tur att välja!", "Your turn to pick!")                                                    \
     X(QUIZ_PICK_MOM, "Mamma väljer!", "Mom picks!")                                                                 \
     X(QUIZ_PICK_STAR, "Stjärnan väljer!", "The star picks!")                                                        \
     X(QUIZ_PICK_CAT, "Katten väljer!", "The cat picks!")                                                            \
-    X(QUIZ_RIGHT_1, "Rätt! Hur visste\ndu det?!", "Right! How did\nyou know?!")                                     \
-    X(QUIZ_RIGHT_2, "Helt rätt!\nVilket geni!", "Spot on!\nWhat a genius!")                                         \
-    X(QUIZ_RIGHT_3, "Rätt! Det visste\ninte ens jag!", "Right! Even I\ndid not know!")                              \
-    X(QUIZ_MOM_RIGHT_1, "Rätt svar,\nMamma!", "Right answer,\nMom!")                                                \
-    X(QUIZ_MOM_RIGHT_2, "Mamma kan\ndet här!", "Mom knows\nthis stuff!")                                            \
+    X(QUIZ_RIGHT_1, "Rätt!", "Right!")                                                                              \
+    X(QUIZ_RIGHT_2, "Helt rätt!", "Spot on!")                                                                       \
+    X(QUIZ_RIGHT_3, "Vilket geni!", "Genius!")                                                                      \
+    X(QUIZ_MOM_RIGHT_1, "Rätt, Mamma!", "Right, Mom!")                                                              \
+    X(QUIZ_MOM_RIGHT_2, "Mamma kan!", "Mom knows!")                                                                 \
     X(QUIZ_CHANCE_HER, "Fel! Nu får du\nchansen!", "Wrong! Now it is\nyour chance!")                                \
     X(QUIZ_CHANCE_MOM, "Nästan! Nu får\nMamma chansen.", "Almost! Now Mom\ngets a chance.")                         \
     X(QUIZ_CHANCE_STAR, "Nästan! Stjärnan\nfår chansen.", "Almost! Now the\nstar gets a try.")                      \
     X(QUIZ_CHANCE_CAT, "Nästan! Nu får\nkatten chansen.", "Almost! Now the\ncat gets a try.")                       \
     X(QUIZ_MOM_SAYS_1, "Vad säger\nMamma?", "What does\nMom say?")                                                  \
     X(QUIZ_MOM_SAYS_2, "Mamma tänker\nså det knakar.", "Mom is thinking\nreally hard.")                             \
-    X(QUIZ_NOBODY, "Klurigt! Här är\nrätt svar:", "Tricky! Here is\nthe answer:")                                   \
-    X(QUIZ_ALONE_WRONG, "Nästan! Här är\nrätt svar:", "Almost! Here is\nthe answer:")                               \
+    X(QUIZ_NOBODY, "Klurigt!", "Tricky!")                                                                           \
+    X(QUIZ_ALONE_WRONG, "Nästan!", "Almost!")                                                                       \
     X(QUIZ_STAR_WON, "STJÄRNAN VANN!", "THE STAR WON!")                                                             \
     X(QUIZ_CAT_WON, "KATTEN VANN!", "THE CAT WON!")                                                                 \
     X(QUIZ_DONE, "BRA SVARAT!", "WELL DONE!")                                                                       \
-    X(QUIZ_STARS, "%d av 24 stjärnor", "%d of 24 stars")                                                            \
+    X(QUIZ_STARS, "%d av %d stjärnor", "%d of %d stars")                                                            \
     X(MATHS_A_CUP, "EN POKAL!", "A CUP!")                                                                           \
     X(MATHS_LIST, "TOPPLISTA", "HIGH SCORES")                                                                       \
     X(MATHS_NEW_IS, "Nytt: %s", "New: %s")                                                                          \

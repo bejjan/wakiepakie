@@ -1,59 +1,59 @@
 {
 "dad_excited_84": [
-2,
-63
+0,
+56
 ],
 "dad_excited_84_black": [
-1,
-62
+0,
+56
 ],
 "dad_happy_56": [
-6,
-47
+0,
+40
 ],
 "dad_happy_56_black": [
-5,
-46
+0,
+40
 ],
 "dad_happy_84": [
-6,
-67
+0,
+56
 ],
 "dad_happy_84_black": [
-5,
-66
+0,
+56
 ],
 "dad_laugh_56": [
-1,
-41
+0,
+39
 ],
 "dad_laugh_56_black": [
-1,
-41
+0,
+39
 ],
 "dad_shocked_56": [
-6,
-47
+0,
+40
 ],
 "dad_shocked_56_black": [
-5,
-46
+0,
+40
 ],
 "dad_sleeping_56": [
-1,
-39
+0,
+37
 ],
 "dad_sleeping_56_black": [
-1,
-39
+0,
+37
 ],
 "moa_happy_84": [
-3,
-67
+0,
+58
 ],
 "moa_happy_84_black": [
-2,
-66
+0,
+58
 ],
 "moa_thinking_big": [
 18,
@@ -68,11 +68,11 @@
 43
 ],
 "dad_excited_56": [
-24,
+25,
 47
 ],
 "moa_surprised_62": [
-25,
-54
+27,
+57
 ]
 }

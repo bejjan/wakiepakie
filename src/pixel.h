@@ -85,7 +85,6 @@ void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth = true); // 
 
 // Its top left corner; black and white: the grays its cells get.
 void pxSprite(PxSprite s, int x, int y, uint8_t black = 0, uint8_t white = 7);
-void pxSpriteTwice(PxSprite s, int cx, int cy, uint8_t black = 0, uint8_t white = 7); // twice as large, by its middle
 // The middle of one, w wide, from its row `top` and h down.
 void pxSpritePart(PxSprite s, int x, int y, int w, int h, int top);
 void pxSpriteInPlace(PxSprite s, int dy = 0, uint8_t black = 0, uint8_t white = 7); // those with a place of their own

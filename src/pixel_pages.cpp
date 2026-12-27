@@ -574,7 +574,7 @@ void pageSpecial(uint8_t character, DayMood mood, DayHat hat, const char *text)
          {SP_HEAD_DAD_EXCITED, 122, 88, 151, 77, 127, 78},
          {SP_HEAD_DAD_LAUGH, 124, 89, 151, 78, 128, 79}},
         {{SP_HEAD_MOA_HAPPY, 121, 89, 152, 77, 127, 79},
-         {SP_HEAD_MOA_EXCITED, 121, 90, 153, 78, 128, 80},
+         {SP_HEAD_MOA_EXCITED, 121, 89, 152, 77, 127, 79},
          {SP_HEAD_MOA_LAUGH, 121, 89, 152, 77, 127, 79}},
     };
     const auto &h = HEADS[character ? 1 : 0][mood];

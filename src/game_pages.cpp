@@ -924,7 +924,7 @@ void pageAskShaking(int step, int side, int turn)
 void pageWon(PxSprite head, const char *shout, const char *small, int stars)
 {
     drawConfetti();
-    pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
+    pxSprite(head, 100 - pxSpriteWidth(head) / 2, 108 - pxSpriteHeight(head)); // on the sign
     pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);
     const int before = stars ? 3 * 13 + 4 : 0, x = 100 - (before + pxTextWidth(PX_LABEL, small)) / 2;

@@ -2,7 +2,7 @@
 
 static const int KNOWS[] = {45, 20, 5}; // %: how often mom knows a question of 1, 2 and 3 stars
 static const int STEP = 10, MOST_STEPS = 3, WINS_IN_A_ROW = 2;
-static const uint8_t VERSION = 2, FOUR_TOPICS = 1; // the first version had only the first twelve slots
+static const uint8_t VERSION = 3, ONE_LEVEL = 2, FOUR_TOPICS = 1; // these had only the first 24 and 12 slots
 
 static int countOf(uint16_t bits)
 {
@@ -22,30 +22,33 @@ static int pick(uint16_t bits, Below below)
 void quizReset(QuizMemory &m)
 {
     m = {};
+    m.level = QUIZ_MEDIUM;
     for (uint8_t &q : m.last)
         q = NO_QUESTION;
 }
 
 void quizTopics(QuizMemory &m, uint8_t topic[QUIZ_CATEGORIES], Below below)
 {
+    uint8_t &latest = m.at[m.level].topics;
     uint16_t left = (1 << QUIZ_TOPICS) - 1, taken = 0;
     for (int i = 0; i < QUIZ_CATEGORIES; i++)
     {
-        const int t = pick(i < 2 ? left & ~m.topics : left, below);
+        const int t = pick(i < 2 ? left & ~latest : left, below);
         taken |= 1 << t, left &= ~(1 << t);
     }
-    m.topics = taken;
+    latest = taken;
     for (int t = 0, i = 0; t < QUIZ_TOPICS; t++)
         if (taken >> t & 1)
             topic[i++] = t;
 }
 
-int quizPick(QuizMemory &m, int slot, int count, const int8_t *tunes, uint16_t *played, Below below)
+int quizPick(QuizMemory &m, int slot, int count, const int8_t *tunes, uint16_t *played, Below below, uint16_t taken)
 {
     uint16_t &asked = m.asked[slot];
-    uint16_t silent = 0; // those whose tune hasn't been played
+    uint16_t silent = 0; // those that aren't in the game, nor their tune
     for (int q = 0; q < count; q++)
         silent |= (tunes[q] < 0 || !(*played >> tunes[q] & 1)) << q;
+    silent &= ~taken;
     uint16_t from = silent & ~asked;
     if (!from)
     {
@@ -87,20 +90,36 @@ int quizMomAnswers(int stars, int skill, int wrong, Below below)
     return pick(wrong < 0 ? 7 : 7 & ~(1 << wrong), below);
 }
 
-void quizAdjust(QuizMemory &m, MemoryResult r)
+void quizAdjust(QuizMemory::Played &p, MemoryResult r)
 {
     if (r != MEMORY_WON)
     {
-        m.row = 0;
-        if (r == MEMORY_LOST && m.skill > -MOST_STEPS)
-            m.skill--;
+        p.row = 0;
+        if (r == MEMORY_LOST && p.skill > -MOST_STEPS)
+            p.skill--;
         return;
     }
-    if (++m.row < WINS_IN_A_ROW)
+    if (++p.row < WINS_IN_A_ROW)
         return;
-    m.row = 0;
-    if (m.skill < MOST_STEPS)
-        m.skill++;
+    p.row = 0;
+    if (p.skill < MOST_STEPS)
+        p.skill++;
+}
+
+static uint8_t *packPlayed(const QuizMemory::Played &p, uint8_t *out)
+{
+    *out++ = p.record, *out++ = p.skill + MOST_STEPS, *out++ = p.row, *out++ = p.topics;
+    return out;
+}
+
+static void unpackPlayed(QuizMemory::Played &p, const uint8_t *saved, bool topics)
+{
+    p.record = saved[0];
+    if (saved[1] <= 2 * MOST_STEPS)
+        p.skill = saved[1] - MOST_STEPS;
+    p.row = saved[2] % WINS_IN_A_ROW;
+    if (topics && countOf(saved[3]) == QUIZ_CATEGORIES)
+        p.topics = saved[3];
 }
 
 void quizPack(const QuizMemory &m, uint8_t *out)
@@ -108,22 +127,32 @@ void quizPack(const QuizMemory &m, uint8_t *out)
     *out++ = VERSION;
     for (int i = 0; i < QUIZ_SLOTS; i++)
         *out++ = m.asked[i], *out++ = m.asked[i] >> 8, *out++ = m.last[i];
-    *out++ = m.record, *out++ = m.skill + MOST_STEPS, *out++ = m.row, *out++ = m.topics;
+    for (const QuizMemory::Played &p : m.at)
+        out = packPlayed(p, out);
+    *out = m.level;
 }
 
 void quizUnpack(QuizMemory &m, const uint8_t *saved, int size)
 {
     quizReset(m);
-    const bool all = size == QUIZ_BYTES && *saved == VERSION;
-    if (!all && !(size == 1 + 3 * QUIZ_PLACES + 3 && *saved == FOUR_TOPICS))
+    if (size < 1)
         return;
-    saved++;
-    for (int i = 0; i < (all ? QUIZ_SLOTS : QUIZ_PLACES); i++, saved += 3)
+    const uint8_t version = *saved++;
+    const int slots = version == VERSION && size == QUIZ_BYTES                       ? QUIZ_SLOTS
+                      : version == ONE_LEVEL && size == 1 + 3 * QUIZ_SLOTS / 2 + 4   ? QUIZ_SLOTS / 2
+                      : version == FOUR_TOPICS && size == 1 + 3 * QUIZ_PLACES + 3    ? QUIZ_PLACES
+                                                                                     : 0;
+    if (!slots)
+        return;
+    for (int i = 0; i < slots; i++, saved += 3)
         m.asked[i] = saved[0] | saved[1] << 8, m.last[i] = saved[2];
-    m.record = saved[0];
-    if (saved[1] <= 2 * MOST_STEPS)
-        m.skill = saved[1] - MOST_STEPS;
-    m.row = saved[2] % WINS_IN_A_ROW;
-    if (all && countOf(saved[3]) == QUIZ_CATEGORIES)
-        m.topics = saved[3];
+    if (version != VERSION) // what there was then is the one in the middle
+    {
+        unpackPlayed(m.at[QUIZ_MEDIUM], saved, version == ONE_LEVEL);
+        return;
+    }
+    for (QuizMemory::Played &p : m.at)
+        unpackPlayed(p, saved, true), saved += 4;
+    if (*saved < QUIZ_LEVELS)
+        m.level = (QuizLevel)*saved;
 }

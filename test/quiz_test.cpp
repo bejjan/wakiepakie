@@ -142,7 +142,7 @@ static void games()
         char turns[120] = "", *at = turns;
         while (left)
         {
-            const int place = quizMomPicks(left, below), stars = quizStars(place);
+            const int place = quizMomPicks(left, below), stars = quizStars(QUIZ_MEDIUM, place);
             left &= ~(1 << place);
             const int q = quizPick(m, place, 8, TUNES[place], &played, below);
             uint8_t order[3];
@@ -196,15 +196,41 @@ static void questions()
     }
 }
 
+// On the easy level the three in a column are from the same eight: never the same one twice in a game,
+// also when all have been asked and it starts over.
+static void easy()
+{
+    static const int8_t *const SUNG = TUNES[2];
+    QuizMemory m;
+    quizReset(m);
+    for (int game = 0; game < 3000; game++)
+    {
+        uint16_t taken = 0, played = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            const int slot = quizSlot(QUIZ_EASY, 2, quizStars(QUIZ_EASY, 2 + i * QUIZ_CATEGORIES));
+            const int q = quizPick(m, slot, 8, SUNG, &played, below, taken);
+            assert(slot == 2 && q >= 0 && q < 8 && !(taken >> q & 1));
+            taken |= 1 << q;
+        }
+    }
+    int all = 0;
+    for (int i = 0; i < QUIZ_PLACES; i++)
+        all += quizStars(QUIZ_EASY, i);
+    assert(all == 12);
+}
+
 // Four topics a game, in order, with at least two new ones; and all of them come up.
 static void topics()
 {
     QuizMemory m;
     quizReset(m);
+    assert(m.level == QUIZ_MEDIUM);
+    m.level = QUIZ_HARD;
     int games[QUIZ_TOPICS] = {};
     for (int i = 0; i < 8000; i++)
     {
-        const uint8_t before = m.topics;
+        const uint8_t before = m.at[QUIZ_HARD].topics;
         uint8_t topic[QUIZ_CATEGORIES], now = 0;
         quizTopics(m, topic, below);
         int fresh = 0;
@@ -213,36 +239,39 @@ static void topics()
             assert(topic[c] < QUIZ_TOPICS && (!c || topic[c] > topic[c - 1]));
             now |= 1 << topic[c], fresh += !(before >> topic[c] & 1), games[topic[c]]++;
         }
-        assert(now == m.topics && fresh >= 2);
+        assert(now == m.at[QUIZ_HARD].topics && fresh >= 2);
     }
     for (int n : games)
         assert(n > 3600 && n < 4400);
-    bool used[QUIZ_SLOTS] = {}; // each topic has its own three
-    for (int t = 0; t < QUIZ_TOPICS; t++)
-        for (int stars = 1; stars <= 3; stars++)
-        {
-            const int slot = quizSlot(t, stars);
-            assert(slot >= 0 && slot < QUIZ_SLOTS && !used[slot] && quizStars(slot % QUIZ_PLACES) == stars);
-            used[slot] = true;
-        }
+    assert(!m.at[QUIZ_EASY].topics && !m.at[QUIZ_MEDIUM].topics); // each level has its own
+    bool used[QUIZ_SLOTS] = {}; // each topic has its own three, and three more for the hard level
+    for (QuizLevel level : {QUIZ_MEDIUM, QUIZ_HARD})
+        for (int topic = 0; topic < QUIZ_TOPICS; topic++)
+            for (int stars = 1; stars <= 3; stars++)
+            {
+                const int slot = quizSlot(level, topic, stars);
+                assert(slot >= 0 && slot < QUIZ_SLOTS && !used[slot] && quizStars(level, slot % QUIZ_PLACES) == stars);
+                used[slot] = true;
+            }
+    for (int topic = 0; topic < QUIZ_TOPICS; topic++)
+        assert(quizSlot(QUIZ_EASY, topic, 1) == quizSlot(QUIZ_MEDIUM, topic, 1));
 }
 
 static void mom()
 {
-    QuizMemory m;
-    quizReset(m);
-    quizAdjust(m, MEMORY_WON);
-    assert(!m.skill && m.row == 1);
-    quizAdjust(m, MEMORY_WON);
-    assert(m.skill == 1 && !m.row);
-    quizAdjust(m, MEMORY_WON), quizAdjust(m, MEMORY_DRAW), quizAdjust(m, MEMORY_WON);
-    assert(m.skill == 1 && m.row == 1);
+    QuizMemory::Played p = {};
+    quizAdjust(p, MEMORY_WON);
+    assert(!p.skill && p.row == 1);
+    quizAdjust(p, MEMORY_WON);
+    assert(p.skill == 1 && !p.row);
+    quizAdjust(p, MEMORY_WON), quizAdjust(p, MEMORY_DRAW), quizAdjust(p, MEMORY_WON);
+    assert(p.skill == 1 && p.row == 1);
     for (int i = 0; i < 10; i++)
-        quizAdjust(m, MEMORY_LOST);
-    assert(m.skill == -3 && !m.row);
+        quizAdjust(p, MEMORY_LOST);
+    assert(p.skill == -3 && !p.row);
     for (int i = 0; i < 20; i++)
-        quizAdjust(m, MEMORY_WON);
-    assert(m.skill == 3);
+        quizAdjust(p, MEMORY_WON);
+    assert(p.skill == 3);
     for (int wrong : {-1, 1, 2}) // never the one that's crossed out
         for (int i = 0; i < 500; i++)
         {
@@ -255,30 +284,41 @@ static void saving()
 {
     QuizMemory m, back;
     quizReset(m);
-    m.asked[0] = 0x8001, m.asked[11] = 0x7FFE, m.last[11] = 14, m.record = 24, m.skill = -3, m.row = 1;
-    m.asked[23] = 0x0102, m.last[23] = 8, m.topics = 0x93;
+    m.asked[0] = 0x8001, m.asked[11] = 0x7FFE, m.last[11] = 14, m.asked[23] = 0x0102, m.last[23] = 8;
+    m.asked[47] = 0x000F, m.last[47] = 3, m.level = QUIZ_HARD;
+    m.at[QUIZ_EASY] = {12, 2, 0, 0x0F}, m.at[QUIZ_MEDIUM] = {24, -3, 1, 0x93}, m.at[QUIZ_HARD] = {7, 0, 1, 0xF0};
     uint8_t bytes[QUIZ_BYTES];
     quizPack(m, bytes);
     quizUnpack(back, bytes, sizeof(bytes));
     assert(!memcmp(&m, &back, sizeof(m)));
     quizUnpack(back, bytes, 5);
-    assert(!back.record && !back.asked[0] && back.last[0] == NO_QUESTION && !back.skill);
-    // From the version with four topics: nothing she has done is lost.
-    uint8_t old[1 + 3 * QUIZ_PLACES + 3];
-    memcpy(old, bytes, sizeof(old) - 3), memcpy(old + sizeof(old) - 3, bytes + QUIZ_BYTES - 4, 3);
-    old[0] = 1;
-    quizUnpack(back, old, sizeof(old));
-    assert(back.asked[0] == 0x8001 && back.last[11] == 14 && back.record == 24 && back.skill == -3 && back.row == 1);
-    assert(!back.asked[23] && back.last[23] == NO_QUESTION && !back.topics);
+    assert(!back.at[QUIZ_MEDIUM].record && !back.asked[0] && back.last[0] == NO_QUESTION && back.level == QUIZ_MEDIUM);
+
+    // From the versions with one level: nothing she has done is lost, it belongs to the middle one now.
+    for (int slots : {QUIZ_SLOTS / 2, QUIZ_PLACES})
+    {
+        const bool eight = slots > QUIZ_PLACES;
+        uint8_t old[1 + 3 * QUIZ_SLOTS + 4];
+        const int size = 1 + 3 * slots + (eight ? 4 : 3);
+        memcpy(old, bytes, 1 + 3 * slots), memcpy(old + 1 + 3 * slots, bytes + 1 + 3 * QUIZ_SLOTS + 4, 4);
+        old[0] = eight ? 2 : 1;
+        quizUnpack(back, old, size);
+        const QuizMemory::Played &p = back.at[QUIZ_MEDIUM];
+        assert(back.asked[0] == 0x8001 && back.last[11] == 14 && p.record == 24 && p.skill == -3 && p.row == 1);
+        assert(p.topics == (eight ? 0x93 : 0) && back.asked[23] == (eight ? 0x0102 : 0) && back.last[23] == (eight ? 8 : NO_QUESTION));
+        assert(!back.asked[47] && back.last[47] == NO_QUESTION && back.level == QUIZ_MEDIUM);
+        assert(!back.at[QUIZ_EASY].record && !back.at[QUIZ_HARD].record && !back.at[QUIZ_HARD].skill);
+    }
     bytes[0] = 9;
     quizUnpack(back, bytes, sizeof(bytes));
-    assert(!back.record);
+    assert(!back.at[QUIZ_MEDIUM].record);
 }
 
 int main()
 {
     games();
     questions();
+    easy();
     topics();
     mom();
     saving();

@@ -1,0 +1,4247 @@
+{
+ "note": "The hard level of Pappa frågar (Update 128). The same shape as questions.json, with its own eight topics",
+ "categories": [
+  {
+   "icon": "Film",
+   "sv": "FILM",
+   "en": "MOVIES"
+  },
+  {
+   "icon": "Bug",
+   "sv": "DJUR",
+   "en": "ANIMALS"
+  },
+  {
+   "icon": "Globe",
+   "sv": "VÄRLDEN",
+   "en": "WORLD"
+  },
+  {
+   "icon": "Note",
+   "sv": "MUSIK",
+   "en": "MUSIC"
+  },
+  {
+   "icon": "Moon",
+   "sv": "RYMDEN",
+   "en": "SPACE"
+  },
+  {
+   "icon": "Apple",
+   "sv": "MATEN",
+   "en": "FOOD"
+  },
+  {
+   "icon": "Flask",
+   "sv": "LABBET",
+   "en": "SCIENCE"
+  },
+  {
+   "icon": "Castle",
+   "sv": "HISTORIA",
+   "en": "HISTORY"
+  }
+ ],
+ "questions": [
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vem regisserade Fanny och Alexander?",
+    "right": "Ingmar Bergman",
+    "wrong": [
+     "Lasse Hallström",
+     "Roy Andersson"
+    ],
+    "learn": "Den vann fyra Oscar.",
+    "lines": [
+     "Vem regisserade",
+     "Fanny och",
+     "Alexander?"
+    ],
+    "learn_lines": [
+     "Den vann fyra Oscar."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who directed Fanny and Alexander?",
+    "right": "Ingmar Bergman",
+    "wrong": [
+     "Lasse Hallström",
+     "Roy Andersson"
+    ],
+    "learn": "It won four Oscars.",
+    "lines": [
+     "Who directed",
+     "Fanny and",
+     "Alexander?"
+    ],
+    "learn_lines": [
+     "It won four Oscars."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vem spelar James Bond i Dr. No?",
+    "right": "Sean Connery",
+    "wrong": [
+     "Roger Moore",
+     "Daniel Craig"
+    ],
+    "learn": "Det var den första Bondfilmen, från 1962.",
+    "lines": [
+     "Vem spelar",
+     "James Bond",
+     "i Dr. No?"
+    ],
+    "learn_lines": [
+     "Det var den första",
+     "Bondfilmen, från 1962."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who plays James Bond in Dr. No?",
+    "right": "Sean Connery",
+    "wrong": [
+     "Roger Moore",
+     "Daniel Craig"
+    ],
+    "learn": "It was the first Bond film, from 1962.",
+    "lines": [
+     "Who plays James",
+     "Bond in Dr. No?"
+    ],
+    "learn_lines": [
+     "It was the first",
+     "Bond film, from 1962."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vem regisserade Titanic?",
+    "right": "James Cameron",
+    "wrong": [
+     "Steven Spielberg",
+     "Ridley Scott"
+    ],
+    "learn": "Den vann elva Oscar.",
+    "lines": [
+     "Vem regisserade",
+     "Titanic?"
+    ],
+    "learn_lines": [
+     "Den vann elva Oscar."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who directed Titanic?",
+    "right": "James Cameron",
+    "wrong": [
+     "Steven Spielberg",
+     "Ridley Scott"
+    ],
+    "learn": "It won eleven Oscars.",
+    "lines": [
+     "Who directed",
+     "Titanic?"
+    ],
+    "learn_lines": [
+     "It won eleven Oscars."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vilken film är \"I'll be back\" från?",
+    "right": "Terminator",
+    "wrong": [
+     "Rocky",
+     "Die Hard"
+    ],
+    "learn": "Arnold Schwarzenegger säger det.",
+    "lines": [
+     "Vilken film är \"I'll",
+     "be back\" från?"
+    ],
+    "learn_lines": [
+     "Arnold Schwarzenegger",
+     "säger det."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which film is \"I'll be back\" from?",
+    "right": "The Terminator",
+    "wrong": [
+     "Rocky",
+     "Die Hard"
+    ],
+    "learn": "Arnold Schwarzenegger says it.",
+    "lines": [
+     "Which film is \"I'll",
+     "be back\" from?"
+    ],
+    "learn_lines": [
+     "Arnold Schwarzenegger",
+     "says it."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vem var först som Lisbeth Salander?",
+    "right": "Noomi Rapace",
+    "wrong": [
+     "Alicia Vikander",
+     "Rooney Mara"
+    ],
+    "learn": "Rooney Mara spelade henne i USA.",
+    "lines": [
+     "Vem var först",
+     "som Lisbeth",
+     "Salander?"
+    ],
+    "learn_lines": [
+     "Rooney Mara",
+     "spelade henne i USA."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who was the first Lisbeth Salander?",
+    "right": "Noomi Rapace",
+    "wrong": [
+     "Alicia Vikander",
+     "Rooney Mara"
+    ],
+    "learn": "Rooney Mara played her in the USA.",
+    "lines": [
+     "Who was the",
+     "first Lisbeth",
+     "Salander?"
+    ],
+    "learn_lines": [
+     "Rooney Mara played",
+     "her in the USA."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken film handlar om Ricks bar?",
+    "right": "Casablanca",
+    "wrong": [
+     "Citizen Kane",
+     "Borta med vinden"
+    ],
+    "learn": "Ingrid Bergman spelar Ilsa.",
+    "lines": [
+     "Vilken film",
+     "handlar om",
+     "Ricks bar?"
+    ],
+    "learn_lines": [
+     "Ingrid Bergman",
+     "spelar Ilsa."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which film is about Rick's bar?",
+    "right": "Casablanca",
+    "wrong": [
+     "Citizen Kane",
+     "Gone with the Wind"
+    ],
+    "learn": "Ingrid Bergman plays Ilsa.",
+    "lines": [
+     "Which film is",
+     "about Rick's bar?"
+    ],
+    "learn_lines": [
+     "Ingrid Bergman plays Ilsa."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vem skrev musiken till Star Wars?",
+    "right": "John Williams",
+    "wrong": [
+     "Hans Zimmer",
+     "Ennio Morricone"
+    ],
+    "learn": "Han skrev också musiken till Hajen.",
+    "lines": [
+     "Vem skrev",
+     "musiken till",
+     "Star Wars?"
+    ],
+    "learn_lines": [
+     "Han skrev också",
+     "musiken till Hajen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote the music for Star Wars?",
+    "right": "John Williams",
+    "wrong": [
+     "Hans Zimmer",
+     "Ennio Morricone"
+    ],
+    "learn": "He also wrote the music for Jaws.",
+    "lines": [
+     "Who wrote",
+     "the music for",
+     "Star Wars?"
+    ],
+    "learn_lines": [
+     "He also wrote the",
+     "music for Jaws."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Var bor Eli i Låt den rätte komma in?",
+    "right": "I Blackeberg",
+    "wrong": [
+     "I Rosengård",
+     "I Hammarkullen"
+    ],
+    "learn": "Men filmen spelades mest in i Luleå.",
+    "lines": [
+     "Var bor Eli i",
+     "Låt den rätte",
+     "komma in?"
+    ],
+    "learn_lines": [
+     "Men filmen spelades",
+     "mest in i Luleå."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where does Eli live in Let the Right One In?",
+    "right": "In Blackeberg",
+    "wrong": [
+     "In Rosengård",
+     "In Hammarkullen"
+    ],
+    "learn": "But most of it was filmed in Luleå.",
+    "lines": [
+     "Where does Eli",
+     "live in Let the",
+     "Right One In?"
+    ],
+    "learn_lines": [
+     "But most of it was",
+     "filmed in Luleå."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vem spelar Döden i Det sjunde inseglet?",
+    "right": "Bengt Ekerot",
+    "wrong": [
+     "Max von Sydow",
+     "Gunnar Björnstrand"
+    ],
+    "learn": "Max von Sydow spelar schack mot honom.",
+    "lines": [
+     "Vem spelar",
+     "Döden i Det",
+     "sjunde inseglet?"
+    ],
+    "learn_lines": [
+     "Max von Sydow spelar",
+     "schack mot honom."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who plays Death in The Seventh Seal?",
+    "right": "Bengt Ekerot",
+    "wrong": [
+     "Max von Sydow",
+     "Gunnar Björnstrand"
+    ],
+    "learn": "Max von Sydow plays chess against him.",
+    "lines": [
+     "Who plays",
+     "Death in The",
+     "Seventh Seal?"
+    ],
+    "learn_lines": [
+     "Max von Sydow plays",
+     "chess against him."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vad vann första Oscarn för bästa film?",
+    "right": "Wings",
+    "wrong": [
+     "Metropolis",
+     "Ben-Hur"
+    ],
+    "learn": "Det är en stumfilm om piloter.",
+    "lines": [
+     "Vad vann",
+     "första Oscarn",
+     "för bästa film?"
+    ],
+    "learn_lines": [
+     "Det är en stumfilm",
+     "om piloter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What won the first Oscar for best film?",
+    "right": "Wings",
+    "wrong": [
+     "Metropolis",
+     "Ben-Hur"
+    ],
+    "learn": "It is a silent film about pilots.",
+    "lines": [
+     "What won the",
+     "first Oscar",
+     "for best film?"
+    ],
+    "learn_lines": [
+     "It is a silent film",
+     "about pilots."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem regisserade Körkarlen år 1921?",
+    "right": "Victor Sjöström",
+    "wrong": [
+     "Mauritz Stiller",
+     "Gustaf Molander"
+    ],
+    "learn": "Han spelade också huvudrollen.",
+    "lines": [
+     "Vem regisserade",
+     "Körkarlen år",
+     "1921?"
+    ],
+    "learn_lines": [
+     "Han spelade också",
+     "huvudrollen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who directed The Phantom Carriage?",
+    "right": "Victor Sjöström",
+    "wrong": [
+     "Mauritz Stiller",
+     "Gustaf Molander"
+    ],
+    "learn": "He also played the lead, in 1921.",
+    "lines": [
+     "Who directed",
+     "The Phantom",
+     "Carriage?"
+    ],
+    "learn_lines": [
+     "He also played",
+     "the lead, in 1921."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad heter datorn i År 2001?",
+    "right": "HAL 9000",
+    "wrong": [
+     "Skynet",
+     "Deep Thought"
+    ],
+    "learn": "Stanley Kubrick gjorde filmen 1968.",
+    "lines": [
+     "Vad heter",
+     "datorn i År 2001?"
+    ],
+    "learn_lines": [
+     "Stanley Kubrick",
+     "gjorde filmen 1968."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the computer in 2001 called?",
+    "right": "HAL 9000",
+    "wrong": [
+     "Skynet",
+     "Deep Thought"
+    ],
+    "learn": "Stanley Kubrick made the film in 1968.",
+    "lines": [
+     "What is the",
+     "computer in",
+     "2001 called?"
+    ],
+    "learn_lines": [
+     "Stanley Kubrick",
+     "made the film in 1968."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vad heter rävens hem?",
+    "right": "Gryt",
+    "wrong": [
+     "Ide",
+     "Rede"
+    ],
+    "learn": "Grävlingen bor också i gryt.",
+    "lines": [
+     "Vad heter",
+     "rävens hem?"
+    ],
+    "learn_lines": [
+     "Grävlingen bor",
+     "också i gryt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is a fox's home called?",
+    "right": "An earth",
+    "wrong": [
+     "A sett",
+     "A nest"
+    ],
+    "learn": "A sett is where badgers live.",
+    "lines": [
+     "What is a fox's",
+     "home called?"
+    ],
+    "learn_lines": [
+     "A sett is where",
+     "badgers live."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilken är Sveriges nationalfågel?",
+    "right": "Koltrasten",
+    "wrong": [
+     "Blåmesen",
+     "Knölsvanen"
+    ],
+    "learn": "Den valdes 1962 och igen 2015.",
+    "lines": [
+     "Vilken är",
+     "Sveriges",
+     "nationalfågel?"
+    ],
+    "learn_lines": [
+     "Den valdes 1962",
+     "och igen 2015."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Sweden's national bird?",
+    "right": "The blackbird",
+    "wrong": [
+     "The blue tit",
+     "The swan"
+    ],
+    "learn": "It was picked in 1962 and again in 2015.",
+    "lines": [
+     "What is Sweden's",
+     "national bird?"
+    ],
+    "learn_lines": [
+     "It was picked in 1962",
+     "and again in 2015."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad heter en vildsvinshane?",
+    "right": "Galt",
+    "wrong": [
+     "Bagge",
+     "Hingst"
+    ],
+    "learn": "Honan heter sugga och ungen kulting.",
+    "lines": [
+     "Vad heter en",
+     "vildsvinshane?"
+    ],
+    "learn_lines": [
+     "Honan heter sugga",
+     "och ungen kulting."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is a male pig called?",
+    "right": "A boar",
+    "wrong": [
+     "A ram",
+     "A stallion"
+    ],
+    "learn": "The female is called a sow.",
+    "lines": [
+     "What is a male",
+     "pig called?"
+    ],
+    "learn_lines": [
+     "The female is",
+     "called a sow."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad lever koalan av?",
+    "right": "Eukalyptus",
+    "wrong": [
+     "Bambu",
+     "Myror"
+    ],
+    "learn": "Den sover upp till 20 timmar om dygnet.",
+    "lines": [
+     "Vad lever",
+     "koalan av?"
+    ],
+    "learn_lines": [
+     "Den sover upp till 20",
+     "timmar om dygnet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does a koala live on?",
+    "right": "Eucalyptus",
+    "wrong": [
+     "Bamboo",
+     "Ants"
+    ],
+    "learn": "It sleeps up to 20 hours a day.",
+    "lines": [
+     "What does a",
+     "koala live on?"
+    ],
+    "learn_lines": [
+     "It sleeps up to",
+     "20 hours a day."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vilken val har en lång, vriden tand?",
+    "right": "Narvalen",
+    "wrong": [
+     "Vitvalen",
+     "Späckhuggaren"
+    ],
+    "learn": "Förr såldes tanden som enhörningshorn.",
+    "lines": [
+     "Vilken val",
+     "har en lång,",
+     "vriden tand?"
+    ],
+    "learn_lines": [
+     "Förr såldes tanden",
+     "som enhörningshorn."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which whale has a long, twisted tooth?",
+    "right": "The narwhal",
+    "wrong": [
+     "The beluga",
+     "The orca"
+    ],
+    "learn": "It used to be sold as a unicorn's horn.",
+    "lines": [
+     "Which whale",
+     "has a long,",
+     "twisted tooth?"
+    ],
+    "learn_lines": [
+     "It used to be sold",
+     "as a unicorn's horn."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vad heter läran om fåglar?",
+    "right": "Ornitologi",
+    "wrong": [
+     "Entomologi",
+     "Onkologi"
+    ],
+    "learn": "Entomologi handlar om insekter.",
+    "lines": [
+     "Vad heter läran",
+     "om fåglar?"
+    ],
+    "learn_lines": [
+     "Entomologi handlar",
+     "om insekter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the study of birds called?",
+    "right": "Ornithology",
+    "wrong": [
+     "Entomology",
+     "Oncology"
+    ],
+    "learn": "Entomology is about insects.",
+    "lines": [
+     "What is the study",
+     "of birds called?"
+    ],
+    "learn_lines": [
+     "Entomology is",
+     "about insects."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad heter världens största ödla?",
+    "right": "Komodovaranen",
+    "wrong": [
+     "Gröna leguanen",
+     "Gilaödlan"
+    ],
+    "learn": "Den kan bli tre meter lång.",
+    "lines": [
+     "Vad heter",
+     "världens",
+     "största ödla?"
+    ],
+    "learn_lines": [
+     "Den kan bli tre",
+     "meter lång."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is the largest lizard called?",
+    "right": "Komodo dragon",
+    "wrong": [
+     "Green iguana",
+     "Gila monster"
+    ],
+    "learn": "It can grow three metres long.",
+    "lines": [
+     "What is the",
+     "largest",
+     "lizard called?"
+    ],
+    "learn_lines": [
+     "It can grow three",
+     "metres long."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad kallas djur som äter både kött och växter?",
+    "right": "Allätare",
+    "wrong": [
+     "Växtätare",
+     "Rovdjur"
+    ],
+    "learn": "Grisen, björnen och vi är allätare.",
+    "lines": [
+     "Vad kallas djur",
+     "som äter både",
+     "kött och växter?"
+    ],
+    "learn_lines": [
+     "Grisen, björnen",
+     "och vi är allätare."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What are animals that eat meat and plants?",
+    "right": "Omnivores",
+    "wrong": [
+     "Herbivores",
+     "Carnivores"
+    ],
+    "learn": "Pigs, bears and people are omnivores.",
+    "lines": [
+     "What are animals",
+     "that eat meat",
+     "and plants?"
+    ],
+    "learn_lines": [
+     "Pigs, bears and",
+     "people are omnivores."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vad är en axolotl?",
+    "right": "En salamander",
+    "wrong": [
+     "En fisk",
+     "En ödla"
+    ],
+    "learn": "Den kan få ett nytt ben om den tappar ett.",
+    "lines": [
+     "Vad är en",
+     "axolotl?"
+    ],
+    "learn_lines": [
+     "Den kan få ett nytt",
+     "ben om den tappar ett."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is an axolotl?",
+    "right": "A salamander",
+    "wrong": [
+     "A fish",
+     "A lizard"
+    ],
+    "learn": "It can grow a new leg if it loses one.",
+    "lines": [
+     "What is an",
+     "axolotl?"
+    ],
+    "learn_lines": [
+     "It can grow a new",
+     "leg if it loses one."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilken haj blir äldst?",
+    "right": "Håkäringen",
+    "wrong": [
+     "Vithajen",
+     "Hammarhajen"
+    ],
+    "learn": "Den kan bli flera hundra år gammal.",
+    "lines": [
+     "Vilken haj",
+     "blir äldst?"
+    ],
+    "learn_lines": [
+     "Den kan bli flera",
+     "hundra år gammal."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which shark lives longest?",
+    "right": "Greenland shark",
+    "wrong": [
+     "Great white shark",
+     "Hammerhead shark"
+    ],
+    "learn": "It can live for hundreds of years.",
+    "lines": [
+     "Which shark",
+     "lives longest?"
+    ],
+    "learn_lines": [
+     "It can live for",
+     "hundreds of years."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vilket djur heter Alces alces?",
+    "right": "Älgen",
+    "wrong": [
+     "Rådjuret",
+     "Järven"
+    ],
+    "learn": "Järven heter Gulo gulo.",
+    "lines": [
+     "Vilket djur heter",
+     "Alces alces?"
+    ],
+    "learn_lines": [
+     "Järven heter Gulo gulo."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal is Alces alces?",
+    "right": "The moose",
+    "wrong": [
+     "The roe deer",
+     "The wolverine"
+    ],
+    "learn": "The wolverine is Gulo gulo.",
+    "lines": [
+     "Which animal",
+     "is Alces alces?"
+    ],
+    "learn_lines": [
+     "The wolverine",
+     "is Gulo gulo."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilket djur är nära släkt med elefanten?",
+    "right": "Sjökon",
+    "wrong": [
+     "Noshörningen",
+     "Flodhästen"
+    ],
+    "learn": "Det är den lilla klippgrävlingen också.",
+    "lines": [
+     "Vilket djur är",
+     "nära släkt med",
+     "elefanten?"
+    ],
+    "learn_lines": [
+     "Det är den lilla",
+     "klippgrävlingen också."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal is closely related to the elephant?",
+    "right": "The manatee",
+    "wrong": [
+     "The rhino",
+     "The hippo"
+    ],
+    "learn": "So is the little rock hyrax.",
+    "lines": [
+     "Which animal is",
+     "closely related",
+     "to the elephant?"
+    ],
+    "learn_lines": [
+     "So is the little",
+     "rock hyrax."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vad heter Australiens huvudstad?",
+    "right": "Canberra",
+    "wrong": [
+     "Sydney",
+     "Melbourne"
+    ],
+    "learn": "Sydney och Melbourne ville båda bli det.",
+    "lines": [
+     "Vad heter",
+     "Australiens",
+     "huvudstad?"
+    ],
+    "learn_lines": [
+     "Sydney och Melbourne",
+     "ville båda bli det."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Australia's capital?",
+    "right": "Canberra",
+    "wrong": [
+     "Sydney",
+     "Melbourne"
+    ],
+    "learn": "Sydney and Melbourne both wanted to be.",
+    "lines": [
+     "What is",
+     "Australia's",
+     "capital?"
+    ],
+    "learn_lines": [
+     "Sydney and Melbourne",
+     "both wanted to be."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilken är Europas längsta flod?",
+    "right": "Volga",
+    "wrong": [
+     "Donau",
+     "Rhen"
+    ],
+    "learn": "Den rinner ut i Kaspiska havet.",
+    "lines": [
+     "Vilken är Europas",
+     "längsta flod?"
+    ],
+    "learn_lines": [
+     "Den rinner ut i",
+     "Kaspiska havet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which is Europe's longest river?",
+    "right": "The Volga",
+    "wrong": [
+     "The Danube",
+     "The Rhine"
+    ],
+    "learn": "It runs into the Caspian Sea.",
+    "lines": [
+     "Which is Europe's",
+     "longest river?"
+    ],
+    "learn_lines": [
+     "It runs into the",
+     "Caspian Sea."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad betalar man med i Japan?",
+    "right": "Yen",
+    "wrong": [
+     "Won",
+     "Yuan"
+    ],
+    "learn": "Won är från Korea och yuan från Kina.",
+    "lines": [
+     "Vad betalar man",
+     "med i Japan?"
+    ],
+    "learn_lines": [
+     "Won är från Korea",
+     "och yuan från Kina."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you pay with in Japan?",
+    "right": "Yen",
+    "wrong": [
+     "Won",
+     "Yuan"
+    ],
+    "learn": "Won is from Korea and yuan from China.",
+    "lines": [
+     "What do you pay",
+     "with in Japan?"
+    ],
+    "learn_lines": [
+     "Won is from Korea",
+     "and yuan from China."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "I vilket land ligger Machu Picchu?",
+    "right": "Peru",
+    "wrong": [
+     "Mexiko",
+     "Chile"
+    ],
+    "learn": "Inkafolket byggde staden på 1400-talet.",
+    "lines": [
+     "I vilket land ligger",
+     "Machu Picchu?"
+    ],
+    "learn_lines": [
+     "Inkafolket byggde",
+     "staden på 1400-talet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country is Machu Picchu in?",
+    "right": "Peru",
+    "wrong": [
+     "Mexico",
+     "Chile"
+    ],
+    "learn": "The Incas built it in the 15th century.",
+    "lines": [
+     "Which country is",
+     "Machu Picchu in?"
+    ],
+    "learn_lines": [
+     "The Incas built it in",
+     "the 15th century."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vad heter Kanadas huvudstad?",
+    "right": "Ottawa",
+    "wrong": [
+     "Toronto",
+     "Vancouver"
+    ],
+    "learn": "Toronto är landets största stad.",
+    "lines": [
+     "Vad heter",
+     "Kanadas",
+     "huvudstad?"
+    ],
+    "learn_lines": [
+     "Toronto är landets",
+     "största stad."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Canada's capital?",
+    "right": "Ottawa",
+    "wrong": [
+     "Toronto",
+     "Vancouver"
+    ],
+    "learn": "Toronto is the largest city.",
+    "lines": [
+     "What is Canada's",
+     "capital?"
+    ],
+    "learn_lines": [
+     "Toronto is the",
+     "largest city."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken är Sveriges tredje största sjö?",
+    "right": "Mälaren",
+    "wrong": [
+     "Hjälmaren",
+     "Storsjön"
+    ],
+    "learn": "Bara Vänern och Vättern är större.",
+    "lines": [
+     "Vilken är",
+     "Sveriges tredje",
+     "största sjö?"
+    ],
+    "learn_lines": [
+     "Bara Vänern och",
+     "Vättern är större."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which is Sweden's third largest lake?",
+    "right": "Mälaren",
+    "wrong": [
+     "Hjälmaren",
+     "Storsjön"
+    ],
+    "learn": "Only Vänern and Vättern are larger.",
+    "lines": [
+     "Which is",
+     "Sweden's third",
+     "largest lake?"
+    ],
+    "learn_lines": [
+     "Only Vänern and",
+     "Vättern are larger."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vilket land hette förr Ceylon?",
+    "right": "Sri Lanka",
+    "wrong": [
+     "Myanmar",
+     "Thailand"
+    ],
+    "learn": "Det bytte namn år 1972.",
+    "lines": [
+     "Vilket land hette",
+     "förr Ceylon?"
+    ],
+    "learn_lines": [
+     "Det bytte namn år 1972."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country used to be Ceylon?",
+    "right": "Sri Lanka",
+    "wrong": [
+     "Myanmar",
+     "Thailand"
+    ],
+    "learn": "It changed its name in 1972.",
+    "lines": [
+     "Which",
+     "country used",
+     "to be Ceylon?"
+    ],
+    "learn_lines": [
+     "It changed its",
+     "name in 1972."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vilket sund delar Istanbul i två?",
+    "right": "Bosporen",
+    "wrong": [
+     "Gibraltar sund",
+     "Hormuzsundet"
+    ],
+    "learn": "Den ena sidan ligger i Asien.",
+    "lines": [
+     "Vilket sund delar",
+     "Istanbul i två?"
+    ],
+    "learn_lines": [
+     "Den ena sidan",
+     "ligger i Asien."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which strait splits Istanbul in two?",
+    "right": "The Bosporus",
+    "wrong": [
+     "Gibraltar",
+     "Hormuz"
+    ],
+    "learn": "One side of it is in Asia.",
+    "lines": [
+     "Which strait",
+     "splits Istanbul",
+     "in two?"
+    ],
+    "learn_lines": [
+     "One side of it is in Asia."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vad heter Kazakstans huvudstad?",
+    "right": "Astana",
+    "wrong": [
+     "Almaty",
+     "Tasjkent"
+    ],
+    "learn": "Mellan 2019 och 2022 hette den Nur-Sultan.",
+    "lines": [
+     "Vad heter",
+     "Kazakstans",
+     "huvudstad?"
+    ],
+    "learn_lines": [
+     "Mellan 2019 och 2022",
+     "hette den Nur-Sultan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Kazakhstan's capital?",
+    "right": "Astana",
+    "wrong": [
+     "Almaty",
+     "Tashkent"
+    ],
+    "learn": "From 2019 to 2022 it was called Nur-Sultan.",
+    "lines": [
+     "What is",
+     "Kazakhstan's",
+     "capital?"
+    ],
+    "learn_lines": [
+     "From 2019 to 2022 it",
+     "was called Nur-Sultan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilket land har flest tidszoner?",
+    "right": "Frankrike",
+    "wrong": [
+     "Ryssland",
+     "USA"
+    ],
+    "learn": "Öarna långt bort räknas med.",
+    "lines": [
+     "Vilket land har",
+     "flest tidszoner?"
+    ],
+    "learn_lines": [
+     "Öarna långt bort",
+     "räknas med."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country has most time zones?",
+    "right": "France",
+    "wrong": [
+     "Russia",
+     "The USA"
+    ],
+    "learn": "Its faraway islands count too.",
+    "lines": [
+     "Which country",
+     "has most time",
+     "zones?"
+    ],
+    "learn_lines": [
+     "Its faraway",
+     "islands count too."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vilket land ligger helt inne i Sydafrika?",
+    "right": "Lesotho",
+    "wrong": [
+     "Eswatini",
+     "Botswana"
+    ],
+    "learn": "Hela landet ligger över 1000 meter.",
+    "lines": [
+     "Vilket land",
+     "ligger helt inne",
+     "i Sydafrika?"
+    ],
+    "learn_lines": [
+     "Hela landet ligger",
+     "över 1000 meter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country lies inside South Africa?",
+    "right": "Lesotho",
+    "wrong": [
+     "Eswatini",
+     "Botswana"
+    ],
+    "learn": "All of it is above 1000 metres.",
+    "lines": [
+     "Which country",
+     "lies inside",
+     "South Africa?"
+    ],
+    "learn_lines": [
+     "All of it is above",
+     "1000 metres."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "I vilket land ligger Timbuktu?",
+    "right": "Mali",
+    "wrong": [
+     "Marocko",
+     "Sudan"
+    ],
+    "learn": "Staden blev rik på handel med salt och guld.",
+    "lines": [
+     "I vilket land",
+     "ligger Timbuktu?"
+    ],
+    "learn_lines": [
+     "Staden blev rik på",
+     "handel med salt och guld."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country is Timbuktu in?",
+    "right": "Mali",
+    "wrong": [
+     "Morocco",
+     "Sudan"
+    ],
+    "learn": "It grew rich on salt and gold.",
+    "lines": [
+     "Which country",
+     "is Timbuktu in?"
+    ],
+    "learn_lines": [
+     "It grew rich on",
+     "salt and gold."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vem sjunger Born in the U.S.A.?",
+    "right": "Bruce Springsteen",
+    "wrong": [
+     "Bob Dylan",
+     "Tom Petty"
+    ],
+    "learn": "Han kallas The Boss.",
+    "lines": [
+     "Vem sjunger",
+     "Born in the",
+     "U.S.A.?"
+    ],
+    "learn_lines": [
+     "Han kallas The Boss."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who sings Born in the U.S.A.?",
+    "right": "Bruce Springsteen",
+    "wrong": [
+     "Bob Dylan",
+     "Tom Petty"
+    ],
+    "learn": "He is called The Boss.",
+    "lines": [
+     "Who sings Born",
+     "in the U.S.A.?"
+    ],
+    "learn_lines": [
+     "He is called The Boss."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilka gjorde Bohemian Rhapsody?",
+    "right": "Queen",
+    "wrong": [
+     "The Beatles",
+     "Pink Floyd"
+    ],
+    "learn": "Freddie Mercury skrev den.",
+    "lines": [
+     "Vilka gjorde",
+     "Bohemian",
+     "Rhapsody?"
+    ],
+    "learn_lines": [
+     "Freddie Mercury",
+     "skrev den."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who made Bohemian Rhapsody?",
+    "right": "Queen",
+    "wrong": [
+     "The Beatles",
+     "Pink Floyd"
+    ],
+    "learn": "Freddie Mercury wrote it.",
+    "lines": [
+     "Who made",
+     "Bohemian",
+     "Rhapsody?"
+    ],
+    "learn_lines": [
+     "Freddie Mercury",
+     "wrote it."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad spelade Jimi Hendrix?",
+    "right": "Gitarr",
+    "wrong": [
+     "Trummor",
+     "Saxofon"
+    ],
+    "learn": "Han höll den ofta upp och ner.",
+    "lines": [
+     "Vad spelade",
+     "Jimi Hendrix?"
+    ],
+    "learn_lines": [
+     "Han höll den ofta",
+     "upp och ner."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What did Jimi Hendrix play?",
+    "right": "Guitar",
+    "wrong": [
+     "Drums",
+     "Saxophone"
+    ],
+    "learn": "He often held it upside down.",
+    "lines": [
+     "What did Jimi",
+     "Hendrix play?"
+    ],
+    "learn_lines": [
+     "He often held",
+     "it upside down."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vem sjöng i Roxette?",
+    "right": "Marie Fredriksson",
+    "wrong": [
+     "Agnetha Fältskog",
+     "Carola Häggkvist"
+    ],
+    "learn": "Per Gessle skrev de flesta låtarna.",
+    "lines": [
+     "Vem sjöng",
+     "i Roxette?"
+    ],
+    "learn_lines": [
+     "Per Gessle skrev",
+     "de flesta låtarna."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who sang in Roxette?",
+    "right": "Marie Fredriksson",
+    "wrong": [
+     "Agnetha Fältskog",
+     "Carola Häggkvist"
+    ],
+    "learn": "Per Gessle wrote most of the songs.",
+    "lines": [
+     "Who sang",
+     "in Roxette?"
+    ],
+    "learn_lines": [
+     "Per Gessle wrote",
+     "most of the songs."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vem skrev De fyra årstiderna?",
+    "right": "Vivaldi",
+    "wrong": [
+     "Bach",
+     "Händel"
+    ],
+    "learn": "Han var präst och hade rött hår.",
+    "lines": [
+     "Vem skrev De",
+     "fyra årstiderna?"
+    ],
+    "learn_lines": [
+     "Han var präst och",
+     "hade rött hår."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote The Four Seasons?",
+    "right": "Vivaldi",
+    "wrong": [
+     "Bach",
+     "Handel"
+    ],
+    "learn": "He was a priest with red hair.",
+    "lines": [
+     "Who wrote The",
+     "Four Seasons?"
+    ],
+    "learn_lines": [
+     "He was a priest",
+     "with red hair."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vem skrev Fritiof och Carmencita?",
+    "right": "Evert Taube",
+    "wrong": [
+     "Cornelis Vreeswijk",
+     "Povel Ramel"
+    ],
+    "learn": "Den utspelar sig i Argentina.",
+    "lines": [
+     "Vem skrev Fritiof",
+     "och Carmencita?"
+    ],
+    "learn_lines": [
+     "Den utspelar",
+     "sig i Argentina."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote Fritiof och Carmencita?",
+    "right": "Evert Taube",
+    "wrong": [
+     "Cornelis Vreeswijk",
+     "Povel Ramel"
+    ],
+    "learn": "It is set in Argentina.",
+    "lines": [
+     "Who wrote Fritiof",
+     "och Carmencita?"
+    ],
+    "learn_lines": [
+     "It is set in Argentina."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad betyder a cappella?",
+    "right": "Utan instrument",
+    "wrong": [
+     "Mycket snabbt",
+     "Två och två"
+    ],
+    "learn": "Det är italienska: som i kapellet.",
+    "lines": [
+     "Vad betyder",
+     "a cappella?"
+    ],
+    "learn_lines": [
+     "Det är italienska:",
+     "som i kapellet."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What does a cappella mean?",
+    "right": "No instruments",
+    "wrong": [
+     "Very fast",
+     "Two by two"
+    ],
+    "learn": "It is Italian: as in the chapel.",
+    "lines": [
+     "What does a",
+     "cappella mean?"
+    ],
+    "learn_lines": [
+     "It is Italian: as",
+     "in the chapel."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vem skrev Nothing Compares 2 U?",
+    "right": "Prince",
+    "wrong": [
+     "Sinéad O'Connor",
+     "George Michael"
+    ],
+    "learn": "Sinéad O'Connor gjorde den känd 1990.",
+    "lines": [
+     "Vem skrev",
+     "Nothing",
+     "Compares 2 U?"
+    ],
+    "learn_lines": [
+     "Sinéad O'Connor",
+     "gjorde den känd 1990."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote Nothing Compares 2 U?",
+    "right": "Prince",
+    "wrong": [
+     "Sinéad O'Connor",
+     "George Michael"
+    ],
+    "learn": "Sinéad O'Connor made it famous in 1990.",
+    "lines": [
+     "Who wrote",
+     "Nothing",
+     "Compares 2 U?"
+    ],
+    "learn_lines": [
+     "Sinéad O'Connor made",
+     "it famous in 1990."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vem skrev musiken till Nötknäpparen?",
+    "right": "Tjajkovskij",
+    "wrong": [
+     "Stravinskij",
+     "Prokofjev"
+    ],
+    "learn": "Han skrev också Svansjön.",
+    "lines": [
+     "Vem skrev",
+     "musiken till",
+     "Nötknäpparen?"
+    ],
+    "learn_lines": [
+     "Han skrev",
+     "också Svansjön."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote the music for The Nutcracker?",
+    "right": "Tchaikovsky",
+    "wrong": [
+     "Stravinsky",
+     "Prokofiev"
+    ],
+    "learn": "He also wrote Swan Lake.",
+    "lines": [
+     "Who wrote the",
+     "music for The",
+     "Nutcracker?"
+    ],
+    "learn_lines": [
+     "He also wrote Swan Lake."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Hur många symfonier skrev Beethoven klart?",
+    "right": "Nio",
+    "wrong": [
+     "Fem",
+     "Fyrtioen"
+    ],
+    "learn": "Mozart brukar räknas ha skrivit 41.",
+    "lines": [
+     "Hur många",
+     "symfonier skrev",
+     "Beethoven klart?"
+    ],
+    "learn_lines": [
+     "Mozart brukar",
+     "räknas ha skrivit 41."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many symphonies by Beethoven?",
+    "right": "Nine",
+    "wrong": [
+     "Five",
+     "Forty-one"
+    ],
+    "learn": "Mozart is usually said to have written 41.",
+    "lines": [
+     "How many",
+     "symphonies by",
+     "Beethoven?"
+    ],
+    "learn_lines": [
+     "Mozart is usually said",
+     "to have written 41."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem kallades den svenska näktergalen?",
+    "right": "Jenny Lind",
+    "wrong": [
+     "Birgit Nilsson",
+     "Zarah Leander"
+    ],
+    "learn": "Hon turnerade i USA på 1850-talet.",
+    "lines": [
+     "Vem kallades",
+     "den svenska",
+     "näktergalen?"
+    ],
+    "learn_lines": [
+     "Hon turnerade i",
+     "USA på 1850-talet."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who was called the Swedish Nightingale?",
+    "right": "Jenny Lind",
+    "wrong": [
+     "Birgit Nilsson",
+     "Zarah Leander"
+    ],
+    "learn": "She toured the USA in the 1850s.",
+    "lines": [
+     "Who was called",
+     "the Swedish",
+     "Nightingale?"
+    ],
+    "learn_lines": [
+     "She toured the",
+     "USA in the 1850s."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilken tonart har inga förtecken?",
+    "right": "C-dur",
+    "wrong": [
+     "G-dur",
+     "F-dur"
+    ],
+    "learn": "A-moll har inte heller några.",
+    "lines": [
+     "Vilken tonart har",
+     "inga förtecken?"
+    ],
+    "learn_lines": [
+     "A-moll har inte",
+     "heller några."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which key has no sharps or flats?",
+    "right": "C major",
+    "wrong": [
+     "G major",
+     "F major"
+    ],
+    "learn": "A minor has none either.",
+    "lines": [
+     "Which key has no",
+     "sharps or flats?"
+    ],
+    "learn_lines": [
+     "A minor has none either."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilket år gick en människa först på månen?",
+    "right": "1969",
+    "wrong": [
+     "1959",
+     "1979"
+    ],
+    "learn": "Tolv personer har gått där.",
+    "lines": [
+     "Vilket år gick en",
+     "människa först",
+     "på månen?"
+    ],
+    "learn_lines": [
+     "Tolv personer",
+     "har gått där."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What year did people first walk on the Moon?",
+    "right": "1969",
+    "wrong": [
+     "1959",
+     "1979"
+    ],
+    "learn": "Twelve people have walked there.",
+    "lines": [
+     "What year did",
+     "people first walk",
+     "on the Moon?"
+    ],
+    "learn_lines": [
+     "Twelve people",
+     "have walked there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vad är Pluto sedan år 2006?",
+    "right": "En dvärgplanet",
+    "wrong": [
+     "En måne",
+     "En komet"
+    ],
+    "learn": "Före det räknades den som en planet.",
+    "lines": [
+     "Vad är Pluto",
+     "sedan år 2006?"
+    ],
+    "learn_lines": [
+     "Före det räknades",
+     "den som en planet."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What has Pluto been since 2006?",
+    "right": "A dwarf planet",
+    "wrong": [
+     "A moon",
+     "A comet"
+    ],
+    "learn": "Before that it counted as a planet.",
+    "lines": [
+     "What has Pluto",
+     "been since 2006?"
+    ],
+    "learn_lines": [
+     "Before that it",
+     "counted as a planet."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad mäter man i ljusår?",
+    "right": "Avstånd",
+    "wrong": [
+     "Tid",
+     "Ljusstyrka"
+    ],
+    "learn": "Det är så långt ljuset hinner på ett år.",
+    "lines": [
+     "Vad mäter",
+     "man i ljusår?"
+    ],
+    "learn_lines": [
+     "Det är så långt ljuset",
+     "hinner på ett år."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you measure in light years?",
+    "right": "Distance",
+    "wrong": [
+     "Time",
+     "Brightness"
+    ],
+    "learn": "It is how far light gets in a year.",
+    "lines": [
+     "What do you",
+     "measure in",
+     "light years?"
+    ],
+    "learn_lines": [
+     "It is how far light",
+     "gets in a year."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad håller månen kvar vid jorden?",
+    "right": "Gravitationen",
+    "wrong": [
+     "Magnetismen",
+     "Solvinden"
+    ],
+    "learn": "Månens gravitation ger oss tidvatten.",
+    "lines": [
+     "Vad håller månen",
+     "kvar vid jorden?"
+    ],
+    "learn_lines": [
+     "Månens gravitation",
+     "ger oss tidvatten."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What keeps the Moon near the Earth?",
+    "right": "Gravity",
+    "wrong": [
+     "Magnetism",
+     "The solar wind"
+    ],
+    "learn": "The Moon's gravity gives us the tides.",
+    "lines": [
+     "What keeps",
+     "the Moon near",
+     "the Earth?"
+    ],
+    "learn_lines": [
+     "The Moon's gravity",
+     "gives us the tides."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vilken planet har kortast dygn?",
+    "right": "Jupiter",
+    "wrong": [
+     "Merkurius",
+     "Mars"
+    ],
+    "learn": "Den snurrar ett varv på tio timmar.",
+    "lines": [
+     "Vilken planet har",
+     "kortast dygn?"
+    ],
+    "learn_lines": [
+     "Den snurrar ett",
+     "varv på tio timmar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet has the shortest day?",
+    "right": "Jupiter",
+    "wrong": [
+     "Mercury",
+     "Mars"
+    ],
+    "learn": "It spins once in ten hours.",
+    "lines": [
+     "Which planet",
+     "has the",
+     "shortest day?"
+    ],
+    "learn_lines": [
+     "It spins once",
+     "in ten hours."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vad heter Saturnus största måne?",
+    "right": "Titan",
+    "wrong": [
+     "Europa",
+     "Triton"
+    ],
+    "learn": "Där finns sjöar av flytande metan.",
+    "lines": [
+     "Vad heter",
+     "Saturnus",
+     "största måne?"
+    ],
+    "learn_lines": [
+     "Där finns sjöar av",
+     "flytande metan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Saturn's largest moon?",
+    "right": "Titan",
+    "wrong": [
+     "Europa",
+     "Triton"
+    ],
+    "learn": "It has lakes of liquid methane.",
+    "lines": [
+     "What is Saturn's",
+     "largest moon?"
+    ],
+    "learn_lines": [
+     "It has lakes of",
+     "liquid methane."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vem var första kvinnan i rymden?",
+    "right": "Valentina Teresjkova",
+    "wrong": [
+     "Sally Ride",
+     "Jessica Meir"
+    ],
+    "learn": "Hon for upp år 1963.",
+    "lines": [
+     "Vem var",
+     "första kvinnan",
+     "i rymden?"
+    ],
+    "learn_lines": [
+     "Hon for upp år 1963."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who was the first woman in space?",
+    "right": "Valentina Tereshkova",
+    "wrong": [
+     "Sally Ride",
+     "Jessica Meir"
+    ],
+    "learn": "She went up in 1963.",
+    "lines": [
+     "Who was the",
+     "first woman",
+     "in space?"
+    ],
+    "learn_lines": [
+     "She went up in 1963."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vilket teleskop sköts upp juldagen 2021?",
+    "right": "James Webb",
+    "wrong": [
+     "Hubble",
+     "Kepler"
+    ],
+    "learn": "Det ser i infrarött ljus.",
+    "lines": [
+     "Vilket teleskop",
+     "sköts upp",
+     "juldagen 2021?"
+    ],
+    "learn_lines": [
+     "Det ser i infrarött ljus."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which telescope went up on 25 December 2021?",
+    "right": "James Webb",
+    "wrong": [
+     "Hubble",
+     "Kepler"
+    ],
+    "learn": "It sees infrared light.",
+    "lines": [
+     "Which telescope",
+     "went up on 25",
+     "December 2021?"
+    ],
+    "learn_lines": [
+     "It sees infrared light."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilken stjärna är närmast efter solen?",
+    "right": "Proxima Centauri",
+    "wrong": [
+     "Sirius",
+     "Betelgeuse"
+    ],
+    "learn": "Ljuset därifrån tar drygt fyra år.",
+    "lines": [
+     "Vilken stjärna",
+     "är närmast",
+     "efter solen?"
+    ],
+    "learn_lines": [
+     "Ljuset därifrån",
+     "tar drygt fyra år."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Which star is closest after the Sun?",
+    "right": "Proxima Centauri",
+    "wrong": [
+     "Sirius",
+     "Betelgeuse"
+    ],
+    "learn": "Its light takes just over four years.",
+    "lines": [
+     "Which star is",
+     "closest after",
+     "the Sun?"
+    ],
+    "learn_lines": [
+     "Its light takes just",
+     "over four years."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Var ligger vulkanen Olympus Mons?",
+    "right": "På Mars",
+    "wrong": [
+     "På Venus",
+     "På månen"
+    ],
+    "learn": "Den är drygt 20 kilometer hög.",
+    "lines": [
+     "Var ligger",
+     "vulkanen",
+     "Olympus Mons?"
+    ],
+    "learn_lines": [
+     "Den är drygt 20",
+     "kilometer hög."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is the volcano Olympus Mons?",
+    "right": "On Mars",
+    "wrong": [
+     "On Venus",
+     "On the Moon"
+    ],
+    "learn": "It is more than 20 kilometres high.",
+    "lines": [
+     "Where is the",
+     "volcano",
+     "Olympus Mons?"
+    ],
+    "learn_lines": [
+     "It is more than 20",
+     "kilometres high."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vad heter gränsen runt ett svart hål?",
+    "right": "Händelsehorisonten",
+    "wrong": [
+     "Kuiperbältet",
+     "Oorts moln"
+    ],
+    "learn": "Inte ens ljus kommer ut därifrån.",
+    "lines": [
+     "Vad heter",
+     "gränsen runt",
+     "ett svart hål?"
+    ],
+    "learn_lines": [
+     "Inte ens ljus",
+     "kommer ut därifrån."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is the edge of a black hole called?",
+    "right": "The event horizon",
+    "wrong": [
+     "The Kuiper belt",
+     "The Oort cloud"
+    ],
+    "learn": "Not even light gets out from there.",
+    "lines": [
+     "What is the",
+     "edge of a black",
+     "hole called?"
+    ],
+    "learn_lines": [
+     "Not even light gets",
+     "out from there."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilken rymdsond är längst bort?",
+    "right": "Voyager 1",
+    "wrong": [
+     "Pioneer 10",
+     "New Horizons"
+    ],
+    "learn": "Den sköts upp år 1977.",
+    "lines": [
+     "Vilken rymdsond",
+     "är längst bort?"
+    ],
+    "learn_lines": [
+     "Den sköts upp år 1977."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which space probe is farthest away?",
+    "right": "Voyager 1",
+    "wrong": [
+     "Pioneer 10",
+     "New Horizons"
+    ],
+    "learn": "It was launched in 1977.",
+    "lines": [
+     "Which space",
+     "probe is",
+     "farthest away?"
+    ],
+    "learn_lines": [
+     "It was launched in 1977."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vad är det mest av i guacamole?",
+    "right": "Avokado",
+    "wrong": [
+     "Gurka",
+     "Ärtor"
+    ],
+    "learn": "Den kommer från Mexiko.",
+    "lines": [
+     "Vad är det mest",
+     "av i guacamole?"
+    ],
+    "learn_lines": [
+     "Den kommer från Mexiko."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is guacamole mostly made of?",
+    "right": "Avocado",
+    "wrong": [
+     "Cucumber",
+     "Peas"
+    ],
+    "learn": "It comes from Mexico.",
+    "lines": [
+     "What is",
+     "guacamole",
+     "mostly made of?"
+    ],
+    "learn_lines": [
+     "It comes from Mexico."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilket land kommer fetaosten från?",
+    "right": "Grekland",
+    "wrong": [
+     "Italien",
+     "Frankrike"
+    ],
+    "learn": "I EU får bara grekisk ost heta feta.",
+    "lines": [
+     "Vilket land",
+     "kommer",
+     "fetaosten från?"
+    ],
+    "learn_lines": [
+     "I EU får bara grekisk",
+     "ost heta feta."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country does feta come from?",
+    "right": "Greece",
+    "wrong": [
+     "Italy",
+     "France"
+    ],
+    "learn": "In the EU only Greek cheese may be feta.",
+    "lines": [
+     "Which country",
+     "does feta",
+     "come from?"
+    ],
+    "learn_lines": [
+     "In the EU only Greek",
+     "cheese may be feta."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad gör man tahini av?",
+    "right": "Sesamfrön",
+    "wrong": [
+     "Jordnötter",
+     "Solrosfrön"
+    ],
+    "learn": "Den ska vara i hummus.",
+    "lines": [
+     "Vad gör man",
+     "tahini av?"
+    ],
+    "learn_lines": [
+     "Den ska vara i hummus."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is tahini made of?",
+    "right": "Sesame seeds",
+    "wrong": [
+     "Peanuts",
+     "Sunflower seeds"
+    ],
+    "learn": "It goes into hummus.",
+    "lines": [
+     "What is tahini",
+     "made of?"
+    ],
+    "learn_lines": [
+     "It goes into hummus."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vilken spansk rätt är ris med saffran?",
+    "right": "Paella",
+    "wrong": [
+     "Risotto",
+     "Gazpacho"
+    ],
+    "learn": "Den kommer från Valencia.",
+    "lines": [
+     "Vilken spansk",
+     "rätt är ris",
+     "med saffran?"
+    ],
+    "learn_lines": [
+     "Den kommer",
+     "från Valencia."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which Spanish dish is rice with saffron?",
+    "right": "Paella",
+    "wrong": [
+     "Risotto",
+     "Gazpacho"
+    ],
+    "learn": "It comes from Valencia.",
+    "lines": [
+     "Which Spanish",
+     "dish is rice",
+     "with saffron?"
+    ],
+    "learn_lines": [
+     "It comes from Valencia."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vad är umami?",
+    "right": "Den femte smaken",
+    "wrong": [
+     "En soppa",
+     "En sorts tång"
+    ],
+    "learn": "Den finns i ost, tomat och soja.",
+    "lines": [
+     "Vad är umami?"
+    ],
+    "learn_lines": [
+     "Den finns i ost,",
+     "tomat och soja."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is umami?",
+    "right": "The fifth taste",
+    "wrong": [
+     "A soup",
+     "A seaweed"
+    ],
+    "learn": "You find it in cheese, tomato and soy.",
+    "lines": [
+     "What is umami?"
+    ],
+    "learn_lines": [
+     "You find it in cheese,",
+     "tomato and soy."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken grönsak är i moussaka?",
+    "right": "Aubergine",
+    "wrong": [
+     "Broccoli",
+     "Palsternacka"
+    ],
+    "learn": "Den är egentligen ett bär.",
+    "lines": [
+     "Vilken grönsak",
+     "är i moussaka?"
+    ],
+    "learn_lines": [
+     "Den är egentligen",
+     "ett bär."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which vegetable is in moussaka?",
+    "right": "Aubergine",
+    "wrong": [
+     "Broccoli",
+     "Parsnip"
+    ],
+    "learn": "It is really a berry.",
+    "lines": [
+     "Which vegetable",
+     "is in moussaka?"
+    ],
+    "learn_lines": [
+     "It is really a berry."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad gör man marsipan av?",
+    "right": "Mandel och socker",
+    "wrong": [
+     "Nougat och grädde",
+     "Kokos och ägg"
+    ],
+    "learn": "Mandeln är släkt med persikan.",
+    "lines": [
+     "Vad gör man",
+     "marsipan av?"
+    ],
+    "learn_lines": [
+     "Mandeln är släkt",
+     "med persikan."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is marzipan made of?",
+    "right": "Almonds and sugar",
+    "wrong": [
+     "Nougat and cream",
+     "Coconut and eggs"
+    ],
+    "learn": "The almond is related to the peach.",
+    "lines": [
+     "What is marzipan",
+     "made of?"
+    ],
+    "learn_lines": [
+     "The almond is related",
+     "to the peach."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad gör surströmmingen sur?",
+    "right": "Den jäser",
+    "wrong": [
+     "Ättika",
+     "Citron"
+    ],
+    "learn": "Burken kan bukta av gasen.",
+    "lines": [
+     "Vad gör",
+     "surströmmingen",
+     "sur?"
+    ],
+    "learn_lines": [
+     "Burken kan",
+     "bukta av gasen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What makes surströmming sour?",
+    "right": "It ferments",
+    "wrong": [
+     "Vinegar",
+     "Lemon"
+    ],
+    "learn": "The gas can make the tin bulge.",
+    "lines": [
+     "What makes",
+     "surströmming",
+     "sour?"
+    ],
+    "learn_lines": [
+     "The gas can make",
+     "the tin bulge."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vad är seitan gjort av?",
+    "right": "Vetegluten",
+    "wrong": [
+     "Sojabönor",
+     "Svamp"
+    ],
+    "learn": "Det används i stället för kött.",
+    "lines": [
+     "Vad är seitan",
+     "gjort av?"
+    ],
+    "learn_lines": [
+     "Det används i",
+     "stället för kött."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is seitan made of?",
+    "right": "Wheat gluten",
+    "wrong": [
+     "Soya beans",
+     "Mushrooms"
+    ],
+    "learn": "It is used instead of meat.",
+    "lines": [
+     "What is seitan",
+     "made of?"
+    ],
+    "learn_lines": [
+     "It is used",
+     "instead of meat."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vad heter det som gör stekytan brun?",
+    "right": "Maillardreaktionen",
+    "wrong": [
+     "Fotosyntesen",
+     "Osmosen"
+    ],
+    "learn": "Den sker mellan socker och aminosyror.",
+    "lines": [
+     "Vad heter det",
+     "som gör",
+     "stekytan brun?"
+    ],
+    "learn_lines": [
+     "Den sker mellan socker",
+     "och aminosyror."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What makes the outside of a steak brown?",
+    "right": "Maillard reaction",
+    "wrong": [
+     "Photosynthesis",
+     "Osmosis"
+    ],
+    "learn": "Sugars and amino acids react.",
+    "lines": [
+     "What makes",
+     "the outside of",
+     "a steak brown?"
+    ],
+    "learn_lines": [
+     "Sugars and amino",
+     "acids react."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vilken frukt förbjuds på hotell för lukten?",
+    "right": "Durian",
+    "wrong": [
+     "Rambutan",
+     "Mangostan"
+    ],
+    "learn": "Den växer i Sydostasien och har taggar.",
+    "lines": [
+     "Vilken frukt",
+     "förbjuds på",
+     "hotell för lukten?"
+    ],
+    "learn_lines": [
+     "Den växer i Sydostasien",
+     "och har taggar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which fruit do hotels ban for its smell?",
+    "right": "Durian",
+    "wrong": [
+     "Rambutan",
+     "Mangosteen"
+    ],
+    "learn": "It grows in Southeast Asia and is spiky.",
+    "lines": [
+     "Which fruit",
+     "do hotels ban",
+     "for its smell?"
+    ],
+    "learn_lines": [
+     "It grows in Southeast",
+     "Asia and is spiky."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilken fisk ger äkta kaviar?",
+    "right": "Stören",
+    "wrong": [
+     "Torsken",
+     "Laxen"
+    ],
+    "learn": "Den svenska i tub görs av torskrom.",
+    "lines": [
+     "Vilken fisk ger",
+     "äkta kaviar?"
+    ],
+    "learn_lines": [
+     "Den svenska i tub",
+     "görs av torskrom."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which fish gives real caviar?",
+    "right": "The sturgeon",
+    "wrong": [
+     "The cod",
+     "The salmon"
+    ],
+    "learn": "The Swedish kind in tubes is cod roe.",
+    "lines": [
+     "Which fish gives",
+     "real caviar?"
+    ],
+    "learn_lines": [
+     "The Swedish kind",
+     "in tubes is cod roe."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilken gas finns det mest av i luften?",
+    "right": "Kväve",
+    "wrong": [
+     "Syre",
+     "Koldioxid"
+    ],
+    "learn": "Det är ungefär 78 procent.",
+    "lines": [
+     "Vilken gas",
+     "finns det mest",
+     "av i luften?"
+    ],
+    "learn_lines": [
+     "Det är ungefär",
+     "78 procent."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which gas is there most of in the air?",
+    "right": "Nitrogen",
+    "wrong": [
+     "Oxygen",
+     "Carbon dioxide"
+    ],
+    "learn": "It is about 78 percent.",
+    "lines": [
+     "Which gas is",
+     "there most",
+     "of in the air?"
+    ],
+    "learn_lines": [
+     "It is about 78 percent."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilket ämne har tecknet Fe?",
+    "right": "Järn",
+    "wrong": [
+     "Fluor",
+     "Fosfor"
+    ],
+    "learn": "Järn heter ferrum på latin.",
+    "lines": [
+     "Vilket ämne har",
+     "tecknet Fe?"
+    ],
+    "learn_lines": [
+     "Järn heter",
+     "ferrum på latin."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which element has the symbol Fe?",
+    "right": "Iron",
+    "wrong": [
+     "Fluorine",
+     "Phosphorus"
+    ],
+    "learn": "Iron is ferrum in Latin.",
+    "lines": [
+     "Which element",
+     "has the",
+     "symbol Fe?"
+    ],
+    "learn_lines": [
+     "Iron is ferrum in Latin."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vem sa att tiden är relativ?",
+    "right": "Albert Einstein",
+    "wrong": [
+     "Isaac Newton",
+     "Niels Bohr"
+    ],
+    "learn": "Han fick Nobelpriset för något annat.",
+    "lines": [
+     "Vem sa att",
+     "tiden är relativ?"
+    ],
+    "learn_lines": [
+     "Han fick Nobelpriset",
+     "för något annat."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who said that time is relative?",
+    "right": "Albert Einstein",
+    "wrong": [
+     "Isaac Newton",
+     "Niels Bohr"
+    ],
+    "learn": "He got the Nobel Prize for something else.",
+    "lines": [
+     "Who said that",
+     "time is relative?"
+    ],
+    "learn_lines": [
+     "He got the Nobel Prize",
+     "for something else."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad mäter man i decibel?",
+    "right": "Ljudstyrka",
+    "wrong": [
+     "Temperatur",
+     "Hastighet"
+    ],
+    "learn": "En viskning är runt 30 decibel.",
+    "lines": [
+     "Vad mäter",
+     "man i decibel?"
+    ],
+    "learn_lines": [
+     "En viskning är",
+     "runt 30 decibel."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you measure in decibels?",
+    "right": "Loudness",
+    "wrong": [
+     "Temperature",
+     "Speed"
+    ],
+    "learn": "A whisper is around 30 decibels.",
+    "lines": [
+     "What do you",
+     "measure in",
+     "decibels?"
+    ],
+    "learn_lines": [
+     "A whisper is",
+     "around 30 decibels."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vad mäter man i pascal?",
+    "right": "Tryck",
+    "wrong": [
+     "Kraft",
+     "Energi"
+    ],
+    "learn": "Däcktryck mäter man oftast i bar.",
+    "lines": [
+     "Vad mäter",
+     "man i pascal?"
+    ],
+    "learn_lines": [
+     "Däcktryck mäter",
+     "man oftast i bar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you measure in pascals?",
+    "right": "Pressure",
+    "wrong": [
+     "Force",
+     "Energy"
+    ],
+    "learn": "Force is measured in newtons.",
+    "lines": [
+     "What do you",
+     "measure in",
+     "pascals?"
+    ],
+    "learn_lines": [
+     "Force is measured",
+     "in newtons."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vem ordnade det periodiska systemet?",
+    "right": "Mendelejev",
+    "wrong": [
+     "Marie Curie",
+     "Carl von Linné"
+    ],
+    "learn": "Han lämnade luckor för okända ämnen.",
+    "lines": [
+     "Vem ordnade",
+     "det periodiska",
+     "systemet?"
+    ],
+    "learn_lines": [
+     "Han lämnade luckor",
+     "för okända ämnen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who made the periodic table?",
+    "right": "Mendeleev",
+    "wrong": [
+     "Marie Curie",
+     "Carl Linnaeus"
+    ],
+    "learn": "He left gaps for unknown elements.",
+    "lines": [
+     "Who made the",
+     "periodic table?"
+    ],
+    "learn_lines": [
+     "He left gaps for",
+     "unknown elements."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "När kokar vatten i Fahrenheit?",
+    "right": "Vid 212 grader",
+    "wrong": [
+     "Vid 100 grader",
+     "Vid 451 grader"
+    ],
+    "learn": "Det fryser vid 32 grader.",
+    "lines": [
+     "När kokar vatten",
+     "i Fahrenheit?"
+    ],
+    "learn_lines": [
+     "Det fryser vid 32 grader."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "When does water boil in Fahrenheit?",
+    "right": "At 212 degrees",
+    "wrong": [
+     "At 100 degrees",
+     "At 451 degrees"
+    ],
+    "learn": "It freezes at 32 degrees.",
+    "lines": [
+     "When does",
+     "water boil in",
+     "Fahrenheit?"
+    ],
+    "learn_lines": [
+     "It freezes at 32 degrees."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Hur många kromosomer har en människa?",
+    "right": "46",
+    "wrong": [
+     "23",
+     "64"
+    ],
+    "learn": "De sitter ihop två och två i 23 par.",
+    "lines": [
+     "Hur många",
+     "kromosomer har",
+     "en människa?"
+    ],
+    "learn_lines": [
+     "De sitter ihop två",
+     "och två i 23 par."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many chromosomes do people have?",
+    "right": "46",
+    "wrong": [
+     "23",
+     "64"
+    ],
+    "learn": "They come in 23 pairs.",
+    "lines": [
+     "How many",
+     "chromosomes",
+     "do people have?"
+    ],
+    "learn_lines": [
+     "They come in 23 pairs."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilket ämne är flytande vid 20 grader?",
+    "right": "Brom",
+    "wrong": [
+     "Jod",
+     "Svavel"
+    ],
+    "learn": "Kvicksilver är också flytande.",
+    "lines": [
+     "Vilket ämne är",
+     "flytande vid",
+     "20 grader?"
+    ],
+    "learn_lines": [
+     "Kvicksilver är",
+     "också flytande."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which element is liquid at 20 degrees?",
+    "right": "Bromine",
+    "wrong": [
+     "Iodine",
+     "Sulphur"
+    ],
+    "learn": "So is mercury.",
+    "lines": [
+     "Which element",
+     "is liquid at 20",
+     "degrees?"
+    ],
+    "learn_lines": [
+     "So is mercury."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vad är fyra grundämnen döpta efter?",
+    "right": "Ytterby gruva",
+    "wrong": [
+     "Falu gruva",
+     "Kiruna gruva"
+    ],
+    "learn": "Till exempel yttrium och erbium.",
+    "lines": [
+     "Vad är fyra",
+     "grundämnen",
+     "döpta efter?"
+    ],
+    "learn_lines": [
+     "Till exempel yttrium",
+     "och erbium."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which mine gave four elements their names?",
+    "right": "Ytterby",
+    "wrong": [
+     "Falun",
+     "Kiruna"
+    ],
+    "learn": "Yttrium and erbium, for example.",
+    "lines": [
+     "Which mine gave",
+     "four elements",
+     "their names?"
+    ],
+    "learn_lines": [
+     "Yttrium and erbium,",
+     "for example."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Hur kallt är det vid absoluta nollpunkten?",
+    "right": "-273 grader",
+    "wrong": [
+     "-100 grader",
+     "-1000 grader"
+    ],
+    "learn": "I Fahrenheit är det -459 grader.",
+    "lines": [
+     "Hur kallt är det",
+     "vid absoluta",
+     "nollpunkten?"
+    ],
+    "learn_lines": [
+     "I Fahrenheit är",
+     "det -459 grader."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How cold is absolute zero in Celsius?",
+    "right": "-273 degrees",
+    "wrong": [
+     "-100 degrees",
+     "-1000 degrees"
+    ],
+    "learn": "In Fahrenheit it is -459 degrees.",
+    "lines": [
+     "How cold is",
+     "absolute zero",
+     "in Celsius?"
+    ],
+    "learn_lines": [
+     "In Fahrenheit it",
+     "is -459 degrees."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilken svensk upptäckte syret?",
+    "right": "Carl W. Scheele",
+    "wrong": [
+     "Jacob Berzelius",
+     "Anders Celsius"
+    ],
+    "learn": "Han var sedan apotekare i Köping.",
+    "lines": [
+     "Vilken svensk",
+     "upptäckte syret?"
+    ],
+    "learn_lines": [
+     "Han var sedan",
+     "apotekare i Köping."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which Swede discovered oxygen?",
+    "right": "Carl W. Scheele",
+    "wrong": [
+     "Jacob Berzelius",
+     "Anders Celsius"
+    ],
+    "learn": "He later had a pharmacy in Köping.",
+    "lines": [
+     "Which Swede",
+     "discovered",
+     "oxygen?"
+    ],
+    "learn_lines": [
+     "He later had a",
+     "pharmacy in Köping."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilket år slutade andra världskriget?",
+    "right": "1945",
+    "wrong": [
+     "1918",
+     "1953"
+    ],
+    "learn": "I Europa slutade det i maj.",
+    "lines": [
+     "Vilket år",
+     "slutade andra",
+     "världskriget?"
+    ],
+    "learn_lines": [
+     "I Europa slutade",
+     "det i maj."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What year did World War II end?",
+    "right": "1945",
+    "wrong": [
+     "1918",
+     "1953"
+    ],
+    "learn": "In Europe it ended in May.",
+    "lines": [
+     "What year did",
+     "World War II end?"
+    ],
+    "learn_lines": [
+     "In Europe it ended in May."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilket år gick Sverige med i EU?",
+    "right": "1995",
+    "wrong": [
+     "1975",
+     "2005"
+    ],
+    "learn": "Folkomröstningen var 1994.",
+    "lines": [
+     "Vilket år gick",
+     "Sverige med i EU?"
+    ],
+    "learn_lines": [
+     "Folkomröstningen",
+     "var 1994."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What year did Sweden join the EU?",
+    "right": "1995",
+    "wrong": [
+     "1975",
+     "2005"
+    ],
+    "learn": "People voted on it in 1994.",
+    "lines": [
+     "What year",
+     "did Sweden",
+     "join the EU?"
+    ],
+    "learn_lines": [
+     "People voted on it in 1994."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vem blev Frankrikes kejsare år 1804?",
+    "right": "Napoleon",
+    "wrong": [
+     "Ludvig XIV",
+     "Robespierre"
+    ],
+    "learn": "Han föddes på Korsika.",
+    "lines": [
+     "Vem blev",
+     "Frankrikes",
+     "kejsare år 1804?"
+    ],
+    "learn_lines": [
+     "Han föddes på Korsika."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who became emperor of France in 1804?",
+    "right": "Napoleon",
+    "wrong": [
+     "Louis XIV",
+     "Robespierre"
+    ],
+    "learn": "He was born on Corsica.",
+    "lines": [
+     "Who became",
+     "emperor of",
+     "France in 1804?"
+    ],
+    "learn_lines": [
+     "He was born on Corsica."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "I vilket land började renässansen?",
+    "right": "Italien",
+    "wrong": [
+     "Tyskland",
+     "Spanien"
+    ],
+    "learn": "Florens var en viktig stad.",
+    "lines": [
+     "I vilket land",
+     "började",
+     "renässansen?"
+    ],
+    "learn_lines": [
+     "Florens var",
+     "en viktig stad."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where did the Renaissance begin?",
+    "right": "In Italy",
+    "wrong": [
+     "In Germany",
+     "In Spain"
+    ],
+    "learn": "Florence was an important city.",
+    "lines": [
+     "Where did the",
+     "Renaissance",
+     "begin?"
+    ],
+    "learn_lines": [
+     "Florence was an",
+     "important city."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "När fick kvinnor först rösta till riksdagen?",
+    "right": "1921",
+    "wrong": [
+     "1901",
+     "1945"
+    ],
+    "learn": "Fem kvinnor valdes in.",
+    "lines": [
+     "När fick kvinnor",
+     "först rösta till",
+     "riksdagen?"
+    ],
+    "learn_lines": [
+     "Fem kvinnor valdes in."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "When did Swedish women first vote?",
+    "right": "1921",
+    "wrong": [
+     "1901",
+     "1945"
+    ],
+    "learn": "Five women were elected.",
+    "lines": [
+     "When did",
+     "Swedish women",
+     "first vote?"
+    ],
+    "learn_lines": [
+     "Five women",
+     "were elected."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken kung dog vid Fredriksten 1718?",
+    "right": "Karl XII",
+    "wrong": [
+     "Gustav II Adolf",
+     "Karl XIV Johan"
+    ],
+    "learn": "Fästningen ligger i Halden i Norge.",
+    "lines": [
+     "Vilken kung dog",
+     "vid Fredriksten",
+     "1718?"
+    ],
+    "learn_lines": [
+     "Fästningen ligger",
+     "i Halden i Norge."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which king died at Fredriksten in 1718?",
+    "right": "Karl XII",
+    "wrong": [
+     "Gustav II Adolf",
+     "Karl XIV Johan"
+    ],
+    "learn": "The fortress is in Halden, Norway.",
+    "lines": [
+     "Which king died",
+     "at Fredriksten",
+     "in 1718?"
+    ],
+    "learn_lines": [
+     "The fortress is in",
+     "Halden, Norway."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad hette Istanbul förr?",
+    "right": "Konstantinopel",
+    "wrong": [
+     "Alexandria",
+     "Kartago"
+    ],
+    "learn": "Ännu tidigare hette staden Bysantion.",
+    "lines": [
+     "Vad hette",
+     "Istanbul förr?"
+    ],
+    "learn_lines": [
+     "Ännu tidigare hette",
+     "staden Bysantion."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What was Istanbul called before?",
+    "right": "Constantinople",
+    "wrong": [
+     "Alexandria",
+     "Carthage"
+    ],
+    "learn": "Even earlier it was Byzantium.",
+    "lines": [
+     "What was",
+     "Istanbul called",
+     "before?"
+    ],
+    "learn_lines": [
+     "Even earlier it",
+     "was Byzantium."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vilken svensk drottning flyttade till Rom?",
+    "right": "Kristina",
+    "wrong": [
+     "Margareta",
+     "Ulrika Eleonora"
+    ],
+    "learn": "Hon lämnade tronen år 1654.",
+    "lines": [
+     "Vilken svensk",
+     "drottning",
+     "flyttade till Rom?"
+    ],
+    "learn_lines": [
+     "Hon lämnade",
+     "tronen år 1654."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which Swedish queen moved to Rome?",
+    "right": "Kristina",
+    "wrong": [
+     "Margareta",
+     "Ulrika Eleonora"
+    ],
+    "learn": "She gave up the throne in 1654.",
+    "lines": [
+     "Which Swedish",
+     "queen moved",
+     "to Rome?"
+    ],
+    "learn_lines": [
+     "She gave up the",
+     "throne in 1654."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilken fred slöts år 1648?",
+    "right": "Westfaliska freden",
+    "wrong": [
+     "Freden i Roskilde",
+     "Freden i Nystad"
+    ],
+    "learn": "Den slutade trettioåriga kriget.",
+    "lines": [
+     "Vilken fred",
+     "slöts år 1648?"
+    ],
+    "learn_lines": [
+     "Den slutade",
+     "trettioåriga kriget."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Which peace was made in 1648?",
+    "right": "Peace of Westphalia",
+    "wrong": [
+     "Treaty of Roskilde",
+     "Treaty of Nystad"
+    ],
+    "learn": "It ended the Thirty Years' War.",
+    "lines": [
+     "Which peace was",
+     "made in 1648?"
+    ],
+    "learn_lines": [
+     "It ended the",
+     "Thirty Years' War."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilket år var maskeraden där Gustav III sköts?",
+    "right": "1792",
+    "wrong": [
+     "1718",
+     "1809"
+    ],
+    "learn": "Det var på Operan i Stockholm.",
+    "lines": [
+     "Vilket år var",
+     "maskeraden där",
+     "Gustav III sköts?"
+    ],
+    "learn_lines": [
+     "Det var på Operan",
+     "i Stockholm."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What year was Gustav III shot at a masked ball?",
+    "right": "1792",
+    "wrong": [
+     "1718",
+     "1809"
+    ],
+    "learn": "It was at the Opera in Stockholm.",
+    "lines": [
+     "What year was",
+     "Gustav III shot at",
+     "a masked ball?"
+    ],
+    "learn_lines": [
+     "It was at the Opera",
+     "in Stockholm."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem blev Sveriges första statsminister?",
+    "right": "Louis De Geer",
+    "wrong": [
+     "Hjalmar Branting",
+     "Arvid Posse"
+    ],
+    "learn": "Det var år 1876.",
+    "lines": [
+     "Vem blev",
+     "Sveriges första",
+     "statsminister?"
+    ],
+    "learn_lines": [
+     "Det var år 1876."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who was Sweden's first prime minister?",
+    "right": "Louis De Geer",
+    "wrong": [
+     "Hjalmar Branting",
+     "Arvid Posse"
+    ],
+    "learn": "That was in 1876.",
+    "lines": [
+     "Who was",
+     "Sweden's first",
+     "prime minister?"
+    ],
+    "learn_lines": [
+     "That was in 1876."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad fick Sverige en lag om 1766, först av alla?",
+    "right": "Tryckfrihet",
+    "wrong": [
+     "Skola för alla",
+     "Rösträtt för alla"
+    ],
+    "learn": "Alla fick läsa myndigheternas papper.",
+    "lines": [
+     "Vad fick Sverige",
+     "en lag om 1766,",
+     "först av alla?"
+    ],
+    "learn_lines": [
+     "Alla fick läsa",
+     "myndigheternas papper."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What did Sweden make a law for first, in 1766?",
+    "right": "A free press",
+    "wrong": [
+     "School for all",
+     "Votes for all"
+    ],
+    "learn": "Everyone could read official papers.",
+    "lines": [
+     "What did Sweden",
+     "make a law for",
+     "first, in 1766?"
+    ],
+    "learn_lines": [
+     "Everyone could",
+     "read official papers."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  }
+ ]
+}

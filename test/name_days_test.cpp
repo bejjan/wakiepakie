@@ -1,5 +1,5 @@
 // Host test for the name days:
-//   c++ -std=c++17 -I. test/name_days_test.cpp name_days.cpp text.cpp -o build/name_days_test && build/name_days_test
+//   c++ -std=c++17 -iquote src test/name_days_test.cpp src/name_days.cpp src/text.cpp -o build/name_days_test && build/name_days_test
 #include "name_days.h"
 #include <assert.h>
 #include <stdio.h>

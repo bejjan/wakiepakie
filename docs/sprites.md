@@ -13,11 +13,11 @@ väcker?
 | `art/pixel_v3/*/*.json` | Where the pictures in that folder go on the 200 × 200 cell screen, where that is fixed. |
 | `tools/pixel3gen.py` | The generator (Python 3 + Pillow): pictures, fonts, icons and digits. |
 | `tools/imageruns.py` | The run-length format. |
-| `art/pixel3_gen.h`, `art/pixel3_icons.h` | **Generated**, don't edit. |
-| `pixel.cpp` | Drawing: `pxSprite()`, and `pxSpriteInPlace()` at the picture's own place. `runs.h` reads the runs. |
-| `show_pages.cpp` | The wake-up show, "JAG KOMMER!" and "För tidigt!". |
-| `game_pages.cpp` | The page of apps and the games. The dressed figure, the cards and the blocks are put together from parts. |
-| `characters.h` | The characters and the expressions of the clock face. |
+| `src/art/pixel3_gen.h`, `src/art/pixel3_icons.h` | **Generated**, don't edit. |
+| `src/pixel.cpp` | Drawing: `pxSprite()`, and `pxSpriteInPlace()` at the picture's own place. `src/runs.h` reads the runs. |
+| `src/show_pages.cpp` | The wake-up show, "JAG KOMMER!" and "För tidigt!". |
+| `src/game_pages.cpp` | The page of apps and the games. The dressed figure, the cards and the blocks are put together from parts. |
+| `src/characters.h` | The characters and the expressions of the clock face. |
 
 Rebuild after any change under `art/pixel_v3/`:
 
@@ -54,6 +54,6 @@ On the black I3 screen the head is drawn with black and white swapped.
 ## Adding a character
 
 1. Add its pictures next to the others', under the same names with its own ending.
-2. Add it to `CharacterId` in `characters.h`, and its name to `characterName()`.
+2. Add it to `CharacterId` in `src/characters.h`, and its name to `characterName()`.
 3. The pages choose with `character ? SP_..._MOA : SP_..._DAD`: a third one needs a choice
    there, and a third card on "Vem väcker?".

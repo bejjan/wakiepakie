@@ -23,7 +23,7 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.path.join(ROOT, 'art', 'pixel_v3')
-OUT = os.path.join(ROOT, 'quiz_questions.h')
+OUT = os.path.join(ROOT, 'src', 'quiz_questions.h')
 TOPICS, SLOTS, MOST = 8, 24, 16  # as in quiz_rules.h
 QUESTION_WIDTH, LEARN_WIDTH, ANSWER_WIDTH, TUNE_WIDTH = 114, 170, 142, 145
 

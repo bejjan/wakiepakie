@@ -1,6 +1,6 @@
 // Host tests for tree.cpp: hanging things in the Christmas tree, garlands that follow the finger, undo,
 // and what's saved.
-//   c++ -std=c++17 -I. test/tree_test.cpp tree.cpp -o build/tree_test && build/tree_test
+//   c++ -std=c++17 -iquote src test/tree_test.cpp src/tree.cpp -o build/tree_test && build/tree_test
 #include "tree.h"
 
 #include <cassert>

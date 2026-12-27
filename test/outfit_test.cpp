@@ -1,5 +1,5 @@
 // Host tests for outfit.cpp: what can be worn together in "Klä på", the dice, and what was saved.
-//   c++ -std=c++17 -I. test/outfit_test.cpp outfit.cpp -o build/outfit_test && build/outfit_test
+//   c++ -std=c++17 -iquote src test/outfit_test.cpp src/outfit.cpp -o build/outfit_test && build/outfit_test
 #include "outfit.h"
 
 #include <cassert>

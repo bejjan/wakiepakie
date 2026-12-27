@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the firmware and publish it as a GitHub release the clock can update from.
 #
-#   scripts/release.sh              # release the version in app.h (FW_VERSION)
+#   scripts/release.sh              # release the version in src/app.h (FW_VERSION)
 #   scripts/release.sh --prerelease # same, but as a pre-release: the clock's default
 #                                   # "latest" check skips it; test it with serial
 #                                   #   U https://github.com/<repo>/releases/download/v<version>/manifest.json
@@ -14,14 +14,14 @@ cd "$(dirname "$0")/.."
 PRERELEASE=""
 if [[ "${1:-}" == "--prerelease" ]]; then PRERELEASE="--prerelease"; fi
 
-VERSION=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' app.h)
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FW_VERSION in app.h isn't a.b.c: '$VERSION'"; exit 1; }
+VERSION=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' src/app.h)
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FW_VERSION in src/app.h isn't a.b.c: '$VERSION'"; exit 1; }
 TAG="v$VERSION"
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 
 if [[ -n "$(git status --porcelain)" ]]; then echo "Commit or stash your changes first."; exit 1; fi
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || gh release view "$TAG" >/dev/null 2>&1; then
-  echo "$TAG already exists. Bump FW_VERSION in app.h first."; exit 1
+  echo "$TAG already exists. Bump FW_VERSION in src/app.h first."; exit 1
 fi
 git fetch -q origin
 if [[ "$(git rev-parse HEAD)" != "$(git rev-parse '@{u}' 2>/dev/null || echo none)" ]]; then

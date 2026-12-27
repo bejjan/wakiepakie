@@ -12,6 +12,8 @@ How [wakiepakie](../README.md) is built: what each file does, Wi-Fi, updates, po
 
 The UI follows the Figma design ("wakiepakie UI"): the clock with its character, the alarms, stopwatch and timer, night screens, her everyday settings, the grown-ups' System settings, and the wake-up show starring an illustrated parent.
 
+The code is in `src/`; only the sketch itself, `wakiepakie.ino` with `setup()`, `loop()` and the serial commands, is at the top, where Arduino wants it.
+
 - `screens_everyday.cpp`: clock, alarms, night and "too early", plus the screen dispatcher and night timing.
 - `alarms.cpp`: up to nine alarms with their weekdays, which one rings when, and the days in words ("Alla dagar", "Mån–fre"; no hardware, host-tested). Each minute is looked at once; up to ten that the clock was too busy to see are caught up with, and it never naps on a minute it hasn't looked at.
 - `timers.cpp`: the stopwatch with its laps, and the timer, which go on while other screens are open. On battery the nap ends when the timer does.
@@ -31,7 +33,7 @@ The UI follows the Figma design ("wakiepakie UI"): the clock with its character,
 - `maths.cpp`, `maths_game.cpp`, `maths_pages.cpp`: "Matte". `maths.cpp` has the rules (no hardware, host-tested): the sums of the ten levels, points, cups and records, and how fast the two others are. I keep about her pace, a little faster after she wins and slower after she loses, so that she wins about two races out of three. Moa hardly ever does. "Öva", "Blixt" and "Duell" each have their own way through the levels, with a cup on each: for enough points, for beating my score, or for coming first. "Blixt" keeps her five best scores on every level. All thirty cups give the star a crown, which it keeps. "Duell" is a race: a right answer is a step, a wrong one costs time, and the podium shows how long each took, or how far they had left. A round waits if an alarm interrupts it.
 - `show.cpp`: the wake-up show (peek, shout, inverted strobe, three high fives on the bobbing hand, snooze, "you're up"). It runs until she's up, and afterwards the clock shows the morning (dawn) for a while even if it's still night by the clock. `show_pages.cpp` draws it, in pure black and white, and "JAG KOMMER!" and "För tidigt!" in the clock's own scenery (Update 86). While she shakes it, the face goes from surprised to screaming to dizzy, and a small alarm clock falls to bits, in six steps of two swings (Update 115). Bubbles and bursts are sized to their text, on two lines if need be (`pixel_shapes.cpp`). A tap that comes while the panel is busy with a small change counts, so a quick high five isn't missed.
 - `wifi.cpp`: Wi-Fi setup and the clock sync (below).
-- `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, a city, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A full gray refresh (about 1.5 s) comes only when the scene changes, when another screen was showing, or to clear shadows: after about two hours of minutes, when the clock has been left alone for a minute and the light is out. The serial log says which. The city is Umeå if that's the clock's city, or else Stockholm (Update 64). The art is in `art/kompis_v2/` (Figma exports); the cities are loose pieces in `city/`, placed by `city.json`. `python3 tools/kompis2gen.py` packs it all into `art/kompis2_gen.h`.
+- `kompis2.cpp`: the Kompis clock face (design Update 49), day and night: a pixel-art landscape in the panel's eight grays (sky, sun or moon, clouds, a city, the weather) with the character, the time and date, and three plates. Rows 0–230 (date, time, battery) are turned into black-and-white dot patterns, so each minute only that band is sent, as a quick 1-bit update; the grays below are never driven. A full gray refresh (about 1.5 s) comes only when the scene changes, when another screen was showing, or to clear shadows: after about two hours of minutes, when the clock has been left alone for a minute and the light is out. The serial log says which. The city is Umeå if that's the clock's city, or else Stockholm (Update 64). The art is in `art/kompis_v2/` (Figma exports); the cities are loose pieces in `city/`, placed by `city.json`. `python3 tools/kompis2gen.py` packs it all into `src/art/kompis2_gen.h`.
 - `pixel.cpp`, `pixel_pages.cpp`, `settings_pages.cpp`, `setup_pages.cpp`, `pixel_panel.cpp`: the pixel redesign (design Update 52): the clock face, the weather, the page of apps, "JAG KOMMER!" and "För tidigt!" in grays, and all other screens in pure black and white (Updates 59 to 61 and 86), which only need quick updates. Buttons have a pressed look. A screen is 200 × 200 cells of 3 × 3 px in eight grays: `pixel.cpp` draws plates, text, icons and digits, `pixel_pages.cpp` has the layouts, and `pixel_panel.cpp` puts them on the panel. Opening a screen in grays is a full refresh. After a tap that goes to or from the clock or the page of apps, `ripple.cpp` makes it a circle that grows from the finger, and that shrinks when what opened is closed, to the finger, or from an app to where it was tapped on the page of apps: the same signals as in the library's refresh, but each place starts later the further out it is, with one black and white flash less (serial `Q ripple 25 15`: how slowly it grows, and how long the flash is; a third number, 300, is how long a row in grays is driven at least, in tenths of a microsecond, so that black gets as black as in the library's refresh, and prints the times). A press, a digit that changes, or going from one black-and-white screen to the next only sends the cells that differ. That leaves faint shadows, so once enough cells have turned (serial `Q shadows 60000`, 0 for never) going to the next screen is a full refresh; it never comes by itself, nor while she stays on a screen. In a game, and among a song's or the alarms' pages, it waits until three times as many have turned and there is a pause: a game that ends, or the list of songs or alarms. Two cards in Memory that turn back would give themselves away by their shadows, so they turn black and white first (`pxWipe()`; serial `Q wipe 2`, 0 to 4 times). A question in the quiz grows from its place on the board: two smaller pictures of the page on the way, each a quick update of its own (`pxZoom()`; serial `Q zoom 2`, 0 to 6 of them). The panel keeps the main loop busy meanwhile, so another task watches the touch screen (`touch_catch.h`), also while a page is being drawn: quick taps on an arrow are all counted, and shown in one update (serial `Q taps x y n ms` makes some). `touch_log.cpp` keeps the last 128 touches, and the knocks without one, to find out afterwards why a tap wasn't noticed; it needs no cable while it happens, but a restart empties it (serial `Q touches` prints and clears them). The fonts (Jersey 10, Jersey 15 and Tiny5, OFL), icons and digits are in `art/pixel_v3/`; `python3 tools/pixel3gen.py` packs them. In a full refresh black is driven for eight passes instead of the library's five, so that it's as black as after a quick update (serial `Q black 5` to `Q black 8`).
 - `weather_screen.cpp`: the weather, from the temperature on the clock: in words ("Snöar, känns kallare"), what to wear, the next hours, and behind the two buttons the coming days (each opens a page of its own, in four parts of the day) and the air inside (`indoor.cpp` reads the BME688; serial `Q air`; only the pressure is shown until the heat from the clock itself can be corrected for; a tap on a value explains it in a popup, which comes up as a quick update). Without a forecast the pages say why.
 - `clothes.cpp`: what to wear for the coldest it will feel in the next six hours, and for rain, snow or sun (no hardware, host-tested). The limits are in one table there.
@@ -93,7 +95,7 @@ sim/run.sh --fresh               # forget saved settings first: starts like a ne
 sim/run.sh --mute                # also: --scale 1.5, --headless, --no-watch
 ```
 
-- **Always the latest code:** while it runs, it watches the firmware's sources (`*.ino`, `*.cpp`, `*.h`, `art/`, and `sim/` itself). On a save it rebuilds and relaunches on the same screen, keeping the settings and the clock. If the build fails, the last good build keeps running: the errors are in the terminal and a red strip says so in the window. The Simulator menu has **Rebuild Now** (⌘R) and the **Rebuild Automatically on Save** switch. The window title shows the branch, "(modified)" for uncommitted edits, and when it was built.
+- **Always the latest code:** while it runs, it watches the firmware's sources (`wakiepakie.ino`, `src/`, `art/`, and `sim/` itself). On a save it rebuilds and relaunches on the same screen, keeping the settings and the clock. If the build fails, the last good build keeps running: the errors are in the terminal and a red strip says so in the window. The Simulator menu has **Rebuild Now** (⌘R) and the **Rebuild Automatically on Save** switch. The window title shows the branch, "(modified)" for uncommitted edits, and when it was built.
 - **Another checkout:** `--src` builds the sketch in that folder (any branch, uncommitted edits included) with this `sim/` folder's stand-ins, into its own folder under `sim/build/`. Nothing is merged or pulled.
 - **Touch:** the mouse is a finger. Holding the button holds the finger, so the repeating arrows and long presses work.
 - **Serial:** the terminal is the serial monitor; type the usual commands (`S`, `T 07:00`, `G 21`, `W x y`, or `W x y ms x y` to drag). `Z` saves the frame buffer as a PNG in `sim/out/`.
@@ -109,29 +111,29 @@ All text is in Jersey 10, Jersey 15 or Tiny5 (OFL), in `art/pixel_v3/fonts/`, wi
 
 ## Characters
 
-The heads and hands (Johan and Moa) are in `art/pixel_v3/`, in black and white cells with a white edge; `python3 tools/pixel3gen.py` packs them run-length coded into `art/pixel3_gen.h`. Every screen draws whoever was picked under *Vem väcker?*. The drawings they were made from, with more expressions, are in `art/sprites/` and aren't built. [sprites.md](sprites.md) has the details, including how to add a character or an expression.
+The heads and hands (Johan and Moa) are in `art/pixel_v3/`, in black and white cells with a white edge; `python3 tools/pixel3gen.py` packs them run-length coded into `src/art/pixel3_gen.h`. Every screen draws whoever was picked under *Vem väcker?*. The drawings they were made from, with more expressions, are in `art/sprites/` and aren't built. [sprites.md](sprites.md) has the details, including how to add a character or an expression.
 
 ## Host tests
 
 ```bash
 mkdir -p build
-c++ -std=c++17 -I. test/rtttl_test.cpp rtttl.cpp tunes.cpp -o build/rtttl_test && build/rtttl_test
-c++ -std=c++17 -I. test/text_test.cpp text.cpp -o build/text_test && build/text_test
-c++ -std=c++17 -I. test/sun_test.cpp sun.cpp -o build/sun_test && build/sun_test
-c++ -std=c++17 -I. test/alarms_test.cpp alarms.cpp -o build/alarms_test && build/alarms_test
-c++ -std=c++17 -I. test/special_days_test.cpp special_days.cpp text.cpp -o build/special_days_test && build/special_days_test
-c++ -std=c++17 -I. test/name_days_test.cpp name_days.cpp text.cpp -o build/name_days_test && build/name_days_test
-c++ -std=c++17 -I. test/forecast_test.cpp forecast.cpp -o build/forecast_test && build/forecast_test
-c++ -std=c++17 -I. test/clothes_test.cpp clothes.cpp -o build/clothes_test && build/clothes_test
-c++ -std=c++17 -I. test/songs_test.cpp songs.cpp rtttl.cpp tunes.cpp -o build/songs_test && build/songs_test
-c++ -std=c++17 -I. test/outfit_test.cpp outfit.cpp -o build/outfit_test && build/outfit_test
-c++ -std=c++17 -I. test/solitaire_test.cpp solitaire.cpp -o build/solitaire_test && build/solitaire_test
-c++ -std=c++17 -I. test/blocks_test.cpp blocks.cpp -o build/blocks_test && build/blocks_test
-c++ -std=c++17 -I. test/ask_test.cpp ask.cpp -o build/ask_test && build/ask_test
-c++ -std=c++17 -I. test/swings_test.cpp swings.cpp -o build/swings_test && build/swings_test
-c++ -std=c++17 -I. test/lifted_test.cpp lifted.cpp -o build/lifted_test && build/lifted_test
-c++ -std=c++17 -I. test/maths_test.cpp maths.cpp -o build/maths_test && build/maths_test
-c++ -std=c++17 -I. test/tree_test.cpp tree.cpp -o build/tree_test && build/tree_test
-c++ -std=c++17 -I. test/memory_test.cpp memory_rules.cpp -o build/memory_test && build/memory_test
-c++ -std=c++17 -I. test/paper_test.cpp paper.cpp wand.cpp -o build/paper_test && build/paper_test
+c++ -std=c++17 -iquote src test/rtttl_test.cpp src/rtttl.cpp src/tunes.cpp -o build/rtttl_test && build/rtttl_test
+c++ -std=c++17 -iquote src test/text_test.cpp src/text.cpp -o build/text_test && build/text_test
+c++ -std=c++17 -iquote src test/sun_test.cpp src/sun.cpp -o build/sun_test && build/sun_test
+c++ -std=c++17 -iquote src test/alarms_test.cpp src/alarms.cpp -o build/alarms_test && build/alarms_test
+c++ -std=c++17 -iquote src test/special_days_test.cpp src/special_days.cpp src/text.cpp -o build/special_days_test && build/special_days_test
+c++ -std=c++17 -iquote src test/name_days_test.cpp src/name_days.cpp src/text.cpp -o build/name_days_test && build/name_days_test
+c++ -std=c++17 -iquote src test/forecast_test.cpp src/forecast.cpp -o build/forecast_test && build/forecast_test
+c++ -std=c++17 -iquote src test/clothes_test.cpp src/clothes.cpp -o build/clothes_test && build/clothes_test
+c++ -std=c++17 -iquote src test/songs_test.cpp src/songs.cpp src/rtttl.cpp src/tunes.cpp -o build/songs_test && build/songs_test
+c++ -std=c++17 -iquote src test/outfit_test.cpp src/outfit.cpp -o build/outfit_test && build/outfit_test
+c++ -std=c++17 -iquote src test/solitaire_test.cpp src/solitaire.cpp -o build/solitaire_test && build/solitaire_test
+c++ -std=c++17 -iquote src test/blocks_test.cpp src/blocks.cpp -o build/blocks_test && build/blocks_test
+c++ -std=c++17 -iquote src test/ask_test.cpp src/ask.cpp -o build/ask_test && build/ask_test
+c++ -std=c++17 -iquote src test/swings_test.cpp src/swings.cpp -o build/swings_test && build/swings_test
+c++ -std=c++17 -iquote src test/lifted_test.cpp src/lifted.cpp -o build/lifted_test && build/lifted_test
+c++ -std=c++17 -iquote src test/maths_test.cpp src/maths.cpp -o build/maths_test && build/maths_test
+c++ -std=c++17 -iquote src test/tree_test.cpp src/tree.cpp -o build/tree_test && build/tree_test
+c++ -std=c++17 -iquote src test/memory_test.cpp src/memory_rules.cpp -o build/memory_test && build/memory_test
+c++ -std=c++17 -iquote src test/paper_test.cpp src/paper.cpp src/wand.cpp -o build/paper_test && build/paper_test
 ```

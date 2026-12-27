@@ -1,5 +1,5 @@
 // Host tests for maths.cpp: the questions, points, cups and races of "Matte".
-//   c++ -std=c++17 -I. test/maths_test.cpp maths.cpp -o build/maths_test && build/maths_test
+//   c++ -std=c++17 -iquote src test/maths_test.cpp src/maths.cpp -o build/maths_test && build/maths_test
 #include "maths.h"
 
 #include <cassert>

@@ -1,5 +1,5 @@
 // Host test for reading the weather service's answer:
-//   c++ -std=c++17 -I. test/forecast_test.cpp forecast.cpp -o build/forecast_test && build/forecast_test
+//   c++ -std=c++17 -iquote src test/forecast_test.cpp src/forecast.cpp -o build/forecast_test && build/forecast_test
 // The answer is a real one (Stockholm, 22 December 2026), with the hours and days cut down.
 #include "forecast.h"
 #include <assert.h>

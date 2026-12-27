@@ -1,5 +1,5 @@
 // Host test for the special days:
-//   c++ -std=c++17 -I. test/special_days_test.cpp special_days.cpp text.cpp -o build/special_days_test && build/special_days_test
+//   c++ -std=c++17 -iquote src test/special_days_test.cpp src/special_days.cpp src/text.cpp -o build/special_days_test && build/special_days_test
 // Add a year ("... 2027") to print that year's calendar. The people here are made up.
 #include "special_days.h"
 #include <assert.h>

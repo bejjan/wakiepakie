@@ -1,5 +1,5 @@
 // Host tests for songs.cpp: her own songs.
-//   c++ -std=c++17 -I. test/songs_test.cpp songs.cpp rtttl.cpp tunes.cpp -o build/songs_test && build/songs_test
+//   c++ -std=c++17 -iquote src test/songs_test.cpp src/songs.cpp src/rtttl.cpp src/tunes.cpp -o build/songs_test && build/songs_test
 #include "songs.h"
 
 #include <cassert>

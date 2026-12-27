@@ -1,5 +1,5 @@
 // Host test for the text helpers:
-//   c++ -std=c++17 -I. test/text_test.cpp text.cpp -o build/text_test && build/text_test
+//   c++ -std=c++17 -iquote src test/text_test.cpp src/text.cpp -o build/text_test && build/text_test
 #include "text.h"
 #include <assert.h>
 #include <stdio.h>

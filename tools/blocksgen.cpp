@@ -2,7 +2,7 @@
 // one before, and harder from its first level to its last. How hard: the fewest moves that get the smiling
 // block out. The boards are random ones. For each, every position it can reach is found, and how far that
 // is from the way out, so there's always one with just the right distance.
-//   c++ -std=c++17 -O2 tools/blocksgen.cpp -o build/blocksgen && build/blocksgen > blocks_levels.h
+//   c++ -std=c++17 -O2 tools/blocksgen.cpp -o build/blocksgen && build/blocksgen > src/blocks_levels.h
 #include <cstdint>
 #include <cstdio>
 #include <random>

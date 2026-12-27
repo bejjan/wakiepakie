@@ -1,5 +1,5 @@
 // Host test for how the other one plays Memory:
-//   c++ -std=c++17 -I. test/memory_test.cpp memory_rules.cpp -o build/memory_test && build/memory_test
+//   c++ -std=c++17 -iquote src test/memory_test.cpp src/memory_rules.cpp -o build/memory_test && build/memory_test
 #include "memory_rules.h"
 
 #include <assert.h>

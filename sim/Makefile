@@ -11,19 +11,21 @@ SKETCH   ?= $(abspath $(SIM)/..)
 BUILD    ?= $(SIM)/build
 ARDUINO_USER ?= $(shell arduino-cli config get directories.user 2>/dev/null || echo $(HOME)/Documents/Arduino)
 INKPLATE ?= $(ARDUINO_USER)/libraries/InkplateLibrary
+# The sketch's code: in src/, or next to the .ino in an older checkout.
+CODE     := $(if $(wildcard $(SKETCH)/src/*.cpp),$(SKETCH)/src,$(SKETCH))
 GFX_DIR  := $(INKPLATE)/src/graphics/Adafruit_GFX
 
 # Replaced by sim/src: they talk to the radio, the OTA partitions and the
 # library's private members.
 REPLACED := wifi.cpp ota.cpp framedump.cpp
 
-SKETCH_SRCS := $(filter-out $(addprefix $(SKETCH)/,$(REPLACED)),$(wildcard $(SKETCH)/*.cpp))
+SKETCH_SRCS := $(filter-out $(addprefix $(CODE)/,$(REPLACED)),$(wildcard $(CODE)/*.cpp))
 INO         := $(wildcard $(SKETCH)/*.ino)
 SIM_SRCS    := $(wildcard $(SIM)/src/*.cpp)
 SIM_MM      := $(wildcard $(SIM)/src/*.mm)
 
-OBJS := $(patsubst $(SKETCH)/%.cpp,$(BUILD)/sketch/%.o,$(SKETCH_SRCS)) \
-        $(patsubst $(SKETCH)/%.ino,$(BUILD)/sketch/%.ino.o,$(INO)) \
+OBJS := $(patsubst $(CODE)/%.cpp,$(BUILD)/code/%.o,$(SKETCH_SRCS)) \
+        $(patsubst $(SKETCH)/%.ino,$(BUILD)/code/%.ino.o,$(INO)) \
         $(patsubst $(SIM)/src/%.cpp,$(BUILD)/sim/%.o,$(SIM_SRCS)) \
         $(patsubst $(SIM)/src/%.mm,$(BUILD)/sim/%.o,$(SIM_MM)) \
         $(BUILD)/lib/Adafruit_GFX.o
@@ -34,7 +36,7 @@ CXX      := clang++
 DEFINES  := -DWAKIE_SIM -DARDUINO=10819 -DARDUINO_INKPLATE4TEMPERA
 # -iquote: the sketch's headers by "name.h" only, so its strings.h can't stand
 # in for the system's <strings.h>.
-INCLUDES := -I$(SIM)/include -I$(SIM)/src -I$(GFX_DIR) -iquote $(SKETCH)
+INCLUDES := -I$(SIM)/include -I$(SIM)/src -I$(GFX_DIR) -iquote $(CODE)
 CXXFLAGS := -std=gnu++17 -O1 -g -MMD -MP $(DEFINES) $(INCLUDES) \
             -Wno-unused-command-line-argument -Wno-format
 LDFLAGS  := -framework Cocoa -framework AudioToolbox -framework IOKit -lz
@@ -45,12 +47,12 @@ all: $(BIN)
 $(BIN): $(OBJS)
 	$(CXX) $(OBJS) $(LDFLAGS) -o $@
 
-$(BUILD)/sketch/%.o: $(SKETCH)/%.cpp
+$(BUILD)/code/%.o: $(CODE)/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 # Arduino adds `#include <Arduino.h>` to the .ino; so does this.
-$(BUILD)/sketch/%.ino.o: $(SKETCH)/%.ino
+$(BUILD)/code/%.ino.o: $(SKETCH)/%.ino
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -x c++ -include Arduino.h -c $< -o $@
 

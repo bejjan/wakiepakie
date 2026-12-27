@@ -1,4 +1,4 @@
-// c++ -std=c++17 -I. test/lifted_test.cpp lifted.cpp -o build/lifted_test && build/lifted_test
+// c++ -std=c++17 -iquote src test/lifted_test.cpp src/lifted.cpp -o build/lifted_test && build/lifted_test
 #include "lifted.h"
 
 #include <assert.h>

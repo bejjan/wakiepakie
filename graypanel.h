@@ -102,7 +102,7 @@ uint8_t grayDots(int x, int y, uint8_t gray);
 // The scenery behind the menus: sky, the far skyline and frame (kompis2.cpp), 200 x 200 grays.
 // weather: the sky as it is now, otherwise a clear day.
 bool kompis2InUmea(); // the clock is in Umeå, so that city is in the scenery instead of Stockholm
-bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond /* WeatherCond */);
+bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond /* WeatherCond */, bool falling);
 bool kompis2TitleScenery(uint8_t *cells, bool night); // the gift page's
 bool kompis2GameTitle(uint8_t *cells, int game, bool english); // a GameTitle's (game_pages.h), with its logo
 // The clock face's scenery, as it is now; nightScreen: the night screen's.

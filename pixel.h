@@ -105,6 +105,9 @@ void pxCardHead(PxSprite s, float cx, int bottom, int x0, int x1);
 void pxBurst(int w, int h, int y, bool dark = false, int middle = PX_N / 2);
 // A speech bubble with a tail from its top or bottom edge at baseX to the tip.
 void pxBubble(int x, int y, int w, int h, int baseX, int tipX, int tipY);
+// A smaller one, whose tail points right, or left, from its row tail and eight down.
+void pxTalk(int x, int y, int w, int h, int tail, bool right = true);
+void pxDotted(int x, int y, int w, int h); // the place of something that has left the table
 
 // ---- Plates ----------------------------------------------------------------------------
 struct PxFace

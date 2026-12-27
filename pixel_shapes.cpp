@@ -158,3 +158,26 @@ void pxBubble(int x, int y, int w, int h, int baseX, int tipX, int tipY)
         });
     }
 }
+
+void pxTalk(int x, int y, int w, int h, int tail, bool right)
+{
+    const uint8_t paper = 7 - pxInk();
+    pxBox(x, y, w, h, pxInk(), 4);
+    pxBox(x + 1, y + 1, w - 2, h - 2, paper, 3);
+    auto row = [&](int from, int n, int r, uint8_t ink) { pxRect(right ? x + from : x + w - from - n, y + tail + r, n, 1, ink); };
+    for (int r = 0; r < 9; r++)
+    {
+        const int end = w + 8 - r;
+        row(w - 1, end - w + 1, r, r ? paper : pxInk());
+        row(end - 1, 1, r, pxInk());
+    }
+    row(w - 1, 1, 0, paper);
+}
+
+void pxDotted(int x, int y, int w, int h)
+{
+    for (int k = 0; k < w; k++)
+        for (int j = 0; j < h; j += k && k < w - 1 ? h - 1 : 1)
+            if ((j + k) % 4 == 0)
+                pxRect(x + k, y + j, 1, 1, pxInk());
+}

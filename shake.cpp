@@ -18,8 +18,6 @@ static std::mutex swingLock;
 static SwingHandler swingHandler = nullptr; // nullptr: nobody wants them
 bool swingsPrint = false;
 
-#if __has_include(<freertos/FreeRTOS.h>)
-
 static const float JOLT_G = 0.8f;
 static const unsigned long JOLT_GAP_MS = 100; // one swing, not every sample of it
 static const int SHAKE_JOLTS = 4;
@@ -220,35 +218,6 @@ void shakeSimulate()
 {
     shaken = true;
 }
-
-#else
-// The simulator: shaking is a serial command there ("Q shake").
-static bool shaken = false;
-void swingsWatch(SwingHandler handler)
-{
-    swingHandler = handler;
-}
-void shakeWatch(bool) {}
-bool shakeTake()
-{
-    bool s = shaken;
-    shaken = false;
-    return s;
-}
-void shakeSimulate()
-{
-    shaken = true;
-}
-void motionOn(bool) {}
-bool motionInUse()
-{
-    return false;
-}
-bool motionRead(float &, float &, float &)
-{
-    return false;
-}
-#endif
 
 void swingSimulate(float speed)
 {

@@ -93,7 +93,7 @@ const Day DAYS[] = {
      {"En chokladboll i en fralla!", "A chocolate ball in a roll!"}, {}},
     {FIXED, 4, 30, 0, HAT_NONE, MOOD_HAPPY, {"Glad Valborg!", "Happy Walpurgis!"}, {"Nu är det vår!", "It's spring!"}, {}},
     {ON_OR_AFTER, 5, 25, SUN, HAT_NONE, MOOD_HAPPY, {"Grattis alla mammor!", "Happy Mother's Day!"},
-     {"Krama mamma!", "Hug your mum!"}, {"I morgon är det mors dag!", "Mother's Day tomorrow!"}},
+     {"Krama mamma!", "Hug your mom!"}, {"I morgon är det mors dag!", "Mother's Day tomorrow!"}},
     {FIXED, 6, 6, 0, HAT_NONE, MOOD_HAPPY, {"Hurra för Sverige!", "Hooray for Sweden!"}, {}, {}},
     {ON_OR_AFTER, 6, 19, FRI, HAT_NONE, MOOD_EXCITED, {"Glad midsommar!", "Happy Midsummer!"},
      {"Små grodorna!", "Let's dance!"}, {"I morgon är det midsommar!", "Midsummer tomorrow!"}},

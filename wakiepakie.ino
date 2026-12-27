@@ -68,6 +68,7 @@
 #include "games.h"
 #include "maths_game.h"
 #include "memory_game.h"
+#include "quiz_game.h"
 #include "ask_game.h"
 #include "indoor.h"
 #include "pixel_panel.h"
@@ -895,7 +896,7 @@ void handleTap(uint16_t x, uint16_t y)
             showTarget(found ? found->id : T_NONE);
         return;
     }
-    if (!found && (mathsWaits() || memoryWaits() || askBusy()))
+    if (!found && (mathsWaits() || memoryWaits() || quizWaits() || askBusy()))
         return;
     if (!found)
     {
@@ -1337,6 +1338,13 @@ void handleSerial()
             if (arg[4])
                 pxWipeSteps = constrain(atoi(arg + 4), 0, 4);
             Serial.printf("Memory: %d steps to wipe a card\n", pxWipeSteps);
+        }
+        else if (cmd == 'Q' && strncasecmp(arg, "zoom", 4) == 0)
+        {
+            // How many sizes a question in the quiz is shown in on its way to the whole screen.
+            if (arg[4])
+                pxZoomSteps = constrain(atoi(arg + 4), 0, 6);
+            Serial.printf("Quiz: %d steps to open a question\n", pxZoomSteps);
         }
         else if (cmd == 'Q' && (strncasecmp(arg, "air log", 7) == 0 || strncasecmp(arg, "air test", 8) == 0))
         {

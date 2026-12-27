@@ -219,9 +219,21 @@ void rippleTimes()
     rowMost = 0, rowLeast = ~0u;
 }
 
+#elif defined(WAKIE_SIM)
+
+#include "app.h"
+
+bool rippleRefresh(int x, int y, bool shrinks)
+{
+    display.circle(x, y, shrinks, rippleGrow, rippleFlash);
+    return true;
+}
+void panelBlack(int) {}
+void rippleTimes() {}
+
 #else
 
-bool rippleRefresh(int, int, bool) { return false; } // the simulator shows no refreshes
+bool rippleRefresh(int, int, bool) { return false; }
 void panelBlack(int) {}
 void rippleTimes() {}
 

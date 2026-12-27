@@ -15,27 +15,6 @@ std::atomic<bool> frontlightOn{false};
 std::atomic<int> frontlightLevel{0};
 std::atomic<bool> buzzerOn{false};
 std::atomic<float> buzzerHz{1000.0f};
-
-static std::mutex panelMutex;
-static uint8_t panel[W * H];
-static uint32_t panelVersion = 1;
-
-void panelShow(const uint8_t *frame, bool full)
-{
-    std::lock_guard<std::mutex> lock(panelMutex);
-    memcpy(panel, frame, sizeof(panel));
-    panelVersion++;
-}
-
-bool panelTake(uint8_t *out, uint32_t *version)
-{
-    std::lock_guard<std::mutex> lock(panelMutex);
-    if (*version == panelVersion)
-        return false;
-    memcpy(out, panel, sizeof(panel));
-    *version = panelVersion;
-    return true;
-}
 } // namespace sim
 
 static std::recursive_mutex i2cMutex;
@@ -58,15 +37,25 @@ void Inkplate::drawPixel(int16_t x, int16_t y, uint16_t color)
     buf_[y * E_INK_WIDTH + x] = mode_ == INKPLATE_1BIT ? (color ? 0 : 7) : (uint8_t)(color & 7);
 }
 
-void Inkplate::display(bool)
+void Inkplate::display(bool leaveOn)
 {
-    sim::panelShow(buf_, true);
+    sim::panelFull(buf_, leaveOn);
 }
 
-uint32_t Inkplate::partialUpdate(bool, bool)
+uint32_t Inkplate::partialUpdate(bool, bool leaveOn)
 {
-    sim::panelShow(buf_, false);
+    sim::panelQuick(buf_, leaveOn);
     return 0;
+}
+
+void Inkplate::circle(int x, int y, bool shrinks, int grow, int flash)
+{
+    sim::panelCircle(buf_, x, y, shrinks, grow, flash);
+}
+
+void Inkplate::einkOff()
+{
+    sim::panelOff();
 }
 
 void Inkplate::clearDisplay()
@@ -76,6 +65,7 @@ void Inkplate::clearDisplay()
 
 void Inkplate::selectDisplayMode(uint8_t mode)
 {
+    sim::workEnds(); // the page is ready
     mode_ = mode;
     clearDisplay();
 }

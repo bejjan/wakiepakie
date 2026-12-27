@@ -40,6 +40,7 @@ unsigned long micros()
 void delay(unsigned long ms)
 {
     std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+    sim::workStarts();
 }
 
 void delayMicroseconds(unsigned int us)
@@ -76,9 +77,9 @@ long map(long x, long inMin, long inMax, long outMin, long outMax)
 
 void pinMode(uint8_t, uint8_t) {}
 void digitalWrite(uint8_t, uint8_t) {}
-int digitalRead(uint8_t)
+int digitalRead(uint8_t pin)
 {
-    return 0;
+    return pin == 34 ? !sim::motionWoke() : 0; // the expander's interrupt: low when something moved
 }
 int analogRead(uint8_t)
 {
@@ -146,15 +147,18 @@ static void simCommand(const std::string &line)
         if (sim::windowShot && sim::windowShot(win.c_str()))
             fprintf(stdout, "[sim] window saved to %s\n", win.c_str());
     }
+    else if (line == "~shake")
+        sim::shakeIt();
     else if (line == "~rebuild")
         sim::requestRebuild();
     else if (line == "~quit")
     {
+        sim::motionStop();
         fflush(stdout);
         _exit(0); // the sketch's threads are still running: skip the static destructors
     }
     else
-        fprintf(stderr, "[sim] commands: ~down X Y | ~up | ~tap X Y | ~shot | ~rebuild | ~quit\n");
+        fprintf(stderr, "[sim] commands: ~down X Y | ~up | ~tap X Y | ~shot | ~shake | ~rebuild | ~quit\n");
 }
 
 void sim::serialStartReader()

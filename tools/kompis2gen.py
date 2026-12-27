@@ -86,7 +86,8 @@ def layer_entry(name, w, h, data, out, arrays):
 # The games as in GameTitle (game_pages.h): the scene (and the line under the logo), and the logo in
 # Swedish and in English.
 GAME_TITLES = (('memory', 'memory', 'memory'), ('solitaire', 'patiens', 'solitaire'),
-               ('blocks', 'klossar', 'blocks'), ('maths', 'matte', 'maths'))
+               ('blocks', 'klossar', 'blocks'), ('maths', 'matte', 'maths'),
+               ('quiz', 'pappa_fragar', 'dad_asks'))
 CITY_LAYERS = ('far', 'art', 'early', 'late', 'snow', 'glow')
 
 

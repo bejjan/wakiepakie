@@ -55,6 +55,10 @@
   "duel_line": [
    "Först till 10 rätt",
    "First to 10 right"
+  ],
+  "quiz": [
+   "Vågar du svara?",
+   "Dare to answer?"
   ]
  },
  "place": {
@@ -125,6 +129,22 @@
   "line_maths_en": [
    36,
    78
+  ],
+  "logo_pappa_fragar": [
+   23,
+   12
+  ],
+  "line_quiz": [
+   45,
+   72
+  ],
+  "logo_dad_asks": [
+   49,
+   13
+  ],
+  "line_quiz_en": [
+   44,
+   74
   ]
  },
  "frame": "frame_ornamental_border at (0, 0), as on the clock face",

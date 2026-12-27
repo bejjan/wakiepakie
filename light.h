@@ -9,7 +9,8 @@
 
 #include <stdint.h>
 
-const unsigned long TOUCH_LIGHT_MS = 15000; // after a tap, or being moved
+const unsigned long TOUCH_LIGHT_MS = 15000;     // after a tap, or being moved
+const unsigned long GAME_LIGHT_MS = 2 * 60000UL; // in a game, where she may be thinking
 
 void touchLight();                    // a tap: at once, for the usual time
 void touchLightFor(unsigned long ms); // at once, for at least ms

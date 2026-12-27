@@ -8,6 +8,10 @@ enum GameSound : uint8_t
 {
     SOUND_RIGHT, // n: how many in a row, higher each time
     SOUND_WRONG,
+    SOUND_OOPS, // the same in "Blixt", over at once
+    SOUND_TICK, // the last seconds there: every other one is
+    SOUND_TOCK,
+    SOUND_TIME, // and it's up
     SOUND_GALLOP, // her step in "Duell"; n: how far she is, 1 to 10
     SOUND_DAD_STEP,
     SOUND_MOA_STEP,
@@ -22,9 +26,14 @@ enum GameSound : uint8_t
     SOUND_SECOND,
     SOUND_WON,
     SOUND_FIRST,
+    SOUND_FANFARE, // for all the cups of a game
 };
 void gameSound(GameSound s, int n = 1);
 void gameSoundSoftly(GameSound s); // not over another one
+void readySound(int word); // "ready", "steady", "go": 0 to 2
+// A right answer in "Blixt": the next bit of a tune, which goes on for as long as she does. n: how many
+// she has had right in the round; times: what they count, for more notes; up: it's one more now.
+void blitzSound(int n, int times, bool quick, bool up);
 
 // Before the page she's going to. party: with confetti, which falls for as long as the melody plays.
 void cheer(GameSound s, bool party);

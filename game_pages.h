@@ -14,18 +14,27 @@
 // ---- M1: the apps. T_SPOT_0 + App ----------------------------------------------------------------
 enum App : uint8_t
 {
-    APP_MATHS,
     APP_ASK,
     APP_WEATHER,
     APP_MUSIC,
     APP_RITA,
-    APP_MEMORY,
-    APP_SOLITAIRE,
-    APP_BLOCKS,
+    APP_GAMES,
     APP_SETTINGS,
     APP_COUNT,
 };
 void pageApps(WeatherCond weather);
+
+// ---- M1s: the box of games on it. T_SPOT_0 + BoxGame ---------------------------------------------
+enum BoxGame : uint8_t
+{
+    BOX_QUIZ,
+    BOX_MATHS,
+    BOX_MEMORY,
+    BOX_SOLITAIRE,
+    BOX_BLOCKS,
+    BOX_COUNT,
+};
+void pageGames();
 
 // ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
 // Its picture is there already (pxBeginGameTitle()), with the logo and what to do. T_SPOT_0: the button.
@@ -35,6 +44,7 @@ enum GameTitle : uint8_t // as GAME_TITLES in tools/kompis2gen.py
     TITLE_SOLITAIRE,
     TITLE_BLOCKS,
     TITLE_MATHS,
+    TITLE_QUIZ,
 };
 void pageGameTitle(bool goingOn); // goingOn: it says so instead of START
 
@@ -105,4 +115,4 @@ void pageAsk(int answer, int turn, bool again); // again: he asks her to shake a
 void pageAskShaking(int step, int side, int turn); // step: 1 to 6, how full the ball is; side: -1 or 1, the head's
 
 // ---- L2c, L2r, L3c, L4c: well done! T_SPOT_0 --------------------------------------------------------------
-void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars = 0); // stars: of three; 0: none here
+void pageWon(PxSprite head, const char *shout, const char *small, int stars = 0); // stars: of three; 0: none here

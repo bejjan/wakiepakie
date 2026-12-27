@@ -168,32 +168,22 @@ static void drawHead(bool hers, MemoryRival rival, float cx, float cy, uint8_t i
     hers ? pxStarFace(cx, cy, ink) : pxSmallHead(headOf(rival), cx, cy, ink);
 }
 
-// A bubble whose tail points right, from its row tail and eight down.
-static void drawTalk(int x, int y, int w, int h, int tail)
+uint8_t memoryScoreBox(int x, bool on, int score)
 {
-    pxBox(x, y, w, h, pxInk(), 4);
-    pxBox(x + 1, y + 1, w - 2, h - 2, paper(), 3);
-    for (int r = 0; r < 9; r++)
-    {
-        const int end = w + 8 - r;
-        pxRect(x + w - 1, y + tail + r, end - w + 1, 1, r ? paper() : pxInk());
-        pxRect(x + end - 1, y + tail + r, 1, 1, pxInk());
-    }
-    pxRect(x + w - 1, y + tail, 1, 1, paper());
-}
-
-static void drawScore(const MemoryRivalPage &p, bool hers)
-{
-    const int x = hers ? 43 : 91;
-    const bool on = p.herTurn == hers;
     const uint8_t ink = on ? paper() : pxInk();
     char text[4];
     pxBox(x, 11, 45, 26, pxInk(), 4);
     if (!on)
         pxBox(x + 1, 12, 43, 24, paper(), 3);
-    drawHead(hers, p.rival, x + 13, 24, ink);
-    snprintf(text, sizeof(text), "%d", p.pairs[!hers]);
+    snprintf(text, sizeof(text), "%d", score);
     pxTextMid(PX_TITLE, text, x + 35, 24, ink);
+    return ink;
+}
+
+static void drawScore(const MemoryRivalPage &p, bool hers)
+{
+    const int x = hers ? 43 : 91;
+    drawHead(hers, p.rival, x + 13, 24, memoryScoreBox(x, p.herTurn == hers, p.pairs[!hers]));
 }
 
 void pageMemoryRival(const MemoryRivalPage &p)
@@ -202,7 +192,7 @@ void pageMemoryRival(const MemoryRivalPage &p)
     pxBackButton();
     drawScore(p, true);
     drawScore(p, false);
-    drawTalk(10, 41, 124, 25, 9);
+    pxTalk(10, 41, 124, 25, 9);
     pxTextMid(PX_LABEL, p.text, 72, 53.5f, pxInk());
     const PxSprite look = LOOK[p.rival][p.event];
     pxSprite(look, 166 - pxSpriteWidth(look) / 2, 38 - pxSpriteHeight(look) / 2);
@@ -215,10 +205,7 @@ void pageMemoryRival(const MemoryRivalPage &p)
             pxArea(x, y, w, h, T_SPOT_0 + i, true);
         if (p.card[i] == CARD_HERS || p.card[i] == CARD_THEIRS) // a dotted place, and whose it is
         {
-            for (int k = 0; k < w; k++)
-                for (int j = 0; j < h; j += k && k < w - 1 ? h - 1 : 1)
-                    if ((j + k) % 4 == 0)
-                        pxRect(x + k, y + j, 1, 1, pxInk());
+            pxDotted(x, y, w, h);
             drawHead(p.card[i] == CARD_HERS, p.rival, x + 22, y + 19.5f, pxInk());
         }
         else if (i == p.turning)
@@ -262,21 +249,40 @@ static void drawOnStep(PxSprite s, int x, float cy)
 static void drawEnd(PxSprite who, int x, int h, int pairs, bool crown)
 {
     const bool star = who == SP_MEMORY_END_STAR;
-    const int DOWN = star ? 13 : 8; // how far the crown is pulled down over the hair, or the star's point
+    const int DOWN = star ? 13 : who == SP_QUIZ_END_CAT ? 7 : 8; // how far the crown is pulled down over the hair, or the star's point
     drawStep(x, h, crown, pairs);
     drawOnStep(who, x, FLOOR - h - pxSpriteHeight(who) / 2.0f + !star);
     if (crown)
         drawOnStep(SP_MEMORY_CROWN, x, FLOOR - h - pxSpriteHeight(who) + DOWN - pxSpriteHeight(SP_MEMORY_CROWN) / 2.0f);
 }
 
+static void drawResult(const char *shout)
+{
+    drawConfetti();
+    pxBurst(strlen(shout) > 10 ? 174 : 150, 30, 8);
+    pxText(PX_TITLE, shout, 100, 32, pxInk(), PX_CENTER);
+}
+
+static void drawGoOn()
+{
+    const PxFace f = pxButton(10, 162, 180, 28, PX_DARK, T_SPOT_0);
+    pxTextMid(PX_TITLE, tr(S_GAMES_GO_ON), 100, pxMid(162, 28, f.d), f.ink);
+}
+
+void pageTwoEnd(int star, int cat)
+{
+    drawResult(tr(star > cat ? S_QUIZ_STAR_WON : star < cat ? S_QUIZ_CAT_WON : S_MEMORY_DRAW));
+    const auto height = [](int own, int other) { return own == other ? 40 : own > other ? 52 : 38; };
+    drawEnd(SP_MEMORY_END_STAR, 41, height(star, cat), star, star >= cat);
+    drawEnd(SP_QUIZ_END_CAT, 101, height(cat, star), cat, cat >= star);
+    drawGoOn();
+}
+
 void pageMemoryEnd(MemoryRival rival, int hers, int theirs)
 {
     static const PxSprite FACE[RIVALS][2] = {{SP_MEMORY_TALK_DAD_LAUGH, SP_MEMORY_TALK_DAD_SHOCKED},
                                              {SP_MEMORY_TALK_MOA_EXCITED, SP_MEMORY_TALK_MOA_SURPRISED}};
-    const char *shout = tr(hers > theirs ? S_MEMORY_YOU_WON : hers == theirs ? S_MEMORY_DRAW : (Str)(S_MEMORY_DAD_WON + rival));
-    drawConfetti();
-    pxBurst(strlen(shout) > 10 ? 174 : 150, 30, 8);
-    pxText(PX_TITLE, shout, 100, 32, pxInk(), PX_CENTER);
+    drawResult(tr(hers > theirs ? S_MEMORY_YOU_WON : hers == theirs ? S_MEMORY_DRAW : (Str)(S_MEMORY_DAD_WON + rival)));
     if (hers == theirs)
     {
         drawEnd(SP_MEMORY_END_STAR, 41, 40, hers, true);
@@ -289,20 +295,19 @@ void pageMemoryEnd(MemoryRival rival, int hers, int theirs)
     }
     else
     {
-        drawEnd(FACE[rival][0], 116, 52, theirs, true);
-        drawEnd(SP_MEMORY_END_STAR, 56, 38, hers, false);
-        const char *line[2]; // the winner's own comment, beside the crown
+        drawEnd(FACE[rival][0], 71, 52, theirs, true);
+        drawEnd(SP_MEMORY_END_STAR, 11, 38, hers, false);
+        const char *line[2]; // the winner's own comment, beside the face
         int w = 0;
         for (int i = 0; i < 2; i++)
         {
             line[i] = tr((Str)(S_MEMORY_DAD_LINE_1 + rival * 2 + i));
             w = max(w, pxTextWidth(PX_LABEL, line[i]) + 13);
         }
-        drawTalk(11, 41, w, 35, 13);
+        const int x = 190 - w, y = 68;
+        pxTalk(x, y, w, 35, 13, false);
         for (int i = 0; i < 2; i++)
-            pxTextMid(PX_LABEL, line[i], 11 + w / 2.0f, 52 + 13 * i, pxInk());
+            pxTextMid(PX_LABEL, line[i], x + w / 2.0f, y + 11 + 13 * i, pxInk());
     }
-    pxIconButton(10, 162, 28, 28, IC_CLOSE, T_BACK, PX_LIGHT);
-    const PxFace f = pxButton(42, 162, 148, 28, PX_DARK, T_SPOT_0);
-    pxGroup(42, 190, pxMid(162, 28, f.d), -1, PX_TITLE, tr(hers < theirs ? S_MEMORY_REMATCH : S_GAMES_AGAIN), f.ink, 6);
+    drawGoOn();
 }

@@ -1,0 +1,8351 @@
+{
+ "note": "pictures and wrong are in the same order: right, wrong 1, wrong 2. lines: how the question is broken (at most 114 cells wide, jersey10): as few lines as possible, and then the narrowest width that gives that many. The same for learn_lines (170)",
+ "categories": [
+  {
+   "icon": "Bug",
+   "sv": "DJUR",
+   "en": "ANIMALS"
+  },
+  {
+   "icon": "Globe",
+   "sv": "VÄRLDEN",
+   "en": "WORLD"
+  },
+  {
+   "icon": "Note",
+   "sv": "MUSIK",
+   "en": "MUSIC"
+  },
+  {
+   "icon": "Moon",
+   "sv": "RYMDEN",
+   "en": "SPACE"
+  },
+  {
+   "icon": "Heart",
+   "sv": "KROPPEN",
+   "en": "BODY"
+  },
+  {
+   "icon": "Apple",
+   "sv": "MATEN",
+   "en": "FOOD"
+  },
+  {
+   "icon": "Book",
+   "sv": "SAGOR",
+   "en": "STORIES"
+  },
+  {
+   "icon": "Castle",
+   "sv": "HISTORIA",
+   "en": "HISTORY"
+  }
+ ],
+ "tunes": {
+  "twinkle": "twinkle:d=4,o=5,b=120:c,c,g,g,a,a,2g,f,f,e,e,d,d,2c",
+  "jakob": "jakob:d=4,o=5,b=132:c,d,e,c,c,d,e,c,e,f,2g,e,f,2g",
+  "jingle": "jingle:d=4,o=5,b=160:e,e,2e,e,e,2e,e,g,c.,8d,1e",
+  "spider": "spider:d=8,o=5,b=120:g4,4c,c,4c,d,4e.,4e,e,4d,c,4d,e,2c",
+  "birthday": "birthday:d=4,o=5,b=120:8c.,16c,d,c,f,2e,8c.,16c,d,c,g,2f",
+  "farm": "farm:d=4,o=5,b=150:f,f,f,c,d,d,2c,a,a,g,g,2f",
+  "bear": "bear:d=4,o=5,b=120:c,c,c,e,d,d,d,f,e,e,d,d,1c",
+  "mary": "mary:d=4,o=5,b=140:e,d,c,d,e,e,2e,d,d,2d,e,g,2g",
+  "bride": "bride:d=4,o=5,b=90:c,8f.,16f,2f,c,8g.,16e,2f",
+  "joy": "joy:d=4,o=5,b=130:e,e,f,g,g,f,e,d,c,c,d,e,e.,8d,2d",
+  "grieg": "grieg:d=8,o=5,b=140:b4,c#,d,e,f#,d,4f#,f,c#,4f,e,c,4e,b4,c#,d,e,f#,d,f#,b,a,f#,d,f#,2a",
+  "elise": "elise:d=8,o=5,b=140:e6,d#6,e6,d#6,e6,b,d6,c6,4a.,c,e,a,4b.,e,g#,b,4c.6",
+  "mozart": "mozart:d=8,o=5,b=130:4g,p,d,4g,p,d,g,d,g,b,2d6",
+  "fifth": "fifth:d=8,o=5,b=110:p,g,g,g,2d#,p,f,f,f,2d"
+ },
+ "questions": [
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilket djur säger mu?",
+    "right": "Kon",
+    "wrong": [
+     "Hästen",
+     "Grisen"
+    ],
+    "learn": "Kons mage har fyra delar.",
+    "lines": [
+     "Vilket djur",
+     "säger mu?"
+    ],
+    "learn_lines": [
+     "Kons mage har fyra delar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal says moo?",
+    "right": "The cow",
+    "wrong": [
+     "The horse",
+     "The pig"
+    ],
+    "learn": "A cow's stomach has 4 parts.",
+    "lines": [
+     "Which animal",
+     "says moo?"
+    ],
+    "learn_lines": [
+     "A cow's stomach",
+     "has 4 parts."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vad äter pandan mest?",
+    "right": "Bambu",
+    "wrong": [
+     "Fisk",
+     "Bananer"
+    ],
+    "learn": "Den äter nästan hela dagen.",
+    "lines": [
+     "Vad äter",
+     "pandan mest?"
+    ],
+    "learn_lines": [
+     "Den äter nästan",
+     "hela dagen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do pandas eat most?",
+    "right": "Bamboo",
+    "wrong": [
+     "Fish",
+     "Bananas"
+    ],
+    "learn": "They eat almost all day.",
+    "lines": [
+     "What do pandas",
+     "eat most?"
+    ],
+    "learn_lines": [
+     "They eat almost all day."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vilket djur har snabel?",
+    "right": "Elefanten",
+    "wrong": [
+     "Giraffen",
+     "Zebran"
+    ],
+    "learn": "Den duschar med snabeln.",
+    "lines": [
+     "Vilket djur",
+     "har snabel?"
+    ],
+    "learn_lines": [
+     "Den duschar med snabeln."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal has a trunk?",
+    "right": "The elephant",
+    "wrong": [
+     "The giraffe",
+     "The zebra"
+    ],
+    "learn": "It showers with its trunk.",
+    "lines": [
+     "Which animal",
+     "has a trunk?"
+    ],
+    "learn_lines": [
+     "It showers with its trunk."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad kan en larv bli?",
+    "right": "En fjäril",
+    "wrong": [
+     "En snigel",
+     "En spindel"
+    ],
+    "learn": "Först blir den en puppa.",
+    "lines": [
+     "Vad kan en",
+     "larv bli?"
+    ],
+    "learn_lines": [
+     "Först blir den en puppa."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What can a caterpillar turn into?",
+    "right": "A butterfly",
+    "wrong": [
+     "A snail",
+     "A spider"
+    ],
+    "learn": "First it becomes a pupa.",
+    "lines": [
+     "What can a",
+     "caterpillar",
+     "turn into?"
+    ],
+    "learn_lines": [
+     "First it becomes a pupa."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Vilket djur är högst?",
+    "right": "Giraffen",
+    "wrong": [
+     "Elefanten",
+     "Kamelen"
+    ],
+    "learn": "Den kan bli över 5 meter.",
+    "lines": [
+     "Vilket djur",
+     "är högst?"
+    ],
+    "learn_lines": [
+     "Den kan bli över 5 meter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal is the tallest?",
+    "right": "The giraffe",
+    "wrong": [
+     "The elephant",
+     "The camel"
+    ],
+    "learn": "It can be over 5 metres.",
+    "lines": [
+     "Which animal",
+     "is the tallest?"
+    ],
+    "learn_lines": [
+     "It can be over 5 metres."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vilken fågel kan inte flyga?",
+    "right": "Pingvinen",
+    "wrong": [
+     "Svanen",
+     "Ugglan"
+    ],
+    "learn": "Men den simmar jättebra.",
+    "lines": [
+     "Vilken fågel",
+     "kan inte flyga?"
+    ],
+    "learn_lines": [
+     "Men den simmar jättebra."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which bird can't fly?",
+    "right": "The penguin",
+    "wrong": [
+     "The swan",
+     "The owl"
+    ],
+    "learn": "But it swims really well.",
+    "lines": [
+     "Which bird",
+     "can't fly?"
+    ],
+    "learn_lines": [
+     "But it swims really well."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vad heter hundens unge?",
+    "right": "Valp",
+    "wrong": [
+     "Kalv",
+     "Föl"
+    ],
+    "learn": "Den föds med slutna ögon.",
+    "lines": [
+     "Vad heter",
+     "hundens unge?"
+    ],
+    "learn_lines": [
+     "Den föds med slutna ögon."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is a baby dog called?",
+    "right": "A puppy",
+    "wrong": [
+     "A calf",
+     "A foal"
+    ],
+    "learn": "Its eyes are shut at first.",
+    "lines": [
+     "What is a baby",
+     "dog called?"
+    ],
+    "learn_lines": [
+     "Its eyes are shut at first."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad gör bina i kupan?",
+    "right": "Honung",
+    "wrong": [
+     "Mjölk",
+     "Sylt"
+    ],
+    "learn": "De visar vägen med dans.",
+    "lines": [
+     "Vad gör bina",
+     "i kupan?"
+    ],
+    "learn_lines": [
+     "De visar vägen med dans."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do bees make?",
+    "right": "Honey",
+    "wrong": [
+     "Milk",
+     "Jam"
+    ],
+    "learn": "They dance to show the way.",
+    "lines": [
+     "What do",
+     "bees make?"
+    ],
+    "learn_lines": [
+     "They dance to",
+     "show the way."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Hur många ben har en spindel?",
+    "right": "Åtta",
+    "wrong": [
+     "Sex",
+     "Tio"
+    ],
+    "learn": "En insekt har bara sex.",
+    "lines": [
+     "Hur många ben",
+     "har en spindel?"
+    ],
+    "learn_lines": [
+     "En insekt har bara sex."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many legs has a spider?",
+    "right": "Eight",
+    "wrong": [
+     "Six",
+     "Ten"
+    ],
+    "learn": "An insect has only six.",
+    "lines": [
+     "How many legs",
+     "has a spider?"
+    ],
+    "learn_lines": [
+     "An insect has only six."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilket djur springer snabbast?",
+    "right": "Geparden",
+    "wrong": [
+     "Hästen",
+     "Lejonet"
+    ],
+    "learn": "Den hinner ikapp en bil.",
+    "lines": [
+     "Vilket djur",
+     "springer",
+     "snabbast?"
+    ],
+    "learn_lines": [
+     "Den hinner ikapp en bil."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal runs the fastest?",
+    "right": "The cheetah",
+    "wrong": [
+     "The horse",
+     "The lion"
+    ],
+    "learn": "It can catch up with a car.",
+    "lines": [
+     "Which animal",
+     "runs the fastest?"
+    ],
+    "learn_lines": [
+     "It can catch",
+     "up with a car."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vilket djur är störst i världen?",
+    "right": "Blåvalen",
+    "wrong": [
+     "Elefanten",
+     "Vithajen"
+    ],
+    "learn": "Den kan bli 30 meter lång.",
+    "lines": [
+     "Vilket djur är",
+     "störst i världen?"
+    ],
+    "learn_lines": [
+     "Den kan bli 30 meter lång."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the biggest animal ever?",
+    "right": "The blue whale",
+    "wrong": [
+     "The elephant",
+     "The shark"
+    ],
+    "learn": "It can be 30 metres long.",
+    "lines": [
+     "What is the",
+     "biggest",
+     "animal ever?"
+    ],
+    "learn_lines": [
+     "It can be 30 metres long."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad gör igelkotten på vintern?",
+    "right": "Den sover",
+    "wrong": [
+     "Den flyttar",
+     "Den badar"
+    ],
+    "learn": "Den sover ett halvår.",
+    "lines": [
+     "Vad gör",
+     "igelkotten",
+     "på vintern?"
+    ],
+    "learn_lines": [
+     "Den sover ett halvår."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do hedgehogs do in winter?",
+    "right": "They sleep",
+    "wrong": [
+     "They move",
+     "They swim"
+    ],
+    "learn": "They sleep for months.",
+    "lines": [
+     "What do",
+     "hedgehogs",
+     "do in winter?"
+    ],
+    "learn_lines": [
+     "They sleep for months."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Vad dricker en valunge?",
+    "right": "Mjölk",
+    "wrong": [
+     "Havsvatten",
+     "Ingenting"
+    ],
+    "learn": "Valen är ett däggdjur.",
+    "lines": [
+     "Vad dricker",
+     "en valunge?"
+    ],
+    "learn_lines": [
+     "Valen är ett däggdjur."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does a baby whale drink?",
+    "right": "Milk",
+    "wrong": [
+     "Sea water",
+     "Nothing"
+    ],
+    "learn": "Whales are mammals.",
+    "lines": [
+     "What does a baby",
+     "whale drink?"
+    ],
+    "learn_lines": [
+     "Whales are mammals."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vilket djur bygger dammar?",
+    "right": "Bävern",
+    "wrong": [
+     "Uttern",
+     "Grodan"
+    ],
+    "learn": "Den fäller träd med tänderna.",
+    "lines": [
+     "Vilket djur",
+     "bygger dammar?"
+    ],
+    "learn_lines": [
+     "Den fäller träd",
+     "med tänderna."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal builds dams?",
+    "right": "The beaver",
+    "wrong": [
+     "The otter",
+     "The frog"
+    ],
+    "learn": "It cuts trees with its teeth.",
+    "lines": [
+     "Which animal",
+     "builds dams?"
+    ],
+    "learn_lines": [
+     "It cuts trees",
+     "with its teeth."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Hur hittar en fladdermus i mörker?",
+    "right": "Den ropar",
+    "wrong": [
+     "Den luktar",
+     "Den gissar"
+    ],
+    "learn": "Ekot visar vägen.",
+    "lines": [
+     "Hur hittar en",
+     "fladdermus i",
+     "mörker?"
+    ],
+    "learn_lines": [
+     "Ekot visar vägen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How do bats find their way at night?",
+    "right": "They shout",
+    "wrong": [
+     "They sniff",
+     "They guess"
+    ],
+    "learn": "The echo shows the way.",
+    "lines": [
+     "How do bats",
+     "find their",
+     "way at night?"
+    ],
+    "learn_lines": [
+     "The echo shows the way."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vilken fågel har störst ägg?",
+    "right": "Strutsen",
+    "wrong": [
+     "Örnen",
+     "Svanen"
+    ],
+    "learn": "Som ungefär 24 hönsägg!",
+    "lines": [
+     "Vilken fågel har",
+     "störst ägg?"
+    ],
+    "learn_lines": [
+     "Som ungefär 24 hönsägg!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which bird has the biggest egg?",
+    "right": "The ostrich",
+    "wrong": [
+     "The eagle",
+     "The swan"
+    ],
+    "learn": "Like about 24 hen's eggs!",
+    "lines": [
+     "Which bird has",
+     "the biggest egg?"
+    ],
+    "learn_lines": [
+     "Like about 24 hen's eggs!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Hur många hjärtan har en bläckfisk?",
+    "right": "Tre",
+    "wrong": [
+     "Ett",
+     "Åtta"
+    ],
+    "learn": "Och blodet är blått.",
+    "lines": [
+     "Hur många",
+     "hjärtan har",
+     "en bläckfisk?"
+    ],
+    "learn_lines": [
+     "Och blodet är blått."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many hearts has an octopus?",
+    "right": "Three",
+    "wrong": [
+     "One",
+     "Eight"
+    ],
+    "learn": "And its blood is blue.",
+    "lines": [
+     "How many hearts",
+     "has an octopus?"
+    ],
+    "learn_lines": [
+     "And its blood is blue."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilken färg har isbjörnens hud?",
+    "right": "Svart",
+    "wrong": [
+     "Vit",
+     "Rosa"
+    ],
+    "learn": "Håren är genomskinliga.",
+    "lines": [
+     "Vilken färg har",
+     "isbjörnens hud?"
+    ],
+    "learn_lines": [
+     "Håren är genomskinliga."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What colour is a polar bear's skin?",
+    "right": "Black",
+    "wrong": [
+     "White",
+     "Pink"
+    ],
+    "learn": "Its hairs are see-through.",
+    "lines": [
+     "What colour is a",
+     "polar bear's skin?"
+    ],
+    "learn_lines": [
+     "Its hairs are see-through."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vilket djur lägger ägg?",
+    "right": "Näbbdjuret",
+    "wrong": [
+     "Kängurun",
+     "Igelkotten"
+    ],
+    "learn": "Ändå får ungarna mjölk.",
+    "lines": [
+     "Vilket djur",
+     "lägger ägg?"
+    ],
+    "learn_lines": [
+     "Ändå får ungarna mjölk."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which of these lays eggs?",
+    "right": "The platypus",
+    "wrong": [
+     "The kangaroo",
+     "The hedgehog"
+    ],
+    "learn": "Yet its babies drink milk.",
+    "lines": [
+     "Which of these",
+     "lays eggs?"
+    ],
+    "learn_lines": [
+     "Yet its babies drink milk."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Hur sover en delfin?",
+    "right": "Halvt vaken",
+    "wrong": [
+     "På land",
+     "I en grotta"
+    ],
+    "learn": "Halva hjärnan är vaken.",
+    "lines": [
+     "Hur sover",
+     "en delfin?"
+    ],
+    "learn_lines": [
+     "Halva hjärnan är vaken."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How does a dolphin sleep?",
+    "right": "Half awake",
+    "wrong": [
+     "On land",
+     "In a cave"
+    ],
+    "learn": "Half its brain stays awake.",
+    "lines": [
+     "How does a",
+     "dolphin sleep?"
+    ],
+    "learn_lines": [
+     "Half its brain stays awake."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Hur många ögon har de flesta spindlar?",
+    "right": "Åtta",
+    "wrong": [
+     "Två",
+     "Fyra"
+    ],
+    "learn": "Ändå ser många dåligt.",
+    "lines": [
+     "Hur många",
+     "ögon har de",
+     "flesta spindlar?"
+    ],
+    "learn_lines": [
+     "Ändå ser många dåligt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many eyes do most spiders have?",
+    "right": "Eight",
+    "wrong": [
+     "Two",
+     "Four"
+    ],
+    "learn": "Yet many see badly.",
+    "lines": [
+     "How many",
+     "eyes do most",
+     "spiders have?"
+    ],
+    "learn_lines": [
+     "Yet many see badly."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Hur länge är elefanten i magen?",
+    "right": "Nästan två år",
+    "wrong": [
+     "Nio månader",
+     "En månad"
+    ],
+    "learn": "Ungen väger 100 kilo.",
+    "lines": [
+     "Hur länge är",
+     "elefanten i",
+     "magen?"
+    ],
+    "learn_lines": [
+     "Ungen väger 100 kilo."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How long is an elephant pregnant?",
+    "right": "Almost 2 years",
+    "wrong": [
+     "Nine months",
+     "One month"
+    ],
+    "learn": "The baby weighs 100 kilos.",
+    "lines": [
+     "How long is",
+     "an elephant",
+     "pregnant?"
+    ],
+    "learn_lines": [
+     "The baby weighs 100 kilos."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vad smakar fjärilen med?",
+    "right": "Fötterna",
+    "wrong": [
+     "Vingarna",
+     "Ögonen"
+    ],
+    "learn": "Så hittar den rätt blad.",
+    "lines": [
+     "Vad smakar",
+     "fjärilen med?"
+    ],
+    "learn_lines": [
+     "Så hittar den rätt blad."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does a butterfly taste with?",
+    "right": "Its feet",
+    "wrong": [
+     "Its wings",
+     "Its eyes"
+    ],
+    "learn": "It helps to find good leaves.",
+    "lines": [
+     "What does",
+     "a butterfly",
+     "taste with?"
+    ],
+    "learn_lines": [
+     "It helps to find",
+     "good leaves."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 0,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Var har syrsan öronen?",
+    "right": "På benen",
+    "wrong": [
+     "På ryggen",
+     "På magen"
+    ],
+    "learn": "Den spelar med vingarna.",
+    "lines": [
+     "Var har syrsan",
+     "öronen?"
+    ],
+    "learn_lines": [
+     "Den spelar med vingarna."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where are a cricket's ears?",
+    "right": "On its legs",
+    "wrong": [
+     "On its back",
+     "On its belly"
+    ],
+    "learn": "It plays with its wings.",
+    "lines": [
+     "Where are a",
+     "cricket's ears?"
+    ],
+    "learn_lines": [
+     "It plays with its wings."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilken flagga är Japans?",
+    "right": "Japan",
+    "wrong": [
+     "Sverige",
+     "Schweiz"
+    ],
+    "learn": "Den röda cirkeln är solen.",
+    "lines": [
+     "Vilken flagga",
+     "är Japans?"
+    ],
+    "learn_lines": [
+     "Den röda cirkeln är solen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which flag is Japan's?",
+    "right": "Japan",
+    "wrong": [
+     "Sweden",
+     "Switzerland"
+    ],
+    "learn": "The red circle is the sun.",
+    "lines": [
+     "Which flag",
+     "is Japan's?"
+    ],
+    "learn_lines": [
+     "The red circle is the sun."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_jp",
+    "pic_se",
+    "pic_ch"
+   ]
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilken flagga är Finlands?",
+    "right": "Finland",
+    "wrong": [
+     "Sverige",
+     "Japan"
+    ],
+    "learn": "Där finns tusentals sjöar.",
+    "lines": [
+     "Vilken flagga",
+     "är Finlands?"
+    ],
+    "learn_lines": [
+     "Där finns tusentals sjöar."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which flag is Finland's?",
+    "right": "Finland",
+    "wrong": [
+     "Sweden",
+     "Japan"
+    ],
+    "learn": "It has thousands of lakes.",
+    "lines": [
+     "Which flag",
+     "is Finland's?"
+    ],
+    "learn_lines": [
+     "It has thousands of lakes."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_fi",
+    "pic_se",
+    "pic_jp"
+   ]
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad heter Sveriges huvudstad?",
+    "right": "Stockholm",
+    "wrong": [
+     "Göteborg",
+     "Malmö"
+    ],
+    "learn": "Staden ligger på 14 öar.",
+    "lines": [
+     "Vad heter",
+     "Sveriges",
+     "huvudstad?"
+    ],
+    "learn_lines": [
+     "Staden ligger på 14 öar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the capital of Sweden?",
+    "right": "Stockholm",
+    "wrong": [
+     "Oslo",
+     "Paris"
+    ],
+    "learn": "It is built on 14 islands.",
+    "lines": [
+     "What is the",
+     "capital of",
+     "Sweden?"
+    ],
+    "learn_lines": [
+     "It is built on 14 islands."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Var bor isbjörnar?",
+    "right": "I Arktis",
+    "wrong": [
+     "I Antarktis",
+     "I Sverige"
+    ],
+    "learn": "I Antarktis bor pingviner i stället.",
+    "lines": [
+     "Var bor",
+     "isbjörnar?"
+    ],
+    "learn_lines": [
+     "I Antarktis bor",
+     "pingviner i stället."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where do polar bears live?",
+    "right": "In the Arctic",
+    "wrong": [
+     "In Antarctica",
+     "In Sweden"
+    ],
+    "learn": "Antarctica has penguins.",
+    "lines": [
+     "Where do polar",
+     "bears live?"
+    ],
+    "learn_lines": [
+     "Antarctica has penguins."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Hur många månader har ett år?",
+    "right": "Tolv",
+    "wrong": [
+     "Tio",
+     "Sju"
+    ],
+    "learn": "Sju av dem har 31 dagar.",
+    "lines": [
+     "Hur många",
+     "månader",
+     "har ett år?"
+    ],
+    "learn_lines": [
+     "Sju av dem har 31 dagar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many months are in a year?",
+    "right": "Twelve",
+    "wrong": [
+     "Ten",
+     "Seven"
+    ],
+    "learn": "Seven of them have 31 days.",
+    "lines": [
+     "How many",
+     "months are",
+     "in a year?"
+    ],
+    "learn_lines": [
+     "Seven of them",
+     "have 31 days."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vilket land kommer pizzan från?",
+    "right": "Italien",
+    "wrong": [
+     "Kina",
+     "Sverige"
+    ],
+    "learn": "Landet ser ut som en stövel.",
+    "lines": [
+     "Vilket land",
+     "kommer",
+     "pizzan från?"
+    ],
+    "learn_lines": [
+     "Landet ser ut",
+     "som en stövel."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country gave us pizza?",
+    "right": "Italy",
+    "wrong": [
+     "China",
+     "Sweden"
+    ],
+    "learn": "It looks like a boot.",
+    "lines": [
+     "Which country",
+     "gave us pizza?"
+    ],
+    "learn_lines": [
+     "It looks like a boot."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vad finns det lite av i öknen?",
+    "right": "Vatten",
+    "wrong": [
+     "Sand",
+     "Sol"
+    ],
+    "learn": "På natten blir det kallt.",
+    "lines": [
+     "Vad finns det",
+     "lite av i öknen?"
+    ],
+    "learn_lines": [
+     "På natten blir det kallt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is there little of in a desert?",
+    "right": "Water",
+    "wrong": [
+     "Sand",
+     "Sun"
+    ],
+    "learn": "It gets cold at night.",
+    "lines": [
+     "What is there",
+     "little of in a",
+     "desert?"
+    ],
+    "learn_lines": [
+     "It gets cold at night."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad kommer efter vintern?",
+    "right": "Våren",
+    "wrong": [
+     "Sommaren",
+     "Hösten"
+    ],
+    "learn": "Julen är varm i Australien.",
+    "lines": [
+     "Vad kommer",
+     "efter vintern?"
+    ],
+    "learn_lines": [
+     "Julen är varm i Australien."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What comes after winter?",
+    "right": "Spring",
+    "wrong": [
+     "Summer",
+     "Autumn"
+    ],
+    "learn": "Australia has a warm Christmas.",
+    "lines": [
+     "What comes",
+     "after winter?"
+    ],
+    "learn_lines": [
+     "Australia has a",
+     "warm Christmas."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vilken är Schweiz flagga?",
+    "right": "Schweiz",
+    "wrong": [
+     "Turkiet",
+     "Japan"
+    ],
+    "learn": "På riktigt är den fyrkantig.",
+    "lines": [
+     "Vilken är",
+     "Schweiz flagga?"
+    ],
+    "learn_lines": [
+     "På riktigt är",
+     "den fyrkantig."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which flag is Switzerland's?",
+    "right": "Switzerland",
+    "wrong": [
+     "Turkey",
+     "Japan"
+    ],
+    "learn": "The real one is square.",
+    "lines": [
+     "Which flag is",
+     "Switzerland's?"
+    ],
+    "learn_lines": [
+     "The real one is square."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_ch",
+    "pic_tr",
+    "pic_jp"
+   ]
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken flagga är Storbritanniens?",
+    "right": "Storbritannien",
+    "wrong": [
+     "Finland",
+     "Schweiz"
+    ],
+    "learn": "Det är tre flaggor i en.",
+    "lines": [
+     "Vilken flagga är",
+     "Storbritanniens?"
+    ],
+    "learn_lines": [
+     "Det är tre flaggor i en."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Which flag is the UK's?",
+    "right": "The UK",
+    "wrong": [
+     "Finland",
+     "Switzerland"
+    ],
+    "learn": "It is three flags in one.",
+    "lines": [
+     "Which flag",
+     "is the UK's?"
+    ],
+    "learn_lines": [
+     "It is three flags in one."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_gb",
+    "pic_fi",
+    "pic_ch"
+   ]
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vilket är världens högsta berg?",
+    "right": "Mount Everest",
+    "wrong": [
+     "Kebnekaise",
+     "Mont Blanc"
+    ],
+    "learn": "Nästan 9 kilometer högt!",
+    "lines": [
+     "Vilket är världens",
+     "högsta berg?"
+    ],
+    "learn_lines": [
+     "Nästan 9 kilometer högt!"
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is the highest mountain?",
+    "right": "Mount Everest",
+    "wrong": [
+     "Ben Nevis",
+     "Mont Blanc"
+    ],
+    "learn": "Almost 9 kilometres high!",
+    "lines": [
+     "What is the",
+     "highest",
+     "mountain?"
+    ],
+    "learn_lines": [
+     "Almost 9 kilometres high!"
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Var står pyramiderna i Giza?",
+    "right": "I Egypten",
+    "wrong": [
+     "I Grekland",
+     "I Indien"
+    ],
+    "learn": "De är över 4 000 år gamla.",
+    "lines": [
+     "Var står",
+     "pyramiderna",
+     "i Giza?"
+    ],
+    "learn_lines": [
+     "De är över 4 000 år gamla."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where are the pyramids of Giza?",
+    "right": "In Egypt",
+    "wrong": [
+     "In Greece",
+     "In India"
+    ],
+    "learn": "They are over 4,000 years old.",
+    "lines": [
+     "Where are the",
+     "pyramids of Giza?"
+    ],
+    "learn_lines": [
+     "They are over",
+     "4,000 years old."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Hur många världsdelar finns det?",
+    "right": "Sju",
+    "wrong": [
+     "Fem",
+     "Tio"
+    ],
+    "learn": "Asien är den största.",
+    "lines": [
+     "Hur många",
+     "världsdelar",
+     "finns det?"
+    ],
+    "learn_lines": [
+     "Asien är den största."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many continents are there?",
+    "right": "Seven",
+    "wrong": [
+     "Five",
+     "Ten"
+    ],
+    "learn": "Asia is the biggest.",
+    "lines": [
+     "How many",
+     "continents",
+     "are there?"
+    ],
+    "learn_lines": [
+     "Asia is the biggest."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vilket hav är störst?",
+    "right": "Stilla havet",
+    "wrong": [
+     "Atlanten",
+     "Östersjön"
+    ],
+    "learn": "Större än allt land ihop!",
+    "lines": [
+     "Vilket hav",
+     "är störst?"
+    ],
+    "learn_lines": [
+     "Större än allt land ihop!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which ocean is the biggest?",
+    "right": "The Pacific",
+    "wrong": [
+     "The Atlantic",
+     "The Arctic"
+    ],
+    "learn": "Bigger than all land together!",
+    "lines": [
+     "Which ocean",
+     "is the biggest?"
+    ],
+    "learn_lines": [
+     "Bigger than all",
+     "land together!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vad heter Norges huvudstad?",
+    "right": "Oslo",
+    "wrong": [
+     "Bergen",
+     "Paris"
+    ],
+    "learn": "Norge har över 1 000 fjordar.",
+    "lines": [
+     "Vad heter",
+     "Norges",
+     "huvudstad?"
+    ],
+    "learn_lines": [
+     "Norge har över",
+     "1 000 fjordar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the capital of Norway?",
+    "right": "Oslo",
+    "wrong": [
+     "Bergen",
+     "Paris"
+    ],
+    "learn": "Norway has over 1,000 fjords.",
+    "lines": [
+     "What is the",
+     "capital of",
+     "Norway?"
+    ],
+    "learn_lines": [
+     "Norway has",
+     "over 1,000 fjords."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Var står Eiffeltornet?",
+    "right": "I Paris",
+    "wrong": [
+     "I London",
+     "I Rom"
+    ],
+    "learn": "Det växer lite när det är varmt.",
+    "lines": [
+     "Var står",
+     "Eiffeltornet?"
+    ],
+    "learn_lines": [
+     "Det växer lite",
+     "när det är varmt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is the Eiffel Tower?",
+    "right": "In Paris",
+    "wrong": [
+     "In London",
+     "In Rome"
+    ],
+    "learn": "It grows a little when it's hot.",
+    "lines": [
+     "Where is the",
+     "Eiffel Tower?"
+    ],
+    "learn_lines": [
+     "It grows a little",
+     "when it's hot."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilken flagga är Turkiets?",
+    "right": "Turkiet",
+    "wrong": [
+     "Schweiz",
+     "Storbritannien"
+    ],
+    "learn": "Månen och stjärnan är vita.",
+    "lines": [
+     "Vilken flagga",
+     "är Turkiets?"
+    ],
+    "learn_lines": [
+     "Månen och",
+     "stjärnan är vita."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which flag is Turkey's?",
+    "right": "Turkey",
+    "wrong": [
+     "Switzerland",
+     "The UK"
+    ],
+    "learn": "The moon and star are white.",
+    "lines": [
+     "Which flag",
+     "is Turkey's?"
+    ],
+    "learn_lines": [
+     "The moon and",
+     "star are white."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_tr",
+    "pic_ch",
+    "pic_gb"
+   ]
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilket land är störst?",
+    "right": "Ryssland",
+    "wrong": [
+     "Kina",
+     "Kanada"
+    ],
+    "learn": "Det har elva tidszoner.",
+    "lines": [
+     "Vilket land",
+     "är störst?"
+    ],
+    "learn_lines": [
+     "Det har elva tidszoner."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country is the biggest?",
+    "right": "Russia",
+    "wrong": [
+     "China",
+     "Canada"
+    ],
+    "learn": "It has eleven time zones.",
+    "lines": [
+     "Which country",
+     "is the biggest?"
+    ],
+    "learn_lines": [
+     "It has eleven time zones."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vilket land är minst?",
+    "right": "Vatikanstaten",
+    "wrong": [
+     "Monaco",
+     "Island"
+    ],
+    "learn": "Det ligger mitt i Rom.",
+    "lines": [
+     "Vilket land",
+     "är minst?"
+    ],
+    "learn_lines": [
+     "Det ligger mitt i Rom."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country is the smallest?",
+    "right": "Vatican City",
+    "wrong": [
+     "Monaco",
+     "Iceland"
+    ],
+    "learn": "It is in the middle of Rome.",
+    "lines": [
+     "Which country",
+     "is the smallest?"
+    ],
+    "learn_lines": [
+     "It is in the middle of Rome."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Hur djupt är havet som djupast?",
+    "right": "11 kilometer",
+    "wrong": [
+     "1 kilometer",
+     "100 kilometer"
+    ],
+    "learn": "Mount Everest får plats där.",
+    "lines": [
+     "Hur djupt är",
+     "havet som",
+     "djupast?"
+    ],
+    "learn_lines": [
+     "Mount Everest",
+     "får plats där."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How deep is the deepest sea?",
+    "right": "11 kilometres",
+    "wrong": [
+     "1 kilometre",
+     "100 kilometres"
+    ],
+    "learn": "Mount Everest would fit there.",
+    "lines": [
+     "How deep is the",
+     "deepest sea?"
+    ],
+    "learn_lines": [
+     "Mount Everest",
+     "would fit there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vilken är världens största öken?",
+    "right": "Antarktis",
+    "wrong": [
+     "Sahara",
+     "Gobi"
+    ],
+    "learn": "Det snöar nästan aldrig där.",
+    "lines": [
+     "Vilken är",
+     "världens",
+     "största öken?"
+    ],
+    "learn_lines": [
+     "Det snöar nästan",
+     "aldrig där."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the biggest desert?",
+    "right": "Antarctica",
+    "wrong": [
+     "Sahara",
+     "Gobi"
+    ],
+    "learn": "It hardly ever snows there.",
+    "lines": [
+     "What is the",
+     "biggest desert?"
+    ],
+    "learn_lines": [
+     "It hardly ever",
+     "snows there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vad gör man glas av?",
+    "right": "Sand",
+    "wrong": [
+     "Is",
+     "Socker"
+    ],
+    "learn": "Sanden smälts i en het ugn.",
+    "lines": [
+     "Vad gör man",
+     "glas av?"
+    ],
+    "learn_lines": [
+     "Sanden smälts",
+     "i en het ugn."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is glass made of?",
+    "right": "Sand",
+    "wrong": [
+     "Ice",
+     "Sugar"
+    ],
+    "learn": "The sand melts in a hot oven.",
+    "lines": [
+     "What is glass",
+     "made of?"
+    ],
+    "learn_lines": [
+     "The sand melts",
+     "in a hot oven."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vilket språk talar man i Brasilien?",
+    "right": "Portugisiska",
+    "wrong": [
+     "Spanska",
+     "Engelska"
+    ],
+    "learn": "\"Hej\" heter \"oi\" där.",
+    "lines": [
+     "Vilket språk talar",
+     "man i Brasilien?"
+    ],
+    "learn_lines": [
+     "\"Hej\" heter \"oi\" där."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do people speak in Brazil?",
+    "right": "Portuguese",
+    "wrong": [
+     "Spanish",
+     "English"
+    ],
+    "learn": "\"Hi\" is \"oi\" there.",
+    "lines": [
+     "What do people",
+     "speak in Brazil?"
+    ],
+    "learn_lines": [
+     "\"Hi\" is \"oi\" there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 1,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vilket är Sveriges högsta berg?",
+    "right": "Kebnekaise",
+    "wrong": [
+     "Åreskutan",
+     "Omberg"
+    ],
+    "learn": "Det ligger i Lappland.",
+    "lines": [
+     "Vilket är Sveriges",
+     "högsta berg?"
+    ],
+    "learn_lines": [
+     "Det ligger i Lappland."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Sweden's highest mountain?",
+    "right": "Kebnekaise",
+    "wrong": [
+     "Mont Blanc",
+     "Etna"
+    ],
+    "learn": "It is far up in the north.",
+    "lines": [
+     "What is Sweden's",
+     "highest",
+     "mountain?"
+    ],
+    "learn_lines": [
+     "It is far up in the north."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Blinka lilla stjärna",
+    "wrong": [
+     "Broder Jakob",
+     "Björnen sover"
+    ],
+    "learn": "Melodin är från Frankrike.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Melodin är från Frankrike."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "twinkle"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Twinkle Twinkle",
+    "wrong": [
+     "Brother John",
+     "Jingle Bells"
+    ],
+    "learn": "The tune is from France.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "The tune is from France."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "twinkle"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Broder Jakob",
+    "wrong": [
+     "Imse vimse spindel",
+     "Bjällerklang"
+    ],
+    "learn": "Jakob är en munk som sover.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Jakob är en",
+     "munk som sover."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jakob"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Brother John",
+    "wrong": [
+     "Itsy Bitsy Spider",
+     "Twinkle Twinkle"
+    ],
+    "learn": "John is a monk who sleeps.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "John is a monk",
+     "who sleeps."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jakob"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Bjällerklang",
+    "wrong": [
+     "Björnen sover",
+     "Blinka lilla stjärna"
+    ],
+    "learn": "Bjällrorna sitter på hästen.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Bjällrorna sitter",
+     "på hästen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jingle"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Jingle Bells",
+    "wrong": [
+     "Old MacDonald",
+     "Brother John"
+    ],
+    "learn": "The bells are on the horse.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "The bells are",
+     "on the horse."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jingle"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Imse vimse spindel",
+    "wrong": [
+     "Broder Jakob",
+     "Happy Birthday"
+    ],
+    "learn": "Regnet spolar bort spindeln.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Regnet spolar",
+     "bort spindeln."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "spider"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Itsy Bitsy Spider",
+    "wrong": [
+     "Old MacDonald",
+     "Happy Birthday"
+    ],
+    "learn": "The rain washes it out.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "The rain washes it out."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "spider"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Happy Birthday",
+    "wrong": [
+     "Bjällerklang",
+     "Björnen sover"
+    ],
+    "learn": "Den sjungs i hela världen.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Den sjungs i hela världen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "birthday"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Happy Birthday",
+    "wrong": [
+     "Jingle Bells",
+     "Brother John"
+    ],
+    "learn": "It is sung all over the world.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "It is sung all",
+     "over the world."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "birthday"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Per Olssons gård",
+    "wrong": [
+     "Blinka lilla stjärna",
+     "Happy Birthday"
+    ],
+    "learn": "På engelska: Old MacDonald.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "På engelska:",
+     "Old MacDonald."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "farm"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Old MacDonald",
+    "wrong": [
+     "Twinkle Twinkle",
+     "Happy Birthday"
+    ],
+    "learn": "E-I-E-I-O!",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "E-I-E-I-O!"
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "farm"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vilken låt är det här?",
+    "right": "Björnen sover",
+    "wrong": [
+     "Broder Jakob",
+     "Imse vimse spindel"
+    ],
+    "learn": "Samma melodi: Gubben Noak.",
+    "lines": [
+     "Vilken låt",
+     "är det här?"
+    ],
+    "learn_lines": [
+     "Samma melodi:",
+     "Gubben Noak."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "bear"
+   },
+   "en": {
+    "question": "Which tune is this?",
+    "right": "Mary Had a Little Lamb",
+    "wrong": [
+     "Old MacDonald",
+     "Itsy Bitsy Spider"
+    ],
+    "learn": "The lamb followed her to school.",
+    "lines": [
+     "Which tune",
+     "is this?"
+    ],
+    "learn_lines": [
+     "The lamb followed",
+     "her to school."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10",
+    "tune": "mary"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad blåser man i?",
+    "right": "En flöjt",
+    "wrong": [
+     "En trumma",
+     "En gitarr"
+    ],
+    "learn": "Det finns flöjter av guld.",
+    "lines": [
+     "Vad blåser man i?"
+    ],
+    "learn_lines": [
+     "Det finns flöjter av guld."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one do you blow into?",
+    "right": "A flute",
+    "wrong": [
+     "A drum",
+     "A guitar"
+    ],
+    "learn": "Some flutes are made of gold.",
+    "lines": [
+     "Which one do",
+     "you blow into?"
+    ],
+    "learn_lines": [
+     "Some flutes are",
+     "made of gold."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Hur många strängar har en gitarr?",
+    "right": "Sex",
+    "wrong": [
+     "Tre",
+     "Tio"
+    ],
+    "learn": "En fiol har fyra.",
+    "lines": [
+     "Hur många",
+     "strängar har",
+     "en gitarr?"
+    ],
+    "learn_lines": [
+     "En fiol har fyra."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many strings has a guitar?",
+    "right": "Six",
+    "wrong": [
+     "Three",
+     "Ten"
+    ],
+    "learn": "A violin has four.",
+    "lines": [
+     "How many strings",
+     "has a guitar?"
+    ],
+    "learn_lines": [
+     "A violin has four."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "När spelas den här låten?",
+    "right": "På bröllop",
+    "wrong": [
+     "På julafton",
+     "På lucia"
+    ],
+    "learn": "Den är från en opera.",
+    "lines": [
+     "När spelas",
+     "den här låten?"
+    ],
+    "learn_lines": [
+     "Den är från en opera."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "bride"
+   },
+   "en": {
+    "question": "When is this tune played?",
+    "right": "At weddings",
+    "wrong": [
+     "At Christmas",
+     "At Halloween"
+    ],
+    "learn": "It is from an opera.",
+    "lines": [
+     "When is this",
+     "tune played?"
+    ],
+    "learn_lines": [
+     "It is from an opera."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "bride"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vem leder en orkester?",
+    "right": "Dirigenten",
+    "wrong": [
+     "Pianisten",
+     "Trummisen"
+    ],
+    "learn": "Det görs med en liten pinne.",
+    "lines": [
+     "Vem leder en",
+     "orkester?"
+    ],
+    "learn_lines": [
+     "Det görs med",
+     "en liten pinne."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who leads an orchestra?",
+    "right": "The conductor",
+    "wrong": [
+     "The pianist",
+     "The drummer"
+    ],
+    "learn": "It is done with a small stick.",
+    "lines": [
+     "Who leads an",
+     "orchestra?"
+    ],
+    "learn_lines": [
+     "It is done with",
+     "a small stick."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad har svarta och vita tangenter?",
+    "right": "Pianot",
+    "wrong": [
+     "Fiolen",
+     "Trumpeten"
+    ],
+    "learn": "Det har över 200 strängar.",
+    "lines": [
+     "Vad har svarta",
+     "och vita",
+     "tangenter?"
+    ],
+    "learn_lines": [
+     "Det har över",
+     "200 strängar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What has black and white keys?",
+    "right": "The piano",
+    "wrong": [
+     "The violin",
+     "The trumpet"
+    ],
+    "learn": "It has over 200 strings.",
+    "lines": [
+     "What has black",
+     "and white keys?"
+    ],
+    "learn_lines": [
+     "It has over 200 strings."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Hur många sjunger i en duett?",
+    "right": "Två",
+    "wrong": [
+     "Tre",
+     "Fyra"
+    ],
+    "learn": "Tre som sjunger är en trio.",
+    "lines": [
+     "Hur många",
+     "sjunger i",
+     "en duett?"
+    ],
+    "learn_lines": [
+     "Tre som sjunger",
+     "är en trio."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many sing in a duet?",
+    "right": "Two",
+    "wrong": [
+     "Three",
+     "Four"
+    ],
+    "learn": "Three singers are a trio.",
+    "lines": [
+     "How many",
+     "sing in a duet?"
+    ],
+    "learn_lines": [
+     "Three singers are a trio."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vad handlar den här låten om?",
+    "right": "Glädje",
+    "wrong": [
+     "Regn",
+     "Spöken"
+    ],
+    "learn": "Den är EU:s egen hymn.",
+    "lines": [
+     "Vad handlar den",
+     "här låten om?"
+    ],
+    "learn_lines": [
+     "Den är EU:s egen hymn."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "joy"
+   },
+   "en": {
+    "question": "What is this tune about?",
+    "right": "Joy",
+    "wrong": [
+     "Rain",
+     "Ghosts"
+    ],
+    "learn": "It is the anthem of the EU.",
+    "lines": [
+     "What is this",
+     "tune about?"
+    ],
+    "learn_lines": [
+     "It is the anthem of the EU."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "joy"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vilket instrument är störst?",
+    "right": "Kontrabasen",
+    "wrong": [
+     "Cellon",
+     "Fiolen"
+    ],
+    "learn": "Man får stå och spela.",
+    "lines": [
+     "Vilket instrument",
+     "är störst?"
+    ],
+    "learn_lines": [
+     "Man får stå och spela."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one is the biggest?",
+    "right": "Double bass",
+    "wrong": [
+     "Cello",
+     "Violin"
+    ],
+    "learn": "You stand up to play it.",
+    "lines": [
+     "Which one is",
+     "the biggest?"
+    ],
+    "learn_lines": [
+     "You stand up to play it."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Var är vi i den här låten?",
+    "right": "I ett berg",
+    "wrong": [
+     "På en båt",
+     "I en skog"
+    ],
+    "learn": "Där bor bergakungen.",
+    "lines": [
+     "Var är vi i den",
+     "här låten?"
+    ],
+    "learn_lines": [
+     "Där bor bergakungen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "grieg"
+   },
+   "en": {
+    "question": "Where are we in this tune?",
+    "right": "In a mountain",
+    "wrong": [
+     "On a boat",
+     "In a forest"
+    ],
+    "learn": "The mountain king lives there.",
+    "lines": [
+     "Where are we",
+     "in this tune?"
+    ],
+    "learn_lines": [
+     "The mountain",
+     "king lives there."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "grieg"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Hur många tangenter har ett piano?",
+    "right": "88",
+    "wrong": [
+     "52",
+     "100"
+    ],
+    "learn": "52 vita och 36 svarta.",
+    "lines": [
+     "Hur många",
+     "tangenter",
+     "har ett piano?"
+    ],
+    "learn_lines": [
+     "52 vita och 36 svarta."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many keys has a piano?",
+    "right": "88",
+    "wrong": [
+     "52",
+     "100"
+    ],
+    "learn": "52 white and 36 black.",
+    "lines": [
+     "How many keys",
+     "has a piano?"
+    ],
+    "learn_lines": [
+     "52 white and 36 black."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vem skrev den här låten?",
+    "right": "Beethoven",
+    "wrong": [
+     "Mozart",
+     "Bach"
+    ],
+    "learn": "Den heter \"Till Elise\".",
+    "lines": [
+     "Vem skrev",
+     "den här låten?"
+    ],
+    "learn_lines": [
+     "Den heter \"Till Elise\"."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "elise"
+   },
+   "en": {
+    "question": "Who wrote this tune?",
+    "right": "Beethoven",
+    "wrong": [
+     "Mozart",
+     "Bach"
+    ],
+    "learn": "It is called \"For Elise\".",
+    "lines": [
+     "Who wrote",
+     "this tune?"
+    ],
+    "learn_lines": [
+     "It is called \"For Elise\"."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "elise"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem skrev den här låten?",
+    "right": "Mozart",
+    "wrong": [
+     "Beethoven",
+     "Grieg"
+    ],
+    "learn": "Han skrev musik som femåring.",
+    "lines": [
+     "Vem skrev",
+     "den här låten?"
+    ],
+    "learn_lines": [
+     "Han skrev musik",
+     "som femåring."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "mozart"
+   },
+   "en": {
+    "question": "Who wrote this tune?",
+    "right": "Mozart",
+    "wrong": [
+     "Beethoven",
+     "Grieg"
+    ],
+    "learn": "He wrote music at age five.",
+    "lines": [
+     "Who wrote",
+     "this tune?"
+    ],
+    "learn_lines": [
+     "He wrote music",
+     "at age five."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "mozart"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad blev han som skrev den här?",
+    "right": "Döv",
+    "wrong": [
+     "Blind",
+     "Kung"
+    ],
+    "learn": "Ändå skrev Beethoven musik.",
+    "lines": [
+     "Vad blev han som",
+     "skrev den här?"
+    ],
+    "learn_lines": [
+     "Ändå skrev",
+     "Beethoven musik."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "fifth"
+   },
+   "en": {
+    "question": "This composer became what?",
+    "right": "Deaf",
+    "wrong": [
+     "Blind",
+     "King"
+    ],
+    "learn": "Yet Beethoven kept writing.",
+    "lines": [
+     "This composer",
+     "became what?"
+    ],
+    "learn_lines": [
+     "Yet Beethoven",
+     "kept writing."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "fifth"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vilket land är låten från?",
+    "right": "Frankrike",
+    "wrong": [
+     "Sverige",
+     "Kina"
+    ],
+    "learn": "Där heter Jakob \"Jacques\".",
+    "lines": [
+     "Vilket land är",
+     "låten från?"
+    ],
+    "learn_lines": [
+     "Där heter Jakob",
+     "\"Jacques\"."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jakob"
+   },
+   "en": {
+    "question": "Which country is this tune from?",
+    "right": "France",
+    "wrong": [
+     "Sweden",
+     "China"
+    ],
+    "learn": "John is called \"Jacques\" there.",
+    "lines": [
+     "Which country is",
+     "this tune from?"
+    ],
+    "learn_lines": [
+     "John is called",
+     "\"Jacques\" there."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15",
+    "tune": "jakob"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vad betyder \"forte\"?",
+    "right": "Starkt",
+    "wrong": [
+     "Svagt",
+     "Snabbt"
+    ],
+    "learn": "\"Piano\" betyder svagt.",
+    "lines": [
+     "Vad betyder",
+     "\"forte\"?"
+    ],
+    "learn_lines": [
+     "\"Piano\" betyder svagt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does \"forte\" mean?",
+    "right": "Loud",
+    "wrong": [
+     "Soft",
+     "Fast"
+    ],
+    "learn": "\"Piano\" means soft.",
+    "lines": [
+     "What does",
+     "\"forte\" mean?"
+    ],
+    "learn_lines": [
+     "\"Piano\" means soft."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Hur många strängar har en stor harpa?",
+    "right": "47",
+    "wrong": [
+     "12",
+     "100"
+    ],
+    "learn": "Den har sju pedaler också.",
+    "lines": [
+     "Hur många",
+     "strängar har",
+     "en stor harpa?"
+    ],
+    "learn_lines": [
+     "Den har sju",
+     "pedaler också."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many strings has a big harp?",
+    "right": "47",
+    "wrong": [
+     "12",
+     "100"
+    ],
+    "learn": "It has seven pedals too.",
+    "lines": [
+     "How many strings",
+     "has a big harp?"
+    ],
+    "learn_lines": [
+     "It has seven pedals too."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 2,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vem vann Eurovision år 1974?",
+    "right": "ABBA",
+    "wrong": [
+     "Roxette",
+     "Europe"
+    ],
+    "learn": "De sjöng \"Waterloo\".",
+    "lines": [
+     "Vem vann",
+     "Eurovision",
+     "år 1974?"
+    ],
+    "learn_lines": [
+     "De sjöng \"Waterloo\"."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who won Eurovision in 1974?",
+    "right": "ABBA",
+    "wrong": [
+     "Roxette",
+     "Europe"
+    ],
+    "learn": "They sang \"Waterloo\".",
+    "lines": [
+     "Who won",
+     "Eurovision",
+     "in 1974?"
+    ],
+    "learn_lines": [
+     "They sang \"Waterloo\"."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vilken är planeten Saturnus?",
+    "right": "Saturnus",
+    "wrong": [
+     "Jupiter",
+     "Månen"
+    ],
+    "learn": "Ringarna är av is och sten.",
+    "lines": [
+     "Vilken är",
+     "planeten",
+     "Saturnus?"
+    ],
+    "learn_lines": [
+     "Ringarna är",
+     "av is och sten."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one is Saturn?",
+    "right": "Saturn",
+    "wrong": [
+     "Jupiter",
+     "The Moon"
+    ],
+    "learn": "The rings are ice and rock.",
+    "lines": [
+     "Which one",
+     "is Saturn?"
+    ],
+    "learn_lines": [
+     "The rings are",
+     "ice and rock."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_saturn",
+    "pic_jupiter",
+    "pic_moon"
+   ]
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vad är solen?",
+    "right": "En stjärna",
+    "wrong": [
+     "En planet",
+     "En måne"
+    ],
+    "learn": "En miljon jordar får plats.",
+    "lines": [
+     "Vad är solen?"
+    ],
+    "learn_lines": [
+     "En miljon jordar får plats."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the Sun?",
+    "right": "A star",
+    "wrong": [
+     "A planet",
+     "A moon"
+    ],
+    "learn": "A million Earths would fit.",
+    "lines": [
+     "What is the Sun?"
+    ],
+    "learn_lines": [
+     "A million Earths would fit."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vilken planet bor vi på?",
+    "right": "Jorden",
+    "wrong": [
+     "Mars",
+     "Venus"
+    ],
+    "learn": "Den snurrar ett varv per dygn.",
+    "lines": [
+     "Vilken planet",
+     "bor vi på?"
+    ],
+    "learn_lines": [
+     "Den snurrar ett",
+     "varv per dygn."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet do we live on?",
+    "right": "Earth",
+    "wrong": [
+     "Mars",
+     "Venus"
+    ],
+    "learn": "It spins once a day.",
+    "lines": [
+     "Which planet",
+     "do we live on?"
+    ],
+    "learn_lines": [
+     "It spins once a day."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad snurrar runt jorden?",
+    "right": "Månen",
+    "wrong": [
+     "Solen",
+     "Mars"
+    ],
+    "learn": "Ett varv tar nästan en månad.",
+    "lines": [
+     "Vad snurrar",
+     "runt jorden?"
+    ],
+    "learn_lines": [
+     "Ett varv tar",
+     "nästan en månad."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What goes around the Earth?",
+    "right": "The Moon",
+    "wrong": [
+     "The Sun",
+     "Mars"
+    ],
+    "learn": "It takes almost a month.",
+    "lines": [
+     "What goes",
+     "around",
+     "the Earth?"
+    ],
+    "learn_lines": [
+     "It takes almost a month."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Vad har astronauter ute i rymden?",
+    "right": "Rymddräkt",
+    "wrong": [
+     "Badkläder",
+     "Pyjamas"
+    ],
+    "learn": "Dräkten väger över 100 kilo.",
+    "lines": [
+     "Vad har",
+     "astronauter",
+     "ute i rymden?"
+    ],
+    "learn_lines": [
+     "Dräkten väger",
+     "över 100 kilo."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do astronauts wear outside?",
+    "right": "A spacesuit",
+    "wrong": [
+     "Swimwear",
+     "Pyjamas"
+    ],
+    "learn": "It weighs over 100 kilos.",
+    "lines": [
+     "What do",
+     "astronauts",
+     "wear outside?"
+    ],
+    "learn_lines": [
+     "It weighs over 100 kilos."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Varför blir det natt?",
+    "right": "Jorden snurrar",
+    "wrong": [
+     "Solen släcks",
+     "Solen sover"
+    ],
+    "learn": "Då är det dag i Australien.",
+    "lines": [
+     "Varför blir",
+     "det natt?"
+    ],
+    "learn_lines": [
+     "Då är det dag i Australien."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Why does it get dark at night?",
+    "right": "Earth turns",
+    "wrong": [
+     "The Sun is off",
+     "The Sun sleeps"
+    ],
+    "learn": "It is day somewhere else.",
+    "lines": [
+     "Why does it get",
+     "dark at night?"
+    ],
+    "learn_lines": [
+     "It is day somewhere else."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vilken är en halvmåne?",
+    "right": "Halvmåne",
+    "wrong": [
+     "Fullmåne",
+     "Månskära"
+    ],
+    "learn": "Månen lyser med solens ljus.",
+    "lines": [
+     "Vilken är en",
+     "halvmåne?"
+    ],
+    "learn_lines": [
+     "Månen lyser",
+     "med solens ljus."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one is a half moon?",
+    "right": "A half moon",
+    "wrong": [
+     "A full moon",
+     "A crescent"
+    ],
+    "learn": "Its light is from the Sun.",
+    "lines": [
+     "Which one is",
+     "a half moon?"
+    ],
+    "learn_lines": [
+     "Its light is from the Sun."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_half",
+    "pic_full",
+    "pic_crescent"
+   ]
+  },
+  {
+   "category": 3,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad åker man till rymden med?",
+    "right": "En raket",
+    "wrong": [
+     "Ett flygplan",
+     "En ballong"
+    ],
+    "learn": "Det tar ungefär 9 minuter.",
+    "lines": [
+     "Vad åker man",
+     "till rymden med?"
+    ],
+    "learn_lines": [
+     "Det tar ungefär",
+     "9 minuter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you take to space?",
+    "right": "A rocket",
+    "wrong": [
+     "A plane",
+     "A balloon"
+    ],
+    "learn": "It takes about 9 minutes.",
+    "lines": [
+     "What do you",
+     "take to space?"
+    ],
+    "learn_lines": [
+     "It takes about 9 minutes."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Hur många planeter har solsystemet?",
+    "right": "Åtta",
+    "wrong": [
+     "Fem",
+     "Tio"
+    ],
+    "learn": "Pluto är en dvärgplanet.",
+    "lines": [
+     "Hur många",
+     "planeter har",
+     "solsystemet?"
+    ],
+    "learn_lines": [
+     "Pluto är en dvärgplanet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many planets go round the Sun?",
+    "right": "Eight",
+    "wrong": [
+     "Five",
+     "Ten"
+    ],
+    "learn": "Pluto is a dwarf planet.",
+    "lines": [
+     "How many",
+     "planets go",
+     "round the Sun?"
+    ],
+    "learn_lines": [
+     "Pluto is a dwarf planet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vilken planet är röd?",
+    "right": "Mars",
+    "wrong": [
+     "Venus",
+     "Neptunus"
+    ],
+    "learn": "Den är röd av rost.",
+    "lines": [
+     "Vilken planet",
+     "är röd?"
+    ],
+    "learn_lines": [
+     "Den är röd av rost."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet is red?",
+    "right": "Mars",
+    "wrong": [
+     "Venus",
+     "Neptune"
+    ],
+    "learn": "It is red from rust.",
+    "lines": [
+     "Which planet",
+     "is red?"
+    ],
+    "learn_lines": [
+     "It is red from rust."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vilken planet är störst?",
+    "right": "Jupiter",
+    "wrong": [
+     "Saturnus",
+     "Jorden"
+    ],
+    "learn": "Den har en jättestor storm.",
+    "lines": [
+     "Vilken planet",
+     "är störst?"
+    ],
+    "learn_lines": [
+     "Den har en",
+     "jättestor storm."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet is the biggest?",
+    "right": "Jupiter",
+    "wrong": [
+     "Saturn",
+     "Earth"
+    ],
+    "learn": "It has a gigantic storm.",
+    "lines": [
+     "Which planet",
+     "is the biggest?"
+    ],
+    "learn_lines": [
+     "It has a gigantic storm."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vilken är Karlavagnen?",
+    "right": "Karlavagnen",
+    "wrong": [
+     "Cassiopeja",
+     "Orion"
+    ],
+    "learn": "Den hör till Stora björnen.",
+    "lines": [
+     "Vilken är",
+     "Karlavagnen?"
+    ],
+    "learn_lines": [
+     "Den hör till Stora björnen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which is the Big Dipper?",
+    "right": "The Big Dipper",
+    "wrong": [
+     "Cassiopeia",
+     "Orion"
+    ],
+    "learn": "It is part of the Great Bear.",
+    "lines": [
+     "Which is the",
+     "Big Dipper?"
+    ],
+    "learn_lines": [
+     "It is part of the",
+     "Great Bear."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "pictures": [
+    "pic_dipper",
+    "pic_cassiopeia",
+    "pic_orion"
+   ]
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Vem gick först på månen?",
+    "right": "Neil Armstrong",
+    "wrong": [
+     "Jurij Gagarin",
+     "Buzz Aldrin"
+    ],
+    "learn": "Det var år 1969.",
+    "lines": [
+     "Vem gick först",
+     "på månen?"
+    ],
+    "learn_lines": [
+     "Det var år 1969."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who walked first on the Moon?",
+    "right": "Neil Armstrong",
+    "wrong": [
+     "Yuri Gagarin",
+     "Buzz Aldrin"
+    ],
+    "learn": "It was in 1969.",
+    "lines": [
+     "Who walked first",
+     "on the Moon?"
+    ],
+    "learn_lines": [
+     "It was in 1969."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vad är ett stjärnfall?",
+    "right": "Ett gruskorn",
+    "wrong": [
+     "En stjärna",
+     "En raket"
+    ],
+    "learn": "Det brinner upp i luften.",
+    "lines": [
+     "Vad är ett",
+     "stjärnfall?"
+    ],
+    "learn_lines": [
+     "Det brinner upp i luften."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is a shooting star?",
+    "right": "A bit of grit",
+    "wrong": [
+     "A star",
+     "A rocket"
+    ],
+    "learn": "It burns up in the air.",
+    "lines": [
+     "What is a",
+     "shooting star?"
+    ],
+    "learn_lines": [
+     "It burns up in the air."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vilken planet är närmast solen?",
+    "right": "Merkurius",
+    "wrong": [
+     "Mars",
+     "Jupiter"
+    ],
+    "learn": "Ett år där är 88 dagar.",
+    "lines": [
+     "Vilken planet är",
+     "närmast solen?"
+    ],
+    "learn_lines": [
+     "Ett år där är 88 dagar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet is nearest the Sun?",
+    "right": "Mercury",
+    "wrong": [
+     "Mars",
+     "Jupiter"
+    ],
+    "learn": "A year there is 88 days.",
+    "lines": [
+     "Which planet is",
+     "nearest the Sun?"
+    ],
+    "learn_lines": [
+     "A year there is 88 days."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vad gör en boll på rymdstationen?",
+    "right": "Den svävar",
+    "wrong": [
+     "Den faller",
+     "Den studsar"
+    ],
+    "learn": "Man sover fastspänd där.",
+    "lines": [
+     "Vad gör en boll",
+     "på",
+     "rymdstationen?"
+    ],
+    "learn_lines": [
+     "Man sover fastspänd där."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does a ball do up in space?",
+    "right": "It floats",
+    "wrong": [
+     "It falls",
+     "It bounces"
+    ],
+    "learn": "You sleep strapped in there.",
+    "lines": [
+     "What does a ball",
+     "do up in space?"
+    ],
+    "learn_lines": [
+     "You sleep",
+     "strapped in there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilken planet är varmast?",
+    "right": "Venus",
+    "wrong": [
+     "Merkurius",
+     "Mars"
+    ],
+    "learn": "Där är runt 460 grader.",
+    "lines": [
+     "Vilken planet",
+     "är varmast?"
+    ],
+    "learn_lines": [
+     "Där är runt 460 grader."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet is the hottest?",
+    "right": "Venus",
+    "wrong": [
+     "Mercury",
+     "Mars"
+    ],
+    "learn": "It is about 460 degrees.",
+    "lines": [
+     "Which planet",
+     "is the hottest?"
+    ],
+    "learn_lines": [
+     "It is about 460 degrees."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Hur lång tid tar solljuset hit?",
+    "right": "8 minuter",
+    "wrong": [
+     "1 sekund",
+     "1 dag"
+    ],
+    "learn": "Ljus är snabbast av allt.",
+    "lines": [
+     "Hur lång tid tar",
+     "solljuset hit?"
+    ],
+    "learn_lines": [
+     "Ljus är snabbast av allt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How long does sunlight take to get here?",
+    "right": "8 minutes",
+    "wrong": [
+     "1 second",
+     "1 day"
+    ],
+    "learn": "Nothing is faster than light.",
+    "lines": [
+     "How long does",
+     "sunlight take",
+     "to get here?"
+    ],
+    "learn_lines": [
+     "Nothing is faster",
+     "than light."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem var först i rymden?",
+    "right": "Jurij Gagarin",
+    "wrong": [
+     "Neil Armstrong",
+     "Buzz Aldrin"
+    ],
+    "learn": "Hunden Lajka var före honom.",
+    "lines": [
+     "Vem var först",
+     "i rymden?"
+    ],
+    "learn_lines": [
+     "Hunden Lajka",
+     "var före honom."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who was the first person in space?",
+    "right": "Yuri Gagarin",
+    "wrong": [
+     "Neil Armstrong",
+     "Buzz Aldrin"
+    ],
+    "learn": "A dog, Laika, went before him.",
+    "lines": [
+     "Who was the",
+     "first person",
+     "in space?"
+    ],
+    "learn_lines": [
+     "A dog, Laika,",
+     "went before him."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad heter vår galax?",
+    "right": "Vintergatan",
+    "wrong": [
+     "Andromeda",
+     "Karlavagnen"
+    ],
+    "learn": "Den ser ut som en spiral.",
+    "lines": [
+     "Vad heter",
+     "vår galax?"
+    ],
+    "learn_lines": [
+     "Den ser ut som en spiral."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is our galaxy called?",
+    "right": "The Milky Way",
+    "wrong": [
+     "Andromeda",
+     "The Big Dipper"
+    ],
+    "learn": "It is shaped like a spiral.",
+    "lines": [
+     "What is our",
+     "galaxy called?"
+    ],
+    "learn_lines": [
+     "It is shaped like a spiral."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vilken planet rullar på sidan?",
+    "right": "Uranus",
+    "wrong": [
+     "Neptunus",
+     "Saturnus"
+    ],
+    "learn": "En vinter där är 21 år.",
+    "lines": [
+     "Vilken planet",
+     "rullar på sidan?"
+    ],
+    "learn_lines": [
+     "En vinter där är 21 år."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which planet rolls on its side?",
+    "right": "Uranus",
+    "wrong": [
+     "Neptune",
+     "Saturn"
+    ],
+    "learn": "A winter there is 21 years.",
+    "lines": [
+     "Which planet",
+     "rolls on its side?"
+    ],
+    "learn_lines": [
+     "A winter there is 21 years."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vad finns mitt i vår galax?",
+    "right": "Ett svart hål",
+    "wrong": [
+     "Solen",
+     "En måne"
+    ],
+    "learn": "Inte ens ljus tar sig ut.",
+    "lines": [
+     "Vad finns mitt",
+     "i vår galax?"
+    ],
+    "learn_lines": [
+     "Inte ens ljus tar sig ut."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is in the middle of our galaxy?",
+    "right": "A black hole",
+    "wrong": [
+     "The Sun",
+     "A moon"
+    ],
+    "learn": "Not even light gets out.",
+    "lines": [
+     "What is in",
+     "the middle of",
+     "our galaxy?"
+    ],
+    "learn_lines": [
+     "Not even light gets out."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vem var första svensken i rymden?",
+    "right": "Christer Fuglesang",
+    "wrong": [
+     "Marcus Wandt",
+     "Carl von Linné"
+    ],
+    "learn": "Det var år 2006.",
+    "lines": [
+     "Vem var första",
+     "svensken i",
+     "rymden?"
+    ],
+    "learn_lines": [
+     "Det var år 2006."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who was the first Swede in space?",
+    "right": "Christer Fuglesang",
+    "wrong": [
+     "Marcus Wandt",
+     "Carl von Linné"
+    ],
+    "learn": "It was in 2006.",
+    "lines": [
+     "Who was the",
+     "first Swede",
+     "in space?"
+    ],
+    "learn_lines": [
+     "It was in 2006."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 3,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Hur många månar har Mars?",
+    "right": "Två",
+    "wrong": [
+     "En",
+     "Tio"
+    ],
+    "learn": "De heter Phobos och Deimos.",
+    "lines": [
+     "Hur många",
+     "månar har Mars?"
+    ],
+    "learn_lines": [
+     "De heter Phobos",
+     "och Deimos."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many moons has Mars?",
+    "right": "Two",
+    "wrong": [
+     "One",
+     "Ten"
+    ],
+    "learn": "They are Phobos and Deimos.",
+    "lines": [
+     "How many moons",
+     "has Mars?"
+    ],
+    "learn_lines": [
+     "They are Phobos",
+     "and Deimos."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Hur många tår brukar man ha?",
+    "right": "Tio",
+    "wrong": [
+     "Åtta",
+     "Tolv"
+    ],
+    "learn": "Den största heter stortån.",
+    "lines": [
+     "Hur många tår",
+     "brukar man ha?"
+    ],
+    "learn_lines": [
+     "Den största",
+     "heter stortån."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many toes do most people have?",
+    "right": "Ten",
+    "wrong": [
+     "Eight",
+     "Twelve"
+    ],
+    "learn": "The biggest is the big toe.",
+    "lines": [
+     "How many",
+     "toes do most",
+     "people have?"
+    ],
+    "learn_lines": [
+     "The biggest is the big toe."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vad luktar man med?",
+    "right": "Näsan",
+    "wrong": [
+     "Öronen",
+     "Knäna"
+    ],
+    "learn": "När du är förkyld smakar maten mindre.",
+    "lines": [
+     "Vad luktar",
+     "man med?"
+    ],
+    "learn_lines": [
+     "När du är förkyld",
+     "smakar maten mindre."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you smell with?",
+    "right": "Your nose",
+    "wrong": [
+     "Your ears",
+     "Your knees"
+    ],
+    "learn": "With a cold, food tastes of less.",
+    "lines": [
+     "What do you",
+     "smell with?"
+    ],
+    "learn_lines": [
+     "With a cold, food",
+     "tastes of less."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad pumpar runt blodet?",
+    "right": "Hjärtat",
+    "wrong": [
+     "Magen",
+     "Näsan"
+    ],
+    "learn": "Det är ungefär så stort som din knytnäve.",
+    "lines": [
+     "Vad pumpar",
+     "runt blodet?"
+    ],
+    "learn_lines": [
+     "Det är ungefär så",
+     "stort som din knytnäve."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What pumps your blood around?",
+    "right": "The heart",
+    "wrong": [
+     "The stomach",
+     "The nose"
+    ],
+    "learn": "It is about as big as your fist.",
+    "lines": [
+     "What pumps your",
+     "blood around?"
+    ],
+    "learn_lines": [
+     "It is about as",
+     "big as your fist."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad är skelettet gjort av?",
+    "right": "Ben",
+    "wrong": [
+     "Trä",
+     "Plast"
+    ],
+    "learn": "En vuxen har ungefär 206 ben.",
+    "lines": [
+     "Vad är skelettet",
+     "gjort av?"
+    ],
+    "learn_lines": [
+     "En vuxen har",
+     "ungefär 206 ben."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is a skeleton made of?",
+    "right": "Bones",
+    "wrong": [
+     "Wood",
+     "Plastic"
+    ],
+    "learn": "A grown-up has about 206 bones.",
+    "lines": [
+     "What is a",
+     "skeleton",
+     "made of?"
+    ],
+    "learn_lines": [
+     "A grown-up has",
+     "about 206 bones."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Hur ofta borde man borsta tänderna?",
+    "right": "Två gånger om dagen",
+    "wrong": [
+     "En gång i veckan",
+     "Varje jul"
+    ],
+    "learn": "Två minuter varje gång är lagom.",
+    "lines": [
+     "Hur ofta borde",
+     "man borsta",
+     "tänderna?"
+    ],
+    "learn_lines": [
+     "Två minuter varje",
+     "gång är lagom."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "How often should you brush your teeth?",
+    "right": "Twice a day",
+    "wrong": [
+     "Once a week",
+     "Every Christmas"
+    ],
+    "learn": "Two minutes each time is good.",
+    "lines": [
+     "How often",
+     "should you brush",
+     "your teeth?"
+    ],
+    "learn_lines": [
+     "Two minutes each",
+     "time is good."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Var sitter hjärnan?",
+    "right": "I huvudet",
+    "wrong": [
+     "I magen",
+     "I foten"
+    ],
+    "learn": "Den jobbar även när du sover.",
+    "lines": [
+     "Var sitter",
+     "hjärnan?"
+    ],
+    "learn_lines": [
+     "Den jobbar även",
+     "när du sover."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is your brain?",
+    "right": "In your head",
+    "wrong": [
+     "In your tummy",
+     "In your foot"
+    ],
+    "learn": "It works even when you sleep.",
+    "lines": [
+     "Where is",
+     "your brain?"
+    ],
+    "learn_lines": [
+     "It works even",
+     "when you sleep."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vilket finger är bredvid pekfingret?",
+    "right": "Långfingret",
+    "wrong": [
+     "Lillfingret",
+     "Ringfingret"
+    ],
+    "learn": "Det är oftast längst av alla.",
+    "lines": [
+     "Vilket finger",
+     "är bredvid",
+     "pekfingret?"
+    ],
+    "learn_lines": [
+     "Det är oftast",
+     "längst av alla."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which finger is next to the index finger?",
+    "right": "The middle finger",
+    "wrong": [
+     "The little finger",
+     "The ring finger"
+    ],
+    "learn": "It is usually the longest one.",
+    "lines": [
+     "Which finger",
+     "is next to the",
+     "index finger?"
+    ],
+    "learn_lines": [
+     "It is usually the",
+     "longest one."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad gör man ofta när man är trött?",
+    "right": "Gäspar",
+    "wrong": [
+     "Nyser",
+     "Hickar"
+    ],
+    "learn": "Det smittar. Gäspade du nu?",
+    "lines": [
+     "Vad gör man",
+     "ofta när man",
+     "är trött?"
+    ],
+    "learn_lines": [
+     "Det smittar.",
+     "Gäspade du nu?"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do you often do when you are tired?",
+    "right": "Yawn",
+    "wrong": [
+     "Sneeze",
+     "Hiccup"
+    ],
+    "learn": "It spreads. Did you yawn now?",
+    "lines": [
+     "What do you",
+     "often do when",
+     "you are tired?"
+    ],
+    "learn_lines": [
+     "It spreads. Did",
+     "you yawn now?"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vilket är kroppens största organ?",
+    "right": "Huden",
+    "wrong": [
+     "Hjärnan",
+     "Hjärtat"
+    ],
+    "learn": "Den väger flera kilo på en vuxen.",
+    "lines": [
+     "Vilket är",
+     "kroppens",
+     "största organ?"
+    ],
+    "learn_lines": [
+     "Den väger flera",
+     "kilo på en vuxen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the body's biggest organ?",
+    "right": "The skin",
+    "wrong": [
+     "The brain",
+     "The heart"
+    ],
+    "learn": "A grown-up's weighs several kilos.",
+    "lines": [
+     "What is the",
+     "body's biggest",
+     "organ?"
+    ],
+    "learn_lines": [
+     "A grown-up's",
+     "weighs several kilos."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Hur många mjölktänder får ett barn?",
+    "right": "20",
+    "wrong": [
+     "12",
+     "40"
+    ],
+    "learn": "En vuxen kan ha 32 tänder.",
+    "lines": [
+     "Hur många",
+     "mjölktänder",
+     "får ett barn?"
+    ],
+    "learn_lines": [
+     "En vuxen kan",
+     "ha 32 tänder."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many baby teeth does a child get?",
+    "right": "20",
+    "wrong": [
+     "12",
+     "40"
+    ],
+    "learn": "A grown-up can have 32 teeth.",
+    "lines": [
+     "How many baby",
+     "teeth does a",
+     "child get?"
+    ],
+    "learn_lines": [
+     "A grown-up can",
+     "have 32 teeth."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad tar lungorna från luften?",
+    "right": "Syre",
+    "wrong": [
+     "Socker",
+     "Salt"
+    ],
+    "learn": "Du andas runt 20 000 gånger om dagen.",
+    "lines": [
+     "Vad tar lungorna",
+     "från luften?"
+    ],
+    "learn_lines": [
+     "Du andas runt 20 000",
+     "gånger om dagen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do your lungs take from the air?",
+    "right": "Oxygen",
+    "wrong": [
+     "Sugar",
+     "Salt"
+    ],
+    "learn": "You breathe about 20,000 times a day.",
+    "lines": [
+     "What do your",
+     "lungs take",
+     "from the air?"
+    ],
+    "learn_lines": [
+     "You breathe about",
+     "20,000 times a day."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad skyddar hjärnan?",
+    "right": "Skallbenet",
+    "wrong": [
+     "Revbenen",
+     "Knäskålen"
+    ],
+    "learn": "Revbenen skyddar hjärtat och lungorna.",
+    "lines": [
+     "Vad skyddar",
+     "hjärnan?"
+    ],
+    "learn_lines": [
+     "Revbenen skyddar",
+     "hjärtat och lungorna."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What protects your brain?",
+    "right": "The skull",
+    "wrong": [
+     "The ribs",
+     "The kneecap"
+    ],
+    "learn": "The ribs protect heart and lungs.",
+    "lines": [
+     "What protects",
+     "your brain?"
+    ],
+    "learn_lines": [
+     "The ribs protect",
+     "heart and lungs."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "När får man gåshud?",
+    "right": "När man fryser",
+    "wrong": [
+     "När man är mätt",
+     "När man räknar"
+    ],
+    "learn": "Då reser sig de små håren på huden.",
+    "lines": [
+     "När får man",
+     "gåshud?"
+    ],
+    "learn_lines": [
+     "Då reser sig de små",
+     "håren på huden."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "When do you get goosebumps?",
+    "right": "When you are cold",
+    "wrong": [
+     "When you are full",
+     "When you count"
+    ],
+    "learn": "The tiny hairs on your skin stand up.",
+    "lines": [
+     "When do you get",
+     "goosebumps?"
+    ],
+    "learn_lines": [
+     "The tiny hairs on",
+     "your skin stand up."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Var sitter trumhinnan?",
+    "right": "I örat",
+    "wrong": [
+     "I näsan",
+     "I halsen"
+    ],
+    "learn": "Den darrar när det låter.",
+    "lines": [
+     "Var sitter",
+     "trumhinnan?"
+    ],
+    "learn_lines": [
+     "Den darrar när det låter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is your eardrum?",
+    "right": "In the ear",
+    "wrong": [
+     "In the nose",
+     "In the throat"
+    ],
+    "learn": "It shakes when there is a sound.",
+    "lines": [
+     "Where is your",
+     "eardrum?"
+    ],
+    "learn_lines": [
+     "It shakes when",
+     "there is a sound."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vad heter det svarta mitt i ögat?",
+    "right": "Pupillen",
+    "wrong": [
+     "Ögonlocket",
+     "Fransen"
+    ],
+    "learn": "Den blir större när det är mörkt.",
+    "lines": [
+     "Vad heter",
+     "det svarta",
+     "mitt i ögat?"
+    ],
+    "learn_lines": [
+     "Den blir större",
+     "när det är mörkt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the black dot in your eye?",
+    "right": "The pupil",
+    "wrong": [
+     "The eyelid",
+     "The lash"
+    ],
+    "learn": "It gets bigger when it is dark.",
+    "lines": [
+     "What is the black",
+     "dot in your eye?"
+    ],
+    "learn_lines": [
+     "It gets bigger",
+     "when it is dark."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Varför svettas man?",
+    "right": "För att bli sval",
+    "wrong": [
+     "För att bli stark",
+     "För att växa"
+    ],
+    "learn": "Det kyler när svetten torkar.",
+    "lines": [
+     "Varför",
+     "svettas man?"
+    ],
+    "learn_lines": [
+     "Det kyler när",
+     "svetten torkar."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Why do you sweat?",
+    "right": "To cool down",
+    "wrong": [
+     "To get strong",
+     "To grow"
+    ],
+    "learn": "Sweat cools you when it dries.",
+    "lines": [
+     "Why do you",
+     "sweat?"
+    ],
+    "learn_lines": [
+     "Sweat cools you",
+     "when it dries."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Var finns kroppens minsta ben?",
+    "right": "I örat",
+    "wrong": [
+     "I lilltån",
+     "I näsan"
+    ],
+    "learn": "Stigbygeln är bara 3 millimeter.",
+    "lines": [
+     "Var finns",
+     "kroppens",
+     "minsta ben?"
+    ],
+    "learn_lines": [
+     "Stigbygeln är",
+     "bara 3 millimeter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is your smallest bone?",
+    "right": "In the ear",
+    "wrong": [
+     "In the little toe",
+     "In the nose"
+    ],
+    "learn": "The stirrup is only 3 millimeters.",
+    "lines": [
+     "Where is your",
+     "smallest bone?"
+    ],
+    "learn_lines": [
+     "The stirrup is",
+     "only 3 millimeters."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vad heter kroppens längsta ben?",
+    "right": "Lårbenet",
+    "wrong": [
+     "Skenbenet",
+     "Nyckelbenet"
+    ],
+    "learn": "Det går från höften till knät.",
+    "lines": [
+     "Vad heter",
+     "kroppens",
+     "längsta ben?"
+    ],
+    "learn_lines": [
+     "Det går från",
+     "höften till knät."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where is your longest bone?",
+    "right": "In the thigh",
+    "wrong": [
+     "In the arm",
+     "In the back"
+    ],
+    "learn": "It goes from the hip to the knee.",
+    "lines": [
+     "Where is your",
+     "longest bone?"
+    ],
+    "learn_lines": [
+     "It goes from the",
+     "hip to the knee."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vad renar blodet och gör kiss?",
+    "right": "Njurarna",
+    "wrong": [
+     "Lungorna",
+     "Magsäcken"
+    ],
+    "learn": "De flesta har två njurar.",
+    "lines": [
+     "Vad renar blodet",
+     "och gör kiss?"
+    ],
+    "learn_lines": [
+     "De flesta har två njurar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What cleans your blood and makes pee?",
+    "right": "The kidneys",
+    "wrong": [
+     "The lungs",
+     "The stomach"
+    ],
+    "learn": "Most people have two kidneys.",
+    "lines": [
+     "What cleans",
+     "your blood and",
+     "makes pee?"
+    ],
+    "learn_lines": [
+     "Most people have",
+     "two kidneys."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilken metall gör blodet rött?",
+    "right": "Järn",
+    "wrong": [
+     "Guld",
+     "Koppar"
+    ],
+    "learn": "Bläckfiskar har koppar i stället.",
+    "lines": [
+     "Vilken metall",
+     "gör blodet rött?"
+    ],
+    "learn_lines": [
+     "Bläckfiskar har",
+     "koppar i stället."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which metal makes blood red?",
+    "right": "Iron",
+    "wrong": [
+     "Gold",
+     "Copper"
+    ],
+    "learn": "An octopus has copper instead.",
+    "lines": [
+     "Which metal",
+     "makes blood red?"
+    ],
+    "learn_lines": [
+     "An octopus has",
+     "copper instead."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Hur lång är en vuxens tunntarm?",
+    "right": "Runt 6 meter",
+    "wrong": [
+     "Runt 1 meter",
+     "Runt 60 meter"
+    ],
+    "learn": "Den ligger ihopvikt i magen.",
+    "lines": [
+     "Hur lång är",
+     "en vuxens",
+     "tunntarm?"
+    ],
+    "learn_lines": [
+     "Den ligger",
+     "ihopvikt i magen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How long is a grown-up's small intestine?",
+    "right": "About 6 meters",
+    "wrong": [
+     "About 1 meter",
+     "About 60 meters"
+    ],
+    "learn": "It is folded up in your belly.",
+    "lines": [
+     "How long is a",
+     "grown-up's",
+     "small intestine?"
+    ],
+    "learn_lines": [
+     "It is folded up",
+     "in your belly."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vad heter hudens färgämne?",
+    "right": "Melanin",
+    "wrong": [
+     "Koffein",
+     "Klorofyll"
+    ],
+    "learn": "Det skyddar mot solens strålar.",
+    "lines": [
+     "Vad heter",
+     "hudens",
+     "färgämne?"
+    ],
+    "learn_lines": [
+     "Det skyddar mot",
+     "solens strålar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What gives skin its color?",
+    "right": "Melanin",
+    "wrong": [
+     "Caffeine",
+     "Chlorophyll"
+    ],
+    "learn": "It protects against the sun.",
+    "lines": [
+     "What gives",
+     "skin its color?"
+    ],
+    "learn_lines": [
+     "It protects",
+     "against the sun."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vilken blodgrupp finns inte?",
+    "right": "C",
+    "wrong": [
+     "AB",
+     "A"
+    ],
+    "learn": "De som finns är A, B, AB och 0.",
+    "lines": [
+     "Vilken blodgrupp",
+     "finns inte?"
+    ],
+    "learn_lines": [
+     "De som finns är",
+     "A, B, AB och 0."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which blood type does not exist?",
+    "right": "C",
+    "wrong": [
+     "AB",
+     "A"
+    ],
+    "learn": "The real ones are A, B, AB and O.",
+    "lines": [
+     "Which blood type",
+     "does not exist?"
+    ],
+    "learn_lines": [
+     "The real ones are",
+     "A, B, AB and O."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 4,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vad heter kroppens största blodkärl?",
+    "right": "Aortan",
+    "wrong": [
+     "Akilles",
+     "Atlas"
+    ],
+    "learn": "Den börjar vid hjärtat.",
+    "lines": [
+     "Vad heter",
+     "kroppens",
+     "största blodkärl?"
+    ],
+    "learn_lines": [
+     "Den börjar vid hjärtat."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the biggest blood vessel?",
+    "right": "The aorta",
+    "wrong": [
+     "The Achilles",
+     "The atlas"
+    ],
+    "learn": "It starts at the heart.",
+    "lines": [
+     "What is the",
+     "biggest blood",
+     "vessel?"
+    ],
+    "learn_lines": [
+     "It starts at the heart."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vad gör man ketchup av?",
+    "right": "Tomater",
+    "wrong": [
+     "Jordgubbar",
+     "Morötter"
+    ],
+    "learn": "Den första ketchupen gjordes av fisk!",
+    "lines": [
+     "Vad gör man",
+     "ketchup av?"
+    ],
+    "learn_lines": [
+     "Den första ketchupen",
+     "gjordes av fisk!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is ketchup made from?",
+    "right": "Tomatoes",
+    "wrong": [
+     "Strawberries",
+     "Carrots"
+    ],
+    "learn": "The first ketchup was made from fish!",
+    "lines": [
+     "What is ketchup",
+     "made from?"
+    ],
+    "learn_lines": [
+     "The first ketchup",
+     "was made from fish!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilket djur ger oss flest ägg?",
+    "right": "Hönan",
+    "wrong": [
+     "Kon",
+     "Fåret"
+    ],
+    "learn": "En höna kan lägga nästan ett om dagen.",
+    "lines": [
+     "Vilket djur ger",
+     "oss flest ägg?"
+    ],
+    "learn_lines": [
+     "En höna kan lägga",
+     "nästan ett om dagen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal gives us most eggs?",
+    "right": "The hen",
+    "wrong": [
+     "The cow",
+     "The sheep"
+    ],
+    "learn": "A hen can lay almost one a day.",
+    "lines": [
+     "Which animal",
+     "gives us",
+     "most eggs?"
+    ],
+    "learn_lines": [
+     "A hen can lay",
+     "almost one a day."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vilken färg har en mogen banan?",
+    "right": "Gul",
+    "wrong": [
+     "Blå",
+     "Rosa"
+    ],
+    "learn": "De plockas när de är gröna.",
+    "lines": [
+     "Vilken färg har",
+     "en mogen banan?"
+    ],
+    "learn_lines": [
+     "De plockas när",
+     "de är gröna."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What color is a ripe banana?",
+    "right": "Yellow",
+    "wrong": [
+     "Blue",
+     "Pink"
+    ],
+    "learn": "They are picked when green.",
+    "lines": [
+     "What color is a",
+     "ripe banana?"
+    ],
+    "learn_lines": [
+     "They are picked",
+     "when green."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad är popcorn gjort av?",
+    "right": "Majs",
+    "wrong": [
+     "Ris",
+     "Potatis"
+    ],
+    "learn": "Vattnet i kornet blir ånga. Poff!",
+    "lines": [
+     "Vad är popcorn",
+     "gjort av?"
+    ],
+    "learn_lines": [
+     "Vattnet i kornet",
+     "blir ånga. Poff!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is popcorn made from?",
+    "right": "Corn",
+    "wrong": [
+     "Rice",
+     "Potatoes"
+    ],
+    "learn": "Water inside turns to steam. Pop!",
+    "lines": [
+     "What is popcorn",
+     "made from?"
+    ],
+    "learn_lines": [
+     "Water inside turns",
+     "to steam. Pop!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Vad gör man sylt av?",
+    "right": "Bär och socker",
+    "wrong": [
+     "Kött och salt",
+     "Ost och ägg"
+    ],
+    "learn": "Sockret gör att den håller länge.",
+    "lines": [
+     "Vad gör",
+     "man sylt av?"
+    ],
+    "learn_lines": [
+     "Sockret gör att",
+     "den håller länge."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What is jam made from?",
+    "right": "Berries and sugar",
+    "wrong": [
+     "Meat and salt",
+     "Cheese and eggs"
+    ],
+    "learn": "The sugar makes it last long.",
+    "lines": [
+     "What is jam",
+     "made from?"
+    ],
+    "learn_lines": [
+     "The sugar makes",
+     "it last long."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vad är pommes frites gjorda av?",
+    "right": "Potatis",
+    "wrong": [
+     "Pasta",
+     "Äpplen"
+    ],
+    "learn": "I Belgien säger man att de kom på dem.",
+    "lines": [
+     "Vad är pommes",
+     "frites gjorda av?"
+    ],
+    "learn_lines": [
+     "I Belgien säger man",
+     "att de kom på dem."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What are French fries made from?",
+    "right": "Potatoes",
+    "wrong": [
+     "Pasta",
+     "Apples"
+    ],
+    "learn": "Belgium says they came up with them.",
+    "lines": [
+     "What are French",
+     "fries made from?"
+    ],
+    "learn_lines": [
+     "Belgium says they",
+     "came up with them."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vad är det vita i en semla?",
+    "right": "Grädde",
+    "wrong": [
+     "Snö",
+     "Ost"
+    ],
+    "learn": "Man äter dem på fettisdagen.",
+    "lines": [
+     "Vad är det vita",
+     "i en semla?"
+    ],
+    "learn_lines": [
+     "Man äter dem",
+     "på fettisdagen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is the white part of a cream bun?",
+    "right": "Cream",
+    "wrong": [
+     "Snow",
+     "Cheese"
+    ],
+    "learn": "In Sweden it is called a semla.",
+    "lines": [
+     "What is the",
+     "white part of",
+     "a cream bun?"
+    ],
+    "learn_lines": [
+     "In Sweden it is",
+     "called a semla."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vad blir vatten i frysen?",
+    "right": "Is",
+    "wrong": [
+     "Glass",
+     "Ånga"
+    ],
+    "learn": "Is flyter, för den är lättare än vatten.",
+    "lines": [
+     "Vad blir vatten",
+     "i frysen?"
+    ],
+    "learn_lines": [
+     "Is flyter, för den är",
+     "lättare än vatten."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does water become in the freezer?",
+    "right": "Ice",
+    "wrong": [
+     "Ice cream",
+     "Steam"
+    ],
+    "learn": "Ice floats: it is lighter than water.",
+    "lines": [
+     "What does",
+     "water become",
+     "in the freezer?"
+    ],
+    "learn_lines": [
+     "Ice floats: it is",
+     "lighter than water."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vad gör man choklad av?",
+    "right": "Kakaobönor",
+    "wrong": [
+     "Kaffebönor",
+     "Kastanjer"
+    ],
+    "learn": "Bönorna växer i frukter på träd.",
+    "lines": [
+     "Vad gör man",
+     "choklad av?"
+    ],
+    "learn_lines": [
+     "Bönorna växer i",
+     "frukter på träd."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is chocolate made from?",
+    "right": "Cocoa beans",
+    "wrong": [
+     "Coffee beans",
+     "Chestnuts"
+    ],
+    "learn": "The beans grow in fruits on trees.",
+    "lines": [
+     "What is",
+     "chocolate",
+     "made from?"
+    ],
+    "learn_lines": [
+     "The beans grow",
+     "in fruits on trees."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vad är russin?",
+    "right": "Torkade vindruvor",
+    "wrong": [
+     "Torkade blåbär",
+     "Torkade plommon"
+    ],
+    "learn": "De torkas ofta i solen.",
+    "lines": [
+     "Vad är russin?"
+    ],
+    "learn_lines": [
+     "De torkas ofta i solen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What are raisins?",
+    "right": "Dried grapes",
+    "wrong": [
+     "Dried blueberries",
+     "Dried plums"
+    ],
+    "learn": "They are often dried in the sun.",
+    "lines": [
+     "What are raisins?"
+    ],
+    "learn_lines": [
+     "They are often",
+     "dried in the sun."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Från vilket land kommer sushi?",
+    "right": "Japan",
+    "wrong": [
+     "Italien",
+     "Mexiko"
+    ],
+    "learn": "Riset smaksätts med vinäger.",
+    "lines": [
+     "Från vilket land",
+     "kommer sushi?"
+    ],
+    "learn_lines": [
+     "Riset smaksätts",
+     "med vinäger."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which country is sushi from?",
+    "right": "Japan",
+    "wrong": [
+     "Italy",
+     "Mexico"
+    ],
+    "learn": "The rice is flavored with vinegar.",
+    "lines": [
+     "Which country",
+     "is sushi from?"
+    ],
+    "learn_lines": [
+     "The rice is flavored",
+     "with vinegar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad gör pannkakssmeten tjock?",
+    "right": "Mjöl",
+    "wrong": [
+     "Mjölk",
+     "Salt"
+    ],
+    "learn": "På torsdagar äts de efter ärtsoppan.",
+    "lines": [
+     "Vad gör",
+     "pannkakssmeten",
+     "tjock?"
+    ],
+    "learn_lines": [
+     "På torsdagar äts",
+     "de efter ärtsoppan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What makes pancake batter thick?",
+    "right": "Flour",
+    "wrong": [
+     "Milk",
+     "Salt"
+    ],
+    "learn": "Many Swedes eat them on Thursdays.",
+    "lines": [
+     "What makes",
+     "pancake",
+     "batter thick?"
+    ],
+    "learn_lines": [
+     "Many Swedes eat",
+     "them on Thursdays."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Vad får brödet att växa?",
+    "right": "Jäst",
+    "wrong": [
+     "Salt",
+     "Vatten"
+    ],
+    "learn": "Jästen lever och gör små bubblor.",
+    "lines": [
+     "Vad får brödet",
+     "att växa?"
+    ],
+    "learn_lines": [
+     "Jästen lever och",
+     "gör små bubblor."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What makes bread rise?",
+    "right": "Yeast",
+    "wrong": [
+     "Salt",
+     "Water"
+    ],
+    "learn": "Yeast is alive and makes bubbles.",
+    "lines": [
+     "What makes",
+     "bread rise?"
+    ],
+    "learn_lines": [
+     "Yeast is alive and",
+     "makes bubbles."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vad växer under jorden?",
+    "right": "Moroten",
+    "wrong": [
+     "Gurkan",
+     "Ärtan"
+    ],
+    "learn": "Moroten är växtens rot.",
+    "lines": [
+     "Vad växer",
+     "under jorden?"
+    ],
+    "learn_lines": [
+     "Moroten är växtens rot."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What grows under the ground?",
+    "right": "The carrot",
+    "wrong": [
+     "The cucumber",
+     "The pea"
+    ],
+    "learn": "The carrot is the plant's root.",
+    "lines": [
+     "What grows",
+     "under the",
+     "ground?"
+    ],
+    "learn_lines": [
+     "The carrot is",
+     "the plant's root."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vad gör hålen i osten?",
+    "right": "Gasbubblor",
+    "wrong": [
+     "Möss",
+     "En borr"
+    ],
+    "learn": "Små bakterier i osten gör gasen.",
+    "lines": [
+     "Vad gör hålen",
+     "i osten?"
+    ],
+    "learn_lines": [
+     "Små bakterier i",
+     "osten gör gasen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What makes the holes in cheese?",
+    "right": "Gas bubbles",
+    "wrong": [
+     "Mice",
+     "A drill"
+    ],
+    "learn": "Tiny bacteria make the gas.",
+    "lines": [
+     "What makes the",
+     "holes in cheese?"
+    ],
+    "learn_lines": [
+     "Tiny bacteria",
+     "make the gas."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vad gör man smör av?",
+    "right": "Grädde",
+    "wrong": [
+     "Ägg",
+     "Olja"
+    ],
+    "learn": "Vispar man grädde för länge blir det smör.",
+    "lines": [
+     "Vad gör man",
+     "smör av?"
+    ],
+    "learn_lines": [
+     "Vispar man grädde för",
+     "länge blir det smör."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is butter made from?",
+    "right": "Cream",
+    "wrong": [
+     "Eggs",
+     "Oil"
+    ],
+    "learn": "Whip cream too long and it is butter.",
+    "lines": [
+     "What is butter",
+     "made from?"
+    ],
+    "learn_lines": [
+     "Whip cream too",
+     "long and it is butter."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilken krydda är dyrast?",
+    "right": "Saffran",
+    "wrong": [
+     "Kanel",
+     "Peppar"
+    ],
+    "learn": "Den plockas för hand ur krokusar.",
+    "lines": [
+     "Vilken krydda",
+     "är dyrast?"
+    ],
+    "learn_lines": [
+     "Den plockas för",
+     "hand ur krokusar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which spice costs the most?",
+    "right": "Saffron",
+    "wrong": [
+     "Cinnamon",
+     "Pepper"
+    ],
+    "learn": "It is picked by hand from crocuses.",
+    "lines": [
+     "Which spice",
+     "costs the most?"
+    ],
+    "learn_lines": [
+     "It is picked by hand",
+     "from crocuses."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilken växt ger oss vanilj?",
+    "right": "En orkidé",
+    "wrong": [
+     "En kaktus",
+     "En svamp"
+    ],
+    "learn": "Vaniljstången är dess frukt.",
+    "lines": [
+     "Vilken växt",
+     "ger oss vanilj?"
+    ],
+    "learn_lines": [
+     "Vaniljstången",
+     "är dess frukt."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which plant gives us vanilla?",
+    "right": "An orchid",
+    "wrong": [
+     "A cactus",
+     "A mushroom"
+    ],
+    "learn": "The vanilla pod is its fruit.",
+    "lines": [
+     "Which plant",
+     "gives us vanilla?"
+    ],
+    "learn_lines": [
+     "The vanilla pod is its fruit."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vad är egentligen ett bär?",
+    "right": "Bananen",
+    "wrong": [
+     "Jordgubben",
+     "Hallonet"
+    ],
+    "learn": "Tomaten är också ett bär.",
+    "lines": [
+     "Vad är egentligen",
+     "ett bär?"
+    ],
+    "learn_lines": [
+     "Tomaten är också ett bär."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one is really a berry?",
+    "right": "The banana",
+    "wrong": [
+     "The strawberry",
+     "The raspberry"
+    ],
+    "learn": "The tomato is a berry, too.",
+    "lines": [
+     "Which one is",
+     "really a berry?"
+    ],
+    "learn_lines": [
+     "The tomato is",
+     "a berry, too."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad gör man tofu av?",
+    "right": "Sojabönor",
+    "wrong": [
+     "Mjölk",
+     "Ris"
+    ],
+    "learn": "Tofu kommer från Kina.",
+    "lines": [
+     "Vad gör man",
+     "tofu av?"
+    ],
+    "learn_lines": [
+     "Tofu kommer från Kina."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is tofu made from?",
+    "right": "Soybeans",
+    "wrong": [
+     "Milk",
+     "Rice"
+    ],
+    "learn": "Tofu comes from China.",
+    "lines": [
+     "What is tofu",
+     "made from?"
+    ],
+    "learn_lines": [
+     "Tofu comes from China."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vilken del av trädet är kanel?",
+    "right": "Barken",
+    "wrong": [
+     "Roten",
+     "Bladen"
+    ],
+    "learn": "Kanelbullens dag är den 4 oktober.",
+    "lines": [
+     "Vilken del av",
+     "trädet är kanel?"
+    ],
+    "learn_lines": [
+     "Kanelbullens dag",
+     "är den 4 oktober."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which part of a tree is cinnamon?",
+    "right": "The bark",
+    "wrong": [
+     "The root",
+     "The leaves"
+    ],
+    "learn": "Sweden's cinnamon bun day is October 4.",
+    "lines": [
+     "Which part",
+     "of a tree is",
+     "cinnamon?"
+    ],
+    "learn_lines": [
+     "Sweden's cinnamon",
+     "bun day is October 4."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vilken färg hade många morötter förr?",
+    "right": "Lila",
+    "wrong": [
+     "Blå",
+     "Rosa"
+    ],
+    "learn": "De orange blev vanliga på 1600-talet.",
+    "lines": [
+     "Vilken färg",
+     "hade många",
+     "morötter förr?"
+    ],
+    "learn_lines": [
+     "De orange blev",
+     "vanliga på 1600-talet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What color were many carrots long ago?",
+    "right": "Purple",
+    "wrong": [
+     "Blue",
+     "Pink"
+    ],
+    "learn": "Orange ones got common in the 1600s.",
+    "lines": [
+     "What color were",
+     "many carrots",
+     "long ago?"
+    ],
+    "learn_lines": [
+     "Orange ones got",
+     "common in the 1600s."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vad gör chilin stark?",
+    "right": "Kapsaicin",
+    "wrong": [
+     "Koffein",
+     "Klorofyll"
+    ],
+    "learn": "Fåglar känner inte att det bränner.",
+    "lines": [
+     "Vad gör",
+     "chilin stark?"
+    ],
+    "learn_lines": [
+     "Fåglar känner inte",
+     "att det bränner."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What makes a chili hot?",
+    "right": "Capsaicin",
+    "wrong": [
+     "Caffeine",
+     "Chlorophyll"
+    ],
+    "learn": "Birds do not feel the burn.",
+    "lines": [
+     "What makes",
+     "a chili hot?"
+    ],
+    "learn_lines": [
+     "Birds do not",
+     "feel the burn."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 5,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Var odlades potatis först?",
+    "right": "I Sydamerika",
+    "wrong": [
+     "I Europa",
+     "I Afrika"
+    ],
+    "learn": "Den kom till Sverige på 1600-talet.",
+    "lines": [
+     "Var odlades",
+     "potatis först?"
+    ],
+    "learn_lines": [
+     "Den kom till Sverige",
+     "på 1600-talet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where were potatoes first grown?",
+    "right": "South America",
+    "wrong": [
+     "Europe",
+     "Africa"
+    ],
+    "learn": "They came to Sweden in the 1600s.",
+    "lines": [
+     "Where were",
+     "potatoes",
+     "first grown?"
+    ],
+    "learn_lines": [
+     "They came to",
+     "Sweden in the 1600s."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Vad har Rödluvan på sig?",
+    "right": "En röd luva",
+    "wrong": [
+     "En krona",
+     "En hjälm"
+    ],
+    "learn": "Hon är på väg till sin mormor.",
+    "lines": [
+     "Vad har",
+     "Rödluvan på sig?"
+    ],
+    "learn_lines": [
+     "Hon är på väg",
+     "till sin mormor."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does Little Red Riding Hood wear?",
+    "right": "A red hood",
+    "wrong": [
+     "A crown",
+     "A helmet"
+    ],
+    "learn": "She is on her way to Grandma.",
+    "lines": [
+     "What does",
+     "Little Red Riding",
+     "Hood wear?"
+    ],
+    "learn_lines": [
+     "She is on her",
+     "way to Grandma."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Hur många små grisar möter vargen?",
+    "right": "Tre",
+    "wrong": [
+     "Fem",
+     "Sju"
+    ],
+    "learn": "Bara huset av tegel står kvar.",
+    "lines": [
+     "Hur många",
+     "små grisar",
+     "möter vargen?"
+    ],
+    "learn_lines": [
+     "Bara huset av",
+     "tegel står kvar."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many little pigs meet the wolf?",
+    "right": "Three",
+    "wrong": [
+     "Five",
+     "Seven"
+    ],
+    "learn": "Only the brick house stands.",
+    "lines": [
+     "How many",
+     "little pigs meet",
+     "the wolf?"
+    ],
+    "learn_lines": [
+     "Only the brick",
+     "house stands."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad tappar Askungen?",
+    "right": "Sin sko",
+    "wrong": [
+     "Sin hatt",
+     "Sin tand"
+    ],
+    "learn": "Klockan tolv tar trolleriet slut.",
+    "lines": [
+     "Vad tappar",
+     "Askungen?"
+    ],
+    "learn_lines": [
+     "Klockan tolv tar",
+     "trolleriet slut."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does Cinderella lose?",
+    "right": "Her shoe",
+    "wrong": [
+     "Her hat",
+     "Her tooth"
+    ],
+    "learn": "At midnight the magic ends.",
+    "lines": [
+     "What does",
+     "Cinderella lose?"
+    ],
+    "learn_lines": [
+     "At midnight the",
+     "magic ends."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad är häxans hus gjort av?",
+    "right": "Kakor och godis",
+    "wrong": [
+     "Halm",
+     "Is"
+    ],
+    "learn": "Hans lägger ut brödsmulor på vägen.",
+    "lines": [
+     "Vad är häxans",
+     "hus gjort av?"
+    ],
+    "learn_lines": [
+     "Hans lägger ut",
+     "brödsmulor på vägen."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What did Hansel and Gretel find to eat?",
+    "right": "A cake house",
+    "wrong": [
+     "A straw house",
+     "A snowman"
+    ],
+    "learn": "Hansel leaves a trail of crumbs.",
+    "lines": [
+     "What did Hansel",
+     "and Gretel find",
+     "to eat?"
+    ],
+    "learn_lines": [
+     "Hansel leaves a",
+     "trail of crumbs."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Hur många dvärgar bor Snövit hos?",
+    "right": "Sju",
+    "wrong": [
+     "Tre",
+     "Tolv"
+    ],
+    "learn": "De jobbar i en gruva.",
+    "lines": [
+     "Hur många",
+     "dvärgar bor",
+     "Snövit hos?"
+    ],
+    "learn_lines": [
+     "De jobbar i en gruva."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many dwarfs help Snow White?",
+    "right": "Seven",
+    "wrong": [
+     "Three",
+     "Twelve"
+    ],
+    "learn": "They work in a mine.",
+    "lines": [
+     "How many",
+     "dwarfs help",
+     "Snow White?"
+    ],
+    "learn_lines": [
+     "They work in a mine."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vem är Herr Nilsson hos Pippi?",
+    "right": "Hennes apa",
+    "wrong": [
+     "Hennes häst",
+     "Hennes pappa"
+    ],
+    "learn": "Hästen kallas Lilla Gubben.",
+    "lines": [
+     "Vem är Herr",
+     "Nilsson hos Pippi?"
+    ],
+    "learn_lines": [
+     "Hästen kallas Lilla Gubben."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who is Mr. Nilsson in Pippi Longstocking?",
+    "right": "Her monkey",
+    "wrong": [
+     "Her horse",
+     "Her dad"
+    ],
+    "learn": "Pippi can lift her horse!",
+    "lines": [
+     "Who is Mr.",
+     "Nilsson in Pippi",
+     "Longstocking?"
+    ],
+    "learn_lines": [
+     "Pippi can lift her horse!"
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vad växer när Pinocchio ljuger?",
+    "right": "Näsan",
+    "wrong": [
+     "Öronen",
+     "Fötterna"
+    ],
+    "learn": "Han är gjord av trä.",
+    "lines": [
+     "Vad växer när",
+     "Pinocchio ljuger?"
+    ],
+    "learn_lines": [
+     "Han är gjord av trä."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What grows when Pinocchio lies?",
+    "right": "His nose",
+    "wrong": [
+     "His ears",
+     "His feet"
+    ],
+    "learn": "He is made of wood.",
+    "lines": [
+     "What grows",
+     "when",
+     "Pinocchio lies?"
+    ],
+    "learn_lines": [
+     "He is made of wood."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vem bor under bron hos bockarna Bruse?",
+    "right": "Ett troll",
+    "wrong": [
+     "En häxa",
+     "En drake"
+    ],
+    "learn": "Den största bocken klarar av trollet.",
+    "lines": [
+     "Vem bor under",
+     "bron hos",
+     "bockarna Bruse?"
+    ],
+    "learn_lines": [
+     "Den största bocken",
+     "klarar av trollet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who lives under the bridge of the Billy Goats Gruff?",
+    "right": "A troll",
+    "wrong": [
+     "A witch",
+     "A dragon"
+    ],
+    "learn": "The biggest goat beats the troll.",
+    "lines": [
+     "Who lives under",
+     "the bridge of the",
+     "Billy Goats Gruff?"
+    ],
+    "learn_lines": [
+     "The biggest goat",
+     "beats the troll."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vem skrev om Pippi Långstrump?",
+    "right": "Astrid Lindgren",
+    "wrong": [
+     "Elsa Beskow",
+     "Selma Lagerlöf"
+    ],
+    "learn": "Hon skrev om Emil och Ronja också.",
+    "lines": [
+     "Vem skrev",
+     "om Pippi",
+     "Långstrump?"
+    ],
+    "learn_lines": [
+     "Hon skrev om Emil",
+     "och Ronja också."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who wrote about Pippi Longstocking?",
+    "right": "Astrid Lindgren",
+    "wrong": [
+     "Elsa Beskow",
+     "Selma Lagerlöf"
+    ],
+    "learn": "She wrote about Emil and Ronia, too.",
+    "lines": [
+     "Who wrote",
+     "about Pippi",
+     "Longstocking?"
+    ],
+    "learn_lines": [
+     "She wrote about",
+     "Emil and Ronia, too."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Vad blir den fula ankungen?",
+    "right": "En svan",
+    "wrong": [
+     "En örn",
+     "En gås"
+    ],
+    "learn": "H.C. Andersen skrev sagan.",
+    "lines": [
+     "Vad blir den",
+     "fula ankungen?"
+    ],
+    "learn_lines": [
+     "H.C. Andersen",
+     "skrev sagan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does the ugly duckling become?",
+    "right": "A swan",
+    "wrong": [
+     "An eagle",
+     "A goose"
+    ],
+    "learn": "H.C. Andersen wrote the story.",
+    "lines": [
+     "What does the",
+     "ugly duckling",
+     "become?"
+    ],
+    "learn_lines": [
+     "H.C. Andersen",
+     "wrote the story."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vem hittade på Mumintrollen?",
+    "right": "Tove Jansson",
+    "wrong": [
+     "Astrid Lindgren",
+     "Elsa Beskow"
+    ],
+    "learn": "Hon var från Finland.",
+    "lines": [
+     "Vem hittade på",
+     "Mumintrollen?"
+    ],
+    "learn_lines": [
+     "Hon var från Finland."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who made up the Moomins?",
+    "right": "Tove Jansson",
+    "wrong": [
+     "Astrid Lindgren",
+     "Elsa Beskow"
+    ],
+    "learn": "She was from Finland.",
+    "lines": [
+     "Who made up",
+     "the Moomins?"
+    ],
+    "learn_lines": [
+     "She was from Finland."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad låg under prinsessans madrasser?",
+    "right": "En ärta",
+    "wrong": [
+     "En sten",
+     "En boll"
+    ],
+    "learn": "Hon låg på tjugo madrasser.",
+    "lines": [
+     "Vad låg under",
+     "prinsessans",
+     "madrasser?"
+    ],
+    "learn_lines": [
+     "Hon låg på tjugo",
+     "madrasser."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What was under the princess's mattresses?",
+    "right": "A pea",
+    "wrong": [
+     "A stone",
+     "A ball"
+    ],
+    "learn": "She lay on twenty mattresses.",
+    "lines": [
+     "What was under",
+     "the princess's",
+     "mattresses?"
+    ],
+    "learn_lines": [
+     "She lay on twenty",
+     "mattresses."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Vad säger Ali Baba till grottan?",
+    "right": "Sesam, öppna dig",
+    "wrong": [
+     "Hokus pokus",
+     "Abrakadabra"
+    ],
+    "learn": "I grottan ligger rövarnas skatt.",
+    "lines": [
+     "Vad säger Ali",
+     "Baba till grottan?"
+    ],
+    "learn_lines": [
+     "I grottan ligger",
+     "rövarnas skatt."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What does Ali Baba say to the cave?",
+    "right": "Open sesame",
+    "wrong": [
+     "Hocus pocus",
+     "Abracadabra"
+    ],
+    "learn": "The thieves' treasure is inside.",
+    "lines": [
+     "What does",
+     "Ali Baba say",
+     "to the cave?"
+    ],
+    "learn_lines": [
+     "The thieves'",
+     "treasure is inside."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vad täljer Emil i snickerboa?",
+    "right": "Trägubbar",
+    "wrong": [
+     "Båtar",
+     "Skedar"
+    ],
+    "learn": "Han hamnar där efter sina hyss.",
+    "lines": [
+     "Vad täljer Emil",
+     "i snickerboa?"
+    ],
+    "learn_lines": [
+     "Han hamnar där",
+     "efter sina hyss."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does Emil of Lönneberga carve?",
+    "right": "Wooden men",
+    "wrong": [
+     "Boats",
+     "Spoons"
+    ],
+    "learn": "He does it when he is in trouble.",
+    "lines": [
+     "What does Emil",
+     "of Lönneberga",
+     "carve?"
+    ],
+    "learn_lines": [
+     "He does it when",
+     "he is in trouble."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vad fick Jack för sin ko?",
+    "right": "Magiska bönor",
+    "wrong": [
+     "En gås",
+     "En guldpeng"
+    ],
+    "learn": "Bönstjälken växte upp till en jätte.",
+    "lines": [
+     "Vad fick Jack",
+     "för sin ko?"
+    ],
+    "learn_lines": [
+     "Bönstjälken växte",
+     "upp till en jätte."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What did Jack get for his cow?",
+    "right": "Magic beans",
+    "wrong": [
+     "A goose",
+     "A gold coin"
+    ],
+    "learn": "The beanstalk led up to a giant.",
+    "lines": [
+     "What did Jack",
+     "get for his cow?"
+    ],
+    "learn_lines": [
+     "The beanstalk",
+     "led up to a giant."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vad flyger Nils Holgersson på?",
+    "right": "En gås",
+    "wrong": [
+     "En örn",
+     "En drake"
+    ],
+    "learn": "Gåskarlen heter Mårten.",
+    "lines": [
+     "Vad flyger Nils",
+     "Holgersson på?"
+    ],
+    "learn_lines": [
+     "Gåskarlen heter Mårten."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does Nils Holgersson fly on?",
+    "right": "A goose",
+    "wrong": [
+     "An eagle",
+     "A dragon"
+    ],
+    "learn": "He sees all of Sweden from the air.",
+    "lines": [
+     "What does Nils",
+     "Holgersson fly",
+     "on?"
+    ],
+    "learn_lines": [
+     "He sees all of",
+     "Sweden from the air."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vad heter Tors hammare?",
+    "right": "Mjölner",
+    "wrong": [
+     "Gungner",
+     "Excalibur"
+    ],
+    "learn": "Den kommer alltid tillbaka till Tor.",
+    "lines": [
+     "Vad heter Tors",
+     "hammare?"
+    ],
+    "learn_lines": [
+     "Den kommer alltid",
+     "tillbaka till Tor."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Thor's hammer called?",
+    "right": "Mjölnir",
+    "wrong": [
+     "Gungnir",
+     "Excalibur"
+    ],
+    "learn": "It always comes back to Thor.",
+    "lines": [
+     "What is Thor's",
+     "hammer called?"
+    ],
+    "learn_lines": [
+     "It always comes",
+     "back to Thor."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Hur många ben har Odens häst?",
+    "right": "Åtta",
+    "wrong": [
+     "Fyra",
+     "Sex"
+    ],
+    "learn": "Hästen heter Sleipner.",
+    "lines": [
+     "Hur många ben",
+     "har Odens häst?"
+    ],
+    "learn_lines": [
+     "Hästen heter Sleipner."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How many legs does Odin's horse have?",
+    "right": "Eight",
+    "wrong": [
+     "Four",
+     "Six"
+    ],
+    "learn": "The horse is called Sleipnir.",
+    "lines": [
+     "How many legs",
+     "does Odin's",
+     "horse have?"
+    ],
+    "learn_lines": [
+     "The horse is",
+     "called Sleipnir."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem skrev om Alice i Underlandet?",
+    "right": "Lewis Carroll",
+    "wrong": [
+     "Roald Dahl",
+     "Jules Verne"
+    ],
+    "learn": "Hon följer efter en vit kanin.",
+    "lines": [
+     "Vem skrev",
+     "om Alice i",
+     "Underlandet?"
+    ],
+    "learn_lines": [
+     "Hon följer efter",
+     "en vit kanin."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote about Alice in Wonderland?",
+    "right": "Lewis Carroll",
+    "wrong": [
+     "Roald Dahl",
+     "Jules Verne"
+    ],
+    "learn": "She follows a white rabbit.",
+    "lines": [
+     "Who wrote",
+     "about Alice in",
+     "Wonderland?"
+    ],
+    "learn_lines": [
+     "She follows a",
+     "white rabbit."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vad heter kung Arturs svärd?",
+    "right": "Excalibur",
+    "wrong": [
+     "Mjölner",
+     "Durandal"
+    ],
+    "learn": "Han hade ett runt bord också.",
+    "lines": [
+     "Vad heter kung",
+     "Arturs svärd?"
+    ],
+    "learn_lines": [
+     "Han hade ett",
+     "runt bord också."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is King Arthur's sword called?",
+    "right": "Excalibur",
+    "wrong": [
+     "Mjölnir",
+     "Durandal"
+    ],
+    "learn": "He had a round table, too.",
+    "lines": [
+     "What is King",
+     "Arthur's",
+     "sword called?"
+    ],
+    "learn_lines": [
+     "He had a round table, too."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vem flög för nära solen?",
+    "right": "Ikaros",
+    "wrong": [
+     "Herkules",
+     "Odysseus"
+    ],
+    "learn": "Vaxet i hans vingar smälte.",
+    "lines": [
+     "Vem flög för",
+     "nära solen?"
+    ],
+    "learn_lines": [
+     "Vaxet i hans",
+     "vingar smälte."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who flew too close to the sun?",
+    "right": "Icarus",
+    "wrong": [
+     "Hercules",
+     "Odysseus"
+    ],
+    "learn": "The wax in his wings melted.",
+    "lines": [
+     "Who flew too",
+     "close to the sun?"
+    ],
+    "learn_lines": [
+     "The wax in his",
+     "wings melted."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Var finns draken Katla?",
+    "right": "I Nangijala",
+    "wrong": [
+     "I Mumindalen",
+     "I Narnia"
+    ],
+    "learn": "Det är i Bröderna Lejonhjärta.",
+    "lines": [
+     "Var finns",
+     "draken Katla?"
+    ],
+    "learn_lines": [
+     "Det är i Bröderna",
+     "Lejonhjärta."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where does the dragon Katla live?",
+    "right": "In Nangijala",
+    "wrong": [
+     "In Moominvalley",
+     "In Narnia"
+    ],
+    "learn": "It is in The Brothers Lionheart.",
+    "lines": [
+     "Where does",
+     "the dragon",
+     "Katla live?"
+    ],
+    "learn_lines": [
+     "It is in The Brothers",
+     "Lionheart."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vad har Medusa i stället för hår?",
+    "right": "Ormar",
+    "wrong": [
+     "Eld",
+     "Fjädrar"
+    ],
+    "learn": "Den som såg på henne blev till sten.",
+    "lines": [
+     "Vad har Medusa",
+     "i stället för hår?"
+    ],
+    "learn_lines": [
+     "Den som såg på",
+     "henne blev till sten."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What does Medusa have instead of hair?",
+    "right": "Snakes",
+    "wrong": [
+     "Fire",
+     "Feathers"
+    ],
+    "learn": "Those who looked at her became stone.",
+    "lines": [
+     "What does",
+     "Medusa have",
+     "instead of hair?"
+    ],
+    "learn_lines": [
+     "Those who looked at",
+     "her became stone."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vem skrev om Kalle och chokladfabriken?",
+    "right": "Roald Dahl",
+    "wrong": [
+     "Lewis Carroll",
+     "Jules Verne"
+    ],
+    "learn": "Fabriken är Willy Wonkas.",
+    "lines": [
+     "Vem skrev om",
+     "Kalle och",
+     "chokladfabriken?"
+    ],
+    "learn_lines": [
+     "Fabriken är Willy Wonkas."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who wrote about Charlie and the chocolate?",
+    "right": "Roald Dahl",
+    "wrong": [
+     "Lewis Carroll",
+     "Jules Verne"
+    ],
+    "learn": "The factory is Willy Wonka's.",
+    "lines": [
+     "Who wrote about",
+     "Charlie and the",
+     "chocolate?"
+    ],
+    "learn_lines": [
+     "The factory is",
+     "Willy Wonka's."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 0,
+   "sv": {
+    "question": "Var bodde många riddare?",
+    "right": "I borgar",
+    "wrong": [
+     "I igloor",
+     "I husvagnar"
+    ],
+    "learn": "Runt borgen fanns ofta en vallgrav.",
+    "lines": [
+     "Var bodde",
+     "många riddare?"
+    ],
+    "learn_lines": [
+     "Runt borgen fanns",
+     "ofta en vallgrav."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Where did many knights live?",
+    "right": "In castles",
+    "wrong": [
+     "In igloos",
+     "In caravans"
+    ],
+    "learn": "Many castles had a moat around them.",
+    "lines": [
+     "Where did many",
+     "knights live?"
+    ],
+    "learn_lines": [
+     "Many castles had a",
+     "moat around them."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 1,
+   "sv": {
+    "question": "Vilket djur är utdött?",
+    "right": "Mammuten",
+    "wrong": [
+     "Älgen",
+     "Kamelen"
+    ],
+    "learn": "Den var lik en hårig elefant.",
+    "lines": [
+     "Vilket djur",
+     "är utdött?"
+    ],
+    "learn_lines": [
+     "Den var lik en",
+     "hårig elefant."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which animal is extinct?",
+    "right": "The mammoth",
+    "wrong": [
+     "The moose",
+     "The camel"
+    ],
+    "learn": "It looked like a hairy elephant.",
+    "lines": [
+     "Which animal",
+     "is extinct?"
+    ],
+    "learn_lines": [
+     "It looked like a",
+     "hairy elephant."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 2,
+   "sv": {
+    "question": "Vad reste vikingarna i över havet?",
+    "right": "Skepp",
+    "wrong": [
+     "Ballonger",
+     "Tåg"
+    ],
+    "learn": "De seglade ända till Amerika.",
+    "lines": [
+     "Vad reste",
+     "vikingarna i",
+     "över havet?"
+    ],
+    "learn_lines": [
+     "De seglade ända",
+     "till Amerika."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "How did the Vikings cross the sea?",
+    "right": "By ship",
+    "wrong": [
+     "By balloon",
+     "By train"
+    ],
+    "learn": "They sailed all the way to America.",
+    "lines": [
+     "How did the",
+     "Vikings cross",
+     "the sea?"
+    ],
+    "learn_lines": [
+     "They sailed all the",
+     "way to America."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 3,
+   "sv": {
+    "question": "Vad kylde maten innan kylskåpet?",
+    "right": "Is från sjön",
+    "wrong": [
+     "En fläkt",
+     "Kall gröt"
+    ],
+    "learn": "Isen sågades på vintern och sparades.",
+    "lines": [
+     "Vad kylde maten",
+     "innan kylskåpet?"
+    ],
+    "learn_lines": [
+     "Isen sågades på",
+     "vintern och sparades."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What kept food cold before fridges?",
+    "right": "Ice from the lake",
+    "wrong": [
+     "A fan",
+     "Cold porridge"
+    ],
+    "learn": "It was sawed in winter and saved.",
+    "lines": [
+     "What kept food",
+     "cold before",
+     "fridges?"
+    ],
+    "learn_lines": [
+     "It was sawed in",
+     "winter and saved."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 4,
+   "sv": {
+    "question": "Vad lyste man med förr?",
+    "right": "Ljus och lyktor",
+    "wrong": [
+     "Mobiler",
+     "Ficklampor"
+    ],
+    "learn": "Glödlampan är runt 150 år gammal.",
+    "lines": [
+     "Vad lyste man",
+     "med förr?"
+    ],
+    "learn_lines": [
+     "Glödlampan är runt",
+     "150 år gammal."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "What gave light in the old days?",
+    "right": "Candles",
+    "wrong": [
+     "Phones",
+     "Flashlights"
+    ],
+    "learn": "Light bulbs are about 150 years old.",
+    "lines": [
+     "What gave light",
+     "in the old days?"
+    ],
+    "learn_lines": [
+     "Light bulbs are",
+     "about 150 years old."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 5,
+   "sv": {
+    "question": "Vad drog vagnarna före bilen?",
+    "right": "Hästar",
+    "wrong": [
+     "Katter",
+     "Motorer"
+    ],
+    "learn": "De första bilarna kom på 1880-talet.",
+    "lines": [
+     "Vad drog",
+     "vagnarna",
+     "före bilen?"
+    ],
+    "learn_lines": [
+     "De första bilarna",
+     "kom på 1880-talet."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What pulled wagons before cars?",
+    "right": "Horses",
+    "wrong": [
+     "Cats",
+     "Engines"
+    ],
+    "learn": "The first cars came in the 1880s.",
+    "lines": [
+     "What pulled",
+     "wagons",
+     "before cars?"
+    ],
+    "learn_lines": [
+     "The first cars",
+     "came in the 1880s."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 6,
+   "sv": {
+    "question": "Vad hade en riddare på sig i strid?",
+    "right": "En rustning",
+    "wrong": [
+     "En flytväst",
+     "En pyjamas"
+    ],
+    "learn": "Den kunde väga över 20 kilo.",
+    "lines": [
+     "Vad hade en",
+     "riddare på",
+     "sig i strid?"
+    ],
+    "learn_lines": [
+     "Den kunde väga",
+     "över 20 kilo."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What did a knight wear in battle?",
+    "right": "Armor",
+    "wrong": [
+     "A life jacket",
+     "Pajamas"
+    ],
+    "learn": "It could weigh over 20 kilos.",
+    "lines": [
+     "What did a knight",
+     "wear in battle?"
+    ],
+    "learn_lines": [
+     "It could weigh",
+     "over 20 kilos."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 1,
+   "number": 7,
+   "sv": {
+    "question": "Vilken dinosaurie hade små armar?",
+    "right": "Tyrannosaurus",
+    "wrong": [
+     "Triceratops",
+     "Stegosaurus"
+    ],
+    "learn": "Tänderna var stora som bananer.",
+    "lines": [
+     "Vilken dinosaurie",
+     "hade små armar?"
+    ],
+    "learn_lines": [
+     "Tänderna var",
+     "stora som bananer."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Which dinosaur had tiny arms?",
+    "right": "Tyrannosaurus",
+    "wrong": [
+     "Triceratops",
+     "Stegosaurus"
+    ],
+    "learn": "Its teeth were as big as bananas.",
+    "lines": [
+     "Which dinosaur",
+     "had tiny arms?"
+    ],
+    "learn_lines": [
+     "Its teeth were as",
+     "big as bananas."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 0,
+   "sv": {
+    "question": "Vad hade Triceratops tre av?",
+    "right": "Horn",
+    "wrong": [
+     "Svansar",
+     "Ögon"
+    ],
+    "learn": "Tri betyder tre.",
+    "lines": [
+     "Vad hade",
+     "Triceratops",
+     "tre av?"
+    ],
+    "learn_lines": [
+     "Tri betyder tre."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What did Triceratops have three of?",
+    "right": "Horns",
+    "wrong": [
+     "Tails",
+     "Eyes"
+    ],
+    "learn": "Tri means three.",
+    "lines": [
+     "What did",
+     "Triceratops",
+     "have three of?"
+    ],
+    "learn_lines": [
+     "Tri means three."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 1,
+   "sv": {
+    "question": "Hade vikingarnas hjälmar horn?",
+    "right": "Nej",
+    "wrong": [
+     "Ja, två",
+     "Ja, ett"
+    ],
+    "learn": "Det hittade man på mycket senare.",
+    "lines": [
+     "Hade vikingarnas",
+     "hjälmar horn?"
+    ],
+    "learn_lines": [
+     "Det hittade man",
+     "på mycket senare."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Did Viking helmets have horns?",
+    "right": "No",
+    "wrong": [
+     "Yes, two",
+     "Yes, one"
+    ],
+    "learn": "That was made up much later.",
+    "lines": [
+     "Did Viking helmets",
+     "have horns?"
+    ],
+    "learn_lines": [
+     "That was made",
+     "up much later."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 2,
+   "sv": {
+    "question": "Vad tror man tog död på dinosaurierna?",
+    "right": "En asteroid",
+    "wrong": [
+     "En storm",
+     "En flod"
+    ],
+    "learn": "Det var för 66 miljoner år sedan.",
+    "lines": [
+     "Vad tror man",
+     "tog död på",
+     "dinosaurierna?"
+    ],
+    "learn_lines": [
+     "Det var för 66",
+     "miljoner år sedan."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What do we think killed the dinosaurs?",
+    "right": "An asteroid",
+    "wrong": [
+     "A storm",
+     "A flood"
+    ],
+    "learn": "It was 66 million years ago.",
+    "lines": [
+     "What do we",
+     "think killed the",
+     "dinosaurs?"
+    ],
+    "learn_lines": [
+     "It was 66 million",
+     "years ago."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 3,
+   "sv": {
+    "question": "Vad hette Egyptens gamla skrift?",
+    "right": "Hieroglyfer",
+    "wrong": [
+     "Runor",
+     "Emojier"
+    ],
+    "learn": "Många av tecknen var små bilder.",
+    "lines": [
+     "Vad hette",
+     "Egyptens",
+     "gamla skrift?"
+    ],
+    "learn_lines": [
+     "Många av tecknen",
+     "var små bilder."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What was ancient Egypt's writing called?",
+    "right": "Hieroglyphs",
+    "wrong": [
+     "Runes",
+     "Emojis"
+    ],
+    "learn": "Many of the signs were pictures.",
+    "lines": [
+     "What was",
+     "ancient Egypt's",
+     "writing called?"
+    ],
+    "learn_lines": [
+     "Many of the signs",
+     "were pictures."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 4,
+   "sv": {
+    "question": "Vad ristade vikingarna i sten?",
+    "right": "Runor",
+    "wrong": [
+     "Siffror",
+     "Kartor"
+    ],
+    "learn": "Sverige har flest runstenar i världen.",
+    "lines": [
+     "Vad ristade",
+     "vikingarna i sten?"
+    ],
+    "learn_lines": [
+     "Sverige har flest",
+     "runstenar i världen."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What did the Vikings carve in stone?",
+    "right": "Runes",
+    "wrong": [
+     "Numbers",
+     "Maps"
+    ],
+    "learn": "Sweden has the most rune stones.",
+    "lines": [
+     "What did the",
+     "Vikings carve",
+     "in stone?"
+    ],
+    "learn_lines": [
+     "Sweden has the",
+     "most rune stones."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 5,
+   "sv": {
+    "question": "Vilken stad begravdes av Vesuvius?",
+    "right": "Pompeji",
+    "wrong": [
+     "Rom",
+     "Aten"
+    ],
+    "learn": "Det hände år 79.",
+    "lines": [
+     "Vilken stad",
+     "begravdes",
+     "av Vesuvius?"
+    ],
+    "learn_lines": [
+     "Det hände år 79."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which city was buried by Vesuvius?",
+    "right": "Pompeii",
+    "wrong": [
+     "Rome",
+     "Athens"
+    ],
+    "learn": "It happened in the year 79.",
+    "lines": [
+     "Which city",
+     "was buried",
+     "by Vesuvius?"
+    ],
+    "learn_lines": [
+     "It happened in",
+     "the year 79."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 6,
+   "sv": {
+    "question": "Vilket skepp sjönk i Stockholm 1628?",
+    "right": "Vasa",
+    "wrong": [
+     "Titanic",
+     "Ostindiefararen"
+    ],
+    "learn": "Det var på sin första resa.",
+    "lines": [
+     "Vilket skepp sjönk",
+     "i Stockholm 1628?"
+    ],
+    "learn_lines": [
+     "Det var på sin",
+     "första resa."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which ship sank in Stockholm in 1628?",
+    "right": "Vasa",
+    "wrong": [
+     "Titanic",
+     "Mayflower"
+    ],
+    "learn": "It was on its first trip.",
+    "lines": [
+     "Which ship sank",
+     "in Stockholm in",
+     "1628?"
+    ],
+    "learn_lines": [
+     "It was on its first trip."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vilka byggde Colosseum?",
+    "right": "Romarna",
+    "wrong": [
+     "Vikingarna",
+     "Egyptierna"
+    ],
+    "learn": "Där kämpade gladiatorer.",
+    "lines": [
+     "Vilka byggde",
+     "Colosseum?"
+    ],
+    "learn_lines": [
+     "Där kämpade gladiatorer."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who built the Colosseum?",
+    "right": "The Romans",
+    "wrong": [
+     "The Vikings",
+     "The Egyptians"
+    ],
+    "learn": "Gladiators fought there.",
+    "lines": [
+     "Who built the",
+     "Colosseum?"
+    ],
+    "learn_lines": [
+     "Gladiators fought there."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 0,
+   "sv": {
+    "question": "Vilka flög det första motorplanet?",
+    "right": "Bröderna Wright",
+    "wrong": [
+     "Bröderna Grimm",
+     "Bröderna Marx"
+    ],
+    "learn": "Flygturen 1903 tog 12 sekunder.",
+    "lines": [
+     "Vilka flög det",
+     "första",
+     "motorplanet?"
+    ],
+    "learn_lines": [
+     "Flygturen 1903",
+     "tog 12 sekunder."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who flew the first powered plane?",
+    "right": "The Wrights",
+    "wrong": [
+     "The Grimms",
+     "The Marxes"
+    ],
+    "learn": "The flight in 1903 took 12 seconds.",
+    "lines": [
+     "Who flew the",
+     "first powered",
+     "plane?"
+    ],
+    "learn_lines": [
+     "The flight in 1903",
+     "took 12 seconds."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 1,
+   "sv": {
+    "question": "Vilken farao är känd för sin guldmask?",
+    "right": "Tutankhamon",
+    "wrong": [
+     "Cheops",
+     "Ramses"
+    ],
+    "learn": "Han var barn när han blev farao.",
+    "lines": [
+     "Vilken farao",
+     "är känd för",
+     "sin guldmask?"
+    ],
+    "learn_lines": [
+     "Han var barn när",
+     "han blev farao."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which pharaoh is famous for his gold mask?",
+    "right": "Tutankhamun",
+    "wrong": [
+     "Khufu",
+     "Ramses"
+    ],
+    "learn": "He was a child when he took over.",
+    "lines": [
+     "Which pharaoh",
+     "is famous for",
+     "his gold mask?"
+    ],
+    "learn_lines": [
+     "He was a child",
+     "when he took over."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 2,
+   "sv": {
+    "question": "Vem uppfann dynamiten?",
+    "right": "Alfred Nobel",
+    "wrong": [
+     "Thomas Edison",
+     "Isaac Newton"
+    ],
+    "learn": "Hans pengar blev Nobelpriset.",
+    "lines": [
+     "Vem uppfann",
+     "dynamiten?"
+    ],
+    "learn_lines": [
+     "Hans pengar",
+     "blev Nobelpriset."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who invented dynamite?",
+    "right": "Alfred Nobel",
+    "wrong": [
+     "Thomas Edison",
+     "Isaac Newton"
+    ],
+    "learn": "His money became the Nobel Prize.",
+    "lines": [
+     "Who invented",
+     "dynamite?"
+    ],
+    "learn_lines": [
+     "His money became",
+     "the Nobel Prize."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 3,
+   "sv": {
+    "question": "Vilket år föll Berlinmuren?",
+    "right": "1989",
+    "wrong": [
+     "1945",
+     "2001"
+    ],
+    "learn": "Den hade delat staden i 28 år.",
+    "lines": [
+     "Vilket år föll",
+     "Berlinmuren?"
+    ],
+    "learn_lines": [
+     "Den hade delat",
+     "staden i 28 år."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "When did the Berlin Wall fall?",
+    "right": "1989",
+    "wrong": [
+     "1945",
+     "2001"
+    ],
+    "learn": "It had split the city for 28 years.",
+    "lines": [
+     "When did the",
+     "Berlin Wall fall?"
+    ],
+    "learn_lines": [
+     "It had split the",
+     "city for 28 years."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 4,
+   "sv": {
+    "question": "Vem levde först?",
+    "right": "Stegosaurus",
+    "wrong": [
+     "Tyrannosaurus",
+     "Mammuten"
+    ],
+    "learn": "T. rex kom 80 miljoner år senare.",
+    "lines": [
+     "Vem levde först?"
+    ],
+    "learn_lines": [
+     "T. rex kom 80",
+     "miljoner år senare."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Which one lived first?",
+    "right": "Stegosaurus",
+    "wrong": [
+     "Tyrannosaurus",
+     "The mammoth"
+    ],
+    "learn": "T. rex came 80 million years later.",
+    "lines": [
+     "Which one",
+     "lived first?"
+    ],
+    "learn_lines": [
+     "T. rex came 80",
+     "million years later."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 5,
+   "sv": {
+    "question": "Vem målade Mona Lisa?",
+    "right": "Leonardo da Vinci",
+    "wrong": [
+     "Pablo Picasso",
+     "Carl Larsson"
+    ],
+    "learn": "Tavlan hänger i Paris.",
+    "lines": [
+     "Vem målade",
+     "Mona Lisa?"
+    ],
+    "learn_lines": [
+     "Tavlan hänger i Paris."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who painted the Mona Lisa?",
+    "right": "Leonardo da Vinci",
+    "wrong": [
+     "Pablo Picasso",
+     "Carl Larsson"
+    ],
+    "learn": "The painting is in Paris.",
+    "lines": [
+     "Who painted",
+     "the Mona Lisa?"
+    ],
+    "learn_lines": [
+     "The painting is in Paris."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 6,
+   "sv": {
+    "question": "Vem blev Sveriges kung 6 juni 1523?",
+    "right": "Gustav Vasa",
+    "wrong": [
+     "Karl XII",
+     "Gustav III"
+    ],
+    "learn": "Därför är det nationaldag då.",
+    "lines": [
+     "Vem blev",
+     "Sveriges kung",
+     "6 juni 1523?"
+    ],
+    "learn_lines": [
+     "Därför är det",
+     "nationaldag då."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who became king of Sweden in 1523?",
+    "right": "Gustav Vasa",
+    "wrong": [
+     "Karl XII",
+     "Gustav III"
+    ],
+    "learn": "It was on June 6, now a holiday.",
+    "lines": [
+     "Who became",
+     "king of Sweden",
+     "in 1523?"
+    ],
+    "learn_lines": [
+     "It was on June",
+     "6, now a holiday."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 7,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vad är Gutenberg känd för?",
+    "right": "Tryckpressen",
+    "wrong": [
+     "Cykeln",
+     "Telefonen"
+    ],
+    "learn": "Då kunde fler få egna böcker.",
+    "lines": [
+     "Vad är",
+     "Gutenberg",
+     "känd för?"
+    ],
+    "learn_lines": [
+     "Då kunde fler",
+     "få egna böcker."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "What is Gutenberg famous for?",
+    "right": "The printing press",
+    "wrong": [
+     "The bicycle",
+     "The telephone"
+    ],
+    "learn": "More people could own books then.",
+    "lines": [
+     "What is",
+     "Gutenberg",
+     "famous for?"
+    ],
+    "learn_lines": [
+     "More people could",
+     "own books then."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   }
+  }
+ ]
+}

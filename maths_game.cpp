@@ -2,6 +2,7 @@
 
 #include "cheer.h"
 #include "games.h"
+#include "level_map.h"
 #include "maths_pages.h"
 #include "pixel_panel.h"
 #include "screens.h"
@@ -10,9 +11,9 @@
 static const long BLITZ_MS = 60000;
 static const unsigned long RIGHT_MS = 800;       // a right answer is seen this long in "Öva"...
 static const unsigned long RIGHT_QUICK_MS = 400; // ...and against the clock
-static const unsigned long WRONG_MS = 1500;      // there, the right one is shown instead
-static const unsigned long BAR_EVERY_MS = 2000, COUNT_MS = 1000, FINISH_MS = 900;
-static const int DUEL_FIRST = 50, DUEL_SECOND = 20;
+static const unsigned long WRONG_MS = 1500;      // there, the right one is shown instead...
+static const unsigned long WRONG_QUICK_MS = 800; // ...but in "Blixt" it mustn't stop her
+static const unsigned long BAR_EVERY_MS = 2000, WORD_MS = 400, FINISH_MS = 900;
 
 static MathsScores scores;
 static bool changed = false, scoresReady = false;
@@ -32,6 +33,10 @@ static struct Round
     int wrong;                     // the one she just took; -1: it was right
     bool correct;                  // she was
     long left;                     // of the time in "Blixt"
+    int ticks;                     // still to be heard before it's up
+    MathsBlitz blitz;              // and her points
+    int record;                    // hers there before this round
+    bool past;                     // the last answer went past it
     uint32_t onQuestion;           // ms
     struct Racer                   // the two others in "Duell"
     {
@@ -49,12 +54,16 @@ static struct Round
 
 static unsigned long nextAt = 0;   // when what's lit goes on to the next question; 0: nothing is
 static unsigned long finishAt = 0; // "Duell" is over, and is only looked at
-static unsigned long countAt = 0;  // the next number
-static int count = 0;
+static unsigned long countAt = 0;  // the next picture of "ready, steady, go"
+static int count = 0;              // which one it is, from 0
 static unsigned long barAt = 0;
 static unsigned long tickedAt = 0; // the clock goes while its screen is up
-static int cupWon = 0;             // to tell her about: its level
-static MathsPodiumPage podium = {"", {}};
+static int cupWon = 0, opened = 0;  // to tell her about: its level, and the one it opened
+static MathsWay game = WAY_PRACTICE; // the one whose map is open
+static enum Prize : uint8_t { PRIZE_CUP, PRIZE_ALL_TEN, PRIZE_CROWN } prize = PRIZE_CUP; // on SCR_MATHS_LEVEL
+static int looksAt = 0;             // a locked level there; 0: she's at the chosen one
+static MathsPodiumPage podium = {"", {}}; // after "Duell"
+static MathsListPage list = {"", 1, 0, {}, false}; // after "Blixt"
 static bool moved = false;         // one of the others, but it isn't drawn yet
 
 static long below(long n) { return random(n); }
@@ -73,7 +82,7 @@ static MathsScores &saved()
 
 bool mathsScreen(ScreenId s)
 {
-    return s >= SCR_MATHS && s <= SCR_MATHS_PRIZES;
+    return s >= SCR_MATHS && s <= SCR_MATHS_MAP;
 }
 
 bool mathsWaits()
@@ -82,6 +91,29 @@ bool mathsWaits()
 }
 
 // ---- The screens --------------------------------------------------------------------------------
+
+// How many more times it ticks: once a second for the last ten, and twice for the last three.
+static int ticksIn(long left)
+{
+    return left <= 0 ? 0 : left <= 3000 ? (left + 499) / 500 : 6 + (left - 3000 + 999) / 1000;
+}
+
+static void tick()
+{
+    const int n = ticksIn(rounds.left);
+    if (n >= rounds.ticks)
+        return;
+    rounds.ticks = n;
+    if (n)
+        gameSoundSoftly(n % 2 ? SOUND_TICK : SOUND_TOCK);
+    else if (rounds.lit < 0) // she can still answer this one
+        gameSoundSoftly(SOUND_TIME);
+}
+
+static int levelAt() // on the map
+{
+    return looksAt ? looksAt : saved().chosen[game];
+}
 
 static float cupFill(int level)
 {
@@ -102,8 +134,13 @@ void drawMaths(bool full)
     switch (screen)
     {
     case SCR_MATHS:
-        pageMathsStart({s.chosen, s.level[s.chosen - 1].stars, s.chosen <= mathsCups(s)});
+    {
+        int cups[WAYS];
+        for (int i = 0; i < WAYS; i++)
+            cups[i] = mathsCups(s, (MathsWay)i);
+        pageMathsStart(cups);
         break;
+    }
     case SCR_MATHS_PRACTICE:
     {
         MathsPracticePage p = {answers(), {}, r.asked, r.points, r.gained};
@@ -112,18 +149,22 @@ void drawMaths(bool full)
         break;
     }
     case SCR_MATHS_READY:
-        if (count < 3)
+        if (count)
             pxCounting(); // no full refresh in the middle of it
-        pageMathsReady(max(count, 1), r.way == WAY_DUEL);
+        if (count % 2 == 0)
+            pxMoreSoon(); // the word grows
+        pageMathsReady(min(count, READY_PICTURES - 1));
         break;
     case SCR_MATHS_BLITZ:
         pxCounting();
-        pageMathsBlitz({answers(), (float)r.left / BLITZ_MS, r.points, mathsTimes(r.streak + (r.lit < 0))});
+        if (r.lit >= 0) // the next one comes at once
+            pxMoreSoon();
+        pageMathsBlitz({answers(), (float)r.left / BLITZ_MS, &r.blitz, r.past});
         break;
     case SCR_MATHS_DUEL:
     {
         pxCounting();
-        MathsDuelPage p = {answers(), {{PLAYER_STAR, r.right, r.wrong >= 0}}};
+        MathsDuelPage p = {answers(), {{PLAYER_STAR, r.right, r.wrong >= 0}}, mathsCrowned(s)};
         for (int i = 0; i < 2; i++)
             p.lane[i + 1] = {r.racer[i].who, r.racer[i].right, r.racer[i].stuck};
         pageMathsDuel(p);
@@ -131,29 +172,38 @@ void drawMaths(bool full)
     }
     case SCR_MATHS_END:
         if (r.way == WAY_PRACTICE)
-            pageMathsResult(r.right, r.points, cupFill(r.level));
+            pageMathsResult(r.right, r.points, cupFill(r.level), mathsCrowned(s));
+        else if (r.way == WAY_BLITZ)
+        {
+            list.crown = mathsCrowned(s);
+            pageMathsList(list);
+        }
         else
             pageMathsPodium(podium);
         break;
-    case SCR_MATHS_LEVEL: pageMathsLevel(cupWon, cupWon < MATHS_LEVELS ? cupWon + 1 : 0); break;
-    default: pageMathsPrizes(s); break;
+    case SCR_MATHS_LEVEL:
+        if (prize == PRIZE_CUP)
+            pageMathsLevel(cupWon, opened);
+        else if (prize == PRIZE_ALL_TEN)
+            pageMathsAllTen(game);
+        else
+            pageMathsCrown();
+        break;
+    default: pageMathsMap(s, game, levelAt()); break;
     }
     pxShow(full);
 }
 
 // ---- A round ------------------------------------------------------------------------------------
 
-static void earn(int points)
+// The cup for this level, if she didn't have it: for so many points in "Öva", or for this round.
+static void won(int points = 0)
 {
-    rounds.points += points;
+    MathsScores &s = saved();
+    const int open = s.open[rounds.way];
     changed = true;
-    if (mathsEarn(saved(), rounds.level, points))
-        cupWon = rounds.level;
-}
-
-static void winStar()
-{
-    scores.level[rounds.level - 1].stars |= 1 << rounds.way, changed = true;
+    if (points ? mathsEarn(s, rounds.level, points) : mathsWin(s, rounds.level, rounds.way))
+        cupWon = rounds.level, opened = s.open[rounds.way] > open ? s.open[rounds.way] : 0;
 }
 
 static void ask()
@@ -191,18 +241,21 @@ static void goToRound()
         goTo(SCR_MATHS_PRACTICE);
         return;
     }
-    count = 3;
+    count = 0;
+    readySound(0);
     goTo(SCR_MATHS_READY);
-    countAt = later(COUNT_MS); // from when it's seen
+    countAt = later(0);
 }
 
 static void startRound(MathsWay way)
 {
     rounds = {};
     rounds.on = true;
-    rounds.way = way;
-    rounds.level = saved().chosen;
+    rounds.way = game = way;
+    rounds.level = saved().chosen[way];
     rounds.left = BLITZ_MS;
+    rounds.ticks = ticksIn(10000) + 1;
+    rounds.record = mathsBest(saved(), rounds.level, PLAYER_STAR);
     static const MathsPlayer OTHERS[] = {PLAYER_DAD, PLAYER_MOA};
     for (int i = 0; i < 2; i++)
     {
@@ -261,24 +314,23 @@ static void endRound()
     nextAt = finishAt = 0;
     if (r.way == WAY_PRACTICE)
     {
-        if (r.right == MATHS_QUESTIONS)
-            winStar();
         cheer(r.right == MATHS_QUESTIONS ? SOUND_FIRST : r.right >= MATHS_QUESTIONS / 2 ? SOUND_SECOND : SOUND_THIRD,
               r.right == MATHS_QUESTIONS);
     }
     else if (r.way == WAY_BLITZ)
     {
-        if (r.points > mathsBest(s, r.level, PLAYER_DAD))
-            winStar();
-        const bool record = mathsRecord(s, r.level, PLAYER_STAR, r.points);
+        const int points = r.blitz.points;
+        if (points > mathsBest(s, r.level, PLAYER_DAD))
+            won();
+        const bool record = mathsRecord(s, r.level, PLAYER_STAR, points);
         changed = true;
-        for (int i = 0; i < PLAYERS; i++)
-            onPodium(i, (MathsPlayer)i, mathsBest(s, r.level, (MathsPlayer)i));
-        sortPodium();
-        for (auto &p : podium.place)
-            snprintf(p.text, sizeof(p.text), "%d", p.score);
-        const int place = placeOf(PLAYER_STAR);
-        podium.shout = shoutFor(place, record);
+        list.level = r.level;
+        list.count = mathsList(s, r.level, points, list.row);
+        int place = 0; // among her own, from 0
+        for (int i = 0; !list.row[i].now; i++)
+            place += list.row[i].who == PLAYER_STAR;
+        place = record ? 0 : max(place, 1);
+        list.shout = shoutFor(place, record);
         cheerFor(place, record);
     }
     else
@@ -304,24 +356,46 @@ static void endRound()
         const int place = placeOf(PLAYER_STAR);
         podium.shout = shoutFor(place, false);
         cheerFor(place, false);
-        if (place < 2)
-            earn(place ? DUEL_SECOND : DUEL_FIRST);
         if (!place)
-            winStar();
+            won();
         mathsRaced(s, !place), changed = true;
     }
     goTo(SCR_MATHS_END);
     gameLeft(); // saves it already
 }
 
-// Out of a round: to the start again, but first the cup if she has won one.
+// The highscore list of the level she's at, from the map.
+static void showList()
+{
+    rounds.way = WAY_BLITZ;
+    list.shout = tr(S_MATHS_LIST);
+    list.level = levelAt();
+    list.count = mathsList(saved(), list.level, -1, list.row);
+    goTo(SCR_MATHS_END);
+}
+
+static void showPrize(Prize p)
+{
+    prize = p;
+    cheer(p == PRIZE_CUP ? SOUND_FIRST : SOUND_FANFARE, true);
+    goTo(SCR_MATHS_LEVEL);
+}
+
+// For the cup she has just won.
+static void showCup()
+{
+    showPrize(mathsCups(saved(), game) == MATHS_LEVELS ? PRIZE_ALL_TEN : PRIZE_CUP);
+}
+
+// Out of a round: to the map again, but first the cup if she has won one.
 static void leaveRound()
 {
     rounds.on = false;
     nextAt = finishAt = countAt = 0;
     if (cupWon)
-        cheer(SOUND_FIRST, true);
-    goTo(cupWon ? SCR_MATHS_LEVEL : SCR_MATHS);
+        showCup();
+    else
+        goTo(SCR_MATHS_MAP);
 }
 
 static void answered(int option)
@@ -336,7 +410,7 @@ static void answered(int option)
         r.streak = 0;
         r.tried |= 1 << option;
         r.wrong = option;
-        gameSound(SOUND_WRONG);
+        gameSound(r.way == WAY_BLITZ ? SOUND_OOPS : SOUND_WRONG);
         if (!timed)
         {
             drawScreen(false); // she tries again
@@ -353,9 +427,19 @@ static void answered(int option)
     {
         r.right++;
         r.gained = mathsPoints(++r.streak);
-        earn(r.gained);
+        r.points += r.gained;
+        if (!timed)
+            won(r.gained);
     }
-    if (r.correct && r.way == WAY_DUEL)
+    if (r.way == WAY_BLITZ)
+    {
+        const int before = r.blitz.points;
+        mathsBlitz(r.blitz, r.level, r.correct, r.onQuestion);
+        r.past = r.record && before <= r.record && r.blitz.points > r.record;
+        if (r.correct)
+            blitzSound(r.right, r.blitz.times, r.blitz.quick, r.blitz.up || r.past);
+    }
+    else if (r.correct && r.way == WAY_DUEL)
         gameSound(SOUND_GALLOP, r.right);
     else if (r.correct)
         gameSound(SOUND_RIGHT, max(r.streak, 1));
@@ -365,7 +449,7 @@ static void answered(int option)
     if (r.way == WAY_DUEL && r.right == MATHS_QUESTIONS)
         cameHome(PLAYER_STAR);
     drawScreen(false);
-    nextAt = later(!timed ? RIGHT_MS : r.correct ? RIGHT_QUICK_MS : WRONG_MS); // from when it's seen
+    nextAt = later(!timed ? RIGHT_MS : r.correct ? RIGHT_QUICK_MS : r.way == WAY_BLITZ ? WRONG_QUICK_MS : WRONG_MS); // from when it's seen
 }
 
 static bool roundOver() // the last question has been answered, or both of the others are home
@@ -410,7 +494,10 @@ void mathsOpen()
         goToRound();
         return;
     }
-    goTo(cupWon ? SCR_MATHS_LEVEL : SCR_MATHS);
+    if (cupWon)
+        showCup();
+    else
+        goTo(SCR_MATHS);
 }
 
 void mathsTarget(uint8_t id)
@@ -421,36 +508,48 @@ void mathsTarget(uint8_t id)
     {
     case SCR_MATHS:
         if (id == T_BACK)
-            goTo(SCR_APPS);
-        else if (spot == SPOT_LEVEL)
-            goTo(SCR_MATHS_PRIZES);
+            goTo(SCR_GAMES);
+        else if (spot == SPOT_CROWN) // to see it again
+            showPrize(PRIZE_CROWN);
         else
-            startRound((MathsWay)(spot - SPOT_WAY));
-        break;
-    case SCR_MATHS_PRIZES:
-        // She goes there first; a second tap, or the button, plays it.
-        if (id != T_BACK && spot < MATHS_LEVELS && spot <= mathsCups(s) && spot + 1 != s.chosen)
         {
-            s.chosen = spot + 1, changed = true;
+            game = (MathsWay)spot, looksAt = 0;
+            goTo(SCR_MATHS_MAP);
+        }
+        break;
+    case SCR_MATHS_MAP:
+        if (id == T_BACK)
+            goTo(SCR_MATHS);
+        else if (spot == SPOT_MAP_LIST)
+            showList();
+        else if (spot == SPOT_MAP_CUP) // the same
+            showPrize(PRIZE_ALL_TEN);
+        // She goes there first; a second tap, or the button, plays it. A locked one is only looked at.
+        else if (spot < MATHS_LEVELS && spot + 1 != levelAt())
+        {
+            looksAt = spot < s.open[game] ? 0 : spot + 1;
+            if (!looksAt)
+                s.chosen[game] = spot + 1, changed = true;
             drawScreen(false);
         }
-        else
-            goTo(SCR_MATHS);
+        else if (!looksAt)
+            startRound(game);
         break;
     case SCR_MATHS_END:
-        if (id == T_BACK || cupWon)
-            leaveRound();
-        else
-            startRound(rounds.way);
+        leaveRound();
         break;
     case SCR_MATHS_LEVEL:
-    {
-        if (cupWon < MATHS_LEVELS)
-            s.chosen = cupWon + 1, changed = true;
+        if (cupWon && prize == PRIZE_ALL_TEN && mathsCrowned(s)) // it was the very last one
+        {
+            showPrize(PRIZE_CROWN);
+            break;
+        }
+        if (cupWon && cupWon < s.open[game])
+            s.chosen[game] = cupWon + 1, changed = true;
+        // To the map, where the way ahead is open now; or she looked at the crown from the start.
+        goTo(prize == PRIZE_CROWN && !cupWon ? SCR_MATHS : SCR_MATHS_MAP);
         cupWon = 0;
-        goTo(SCR_MATHS_PRIZES); // where the way ahead is open now
         break;
-    }
     default:
         if (id == T_BACK)
             leaveRound();
@@ -501,10 +600,13 @@ void mathsTick()
         if (!due(countAt))
             return;
         lastInteraction = millis();
-        if (--count)
+        if (++count < READY_PICTURES)
         {
-            drawScreen(false);
-            countAt = later(COUNT_MS - 300); // (an update of the panel takes the rest)
+            const bool grown = count % 2;
+            if (!grown)
+                readySound(count / 2);
+            drawScreen(false); // (0.3 s)
+            countAt = later(grown ? WORD_MS : 0);
         }
         else
         {
@@ -521,6 +623,8 @@ void mathsTick()
     r.onQuestion += passed;
     r.left -= r.way == WAY_BLITZ ? passed : 0;
     r.raced += r.way == WAY_DUEL ? passed : 0;
+    if (r.way == WAY_BLITZ)
+        tick();
     if (screen == SCR_MATHS_DUEL && !finishAt && r.right < MATHS_QUESTIONS)
     {
         moved = race(passed) || moved;
@@ -551,7 +655,7 @@ void mathsLoad(Preferences &p)
 {
     uint8_t in[MATHS_BYTES];
     saved();
-    if (p.isKey("maths") && p.getBytesLength("maths") == MATHS_BYTES)
+    if (p.isKey("maths") && p.getBytesLength("maths") <= sizeof(in))
         mathsUnpack(scores, in, p.getBytes("maths", in, sizeof(in)));
 }
 

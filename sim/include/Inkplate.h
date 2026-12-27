@@ -116,6 +116,42 @@ class SimTouch
     void shutdown() {}
 };
 
+// The motion sensor, from the Mac's (sim/src/motion.cpp): what the sketch uses of SparkFun's LSM6DS3.
+enum status_t
+{
+    IMU_SUCCESS,
+    IMU_HW_ERROR
+};
+const uint8_t LSM6DS3_ACC_GYRO_OUTX_L_G = 0x22;
+const uint8_t INT1_LSM = 0; // on the expander
+#ifndef FALLING
+#define FALLING 2
+#endif
+
+class SimImu
+{
+  public:
+    struct SensorSettings
+    {
+        uint8_t gyroEnabled = 1, accelEnabled = 1;
+        uint16_t gyroRange = 2000, gyroSampleRate = 416, accelRange = 16, accelSampleRate = 416, accelBandWidth = 100;
+    } settings;
+    status_t begin(SensorSettings *s);
+    status_t readRegister(uint8_t *out, uint8_t reg);
+    status_t writeRegister(uint8_t reg, uint8_t value);
+    status_t readRegisterRegion(uint8_t *out, uint8_t reg, uint8_t size);
+    float calcGyro(int16_t v) { return v * 4.375f * (settings.gyroRange / 125) / 1000; }
+    float calcAccel(int16_t v) { return v * 0.061f * (settings.accelRange >> 1) / 1000; }
+    float readFloatAccelX() { return accel(0); }
+    float readFloatAccelY() { return accel(1); }
+    float readFloatAccelZ() { return accel(2); }
+
+  private:
+    float accel(int axis);
+    uint8_t regs_[128] = {};
+    int range_ = 16; // g
+};
+
 class SimFrontlight
 {
   public:
@@ -149,6 +185,8 @@ class SimExpander
     void pinMode(uint8_t pin, uint8_t mode) {}
     void digitalWrite(uint8_t pin, uint8_t state);
     uint8_t digitalRead(uint8_t pin) { return 0; }
+    void setIntPin(uint8_t pin, uint8_t mode) {}
+    void removeIntPin(uint8_t pin) {}
 };
 
 class Inkplate : public Adafruit_GFX
@@ -161,12 +199,14 @@ class Inkplate : public Adafruit_GFX
     // Sends the frame buffer to the (simulated) panel.
     void display(bool leaveOn = false);
     uint32_t partialUpdate(bool forced = false, bool leaveOn = false);
+    // (Not in the library.) A full refresh as a circle: what ripple.cpp does on the clock.
+    void circle(int x, int y, bool shrinks, int grow, int flash);
     void clearDisplay();
     void selectDisplayMode(uint8_t mode);
     uint8_t getDisplayMode() { return mode_; }
     void setFullUpdateThreshold(uint16_t n) {}
     void einkOn() {}
-    void einkOff() {}
+    void einkOff();
     void preloadScreen() {}
     void setPanelDeepSleep(bool) {}
 
@@ -192,6 +232,7 @@ class Inkplate : public Adafruit_GFX
     SimFrontlight frontlight;
     SimBuzzer buzzer;
     SimExpander expander1, expander2;
+    SimImu lsm6ds3;
 
     // The frame buffer, one byte per pixel: 0 black .. 7 white (3-bit levels;
     // 1-bit mode uses only 0 and 7). The firmware's framedump reads it.

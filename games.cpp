@@ -8,6 +8,7 @@
 #include "memory_game.h"
 #include "ask_game.h"
 #include "pixel_panel.h"
+#include "quiz_game.h"
 #include "rita_game.h"
 #include "screens.h"
 #include "shake.h"
@@ -335,7 +336,7 @@ static void drawMap()
     const int first = world * BLOCKS_IN_WORLD, open = blocksOpen(stars);
     LevelMap m = {tr((Str)(S_BLOCKS_WORLD_1 + world)), total, first + 1, BLOCKS_IN_WORLD,
                   level / BLOCKS_IN_WORLD == world ? level - first : -1, false, world, world > 0,
-                  first + BLOCKS_IN_WORLD < open, button, {}};
+                  first + BLOCKS_IN_WORLD < open, button, false, {}};
     for (int i = 0; i < BLOCKS_IN_WORLD; i++)
         m.node[i] = {first + i < open, stars[first + i] > 0, (uint8_t)((1 << stars[first + i]) - 1)};
     pageMap(m);
@@ -422,25 +423,16 @@ static void blocksTap(int spot)
 
 static ScreenId wonGame = SCR_SOLITAIRE;
 
-static bool sameWorld() // the next level is on the same map, and there is one
-{
-    return level != boardLevel && level / BLOCKS_IN_WORLD == boardLevel / BLOCKS_IN_WORLD;
-}
-
 static void drawWon()
 {
-    char small[40], button[24];
+    char small[40];
     if (wonGame == SCR_SOLITAIRE)
-        pageWon(SP_GAME_WON_DAD_EXCITED, tr(S_CARDS_WON), tr(S_CARDS_ALL), tr(S_CARDS_NEW));
+        pageWon(SP_GAME_WON_DAD_EXCITED, tr(S_CARDS_WON), tr(S_CARDS_ALL));
     else
     {
         const int moves = blocksMoves(blocks), fewest = blocksFewest(boardLevel);
         snprintf(small, sizeof(small), tr(moves > fewest ? S_BLOCKS_MOVES_OF : S_BLOCKS_MOVES), moves, fewest);
-        if (sameWorld())
-            snprintf(button, sizeof(button), tr(S_BLOCKS_LEVEL), level + 1);
-        else // on to the next map
-            snprintf(button, sizeof(button), "%s", tr((Str)(S_BLOCKS_WORLD_1 + level / BLOCKS_IN_WORLD)));
-        pageWon(SP_GAME_WON_DAD_LAUGH, tr(S_BLOCKS_WON), small, button, blocksStars(boardLevel, moves));
+        pageWon(SP_GAME_WON_DAD_LAUGH, tr(S_BLOCKS_WON), small, blocksStars(boardLevel, moves));
     }
 }
 
@@ -460,6 +452,14 @@ void drawAppsPage(bool full)
     if (!pxBeginWallpaper())
         return;
     pageApps(weather);
+    pxShow(full);
+}
+
+void drawGamesPage(bool full)
+{
+    if (!pxBeginWallpaper())
+        return;
+    pageGames();
     pxShow(full);
 }
 
@@ -501,6 +501,8 @@ void drawGame(bool full)
         pageDress(dressed);
     else if (memoryScreen(screen))
         drawMemory();
+    else if (quizScreen(screen))
+        drawQuiz();
     else if (screen == SCR_SOLITAIRE)
     {
         if (!cardsReady)
@@ -558,7 +560,9 @@ static void openTitle(GameTitle t)
 static void titleTarget(uint8_t id)
 {
     if (id == T_BACK)
-        goTo(SCR_APPS);
+        goTo(SCR_GAMES);
+    else if (title == TITLE_QUIZ)
+        quizOpen();
     else if (title == TITLE_MEMORY)
         memoryOpen();
     else if (title == TITLE_SOLITAIRE)
@@ -578,16 +582,23 @@ void appsTarget(uint8_t id)
     }
     switch (id - T_SPOT_0)
     {
-    case APP_MATHS: openTitle(TITLE_MATHS); break;
     case APP_ASK: openGame(SCR_ASK); break;
     case APP_WEATHER: openWeather(); break;
     case APP_MUSIC: goTo(SCR_MUSIC); break;
     case APP_RITA: ritaOpen(); break;
-    case APP_MEMORY: openTitle(TITLE_MEMORY); break;
-    case APP_SOLITAIRE: openTitle(TITLE_SOLITAIRE); break;
-    case APP_BLOCKS: openTitle(TITLE_BLOCKS); break;
+    case APP_GAMES: goTo(SCR_GAMES); break;
     case APP_SETTINGS: goTo(SCR_SETTINGS); break;
     }
+}
+
+void gamesTarget(uint8_t id)
+{
+    static const GameTitle TITLES[BOX_COUNT] = {TITLE_QUIZ, TITLE_MATHS, TITLE_MEMORY, TITLE_SOLITAIRE, TITLE_BLOCKS};
+    const int spot = id - T_SPOT_0;
+    if (id == T_BACK)
+        goTo(SCR_APPS);
+    else if (spot >= 0 && spot < BOX_COUNT)
+        openTitle(TITLES[spot]);
 }
 
 void gameTarget(uint8_t id)
@@ -612,6 +623,11 @@ void gameTarget(uint8_t id)
         memoryTarget(id);
         return;
     }
+    if (quizScreen(screen))
+    {
+        quizTarget(id);
+        return;
+    }
     if (screen == SCR_ASK)
     {
         askTarget(id);
@@ -624,15 +640,15 @@ void gameTarget(uint8_t id)
         if (screen == SCR_BLOCKS || (screen == SCR_GAME_WON && wonGame == SCR_BLOCKS))
             openMap();
         else
-            goTo(screen == SCR_DRESS ? SCR_RITA : SCR_APPS);
+            goTo(screen == SCR_DRESS ? SCR_RITA : SCR_GAMES);
         return;
     }
     if (screen == SCR_GAME_WON)
     {
-        if (wonGame == SCR_BLOCKS && !sameWorld())
-            openMap();
+        if (wonGame == SCR_BLOCKS)
+            openMap(); // where the next level is chosen
         else
-            openGame(wonGame);
+            openTitle(TITLE_SOLITAIRE);
         return;
     }
     if (screen == SCR_BLOCKS_MAP)
@@ -668,6 +684,7 @@ void gamesTick()
     askTick();
     ritaTick();
     memoryTick();
+    quizTick();
     dragTick();
     cheerTick();
 
@@ -748,6 +765,7 @@ void gamesLoad()
     askLoad(p);
     ritaLoad(p);
     memoryLoad(p);
+    quizLoad(p);
     size_t size = p.isKey("cards") ? p.getBytesLength("cards") : 0;
     if (size && size <= sizeof(saved))
         cardsReady = solUnpack(cards, saved, p.getBytes("cards", saved, sizeof(saved)));
@@ -759,8 +777,9 @@ void gameLeft()
     if (screen == SCR_ASK)
         askLeft();
     ritaLeft();
+    quizLeft();
     if (!dressChanged && !levelChanged && !helpChanged && !cardsChanged && !mathsChanged() && !askChanged() && !ritaChanged() &&
-        !memoryChanged())
+        !memoryChanged() && !quizChanged())
         return;
     Preferences p;
     if (!p.begin(STORE, false))
@@ -790,6 +809,8 @@ void gameLeft()
         ritaSave(p);
     if (memoryChanged())
         memorySave(p);
+    if (quizChanged())
+        quizSave(p);
     if (cardsChanged)
         p.putBytes("cards", saved, solPack(cards, saved));
     dressChanged = levelChanged = helpChanged = cardsChanged = false;

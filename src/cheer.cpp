@@ -117,7 +117,9 @@ void gameSoundSoftly(GameSound s)
 
 // ---- Confetti ------------------------------------------------------------------------------------
 
-static const int FRAMES = 8, PIECES = 52, PIECES_BETWEEN = 200; // (most of those don't fit)
+static const int FRAMES = 10, PIECES = 52, PIECES_BETWEEN = 200; // (most of those don't fit)
+static const int LOWEST = 148;
+static_assert(FRAMES * 30 - 135 > LOWEST, "all of them have fallen past it");
 static const unsigned long FRAME_MS = 60; // between the updates, which take about 0.3 s
 static int frame = -1; // -1: no party
 static unsigned long frameAt = 0;
@@ -158,9 +160,9 @@ void drawConfetti(bool between)
     auto roll = [&dice](int n) { return (int)((dice = dice * 1103515245 + 12345) >> 16) % n; };
     for (int i = 0; i < (between ? PIECES_BETWEEN : PIECES); i++)
     {
-        const int kind = roll(5), sway = roll(4), fall = 20 + roll(9);
-        const int x = 10 + roll(172) + ((frame + sway) / 2 % 2 ? 3 : 0), y = roll(190) - 185 + frame * fall;
-        if (y < 8 || y > 148 || (between && !empty(x, y)))
+        const int kind = roll(5), sway = roll(4), fall = 30 + roll(9); // the last picture is empty again
+        const int x = 10 + roll(172) + ((frame + sway) / 2 % 2 ? 3 : 0), y = roll(140) - 135 + frame * fall;
+        if (y < 8 || y > LOWEST || (between && !empty(x, y)))
             continue;
         const bool turned = (frame + i) % 2;
         switch (kind)

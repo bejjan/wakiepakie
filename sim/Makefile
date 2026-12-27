@@ -37,7 +37,7 @@ DEFINES  := -DWAKIE_SIM -DARDUINO=10819 -DARDUINO_INKPLATE4TEMPERA
 INCLUDES := -I$(SIM)/include -I$(SIM)/src -I$(GFX_DIR) -iquote $(SKETCH)
 CXXFLAGS := -std=gnu++17 -O1 -g -MMD -MP $(DEFINES) $(INCLUDES) \
             -Wno-unused-command-line-argument -Wno-format
-LDFLAGS  := -framework Cocoa -framework AudioToolbox -lz
+LDFLAGS  := -framework Cocoa -framework AudioToolbox -framework IOKit -lz
 
 .PHONY: all clean
 all: $(BIN)

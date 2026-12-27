@@ -2,11 +2,11 @@
 //
 // The sketch runs on its own thread, as it would on the ESP32; this file owns
 // the main thread, which macOS needs for the window. The window shows the
-// panel (what the last display()/partialUpdate() sent), a mouse button held
+// panel (as it looks at each moment of an update: panel.cpp), a mouse button held
 // down is a finger on the screen, and the frontlight tints the paper.
 //
 //   wakiepakie-sim [--headless] [--mute] [--scale N] [--prefs FILE] [--out DIR]
-//                  [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]
+//                  [--real | --instant] [--still] [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]
 //
 // With --src and --sim (sim/run.sh passes them) it follows the sources: the
 // Simulator menu's Rebuild Now (Cmd-R), and with auto-rebuild on, a rebuild
@@ -96,7 +96,7 @@ void sim::audioStart()
 {
     if ((self = [super initWithFrame:frame]))
     {
-        memset(_panel, 7, sizeof(_panel));
+        memset(_panel, 255, sizeof(_panel));
         _dirty = true;
         [NSTimer scheduledTimerWithTimeInterval:1.0 / 60
                                         repeats:YES
@@ -127,7 +127,7 @@ void sim::audioStart()
         _buildStatus = status;
         [self setNeedsDisplay:YES];
     }
-    if (sim::panelTake(_panel, &_version) || light != _light || (light && level != _lightLevel))
+    if (sim::inkTake(_panel, &_version) || light != _light || (light && level != _lightLevel))
     {
         _light = light;
         _lightLevel = level;
@@ -143,17 +143,17 @@ void sim::audioStart()
     float t = _light ? 0.35f + 0.65f * (_lightLevel / 63.0f) : 0;
     float paper[3] = {214 + t * (255 - 214), 212 + t * (247 - 212), 204 + t * (228 - 204)};
     float ink[3] = {28, 28, 30};
-    uint32_t lut[8];
-    for (int i = 0; i < 8; i++)
+    static uint32_t lut[256];
+    for (int i = 0; i < 256; i++)
     {
-        float f = i / 7.0f;
+        float f = i / 255.0f;
         uint32_t r = (uint32_t)(ink[0] + (paper[0] - ink[0]) * f);
         uint32_t g = (uint32_t)(ink[1] + (paper[1] - ink[1]) * f);
         uint32_t b = (uint32_t)(ink[2] + (paper[2] - ink[2]) * f);
         lut[i] = 0xFF000000u | b << 16 | g << 8 | r; // RGBA bytes, little-endian
     }
     for (int i = 0; i < sim::W * sim::H; i++)
-        _rgba[i] = lut[_panel[i] & 7];
+        _rgba[i] = lut[_panel[i]];
     _dirty = false;
 }
 
@@ -265,10 +265,31 @@ void sim::audioStart()
     fprintf(stderr, "[sim] rebuild on save: %s\n", sim::autoRebuild ? "on" : "off");
 }
 
+- (void)toggleReal:(id)sender
+{
+    sim::realPanel = !sim::realPanel;
+    fprintf(stderr, "[sim] the screen behaves like the clock's: %s\n", sim::realPanel ? "on" : "off");
+}
+
+- (void)toggleMotion:(id)sender
+{
+    sim::useMotion = !sim::useMotion;
+    fprintf(stderr, "[sim] the Mac's motion sensor: %s\n", sim::useMotion ? "on" : "off");
+}
+
+- (void)shakeNow:(id)sender
+{
+    sim::shakeIt();
+}
+
 - (BOOL)validateMenuItem:(NSMenuItem *)item
 {
     if (item.action == @selector(toggleAutoRebuild:))
         item.state = sim::autoRebuild ? NSControlStateValueOn : NSControlStateValueOff;
+    if (item.action == @selector(toggleMotion:))
+        item.state = sim::useMotion ? NSControlStateValueOn : NSControlStateValueOff;
+    if (item.action == @selector(toggleReal:))
+        item.state = sim::realPanel ? NSControlStateValueOn : NSControlStateValueOff;
     if (item.action == @selector(rebuildNow:) || item.action == @selector(toggleAutoRebuild:))
         return !sim::srcDir.empty() && !sim::simDir.empty();
     return YES;
@@ -277,6 +298,7 @@ void sim::audioStart()
 // The sketch and audio threads never stop, so skip the static destructors.
 - (void)applicationWillTerminate:(NSNotification *)note
 {
+    sim::motionStop();
     fflush(stdout);
     _exit(0);
 }
@@ -321,6 +343,10 @@ static void runWindow(double scale)
         [simMenu addItemWithTitle:@"Rebuild Automatically on Save"
                            action:@selector(toggleAutoRebuild:)
                     keyEquivalent:@""];
+        [simMenu addItem:[NSMenuItem separatorItem]];
+        [simMenu addItemWithTitle:@"Slow Screen, Like the Clock's" action:@selector(toggleReal:) keyEquivalent:@"l"];
+        [simMenu addItemWithTitle:@"Shake" action:@selector(shakeNow:) keyEquivalent:@"k"];
+        [simMenu addItemWithTitle:@"Move With This Mac" action:@selector(toggleMotion:) keyEquivalent:@""];
         simItem.submenu = simMenu;
         app.mainMenu = bar;
 
@@ -351,6 +377,8 @@ int main(int argc, char **argv)
     sim::restartArgv = argv;
     bool headless = false;
     double scale = 1;
+    int real = -1; // unless it's said: in the window
+    bool still = false;
     for (int i = 1; i < argc; i++)
     {
         std::string a = argv[i];
@@ -358,6 +386,12 @@ int main(int argc, char **argv)
             headless = true;
         else if (a == "--mute")
             sim::mute = true;
+        else if (a == "--real")
+            real = 1;
+        else if (a == "--instant")
+            real = 0;
+        else if (a == "--still")
+            still = true;
         else if (a == "--scale" && i + 1 < argc)
             scale = atof(argv[++i]);
         else if (a == "--prefs" && i + 1 < argc)
@@ -380,18 +414,22 @@ int main(int argc, char **argv)
         {
             fprintf(stderr,
                     "usage: %s [--headless] [--mute] [--scale N] [--prefs FILE] [--out DIR]\n"
-                    "       [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]\n",
+                    "       [--real | --instant] [--still] [--src DIR --sim DIR] [--watch | --no-watch] [--screen N] [--build-failed]\n",
                     argv[0]);
             return 2;
         }
     }
     if (scale < 0.5 || scale > 4)
         scale = 1;
+    sim::realPanel = real < 0 ? !headless : real;
     setvbuf(stdout, nullptr, _IOLBF, 0);
 
     sim::serialStartReader();
     if (!sim::mute)
         sim::audioStart();
+    sim::useMotion = !headless && !still;
+    if (!headless)
+        sim::motionStart();
     std::thread(sim::runFirmware).detach();
     sim::watchStart();
     std::string info = sim::runningInfo();

@@ -9,8 +9,11 @@
 #                                    on disk (any branch, uncommitted edits too)
 #   sim/run.sh --no-watch            don't rebuild on save
 #   sim/run.sh --mute                no buzzer
+#   sim/run.sh --instant             the finished picture at once, without the clock's slow screen
 #   sim/run.sh --scale 1.5           bigger window
+#   sim/run.sh --still               don't use the Mac's motion sensor
 #   sim/run.sh --headless            no window: drive it with serial and ~ commands
+#                                    (instant, unless --real is given too)
 #                                    (add --watch to rebuild there too)
 #   sim/run.sh --fresh               forget the saved settings first (a new device)
 #

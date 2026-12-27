@@ -77,8 +77,6 @@ static void moved()
     nightFaceWake();
 }
 
-#if __has_include(<esp_sleep.h>)
-
 static const uint8_t EXPANDER_INT_PIN = 34; // (shared with proximity.cpp)
 static const unsigned long SETTLE_MS = 6000; // the filter starts from zero, so gravity looks like a movement
 // Registers (ST AN4650, 4.3).
@@ -286,35 +284,6 @@ static void setThreshold(int t)
     threshold = constrain(t, 0, 63);
     moveRelease(); // starts again with it
 }
-
-#else
-// The simulator has no accelerometer: "Q move now".
-void moveTick() {}
-void moveRelease() {}
-bool moveWatching()
-{
-    return false;
-}
-bool moveSettled()
-{
-    return true;
-}
-bool moveWakePending()
-{
-    return false;
-}
-bool moveJudging()
-{
-    return false;
-}
-static void printSensor()
-{
-    Serial.print("Moved: no sensor, ");
-}
-static void setThreshold(int) {}
-static void testNextNap() {}
-void moveBeforeNap() {}
-#endif
 
 void moveCommand(const char *arg)
 {

@@ -55,6 +55,10 @@ static std::string exePath()
         args.push_back(s);
     }
     args.push_back(autoRebuild ? "--watch" : "--no-watch");
+    args.push_back(realPanel ? "--real" : "--instant");
+    if (!useMotion)
+        args.push_back("--still");
+    motionStop();
     if (screenId >= 0)
         args.push_back("--screen"), args.push_back(std::to_string(screenId));
     std::vector<char *> argv;

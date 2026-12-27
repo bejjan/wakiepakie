@@ -481,7 +481,7 @@ void drawMemory()
         {
             char small[40];
             snprintf(small, sizeof(small), tr(S_MEMORY_TRIES), tries);
-            pageWon(SP_GAME_WON_MOA_LAUGH, tr(newRecord ? S_MATHS_NEW_RECORD : S_MEMORY_WON), small, tr(S_GAMES_AGAIN));
+            pageWon(SP_GAME_WON_MOA_LAUGH, tr(newRecord ? S_MATHS_NEW_RECORD : S_MEMORY_WON), small);
         }
         break;
     }
@@ -491,7 +491,7 @@ void memoryTarget(uint8_t id)
 {
     const int spot = id - T_SPOT_0;
     if (id == T_BACK)
-        goTo(screen == SCR_MEMORY ? SCR_APPS : SCR_MEMORY);
+        goTo(screen == SCR_MEMORY ? SCR_GAMES : SCR_MEMORY);
     else if (screen == SCR_MEMORY_ALONE)
         aloneTarget(spot);
     else if (screen == SCR_MEMORY_RIVAL)
@@ -499,17 +499,15 @@ void memoryTarget(uint8_t id)
     else if (screen == SCR_MEMORY && spot < RIVALS)
     {
         rival = (MemoryRival)spot;
-        if (!matches[rival].on)
-            startMatch(true);
+        const Match &last = matches[rival];
+        if (!last.on)
+            startMatch(!last.pairs[0] && !last.pairs[1] ? true : memorySheStarts(matchResult(last), last.sheStarted));
         openMatch();
     }
-    else if (screen == SCR_MEMORY || endOf == RIVALS)
+    else if (screen == SCR_MEMORY)
         openAlone();
-    else
-    {
-        startMatch(memorySheStarts(matchResult(matches[rival]), matches[rival].sheStarted));
-        openMatch();
-    }
+    else // it's over
+        goTo(SCR_MEMORY);
 }
 
 void memoryTick()

@@ -155,7 +155,8 @@ const uint8_t *inflate(const Layer &l)
 
 // A scenery layer onto the native canvas, at native (x, y); roles map light
 // roles to grays (the city and clouds), or nullptr for layers that store grays.
-void nativeLayer(const Layer &l, int x, int y, const uint8_t *roles = nullptr)
+// Only what lands on the rows [top, bottom).
+void nativeLayer(const Layer &l, int x, int y, const uint8_t *roles = nullptr, int top = 0, int bottom = N)
 {
     const uint8_t *px = inflate(l);
     if (!px)
@@ -163,7 +164,7 @@ void nativeLayer(const Layer &l, int x, int y, const uint8_t *roles = nullptr)
     for (int j = 0; j < l.h; j++)
     {
         int ny = y + j;
-        if (ny < 0 || ny >= N)
+        if (ny < top || ny >= bottom)
             continue;
         for (int i = 0; i < l.w; i++)
         {
@@ -175,9 +176,9 @@ void nativeLayer(const Layer &l, int x, int y, const uint8_t *roles = nullptr)
     }
 }
 
-void nativeLayer(LayerId id, int x, int y, const uint8_t *roles = nullptr)
+void nativeLayer(LayerId id, int x, int y, const uint8_t *roles = nullptr, int top = 0, int bottom = N)
 {
-    nativeLayer(LAYERS[id], x, y, roles);
+    nativeLayer(LAYERS[id], x, y, roles, top, bottom);
 }
 
 // ---- The scene --------------------------------------------------------------------------
@@ -239,14 +240,66 @@ void cityLayer(CityLayerId id, const uint8_t *roles = nullptr, int city = kompis
     nativeLayer(l.layer, l.x, l.y, roles);
 }
 
-void composeScenery(Light light, WeatherCond cond, uint8_t moon)
+// up: how much higher than on the clock face.
+void drawClouds(Light light, WeatherCond cond, int up = 0)
 {
     // The night's clouds are darker than drawn, so that the moon and the windows are what shines.
     static const uint8_t DARKER[8] = {0, 0, 1, 1, 1, 2, 3, 4};
     uint8_t cloud[8];
     for (int i = 0; i < 8; i++)
         cloud[i] = light == LIGHT_NIGHT ? DARKER[CLOUD_ROLES[light][i]] : CLOUD_ROLES[light][i];
-    bool snowy = cond == COND_SNOW;
+    if (overcast(cond))
+    {
+        const bool snowy = cond == COND_SNOW;
+        nativeLayer(L_ATMOSPHERE_CLOUD_BANK, 8, 77 - up, cloud);
+        if (!snowy)
+            nativeLayer(L_ATMOSPHERE_CLOUD_BANK, 109, 77 - up, cloud);
+        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, snowy ? 132 : 70, (snowy ? 79 : 78) - up, cloud);
+    }
+    else if (light == LIGHT_NIGHT)
+    {
+        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 10, 90 - up, cloud);
+        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 131, 105 - up, cloud);
+    }
+    else if (light == LIGHT_DAY && cond != COND_PARTLY)
+    {
+        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 10, 90 - up, cloud);
+        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 140, 110 - up, cloud);
+    }
+    else if (light == LIGHT_DUSK)
+    {
+        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 10, 80 - up, cloud);
+        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 132, 90 - up, cloud);
+    }
+    else // dawn, partly cloudy
+    {
+        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 12, 79 - up, cloud);
+        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 132, 88 - up, cloud);
+    }
+}
+
+// Behind the weather page's words and clothes (W1): the clouds at the top and what falls from them under
+// them, the lightning beside the temperature, and fog and wind where there's room. A clear sky is empty.
+void drawWeatherBehind(Light light, WeatherCond cond)
+{
+    const int UP = 58, UNDER = 45;
+    if (overcast(cond) || cond == COND_PARTLY)
+        drawClouds(light, cond, UP);
+    if (cond == COND_RAIN || cond == COND_THUNDER)
+        nativeLayer(L_WEATHER_RAIN, 0, 0, nullptr, UNDER);
+    if (cond == COND_THUNDER)
+        nativeLayer(L_WEATHER_LIGHTNING, 20, 3);
+    else if (cond == COND_SNOW)
+        nativeLayer(L_WEATHER_SNOWFALL, 0, 0, nullptr, UNDER);
+    else if (cond == COND_FOG)
+        nativeLayer(L_WEATHER_FOG, 0, -90);
+    else if (cond == COND_WIND)
+        for (int i = 0; i < 2; i++) // its topmost gust, on both sides
+            nativeLayer(L_WEATHER_WIND, i * 132, i ? 4 : 12, nullptr, 0, 74);
+}
+
+void composeScenery(Light light, WeatherCond cond, uint8_t moon)
+{
 
     drawSky(light, cond);
 
@@ -263,34 +316,7 @@ void composeScenery(Light light, WeatherCond cond, uint8_t moon)
     else if (!overcast(cond))
         nativeLayer(L_CELESTIAL_SUN_WITH_RAYS, 139, 77);
 
-    // Clouds.
-    if (overcast(cond))
-    {
-        nativeLayer(L_ATMOSPHERE_CLOUD_BANK, 8, 77, cloud);
-        if (!snowy)
-            nativeLayer(L_ATMOSPHERE_CLOUD_BANK, 109, 77, cloud);
-        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, snowy ? 132 : 70, snowy ? 79 : 78, cloud);
-    }
-    else if (light == LIGHT_NIGHT)
-    {
-        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 10, 90, cloud);
-        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 131, 105, cloud);
-    }
-    else if (light == LIGHT_DAY && cond != COND_PARTLY)
-    {
-        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 10, 90, cloud);
-        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 140, 110, cloud);
-    }
-    else if (light == LIGHT_DUSK)
-    {
-        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 10, 80, cloud);
-        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 132, 90, cloud);
-    }
-    else // dawn, partly cloudy
-    {
-        nativeLayer(L_ATMOSPHERE_CLOUD_SMALL, 12, 79, cloud);
-        nativeLayer(L_ATMOSPHERE_CLOUD_MEDIUM, 132, 88, cloud);
-    }
+    drawClouds(light, cond);
 
     // The city, its windows lit when it's getting dark.
     cityLayer(C_FAR, FAR_ROLES[light]);
@@ -301,10 +327,9 @@ void composeScenery(Light light, WeatherCond cond, uint8_t moon)
         cityLayer(C_EARLY);
     if (light == LIGHT_DUSK || light == LIGHT_NIGHT)
         cityLayer(C_LATE);
-    if (snowy)
+    if (cond == COND_SNOW)
         cityLayer(C_SNOW);
 
-    // The weather over it.
     switch (cond)
     {
     case COND_RAIN: nativeLayer(L_WEATHER_RAIN, 0, 0); break;
@@ -499,13 +524,15 @@ bool kompis2Scenery(uint8_t *cells, bool nightScreen)
     return true;
 }
 
-bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond)
+bool kompis2MenuScenery(uint8_t *cells, bool weather, uint8_t cond, bool falling)
 {
     if (!ensureBuffers())
         return false;
     Light light = weather ? lightNow(false) : LIGHT_DAY;
     DrawOn other(cells); // the clock face's own scenery stays as it is
     drawSky(light, (WeatherCond)cond);
+    if (falling)
+        drawWeatherBehind(light, (WeatherCond)cond);
     cityLayer(C_FAR, FAR_ROLES[light]);
     nativeLayer(L_FRAME_ORNAMENTAL_BORDER, 0, 0);
     return true;
@@ -586,7 +613,7 @@ static int sendChanges(bool powered, bool leaveOn)
 #else
     // The simulator: the same pixels change, the rest stays as it was.
     memcpy(grayBuffer(), onPanel, GRAY_BYTES);
-    display.partialUpdate();
+    display.partialUpdate(true, leaveOn);
     display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)
 #endif
     return changed;

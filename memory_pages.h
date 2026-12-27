@@ -63,5 +63,9 @@ struct MemoryRivalPage
 void pageMemoryRival(const MemoryRivalPage &p);
 void memoryRivalCardPlace(int card, int *x, int *y, int *w, int *h);
 
-// L2i, L2j, L2k, L2m: how it went. T_BACK closes; T_SPOT_0: again
+// L2i, L2j, L2k, L2m: how it went. T_SPOT_0: on, to the start. "Pappa frågar" against mom ends the same way,
+// and with two players: the star and the cat.
 void pageMemoryEnd(MemoryRival rival, int hers, int theirs);
+void pageTwoEnd(int star, int cat);
+// A box of the score, white on black if it's that one's turn. Returns the ink for the head at x + 13, 24.
+uint8_t memoryScoreBox(int x, bool on, int score);

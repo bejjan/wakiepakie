@@ -161,11 +161,13 @@ void lightTaken()
     level = 0;
 }
 
-// A game keeps it on for as long as it's open: five minutes without a tap (screensTick()). (Shaking keeps
-// "Klä på" open for longer, but in a bag that mustn't keep the light on.)
+// A game keeps it on for longer after something has happened in it. A shake counts, too, but only for a
+// while after a tap: in a bag it mustn't keep the light on. (The game stays open: screensTick().)
 static bool held()
 {
-    return touchIsDown() || (gameScreen(screen) && millis() - touchedAt < 5 * 60000UL);
+    static const unsigned long SHAKEN_ONLY_MS = 5 * 60000UL;
+    return touchIsDown() || (gameScreen(screen) && millis() - lastInteraction < GAME_LIGHT_MS - TOUCH_LIGHT_MS &&
+                             millis() - touchedAt < SHAKEN_ONLY_MS);
 }
 
 void lightTick()

@@ -105,7 +105,7 @@ static void whatToWear(const WeatherNow &now, const WeatherHour *hours, int coun
 
 void drawWeatherPage(bool full)
 {
-    if (!pxBegin(true))
+    if (!pxBegin(true, -1, true))
         return;
     WeatherPage p = {};
     WeatherNow now;

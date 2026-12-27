@@ -30,6 +30,8 @@ Inputs, all on the design's grid of 200 x 200 cells (a cell is 3 x 3 px on the p
     art/pixel_v3/matte/*.png      "Matte" (Update 95), drawn by their middle in maths_pages.cpp
     art/pixel_v3/memory/*.png     Memory against one of them (Update 110); layout.json has the places,
                                   which are in memory_pages.cpp
+    art/pixel_v3/quiz/*.png       "Pappa frågar" (Update 117), the places are in quiz_pages.cpp; questions.json is for
+                                  quizgen.py
     art/pixel_v3/shelf/*.png      the app page (Update 89): the things on the shelf and the window in every
                                   weather (sunny_night: a clear night), in grays with alpha
     art/pixel_v3/wear/*.png       the clothes on the weather screen (Update 75), in grays with alpha
@@ -157,7 +159,7 @@ def sprites(out):
               'gift': load('gift/gift.json')}
     dress, ask = load('dress_up/layout.json'), load('fraga/answers.json')['layers']
     shaking = load('shaking/layout.json')['place']
-    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'shaking', 'gift', 'games', 'dress_up/worn', 'dress_up/wardrobe', 'fraga', 'matte', 'rita', 'memory') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
+    for path in [p for d in ('special', 'heads', 'cards', 'setup', 'show', 'shaking', 'gift', 'games', 'dress_up/worn', 'dress_up/wardrobe', 'fraga', 'matte', 'rita', 'memory', 'quiz') for p in sorted(glob.glob(os.path.join(SRC, d, '*.png')))]:
         name = os.path.basename(path)[:-4].upper()
         im = Image.open(path).convert('LA')
         x = y = 0
@@ -176,6 +178,8 @@ def sprites(out):
             name = 'RITA_' + name
         if folder == 'memory': # (the same)
             name = 'MEMORY_' + name
+        if folder == 'quiz':
+            name = 'QUIZ_' + name
         if folder == 'fraga':
             place = ask[os.path.basename(path)[:-4]]
             x, y = place['x'], place['y']

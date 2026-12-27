@@ -17,6 +17,7 @@
 
 ScreenId screen = SCR_CLOCK;
 unsigned long lastInteraction = 0;
+static const unsigned long GAME_LEFT_MS = 60 * 60000UL; // a game that nobody plays any more
 
 static unsigned long enteredAt = 0; // millis() when the current screen was entered
 static unsigned long nightOverrideUntil = 0;
@@ -245,11 +246,17 @@ void drawScreen(bool full)
     case SCR_DEV_TOOLS: drawDevToolsPage(full); break;
     case SCR_SHOW: drawShow(full); break;
     case SCR_APPS: drawAppsPage(full); break;
+    case SCR_GAMES: drawGamesPage(full); break;
     case SCR_DRESS:
     case SCR_MEMORY:
     case SCR_MEMORY_ALONE:
     case SCR_MEMORY_RIVAL:
     case SCR_MEMORY_END:
+    case SCR_QUIZ:
+    case SCR_QUIZ_BOARD:
+    case SCR_QUIZ_ASK:
+    case SCR_QUIZ_ANSWER:
+    case SCR_QUIZ_END:
     case SCR_SOLITAIRE:
     case SCR_BLOCKS:
     case SCR_ASK:
@@ -260,7 +267,7 @@ void drawScreen(bool full)
     case SCR_MATHS_DUEL:
     case SCR_MATHS_END:
     case SCR_MATHS_LEVEL:
-    case SCR_MATHS_PRIZES:
+    case SCR_MATHS_MAP:
     case SCR_BLOCKS_MAP:
     case SCR_GAME_TITLE:
     case SCR_RITA:
@@ -326,6 +333,8 @@ void onTarget(uint8_t id)
         musicTarget(id);
     else if (screen == SCR_APPS)
         appsTarget(id);
+    else if (screen == SCR_GAMES)
+        gamesTarget(id);
     else if (gameScreen(screen))
         gameTarget(id);
     else
@@ -408,9 +417,9 @@ void screensTick()
         goTo(SCR_NIGHT);
     else if (screen != SCR_CLOCK && screen != SCR_NIGHT && screen != SCR_TOO_EARLY &&
              !isSetupScreen(screen) && setupDone &&
-             millis() - lastInteraction > (timersShowing() ? 600000 : gameScreen(screen) ? 300000 : 120000))
+             millis() - lastInteraction > (gameScreen(screen) ? GAME_LEFT_MS : timersShowing() ? 10 * 60000UL : 2 * 60000UL))
         goTo(homeScreen()); // two idle minutes on any other screen (ten while a stopwatch or timer
-                            // is counting on it, five in a game): back home (not during setup,
+                            // is counting on it, an hour in a game): back home (not during setup,
                             // whose Wi-Fi list and keyboard would lose their way back to it)
 
     if (m != lastMinute)

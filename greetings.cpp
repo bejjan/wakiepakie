@@ -71,7 +71,7 @@ const SpecialToday &greetingToday()
     {
         todayKey = key;
         tapLine = 0;
-        specialDay(y, m, d, language == LANG_EN ? 1 : 0, birthdays, birthdayCount, characterName(character), &today,
+        specialDay(y, m, d, language == LANG_EN ? 1 : 0, birthdays, birthdayCount, characterPerson(character), &today,
                    nameDays);
     }
     return today;

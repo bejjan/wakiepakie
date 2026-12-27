@@ -4,7 +4,7 @@
 #include "pixel_panel.h"
 #include "screens.h"
 
-static const int LONGEST = 24;
+static const int LONGEST = 40;
 
 struct Sound
 {
@@ -13,6 +13,10 @@ struct Sound
 static const Sound SOUNDS[] = {
     {{{0, 15}, {1568, 60}, {2093, 120}}}, // (SOUND_RIGHT and SOUND_GALLOP are written below)
     {{{0, 15}, {880, 110}, {0, 25}, {698, 110}, {0, 25}, {640, 260}}},
+    {{{0, 15}, {784, 60}, {0, 10}, {659, 130}}},
+    {{{1175, 9}}},
+    {{{880, 9}}},
+    {{{0, 15}, {1047, 60}, {0, 50}, {1047, 170}}},
     {{{0, 1}}},
     {{{784, 9}, {0, 45}, {988, 9}}},
     {{{1319, 9}, {0, 45}, {1568, 9}}},
@@ -31,8 +35,12 @@ static const Sound SOUNDS[] = {
     {{{784, 100}, {0, 15}, {1047, 100}, {0, 15}, {1319, 100}, {0, 15}, {1568, 330}, {0, 20}, {1319, 110}, {0, 10},
       {1568, 420}, {0, 30}, {1760, 110}, {0, 10}, {1760, 110}, {0, 10}, {1976, 110}, {0, 10}, {1976, 110}, {0, 10},
       {2093, 180}, {2637, 90}, {2093, 90}, {2637, 600}}},
+    {{{0, 15}, {784, 110}, {0, 20}, {784, 110}, {0, 20}, {784, 110}, {0, 20}, {1047, 380}, {0, 30}, {784, 110}, {0, 20},
+      {1047, 110}, {0, 20}, {1319, 420}, {0, 40}, {1047, 110}, {0, 15}, {1319, 110}, {0, 15}, {1568, 420}, {0, 40},
+      {1397, 110}, {0, 10}, {1568, 110}, {0, 10}, {1760, 110}, {0, 10}, {1976, 110}, {0, 10}, {2093, 200}, {1568, 90},
+      {2093, 90}, {2637, 90}, {2093, 800}}},
 };
-static_assert(sizeof(SOUNDS) / sizeof(*SOUNDS) == SOUND_FIRST + 1, "one for each GameSound");
+static_assert(sizeof(SOUNDS) / sizeof(*SOUNDS) == SOUND_FANFARE + 1, "one for each GameSound");
 
 void gameSound(GameSound s, int n)
 {
@@ -54,6 +62,51 @@ void gameSound(GameSound s, int n)
         while (count < LONGEST && steps[count].ms)
             count++;
     audioPlay(steps, count, false);
+}
+
+void readySound(int word)
+{
+    static const Step GO[] = {{0, 15}, {880, 45}, {1047, 45}, {1319, 45}, {1568, 150}, {0, 25}, {1319, 60}, {1568, 320}};
+    const int STEPS = 24;
+    static Step own[2][STEPS]; // one plays while the next is written
+    static int at = 0;
+    if (word > 1)
+    {
+        audioPlay(GO, sizeof(GO) / sizeof(*GO), false);
+        return;
+    }
+    // It slides up a fourth while the word grows, and stays there. (Steps this short sound at every volume.)
+    const float from = word ? 784 : 659;
+    Step *s = own[at = !at];
+    s[0] = {0, 15};
+    for (int i = 1; i < STEPS; i++)
+        s[i] = {(uint16_t)lrintf(from * powf(4 / 3.0f, (i - 1) / (float)(STEPS - 2))), (uint16_t)(i < STEPS - 1 ? 10 : 180)};
+    audioPlay(s, STEPS, false);
+}
+
+// Kept below 1600 Hz: the buzzer is shrill above that, and this is heard over and over.
+void blitzSound(int n, int times, bool quick, bool up)
+{
+    static const uint16_t CHORDS[8][3] = {{784, 1047, 1319}, {880, 1047, 1319}, {880, 1047, 1397}, {784, 988, 1175},
+                                          {784, 1047, 1319}, {784, 988, 1319},  {880, 1175, 1397}, {988, 1175, 1568}};
+    static const uint8_t BITS[4][4] = {{0, 1, 2, 1}, {2, 1, 0, 1}, {1, 2, 0, 2}, {0, 2, 1, 2}}; // four to a chord
+    static Step own[2][LONGEST]; // one plays while the next is written
+    static int at = 0;
+    const int k = max(n, 1) - 1;
+    const uint16_t *chord = CHORDS[k / 4 % 8];
+    const uint8_t *bit = BITS[k % 4];
+    Step *s = own[at = !at];
+    int count = 0;
+    s[count++] = {0, 15};
+    if (quick) // a little run-up
+        s[count++] = {(uint16_t)(chord[bit[0]] * 8 / 9), 22};
+    const int notes = times >= 7 ? 4 : times >= 4 ? 3 : 2;
+    for (int i = 0; i < notes; i++)
+        s[count++] = {chord[bit[i]], (uint16_t)(i < notes - 1 ? 55 : 95)};
+    if (up)
+        for (int i = 0; i < 3; i++)
+            s[count++] = {0, 12}, s[count++] = {chord[i], (uint16_t)(i < 2 ? 45 : 150)};
+    audioPlay(s, count, false);
 }
 
 void gameSoundSoftly(GameSound s)

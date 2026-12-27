@@ -59,6 +59,11 @@ const char *characterName(uint8_t ch)
     return tr(NAMES[ch % CHARACTER_COUNT]);
 }
 
+const char *characterPerson(uint8_t ch)
+{
+    return ch % CHARACTER_COUNT ? "Moa" : "Johan";
+}
+
 void drawCharacterCards(PxSteps steps, bool chosen)
 {
     const PageCard CARDS[] = {

@@ -41,40 +41,73 @@ static void drawPlank(int y)
             pxRect(X + i, y + H + j, 1, 1, 0);
 }
 
-// A shelf. Each thing's compartment is its button, and the whole of it turns when it's pressed. Only
-// to and from black and white, so that a quick update shows it well on this page, too.
-void pageApps(WeatherCond weather)
+struct OnShelf
 {
-    static const struct { int thing; Str name; uint8_t x, w; } APPS[APP_COUNT] = {
-        {THING_MATHS, S_APPS_MATHS, 38, 47}, {THING_ASK, S_APPS_ASK, 85, 45}, {-1, S_APPS_WEATHER, 130, 60},
-        {THING_MUSIC, S_APPS_MUSIC, 10, 60}, {THING_RITA, S_APPS_RITA, 70, 60}, {THING_MEMORY, S_APPS_MEMORY, 130, 60},
-        {THING_SOLITAIRE, S_APPS_SOLITAIRE, 10, 60}, {THING_BLOCKS, S_APPS_BLOCKS, 70, 60}, {THING_SETTINGS, S_APPS_SETTINGS, 130, 60},
-    };
+    int thing; // -1: the window
+    Str name;
+    uint8_t x, w, plank; // its compartment, and what it stands on
+};
+
+// Each thing's compartment is its button, and the whole of it turns when it's pressed. Only to and
+// from black and white, so that a quick update shows it well on these pages, too.
+static void drawThings(const OnShelf *things, int count, WeatherCond weather)
+{
     const int ABOVE = 44, H = 60; // of a compartment: over the plank, and with it
-    for (int row = 0; row < 3; row++)
-        drawPlank(50 + row * 60);
-    pxBackButton(true);
-    for (int i = 0; i < APP_COUNT; i++)
+    for (int i = 0; i < count; i++)
     {
-        const auto &a = APPS[i];
-        const int plank = 50 + i / 3 * 60, cx = a.x + a.w / 2;
+        const OnShelf &a = things[i];
+        const int cx = a.x + a.w / 2;
         const bool pressed = pxPressed == T_SPOT_0 + i;
         if (pressed)
-            pxBox(a.x + 1, plank - ABOVE + 1, a.w - 2, H - 1, pxInk(), PX_ROUND + 6);
-        if (i == APP_WEATHER)
-            pxThing(windowFor(weather), cx, plank + 1); // its sill on the plank
+            pxBox(a.x + 1, a.plank - ABOVE + 1, a.w - 2, H - 1, pxInk(), PX_ROUND + 6);
+        if (a.thing < 0)
+            pxThing(windowFor(weather), cx, a.plank + 1); // its sill on the plank
         else
-            pxThing((PxThing)a.thing, cx, plank + 2);
+            pxThing((PxThing)a.thing, cx, a.plank + 2);
         const char *name = tr(a.name);
         const int w = pxTextWidth(PX_NAME, name) + 6, x = cx - w / 2;
         if (!pressed)
         {
-            pxRect(x, plank + 3, w, 13, 0);
-            pxRect(x + 1, plank + 4, w - 2, 11, 7);
+            pxRect(x, a.plank + 3, w, 13, 0);
+            pxRect(x + 1, a.plank + 4, w - 2, 11, 7);
         }
-        pxText(PX_NAME, name, x + 3, plank + 13, pressed ? paper() : 0);
-        pxArea(a.x, plank - ABOVE, a.w, H, T_SPOT_0 + i, false);
+        pxText(PX_NAME, name, x + 3, a.plank + 13, pressed ? paper() : 0);
+        pxArea(a.x, a.plank - ABOVE, a.w, H, T_SPOT_0 + i, false);
     }
+}
+
+// In two columns, clear of the cross.
+void pageApps(WeatherCond weather)
+{
+    static const OnShelf APPS[APP_COUNT] = {
+        {THING_ASK, S_APPS_ASK, 38, 52, 50},      {-1, S_APPS_WEATHER, 100, 72, 50},
+        {THING_MUSIC, S_APPS_MUSIC, 28, 72, 110}, {THING_RITA, S_APPS_RITA, 100, 72, 110},
+        {THING_GAMES, S_APPS_GAMES, 28, 72, 170}, {THING_SETTINGS, S_APPS_SETTINGS, 100, 72, 170},
+    };
+    for (int y = 50; y <= 170; y += 60)
+        drawPlank(y);
+    pxBackButton(true);
+    drawThings(APPS, APP_COUNT, weather);
+}
+
+// ---- M1s: the box of games -----------------------------------------------------------------------
+
+void pageGames()
+{
+    static const OnShelf GAMES[BOX_COUNT] = {
+        {THING_QUIZ, S_APPS_QUIZ, 10, 90, 98},           {THING_MATHS, S_APPS_MATHS, 100, 90, 98},
+        {THING_MEMORY, S_APPS_MEMORY, 10, 60, 170},      {THING_SOLITAIRE, S_APPS_SOLITAIRE, 70, 60, 170},
+        {THING_BLOCKS, S_APPS_BLOCKS, 130, 60, 170},
+    };
+    drawPlank(98);
+    drawPlank(170);
+    pxBackButton(true);
+    const char *name = tr(S_APPS_GAMES);
+    const int text = pxTextWidth(PX_TITLE, name), w = text + 14, x = 100 - w / 2;
+    pxRect(x, 12, w, 23, 0);
+    pxRect(x + 1, 13, w - 2, 21, 7);
+    pxText(PX_TITLE, name, 100 - (text + 1) / 2, 30, 0);
+    drawThings(GAMES, BOX_COUNT, COND_NONE);
 }
 
 // ---- L2a, L3a, L3f, L4a, L6a: a game's title screen -----------------------------------------------
@@ -84,11 +117,9 @@ void pageGameTitle(bool goingOn)
     const int Y = 162, H = 30;
     const char *text = tr(goingOn ? S_TITLE_GO_ON : S_TITLE_START);
     const int w = max(96, pxTextWidth(PX_TITLE, text) + 32);
-    pxPlain = true; // the buttons are black and white, so that a press is sharp without a full refresh
     pxBackButton(true);
     const PxFace f = pxButton(100 - w / 2, Y, w, H, PX_LIGHT, T_SPOT_0);
     pxTextMid(PX_TITLE, text, 100, pxMid(Y, H, f.d) + (strstr(text, "Ä") != nullptr), f.ink); // (its dots need room)
-    pxPlain = false;
 }
 
 // ---- L1: "Klä på" --------------------------------------------------------------------------------
@@ -852,10 +883,9 @@ void pageAskShaking(int step, int side, int turn)
 
 // ---- Well done! ----------------------------------------------------------------------------------
 
-void pageWon(PxSprite head, const char *shout, const char *small, const char *button, int stars)
+void pageWon(PxSprite head, const char *shout, const char *small, int stars)
 {
     drawConfetti();
-    pxBackButton(true);
     pxSprite(head, 100 - pxSpriteWidth(head) / 2, 12);
     pxBurst(172, 34, 103);
     pxText(PX_TITLE, shout, 100, 129, pxInk(), PX_CENTER);
@@ -868,5 +898,5 @@ void pageWon(PxSprite head, const char *shout, const char *small, const char *bu
             pxRect(x + k * 13 + 4, 148, 3, 3, pxInk());
     pxText(PX_LABEL, small, x + before, 153, pxInk());
     PxFace f = pxButton(10, 161, 180, 29, PX_DARK, T_SPOT_0);
-    pxTextMid(PX_TITLE, button, 100, pxMid(161, 29, f.d), f.ink);
+    pxTextMid(PX_TITLE, tr(S_GAMES_GO_ON), 100, pxMid(161, 29, f.d), f.ink);
 }

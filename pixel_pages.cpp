@@ -11,19 +11,13 @@
 
 // ---- W1: the weather ---------------------------------------------------------------------
 
-// "Ute" or "Inne": a button with its name and an arrow in a dark bar, and values
-// under it. Under a finger it turns black and white, and the bar the other way round.
+// "Ute" or "Inne": a button with its name over the values.
 static void weatherBlock(int x, const char *name, uint8_t id, const PxBlock &b)
 {
-    const int Y = 130, W = 89, BAR = 14;
+    const int Y = 130, W = 89;
     PxFace f = pxButton(x, Y, W, 60, PX_LIGHT, id);
-    uint8_t bar = f.pressed ? 7 : 2, ink = bar > 3 ? 0 : 7;
-    int y = f.pressed ? Y + 4 : Y + 1, in = f.pressed ? 2 : 1;
-    pxBoxTop(x + in, y, W - 2 * in, BAR, bar);
-    pxTextMid(PX_LABEL, name, x + 7, y + BAR / 2, ink, PX_LEFT);
-    pxIcon(IC_FORWARD, x + W - 9, y + BAR / 2, ink);
-
-    y = Y + f.d;
+    const int y = Y + f.d;
+    pxTextMid(PX_LABEL, name, x + W / 2.0f, y + 9, f.ink);
     if (!b.count)
     {
         pxIcon(b.emptyIcon, x + W / 2.0f, y + 32, f.ink);
@@ -101,7 +95,7 @@ void pageDays(const PxDay *days, int count)
 {
     pxHeader(tr(S_WEATHER_DAYS_TITLE), T_BACK);
     PxFace f = pxPanel(10, 41, 180, 149);
-    const int X = 11, W = 178, H = 21, KEY = 52, ICON_X = 75, CHANCE_X = 103, LOW_X = 151, HIGH_X = 184;
+    const int X = 11, W = 178, H = 21, DAY_X = 17, ICON_X = 64, CHANCE_X = 91, LOW_X = 139, HIGH_X = 171, GO_X = 181;
     pxText(PX_SMALL, tr(S_WEATHER_RAIN_OR_SNOW), CHANCE_X, 52, f.ink, PX_CENTER);
     pxText(PX_SMALL, tr(S_WEATHER_LOW), LOW_X, 52, f.ink, PX_RIGHT);
     pxText(PX_SMALL, tr(S_WEATHER_HIGH), HIGH_X, 52, f.ink, PX_RIGHT);
@@ -110,24 +104,20 @@ void pageDays(const PxDay *days, int count)
     for (int i = 0; i < count && i < 6; i++)
     {
         const PxDay &d = days[i];
-        uint8_t id = T_FORECAST_0 + i;
-        int y = 58 + i * 22;
-        float cy = y + H / 2.0f;
-        bool pressed = pxPressed == id;
+        const uint8_t id = T_FORECAST_0 + i;
+        const int y = 58 + i * 22;
+        const float cy = y + H / 2.0f;
+        const bool pressed = pxPressed == id;
         pxArea(X, y, W, H, id, false);
-        // The day in a dark key. Under a finger the row turns black, and the key
-        // the other way round. The last row follows the panel's corners.
-        uint8_t key = pressed ? 7 : 2, onKey = key > 3 ? 0 : 7;
-        uint8_t ink = pressed ? 7 - f.ink : f.ink;
-        pxBoxPart(X, 42, W, 147, pressed ? f.ink : key, 2, X, y, pressed ? W : KEY, H);
-        if (pressed)
-            pxRect(X + 2, y + 2, KEY - 3, H - 4, key);
-        pxTextMid(PX_LABEL, d.name, min(16, 50 - pxTextWidth(PX_LABEL, d.name)), cy, onKey, PX_LEFT); // "Today"
-        pxIcon(IC_FORWARD, 57, cy, onKey);
+        if (pressed) // the last row follows the panel's corners
+            pxBoxPart(X, 42, W, 147, f.ink, 2, X, y, W, H);
+        const uint8_t ink = pressed ? 7 - f.ink : f.ink;
+        pxTextMid(PX_LABEL, d.name, DAY_X, cy, ink, PX_LEFT);
         pxIcon(d.icon, ICON_X, cy, ink);
         pxTextMid(PX_LABEL, d.chance, CHANCE_X, cy, ink);
         pxTextMid(PX_LABEL, d.low, LOW_X, cy, pressed ? ink : 2, PX_RIGHT);
         pxTextMid(PX_LABEL, d.high, HIGH_X, cy, ink, PX_RIGHT);
+        pxIcon(IC_FORWARD, GO_X, cy, ink);
     }
 }
 

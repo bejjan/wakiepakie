@@ -202,15 +202,15 @@ void pxCounting()
     counting = true;
 }
 
-bool pxBegin(bool weather, int cond)
+bool pxBegin(bool weather, int cond, bool falling)
 {
     if (!begin(false))
         return false;
     int m = nowMinuteOfDay();
     if (cond < 0)
         cond = weather ? weatherCondition() : COND_NONE;
-    int key = weather << 1 | (weather ? cond << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19;
-    if (key != keptScenery && kompis2MenuScenery(scenery, weather, cond))
+    int key = weather << 1 | (weather ? cond << 2 | dayPhase(m) << 8 : 0) | kompis2InUmea() << 19 | falling << 24;
+    if (key != keptScenery && kompis2MenuScenery(scenery, weather, cond, falling))
         keptScenery = key;
     memcpy(pxCanvas, scenery, PX_N * PX_N);
     return true;
@@ -296,8 +296,8 @@ static bool shadowsShow()
         return false;
     if (!playing())
         return turned > pxShadowCells;
-    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MEMORY_END || screen == SCR_MUSIC ||
-                       screen == SCR_ALARMS;
+    const bool pause = screen == SCR_GAME_WON || screen == SCR_MATHS_END || screen == SCR_MEMORY_END || screen == SCR_QUIZ_BOARD ||
+                       screen == SCR_MUSIC || screen == SCR_ALARMS;
     return pause && turned > 3 * pxShadowCells;
 }
 
@@ -323,6 +323,15 @@ static bool wiped(int x, int y)
             return true;
     return false;
 }
+
+// Where the next page grows from (pxZoom()).
+static struct
+{
+    int x, y, w, h; // w 0: it doesn't
+} zoom;
+int pxZoomSteps = 2;
+
+void pxZoom(int x, int y, int w, int h) { zoom = {x, y, w, h}; }
 
 #if GRAY_DEVICE
 // A cell that's black or white all over, into the 1-bit buffers, however the panel is turned.
@@ -410,10 +419,37 @@ static int quickUpdate(bool leaveOn, int blank = -1)
             uint8_t v = shown[y / 3 * PX_N + x / 3];
             gset(x, y, pixelIn(v, x, y));
         }
-    display.partialUpdate();
+    display.partialUpdate(true, leaveOn);
     display.selectDisplayMode(INKPLATE_1BIT); // (clears its frame; the panel keeps the picture)
 #endif
     return changed;
+}
+
+// The page on the canvas on its way there: smaller, with a black edge, on top of what was shown.
+static void zoomIn()
+{
+    const int EDGE = 2;
+    uint8_t *page = pxCanvas, *room = pxRoom();
+    if (!room)
+        return;
+    memcpy(room, shown, PX_N * PX_N);
+    for (int i = 1; i <= pxZoomSteps; i++)
+    {
+        const auto on = [i](int from, int to) { return from + (to - from) * i / (pxZoomSteps + 1); };
+        const int x = on(zoom.x, 0), y = on(zoom.y, 0), w = on(zoom.w, PX_N), h = on(zoom.h, PX_N);
+        for (int cy = 0; cy < h; cy++)
+            for (int cx = 0; cx < w; cx++)
+            {
+                const bool edge = cx < EDGE || cy < EDGE || cx >= w - EDGE || cy >= h - EDGE;
+                room[(y + cy) * PX_N + x + cx] = edge ? 0 : page[cy * PX_N / h * PX_N + cx * PX_N / w];
+            }
+        pxCanvas = room;
+        const int changed = quickUpdate(true);
+        pxCanvas = page;
+        if (changed < 0)
+            return;
+        turned += changed;
+    }
 }
 
 static const ScreenId SCREEN_UNKNOWN = (ScreenId)255;
@@ -423,27 +459,32 @@ static bool leftPowered = false;
 
 static unsigned long shownAt = 0;
 
+// How far in a page is: the clock, the shelf, its box of games, and what's opened from any of them.
+static int depthOf(ScreenId s)
+{
+    return s == SCR_CLOCK || s == SCR_NIGHT ? 0 : s == SCR_APPS ? 1 : s == SCR_GAMES ? 2 : 3;
+}
+
 void pxFullRefresh()
 {
     panelBlack(fullBlack);
-    const bool toHome = screen == SCR_CLOCK || screen == SCR_NIGHT, fromHome = !onPanel; // (that isn't drawn here)
-    const bool toApps = screen == SCR_APPS, fromApps = onPanel && shownScreen == SCR_APPS;
+    const int from = onPanel ? depthOf(shownScreen) : 0, to = depthOf(screen); // (home isn't drawn here)
     const bool tapped = touchedAt && millis() - touchedAt < 3000; // it didn't change by itself
-    if (tapped && (toHome != fromHome || toApps != fromApps))
+    if (tapped && to != from)
     {
-        // Something that opens grows from the finger. An app that closes shrinks back to where it was
-        // tapped on the shelf; on the way to the clock it shrinks to the finger.
+        // Something that opens grows from the finger. What closes shrinks back to where it was tapped
+        // on the shelf, or in the box there; on the way to the clock it shrinks to the finger.
         struct Place
         {
             int x, y;
         };
-        static Place onApps = {-1, -1}; // what was tapped there last, to open something
+        static Place opened[3] = {{-1, -1}, {-1, -1}, {-1, -1}}; // by depth: what was tapped there last
         Place at = {tapX, tapY};
-        const bool closes = toHome || (toApps && !fromHome);
-        if (fromApps && !closes)
-            onApps = at;
-        else if (toApps && !fromHome && onApps.x >= 0) // (not after a restart)
-            at = onApps;
+        const bool closes = to < from;
+        if (!closes)
+            opened[from] = at;
+        else if (to && opened[to].x >= 0) // (not after a restart)
+            at = opened[to];
         Serial.printf("Circle: %s (%d, %d)\n", closes ? "shrinks to" : "grows from", at.x, at.y);
         if (rippleRefresh(at.x, at.y, closes))
             return;
@@ -479,13 +520,15 @@ static void show(bool full, bool leaveOn)
     else
     {
         changed = 0;
+        if (zoom.w)
+            zoomIn();
         for (int i = wipeCount ? pxWipeSteps : 0; i > 0 && changed >= 0; i--) // white last
             changed = quickUpdate(true, i % 2 ? 7 : 0), turned += max(changed, 0);
         if (changed >= 0 && (wipeCount || differs())) // (the panel takes 0.16 s even for nothing)
             changed = quickUpdate(leaveOn);
         turned += max(changed, 0);
     }
-    wipeCount = 0;
+    wipeCount = zoom.w = 0;
     if (!leaveOn)
         display.einkOff(); // (nothing if it's off already)
     onPanel = true;

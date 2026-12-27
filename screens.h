@@ -70,7 +70,8 @@ void drawWildPage(bool full);
 const char *wildName(uint8_t w);
 void drawCharacterPage(bool full);   // G2e: Vem väcker?
 void drawAlarmSettings(bool full);   // M3: Alarmet
-const char *characterName(uint8_t ch);
+const char *characterName(uint8_t ch);   // what she calls them
+const char *characterPerson(uint8_t ch); // as in the list of birthdays
 void drawLanguagePage(bool full);
 void drawTests(bool full);
 void settingsTarget(uint8_t id);

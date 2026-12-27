@@ -195,11 +195,17 @@ enum ScreenId : uint8_t
     SCR_SONG_SETTINGS, // K6
     SCR_SHOW,          // I1-I6, the wake-up show
     SCR_APPS,          // M1: the app page, from the home screen's menu button
+    SCR_GAMES,         // M1s: the box of games on it
     SCR_DRESS,         // L1: "Klä på"
     SCR_MEMORY,        // L2s: whom to play against
     SCR_MEMORY_ALONE,  // L2
     SCR_MEMORY_RIVAL,  // L2d-L2h
     SCR_MEMORY_END,    // L2c, L2r, L2i-L2m
+    SCR_QUIZ,          // L8b: "Pappa frågar", who plays
+    SCR_QUIZ_BOARD,    // L8c, L8j, L8l
+    SCR_QUIZ_ASK,      // L8d, L8f-L8h, L8m, L8n
+    SCR_QUIZ_ANSWER,   // L8e, L8k, L8o
+    SCR_QUIZ_END,      // L8i, L8p-L8t
     SCR_SOLITAIRE,     // L3: "Patiens"
     SCR_BLOCKS,        // L4: "Klossar"
     SCR_ASK,           // L5: "Fråga pappa"
@@ -210,13 +216,13 @@ enum ScreenId : uint8_t
     SCR_MATHS_DUEL,    // L6q: "Duell"
     SCR_MATHS_END,     // L6j, L6n-L6r
     SCR_MATHS_LEVEL,   // L6s: a cup, and a new level
-    SCR_MATHS_PRIZES,  // L6t: the map of its levels
+    SCR_MATHS_MAP,     // L6t: the map of a game's levels
     SCR_BLOCKS_MAP,    // the maps of "Klossar"
     SCR_RITA,          // B1: "Rita", its start
     SCR_TREE,          // B2: "Julgran"
     SCR_TREE_LIT,      // B3
     SCR_DRAW,          // B4, B5: "Fritt" and "Spegel"
-    SCR_GAME_TITLE,    // L2a, L3a, L3f, L4a, L6a: a game's title screen, from the shelf
+    SCR_GAME_TITLE,    // L2a, L3a, L3f, L4a, L6a: a game's title screen, from the box
     SCR_GAME_WON,      // L3c, L4c
     SCR_ALARM_DAYS,    // which days an alarm rings: all, or
     SCR_PICK_DAYS,     // those she picks

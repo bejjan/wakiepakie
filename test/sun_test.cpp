@@ -1,5 +1,5 @@
 // Host test for sunrise/sunset:
-//   c++ -std=c++17 -I. test/sun_test.cpp sun.cpp -o build/sun_test && build/sun_test
+//   c++ -std=c++17 -iquote src test/sun_test.cpp src/sun.cpp -o build/sun_test && build/sun_test
 // Reference times from the design brief (sunrise equation) and published tables.
 #include "sun.h"
 #include <assert.h>

@@ -1,5 +1,5 @@
 // Host tests for paper.cpp and wand.cpp: the design's 31 drawings, the pen while the finger moves, and what's saved.
-//   c++ -std=c++17 -I. test/paper_test.cpp paper.cpp wand.cpp -o build/paper_test && build/paper_test
+//   c++ -std=c++17 -iquote src test/paper_test.cpp src/paper.cpp src/wand.cpp -o build/paper_test && build/paper_test
 #include "wand.h"
 
 #include <cassert>

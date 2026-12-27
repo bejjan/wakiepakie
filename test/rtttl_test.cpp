@@ -1,5 +1,5 @@
 // Host test for the RTTTL parser:
-//   c++ -std=c++17 -I. test/rtttl_test.cpp rtttl.cpp tunes.cpp -o build/rtttl_test && build/rtttl_test
+//   c++ -std=c++17 -iquote src test/rtttl_test.cpp src/rtttl.cpp src/tunes.cpp -o build/rtttl_test && build/rtttl_test
 #include "rtttl.h"
 #include <assert.h>
 #include <stdio.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack the pixel redesign's fonts, icons and clock digits (design Update 52) into art/pixel3_gen.h.
+"""Pack the pixel redesign's fonts, icons and clock digits (design Update 52) into src/art/pixel3_gen.h.
 
     python3 tools/pixel3gen.py
 
@@ -53,7 +53,7 @@ from imageruns import encode_checked  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.path.join(ROOT, 'art', 'pixel_v3')
-OUT = os.path.join(ROOT, 'art', 'pixel3_gen.h')
+OUT = os.path.join(ROOT, 'src', 'art', 'pixel3_gen.h')
 PALETTE = [0, 36, 73, 109, 146, 182, 219, 255]
 TRANSPARENT = 8
 # '−' and 'º' are the short minus and the small ring, for -10° and colder.
@@ -278,7 +278,7 @@ def main():
             '// width: how far to the next digit (plus a gap); (x, y): the art\'s place in the sprite;\n// [left, right): the columns of it that the figure itself has.',
             'struct Numeral\n{\n    uint16_t code;\n    uint8_t width, x, y, w, h, left, right;\n    const uint8_t *runs;\n};', '']
     open(OUT, 'w', encoding='utf-8').write('\n'.join(head + body + ['} // namespace pixel3', '']))
-    open(os.path.join(ROOT, 'art', 'pixel3_icons.h'), 'w').write('\n'.join(names_h))
+    open(os.path.join(ROOT, 'src', 'art', 'pixel3_icons.h'), 'w').write('\n'.join(names_h))
     print(f'{os.path.relpath(OUT, ROOT)}: 4 fonts, {len(names)} icons, {len(sprite_names)} sprites, {len(wear_names)} clothes, {len(thing_names)} things, {len(load("numerals.json")["width"])} numerals ({size} bytes)')
 
 

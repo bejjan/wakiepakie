@@ -204,6 +204,7 @@ static Scan scanSources()
 {
     Scan scan;
     scanDir(scan, sim::srcDir, false);
+    scanDir(scan, sim::srcDir + "/src", true);
     scanDir(scan, sim::srcDir + "/fonts", true);
     scanDir(scan, sim::srcDir + "/art", true);
     scanDir(scan, sim::simDir + "/src", true);

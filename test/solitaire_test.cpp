@@ -1,5 +1,5 @@
 // Host tests for solitaire.cpp: the rules of "Patiens".
-//   c++ -std=c++17 -I. test/solitaire_test.cpp solitaire.cpp -o build/solitaire_test && build/solitaire_test
+//   c++ -std=c++17 -iquote src test/solitaire_test.cpp src/solitaire.cpp -o build/solitaire_test && build/solitaire_test
 #include "solitaire.h"
 
 #include <cassert>

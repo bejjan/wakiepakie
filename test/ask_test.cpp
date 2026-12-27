@@ -1,5 +1,5 @@
 // Host tests for ask.cpp: how "Fråga pappa" fills the ball, how it sounds, and which answer it gives.
-//   c++ -std=c++17 -I. test/ask_test.cpp ask.cpp -o build/ask_test && build/ask_test
+//   c++ -std=c++17 -iquote src test/ask_test.cpp src/ask.cpp -o build/ask_test && build/ask_test
 #include "ask.h"
 
 #include <cassert>

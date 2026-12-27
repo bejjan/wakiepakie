@@ -1,5 +1,5 @@
 // Host test for the rules of "Pappa frågar":
-//   c++ -std=c++17 -I. test/quiz_test.cpp quiz_rules.cpp memory_rules.cpp -o build/quiz_test && build/quiz_test
+//   c++ -std=c++17 -iquote src test/quiz_test.cpp src/quiz_rules.cpp src/memory_rules.cpp -o build/quiz_test && build/quiz_test
 #include "quiz_rules.h"
 
 #include <assert.h>

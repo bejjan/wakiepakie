@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Kompis v2 clock face's data (design Updates 49 and 64) into art/kompis2_gen.h.
+"""Build the Kompis v2 clock face's data (design Updates 49 and 64) into src/art/kompis2_gen.h.
 
     python3 tools/kompis2gen.py
 
@@ -33,7 +33,7 @@ from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(ROOT, 'art', 'kompis_v2')
-OUT = os.path.join(ROOT, 'art', 'kompis2_gen.h')
+OUT = os.path.join(ROOT, 'src', 'art', 'kompis2_gen.h')
 TITLES = os.path.join(ROOT, 'art', 'pixel_v3', 'titles')
 TRANSPARENT = 8
 

@@ -1,5 +1,5 @@
 // Host tests for alarms.cpp: which alarm rings when.
-//   c++ -std=c++17 -I. test/alarms_test.cpp alarms.cpp -o /tmp/alarms_test && /tmp/alarms_test
+//   c++ -std=c++17 -iquote src test/alarms_test.cpp src/alarms.cpp -o /tmp/alarms_test && /tmp/alarms_test
 #include "alarms.h"
 
 #include <cstdio>

@@ -1,5 +1,5 @@
 // Host tests for blocks.cpp: the rules and the levels of "Klossar".
-//   c++ -std=c++17 -I. test/blocks_test.cpp blocks.cpp -o build/blocks_test && build/blocks_test
+//   c++ -std=c++17 -iquote src test/blocks_test.cpp src/blocks.cpp -o build/blocks_test && build/blocks_test
 #include "blocks.h"
 
 #include <cassert>

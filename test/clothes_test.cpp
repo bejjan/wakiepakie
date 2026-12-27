@@ -1,5 +1,5 @@
 // Host test for what to wear:
-//   c++ -std=c++17 -I. test/clothes_test.cpp clothes.cpp -o build/clothes_test && build/clothes_test
+//   c++ -std=c++17 -iquote src test/clothes_test.cpp src/clothes.cpp -o build/clothes_test && build/clothes_test
 #include "clothes.h"
 #include <assert.h>
 #include <stdio.h>

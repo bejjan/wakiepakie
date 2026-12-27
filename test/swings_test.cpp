@@ -1,5 +1,5 @@
 // Host tests for swings.cpp: a shaken clock, and one that is only picked up, tapped or beeping.
-//   c++ -std=c++17 -I. test/swings_test.cpp swings.cpp -o build/swings_test && build/swings_test
+//   c++ -std=c++17 -iquote src test/swings_test.cpp src/swings.cpp -o build/swings_test && build/swings_test
 #include "swings.h"
 
 #include <cassert>

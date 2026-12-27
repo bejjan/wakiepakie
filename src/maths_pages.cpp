@@ -1,4 +1,5 @@
 #include "maths_pages.h"
+#include "pixel_panel.h"
 
 #include "app.h"
 #include "cheer.h"
@@ -329,21 +330,21 @@ void pageMathsReady(int picture)
 // The answers in "Blixt"
 static const int BLITZ_TOP = 80, BLITZ_W = 88, BLITZ_H = 44, BLITZ_DX = 92, BLITZ_DY = 48;
 
-// The right one under her finger there bursts into what it gave: larger for every step of the streak, over
-// the other answers but not over the sum or the time.
+// The right one under her finger there bursts into what it gave: larger for every step of the streak, and
+// always around the middle of the button. The screen's edge may cut it off, but never the number.
 static void drawHit(const MathsBlitzPage &p)
 {
     const MathsBlitz &b = *p.score;
-    const int times = max(b.times, 1), size = times >= 7 && !p.past ? 3 : 2;
+    const int times = max(b.times, 1);
     char text[8];
     snprintf(text, sizeof(text), "+%d", b.gained);
-    const int w = max(84 + times * 5, pxTextWidth(PX_TITLE, text) * size + 30), h = 58 + times * 3;
     const int x = 10 + p.answers.lit % 2 * BLITZ_DX, y = BLITZ_TOP + p.answers.lit / 2 * BLITZ_DY;
-    const int all = BLITZ_DY + BLITZ_H, middle = constrain(x + BLITZ_W / 2, 10 + w / 2, 190 - w / 2);
-    const int cy = constrain(y + BLITZ_H / 2, BLITZ_TOP + h / 2 + 2, BLITZ_TOP + all - h / 2 - 2);
+    const int middle = x + BLITZ_W / 2, cy = y + BLITZ_H / 2;
+    const int wide = pxTextWidth(PX_TITLE, text), size = times >= 7 && !p.past && wide * 3 <= BLITZ_W + 4 ? 3 : 2;
+    const int w = max(84 + times * 5, wide * size + 30), h = 58 + times * 3;
     pxRect(x, y, BLITZ_W, BLITZ_H, paper()); // the button is gone
     pxBurst(w, h, cy - h / 2 - 2, true, middle);
-    pxTextLarge(PX_TITLE, text, middle, p.past ? cy - 9 : cy, size, paper());
+    pxTextLarge(PX_TITLE, text, constrain(middle, 8 + wide * size / 2, 192 - wide * size / 2), p.past ? cy - 9 : cy, size, paper());
     if (p.past)
         pxTextMid(PX_TITLE, tr(S_MATHS_PAST_RECORD), middle, cy + 16, paper(), PX_CENTER);
 }
@@ -387,6 +388,8 @@ void pageMathsBlitz(const MathsBlitzPage &p)
     // Her points in the corner, and the time beside them: as long until they have five digits.
     const int low = 184;
     char text[12];
+    if (right)
+        pxEmptyBelow(low - 12); // it bursts behind them
     snprintf(text, sizeof(text), "%d", b.points);
     pxTextMid(PX_TITLE, text, 190, low, pxInk(), PX_RIGHT);
     pxStarFace(176 - pxTextWidth(PX_TITLE, text), right ? low - 2 : low, pxInk()); // it hops
@@ -486,10 +489,9 @@ void pageMathsList(const MathsListPage &p)
 {
     const int top = 57, high = 20;
     char text[40];
-    drawConfetti();
     drawShout(p.shout);
     snprintf(text, sizeof(text), tr(S_BLOCKS_LEVEL), p.level);
-    pxRect(10, 43, 180, top + MATHS_LIST * high - 43, paper()); // (over the confetti)
+    int dots[MATHS_LIST][2]; // from the face to the score
     bool played = false; // or it's only to look at
     for (int i = 0; i < p.count; i++)
         played = played || p.row[i].now;
@@ -511,10 +513,13 @@ void pageMathsList(const MathsListPage &p)
             drawFace(r.who, 50, middle, ink, p.crown);
         snprintf(text, sizeof(text), "%d", r.score);
         pxTextMid(PX_TITLE, text, 180, middle, ink, PX_RIGHT);
-        for (int x = 174 - pxTextWidth(PX_TITLE, text); x >= (face ? 66 : 38); x -= 5)
-            pxRect(x, middle + 3, 2, 2, ink);
+        dots[i][0] = face ? 66 : 38, dots[i][1] = 174 - pxTextWidth(PX_TITLE, text);
     }
-    drawGoOn(played ? S_GAMES_GO_ON : S_GAMES_BACK);
+    drawConfetti(true);
+    for (int i = 0; i < p.count; i++) // (last: it may fall behind them)
+        for (int x = dots[i][1]; x >= dots[i][0]; x -= 5)
+            pxRect(x, top + i * high + high / 2 + 3, 2, 2, p.row[i].now ? paper() : pxInk());
+    drawGoOn(S_GAMES_BACK);
 }
 
 // ---- L6s, L6t: the cups -------------------------------------------------------------------------

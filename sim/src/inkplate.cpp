@@ -267,19 +267,24 @@ namespace
 {
 struct TouchEventSim
 {
-    bool down;
+    bool down, moved;
     int x, y;
 };
 std::mutex touchMutex;
 std::deque<TouchEventSim> touchQueue;
-bool touchHeld = false;
+bool touchHeld = false; // as far as the sketch has read
 int touchX = 0, touchY = 0;
 } // namespace
 
 void sim::touchDown(int x, int y)
 {
     std::lock_guard<std::mutex> lock(touchMutex);
-    touchQueue.push_back({true, constrain(x, 0, W - 1), constrain(y, 0, H - 1)});
+    const bool moved = touchQueue.empty() ? touchHeld : touchQueue.back().down;
+    // The clock's touch chip only knows where the finger is now: while the sketch is busy with the screen,
+    // the places in between are lost.
+    if (!touchQueue.empty() && touchQueue.back().down && touchQueue.back().moved)
+        touchQueue.pop_back();
+    touchQueue.push_back({true, moved, constrain(x, 0, W - 1), constrain(y, 0, H - 1)});
 }
 
 void sim::touchMove(int x, int y)
@@ -290,7 +295,7 @@ void sim::touchMove(int x, int y)
 void sim::touchUp()
 {
     std::lock_guard<std::mutex> lock(touchMutex);
-    touchQueue.push_back({false, 0, 0});
+    touchQueue.push_back({false, false, 0, 0});
 }
 
 // Like the controller's interrupt line: active while a finger is down, and

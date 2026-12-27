@@ -17,8 +17,8 @@ static std::string places(const Blocks &b)
     return s;
 }
 
-// The fewest moves that get the smiling block out; -1: it can't.
-static int fewest(const Blocks &start)
+// The fewest moves that get the smiling block out; -1: it can't. movable: a bit for each block that may move
+static int fewest(const Blocks &start, unsigned movable = ~0u)
 {
     std::set<std::string> seen = {places(start)};
     std::vector<Blocks> now = {start};
@@ -30,7 +30,7 @@ static int fewest(const Blocks &start)
             if (blocksSolved(b))
                 return moves;
             for (int i = 0; i < b.count; i++)
-                for (int to = 0; to <= BLOCKS_SIDE; to++) // (the last one is outside)
+                for (int to = movable >> i & 1 ? 0 : BLOCKS_SIDE + 1; to <= BLOCKS_SIDE; to++) // (the last one is outside)
                 {
                     Blocks n = b;
                     n.slidCount = 0;
@@ -55,6 +55,9 @@ int main()
             for (int k = 0; k < b.block[i].length; k++) // whole blocks, none on another
                 assert(blockAt(b, b.block[i].x + (b.block[i].across ? k : 0), b.block[i].y + (b.block[i].across ? 0 : k)) == i);
         assert(fewest(b) == blocksFewest(level));
+        for (int i = 1; i < b.count && level > 1; i++) // after the first two, moving two of the others is never enough
+            for (int k = i + 1; k < b.count; k++)
+                assert(fewest(b, 1u | 1u << i | 1u << k) < 0);
         if (level % BLOCKS_IN_WORLD) // harder and harder, and then a little easier in the next world
             assert(blocksFewest(level) >= blocksFewest(level - 1));
         else if (level)
@@ -82,7 +85,7 @@ int main()
     blocksStart(b, 0);
     assert(blocksMoves(b) == 0 && blockSlide(b, 5, 4, 4) && blockSlide(b, 5, 4, 5) && blocksMoves(b) == 1);
     assert(blockSlide(b, 0, BLOCKS_SIDE, 2) && blocksMoves(b) == 2 && blocksSolved(b) && blocksStars(0, 2) == 3);
-    assert(blocksStars(0, 3) == 2 && blocksStars(0, 4) == 1 && blocksStars(95, 17) == 3 && blocksStars(95, 26) == 2);
+    assert(blocksStars(0, 3) == 2 && blocksStars(0, 4) == 1 && blocksStars(95, 22) == 3 && blocksStars(95, 33) == 2 && blocksStars(95, 34) == 1);
 
     // Two levels ahead are open, so that a hard one can wait.
     uint8_t stars[BLOCKS_LEVELS] = {};
@@ -92,7 +95,7 @@ int main()
     stars[94] = 1;
     assert(blocksOpen(stars) == BLOCKS_LEVELS);
 
-    // From when there were 24 levels: the same boards, in the same order
+    // From when there were 24 levels: where she was then
     memset(stars, 0, sizeof(stars));
     assert(blocksFromBefore(0, stars) == 0 && blocksOpen(stars) == 2);
     int next = blocksFromBefore(5, stars), solved = 0;

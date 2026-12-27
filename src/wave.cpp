@@ -20,7 +20,7 @@ static const unsigned long LOOK_EVERY_MS = 50;
 static const unsigned long HOLD_MS = 2000;            // on after the hand has gone, before the fade
 static const unsigned long ABSORB_AFTER_MS = 10000;   // "near" this long: it's not a hand
 static const unsigned long STILL_MS = 2000;           // this long since it moved: what's next to it now is where it stands
-static const float FOLLOW = 0.03f;                    // how fast the resting level follows
+static const float FOLLOW = 0.03f;                    // how much the resting level follows, for every LOOK_EVERY_MS
 static const int TOO_HIGH = 200, TOO_LOW = 5;         // a resting level that leaves a hand no room; and one where it could be more sensitive
 static const unsigned long ADAPT_EVERY_MS = 30000;    // at most
 
@@ -40,6 +40,7 @@ void waveTick()
     bool woke = proxWakePending();
     if (!woke && millis() - lastLook < LOOK_EVERY_MS)
         return;
+    const unsigned long since = millis() - lastLook;
     lastLook = millis();
     if (!proxWatching())
     {
@@ -70,10 +71,12 @@ void waveTick()
             near = true;
             nearSince = now;
             if (!lightIsUp())
-                touchNote(NOTE_HAND);
+                touchNote(NOTE_HAND, v, lroundf(rest));
         }
         else
-            rest += FOLLOW * (v - rest);
+            // On battery it only looks between naps, once a minute. The level has to follow for all that
+            // time: else it lags behind until the drift looks like a hand, and the light comes on by itself.
+            rest += (1 - powf(1 - FOLLOW, (float)since / LOOK_EVERY_MS)) * (v - rest);
     }
     else if (v < rest + goneBelow)
         near = false;

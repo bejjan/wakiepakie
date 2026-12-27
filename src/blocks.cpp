@@ -10,6 +10,7 @@ void blocksStart(Blocks &b, int level)
 {
     const char *map = LEVELS[level % BLOCKS_LEVELS].map;
     memset(&b, 0, sizeof(b));
+    b.way = LEVELS[level % BLOCKS_LEVELS].way;
     for (int i = 0; i < BLOCKS_SIDE * BLOCKS_SIDE; i++)
     {
         if (map[i] == '.')
@@ -40,9 +41,10 @@ int blockAt(const Blocks &b, int x, int y)
 void blockReach(const Blocks &b, int block, int *first, int *last)
 {
     const Block &k = b.block[block];
-    const int end = BLOCKS_SIDE + (block == 0);
+    const bool back = b.way == WAY_LEFT || b.way == WAY_UP;
+    const int from = block == 0 && back ? -1 : 0, end = BLOCKS_SIDE + (block == 0 && !back);
     auto empty = [&](int along) {
-        return along >= 0 && along < end && blockAt(b, k.across ? along : k.x, k.across ? k.y : along) < 0;
+        return along >= from && along < end && blockAt(b, k.across ? along : k.x, k.across ? k.y : along) < 0;
     };
     *first = k.across ? k.x : k.y;
     *last = *first + k.length - 1;
@@ -55,7 +57,7 @@ void blockReach(const Blocks &b, int block, int *first, int *last)
 bool blockSlide(Blocks &b, int block, int x, int y)
 {
     Block &k = b.block[block];
-    uint8_t &at = k.across ? k.x : k.y;
+    int8_t &at = k.across ? k.x : k.y;
     int first, last, to = k.across ? x : y;
     blockReach(b, block, &first, &last);
     if ((k.across ? y != k.y : x != k.x) || to < first || to > last || (to >= at && to < at + k.length))
@@ -81,12 +83,21 @@ bool blocksWayOut(const Blocks &b)
 {
     int first, last;
     blockReach(b, 0, &first, &last);
-    return last == BLOCKS_SIDE;
+    return first < 0 || last == BLOCKS_SIDE;
 }
 
 bool blocksSolved(const Blocks &b)
 {
-    return b.block[0].x + b.block[0].length > BLOCKS_SIDE;
+    const Block &k = b.block[0];
+    const int at = k.across ? k.x : k.y;
+    return at < 0 || at + k.length > BLOCKS_SIDE;
+}
+
+void blocksOutside(const Blocks &b, int *x, int *y)
+{
+    const int out = b.way == WAY_LEFT || b.way == WAY_UP ? -1 : BLOCKS_SIDE;
+    *x = b.block[0].across ? out : b.block[0].x;
+    *y = b.block[0].across ? b.block[0].y : out;
 }
 
 // ---- How it went ---------------------------------------------------------------------------------

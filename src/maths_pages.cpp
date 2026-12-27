@@ -1,5 +1,4 @@
 #include "maths_pages.h"
-#include "pixel_panel.h"
 
 #include "app.h"
 #include "cheer.h"
@@ -382,18 +381,16 @@ void pageMathsBlitz(const MathsBlitzPage &p)
     drawStreak(b);
     drawSum(*p.answers.question, 57, wrong);
     drawAnswers(p.answers, BLITZ_TOP, BLITZ_W, BLITZ_H, 2, 10, BLITZ_DX);
-    if (right)
-        drawHit(p);
 
     // Her points in the corner, and the time beside them: as long until they have five digits.
     const int low = 184;
     char text[12];
-    if (right)
-        pxEmptyBelow(low - 12); // it bursts behind them
     snprintf(text, sizeof(text), "%d", b.points);
     pxTextMid(PX_TITLE, text, 190, low, pxInk(), PX_RIGHT);
     pxStarFace(176 - pxTextWidth(PX_TITLE, text), right ? low - 2 : low, pxInk()); // it hops
     drawBar(10, low - 6, b.points < 10000 ? 106 : 95, 12, p.left);
+    if (right) // over all of it
+        drawHit(p);
 }
 
 void pageMathsDuel(const MathsDuelPage &p)

@@ -6870,49 +6870,6 @@
    "stars": 2,
    "number": 6,
    "sv": {
-    "question": "Vad fick Jack för sin ko?",
-    "right": "Magiska bönor",
-    "wrong": [
-     "En gås",
-     "En guldpeng"
-    ],
-    "learn": "Bönstjälken växte upp till en jätte.",
-    "lines": [
-     "Vad fick Jack",
-     "för sin ko?"
-    ],
-    "learn_lines": [
-     "Bönstjälken växte",
-     "upp till en jätte."
-    ],
-    "answers_font": "jersey10",
-    "right_font": "jersey10"
-   },
-   "en": {
-    "question": "What did Jack get for his cow?",
-    "right": "Magic beans",
-    "wrong": [
-     "A goose",
-     "A gold coin"
-    ],
-    "learn": "The beanstalk led up to a giant.",
-    "lines": [
-     "What did Jack",
-     "get for his cow?"
-    ],
-    "learn_lines": [
-     "The beanstalk",
-     "led up to a giant."
-    ],
-    "answers_font": "jersey15",
-    "right_font": "jersey15"
-   }
-  },
-  {
-   "category": 6,
-   "stars": 2,
-   "number": 7,
-   "sv": {
     "question": "Vad flyger Nils Holgersson på?",
     "right": "En gås",
     "wrong": [
@@ -6946,6 +6903,51 @@
     "learn_lines": [
      "He sees all of",
      "Sweden from the air."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 2,
+   "number": 7,
+   "sv": {
+    "question": "Vad heter Ronja Rövardotters vän?",
+    "right": "Birk",
+    "wrong": [
+     "Alfred",
+     "Skorpan"
+    ],
+    "learn": "Hans familj är också rövare.",
+    "lines": [
+     "Vad heter Ronja",
+     "Rövardotters",
+     "vän?"
+    ],
+    "learn_lines": [
+     "Hans familj är",
+     "också rövare."
+    ],
+    "answers_font": "jersey15",
+    "right_font": "jersey15"
+   },
+   "en": {
+    "question": "Who is Ronja the robber girl's friend?",
+    "right": "Birk",
+    "wrong": [
+     "Alfred",
+     "Rusky"
+    ],
+    "learn": "His family are robbers too.",
+    "lines": [
+     "Who is Ronja",
+     "the robber",
+     "girl's friend?"
+    ],
+    "learn_lines": [
+     "His family are",
+     "robbers too."
     ],
     "answers_font": "jersey15",
     "right_font": "jersey15"
@@ -7042,51 +7044,6 @@
    "stars": 3,
    "number": 2,
    "sv": {
-    "question": "Vem skrev om Alice i Underlandet?",
-    "right": "Lewis Carroll",
-    "wrong": [
-     "Roald Dahl",
-     "Jules Verne"
-    ],
-    "learn": "Hon följer efter en vit kanin.",
-    "lines": [
-     "Vem skrev",
-     "om Alice i",
-     "Underlandet?"
-    ],
-    "learn_lines": [
-     "Hon följer efter",
-     "en vit kanin."
-    ],
-    "answers_font": "jersey15",
-    "right_font": "jersey15"
-   },
-   "en": {
-    "question": "Who wrote about Alice in Wonderland?",
-    "right": "Lewis Carroll",
-    "wrong": [
-     "Roald Dahl",
-     "Jules Verne"
-    ],
-    "learn": "She follows a white rabbit.",
-    "lines": [
-     "Who wrote",
-     "about Alice in",
-     "Wonderland?"
-    ],
-    "learn_lines": [
-     "She follows a",
-     "white rabbit."
-    ],
-    "answers_font": "jersey15",
-    "right_font": "jersey15"
-   }
-  },
-  {
-   "category": 6,
-   "stars": 3,
-   "number": 3,
-   "sv": {
     "question": "Vad heter kung Arturs svärd?",
     "right": "Excalibur",
     "wrong": [
@@ -7128,7 +7085,7 @@
   {
    "category": 6,
    "stars": 3,
-   "number": 4,
+   "number": 3,
    "sv": {
     "question": "Vem flög för nära solen?",
     "right": "Ikaros",
@@ -7171,7 +7128,7 @@
   {
    "category": 6,
    "stars": 3,
-   "number": 5,
+   "number": 4,
    "sv": {
     "question": "Var finns draken Katla?",
     "right": "I Nangijala",
@@ -7215,7 +7172,7 @@
   {
    "category": 6,
    "stars": 3,
-   "number": 6,
+   "number": 5,
    "sv": {
     "question": "Vad har Medusa i stället för hår?",
     "right": "Ormar",
@@ -7259,45 +7216,89 @@
   {
    "category": 6,
    "stars": 3,
-   "number": 7,
+   "number": 6,
    "sv": {
-    "question": "Vem skrev om Kalle och chokladfabriken?",
-    "right": "Roald Dahl",
+    "question": "Vad heter Skorpan på riktigt?",
+    "right": "Karl",
     "wrong": [
-     "Lewis Carroll",
-     "Jules Verne"
+     "Jonatan",
+     "Emil"
     ],
-    "learn": "Fabriken är Willy Wonkas.",
+    "learn": "Han är en av bröderna Lejonhjärta.",
     "lines": [
-     "Vem skrev om",
-     "Kalle och",
-     "chokladfabriken?"
+     "Vad heter",
+     "Skorpan",
+     "på riktigt?"
     ],
     "learn_lines": [
-     "Fabriken är Willy Wonkas."
+     "Han är en av",
+     "bröderna Lejonhjärta."
     ],
     "answers_font": "jersey15",
     "right_font": "jersey15"
    },
    "en": {
-    "question": "Who wrote about Charlie and the chocolate?",
-    "right": "Roald Dahl",
+    "question": "What is Rusky Lionheart's real name?",
+    "right": "Karl",
     "wrong": [
-     "Lewis Carroll",
-     "Jules Verne"
+     "Jonathan",
+     "Emil"
     ],
-    "learn": "The factory is Willy Wonka's.",
+    "learn": "Rusky is only his nickname.",
     "lines": [
-     "Who wrote about",
-     "Charlie and the",
-     "chocolate?"
+     "What is Rusky",
+     "Lionheart's",
+     "real name?"
     ],
     "learn_lines": [
-     "The factory is",
-     "Willy Wonka's."
+     "Rusky is only his nickname."
     ],
     "answers_font": "jersey15",
     "right_font": "jersey15"
+   }
+  },
+  {
+   "category": 6,
+   "stars": 3,
+   "number": 7,
+   "sv": {
+    "question": "Vem skrev om Pettson och Findus?",
+    "right": "Sven Nordqvist",
+    "wrong": [
+     "Astrid Lindgren",
+     "Elsa Beskow"
+    ],
+    "learn": "Han ritar bilderna också.",
+    "lines": [
+     "Vem skrev",
+     "om Pettson",
+     "och Findus?"
+    ],
+    "learn_lines": [
+     "Han ritar bilderna också."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
+   },
+   "en": {
+    "question": "Who wrote about Pettson and Findus?",
+    "right": "Sven Nordqvist",
+    "wrong": [
+     "Astrid Lindgren",
+     "Elsa Beskow"
+    ],
+    "learn": "He draws the pictures too.",
+    "lines": [
+     "Who wrote",
+     "about Pettson",
+     "and Findus?"
+    ],
+    "learn_lines": [
+     "He draws the",
+     "pictures too."
+    ],
+    "answers_font": "jersey10",
+    "right_font": "jersey10"
    }
   },
   {
@@ -8007,7 +8008,7 @@
     "right": "Bröderna Wright",
     "wrong": [
      "Bröderna Grimm",
-     "Bröderna Marx"
+     "Bröderna Lejonhjärta"
     ],
     "learn": "Flygturen 1903 tog 12 sekunder.",
     "lines": [
@@ -8027,7 +8028,7 @@
     "right": "The Wrights",
     "wrong": [
      "The Grimms",
-     "The Marxes"
+     "The Lionhearts"
     ],
     "learn": "The flight in 1903 took 12 seconds.",
     "lines": [
@@ -8039,7 +8040,7 @@
      "The flight in 1903",
      "took 12 seconds."
     ],
-    "answers_font": "jersey15",
+    "answers_font": "jersey10",
     "right_font": "jersey15"
    }
   },

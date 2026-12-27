@@ -387,9 +387,10 @@ static void blocksTap(int spot)
     }
     else
     {
-        int x = BLOCKS_SIDE, y = blocks.block[0].y; // outside the door
+        int x, y;
         if (spot == SPOT_OUT)
         {
+            blocksOutside(blocks, &x, &y);
             if (!blocksWayOut(blocks))
             {
                 gameSound(SOUND_STUCK);
@@ -398,7 +399,7 @@ static void blocksTap(int spot)
             chosen = 0;
         }
         else
-            blocksCell(tapX / 3, tapY / 3, &x, &y);
+            blocksCell(blocks, tapX / 3, tapY / 3, &x, &y);
         pressedBlock = blockAt(blocks, x, y);
         if (chosen >= 0)
             slidFrom = blockAlong(chosen);

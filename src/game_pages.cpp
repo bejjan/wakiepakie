@@ -497,12 +497,15 @@ void pageSolitaire(const SolitairePage &p)
 
 // ---- L4: "Klossar" -------------------------------------------------------------------------------
 
-static const int BOARD_X = 10, BOARD_Y = 37, SQUARE = BLOCK_SQUARE, BOARD = 6 * SQUARE + 3; // with its frame of two cells
+static const int SQUARE = BLOCK_SQUARE, BOARD = 6 * SQUARE + 3; // with its frame of two cells
+// The board leaves room for the passage outside the door. When that's above or below there's none for the
+// title.
+static const struct { uint8_t x, y, buttonX; } BOARD_AT[] = {{10, 37, 166}, {39, 10, 10}, {37, 37, 10}, {10, 37, 166}}; // BlocksWay
 
-void blocksCell(int x, int y, int *column, int *row)
+void blocksCell(const Blocks &b, int x, int y, int *column, int *row)
 {
-    *column = constrain((x - BOARD_X - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
-    *row = constrain((y - BOARD_Y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
+    *column = constrain((x - BOARD_AT[b.way].x - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
+    *row = constrain((y - BOARD_AT[b.way].y - 2) / SQUARE, 0, BLOCKS_SIDE - 1);
 }
 
 static void drawBlock(int x, int y, const Block &k, bool smiling, bool down, bool framed, bool held = false)
@@ -529,14 +532,16 @@ static void drawExitSign(int x, int y)
 }
 
 // Outside the door: his place there, dashed until the way is free. Then it's a button.
-static void drawWayOut(int x, int y, bool free, bool on)
+static void drawWayOut(int x, int y, BlocksWay way, bool free, bool on)
 {
-    const int W = 24, H = SQUARE - 3;
+    static const PxIcon ARROW[] = {IC_FORWARD, IC_DOWN, IC_BACK, IC_UP};
+    const bool across = way == WAY_RIGHT || way == WAY_LEFT;
+    const int W = across ? 24 : SQUARE - 3, H = across ? SQUARE - 3 : 24;
     const uint8_t id = on ? T_SPOT_0 + SPOT_OUT : 0;
     if (free || (id && pxPressed == id))
     {
         PxFace f = pxButton(x, y, W, H, PX_DARK, id, true);
-        pxIcon(IC_FORWARD, x + W / 2, pxMid(y, H, f.d), f.ink);
+        pxIcon(ARROW[way], x + W / 2, pxMid(y, H, f.d), f.ink);
     }
     else
     {
@@ -549,21 +554,44 @@ static void drawWayOut(int x, int y, bool free, bool on)
             }
         pxStarFace(x + W / 2.0f, y + H / 2.0f, pxInk());
     }
-    if (on) // more than what's seen
-        pxArea(x - 2, y - 4, PX_N - x + 2, H + 8, id, true);
+    if (!on)
+        return;
+    const int left = way == WAY_LEFT ? 0 : across ? x - 2 : x - 4, right = way == WAY_RIGHT ? PX_N : across ? x + W + 2 : x + W + 4,
+              top = way == WAY_UP ? 0 : across ? y - 4 : y - 2, bottom = way == WAY_DOWN ? PX_N : across ? y + H + 4 : y + H + 2;
+    pxArea(left, top, right - left, bottom - top, id, true); // more than what's seen
 }
 
 void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, bool help)
 {
     const uint8_t ink = pxInk();
-    const int X = BOARD_X + 2, Y = BOARD_Y + 2, OUT_X = BOARD_X + BOARD, OUT_Y = Y + 2 * SQUARE;
-    pxHeader(tr(S_APPS_BLOCKS), T_BACK);
+    const Block &smiling = b.block[0];
+    const BlocksWay way = b.way;
+    const bool across = smiling.across, back = way == WAY_LEFT || way == WAY_UP;
+    const int BOARD_X = BOARD_AT[way].x, BOARD_Y = BOARD_AT[way].y, BUTTON_X = BOARD_AT[way].buttonX, X = BOARD_X + 2, Y = BOARD_Y + 2;
+    if (across)
+        pxHeader(tr(S_APPS_BLOCKS), T_BACK);
+    else
+        pxBackButton(false);
     char text[24];
     snprintf(text, sizeof(text), tr(S_BLOCKS_LEVEL), level);
-    pxText(PX_LABEL, text, 188, 28, ink, PX_RIGHT);
+    if (way == WAY_DOWN) // in two lines, below the back button
+    {
+        char *number = strchr(text, ' ');
+        *number++ = 0;
+        pxTextMid(PX_LABEL, text, 21.5f, 50, ink);
+        pxTextMid(PX_LABEL, number, 21.5f, 64, ink);
+    }
+    else
+        pxText(PX_LABEL, text, 188, 28, ink, PX_RIGHT);
     pxBox(BOARD_X, BOARD_Y, BOARD, BOARD, ink, 2);
     pxRect(X, Y, BOARD - 4, BOARD - 4, paper());
-    pxRect(OUT_X - 2, OUT_Y + 1, 2, SQUARE - 3, paper()); // the door
+    // The door, in the frame at the end of the smiling one's line, and the passage outside
+    const int lineX = X + smiling.x * SQUARE, lineY = Y + smiling.y * SQUARE, doorX = back ? BOARD_X : BOARD_X + BOARD - 2,
+              doorY = back ? BOARD_Y : BOARD_Y + BOARD - 2;
+    if (across)
+        pxRect(doorX, lineY + 1, 2, SQUARE - 3, paper());
+    else
+        pxRect(lineX + 1, doorY, SQUARE - 3, 2, paper());
     if (!help)
         pxArea(BOARD_X, BOARD_Y, BOARD, BOARD, T_SPOT_0 + SPOT_BOARD, true);
     for (int j = 0; j < BLOCKS_SIDE; j++)
@@ -574,7 +602,7 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, 
         const Block &k = b.block[chosen];
         int first, last;
         blockReach(b, chosen, &first, &last);
-        for (int n = first; n <= last && n < BLOCKS_SIDE; n++)
+        for (int n = max(first, 0); n <= last && n < BLOCKS_SIDE; n++)
         {
             int at = k.across ? k.x : k.y;
             if (n >= at && n < at + k.length)
@@ -584,29 +612,39 @@ void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift, 
             pxBox(x + 2, y + 2, 8, 8, paper(), 1);
         }
     }
-    const Block &smiling = b.block[0];
-    const bool out = blocksSolved(b) || (pressed == 0 && (smiling.x + smiling.length) * SQUARE + shift > BLOCKS_SIDE * SQUARE),
+    const int start = (across ? smiling.x : smiling.y) * SQUARE + (pressed == 0 ? shift : 0), end = start + smiling.length * SQUARE;
+    const bool out = blocksSolved(b) || start < 0 || end > BLOCKS_SIDE * SQUARE,
                free = !out && blocksWayOut(b);
     const bool stopped = !out && !free && pxPressed == T_SPOT_0 + SPOT_OUT; // those in the way show themselves
     auto draw = [&](int i) {
         const Block &k = b.block[i];
         const int along = i == pressed ? shift : 0;
-        const bool inTheWay = stopped && i && k.x >= smiling.x + smiling.length &&
-                              (k.across ? k.y == smiling.y : k.y <= smiling.y && k.y + k.length > smiling.y);
+        bool inTheWay = false;
+        for (int n = back ? start / SQUARE - 1 : end / SQUARE; stopped && i && n >= 0 && n < BLOCKS_SIDE; n += back ? -1 : 1)
+            inTheWay = inTheWay || blockAt(b, across ? n : smiling.x, across ? smiling.y : n) == i;
         drawBlock(X + k.x * SQUARE + (k.across ? along : 0), Y + k.y * SQUARE + (k.across ? 0 : along), k, i == 0,
                   i == chosen || inTheWay, i == pressed || inTheWay, i == chosen || i == pressed);
     };
     for (int i = out; i < b.count; i++)
         draw(i);
-    for (int y : {OUT_Y - 2, OUT_Y + SQUARE - 1}) // the passage
-        pxRect(OUT_X - 1, y, 28, 2, ink);
-    drawExitSign(OUT_X + 2, OUT_Y - 20);
+    const int WALL = 28, wallX = back ? doorX - WALL + 1 : doorX + 1, wallY = back ? doorY - WALL + 1 : doorY + 1;
+    for (int side : {-2, SQUARE - 1})
+        if (across)
+            pxRect(wallX, lineY + side, WALL, 2, ink);
+        else
+            pxRect(lineX + side, wallY, 2, WALL, ink);
+    const int outX = across ? (back ? BOARD_X - 26 : BOARD_X + BOARD + 2) : lineX + 1,
+              outY = across ? lineY + 1 : back ? BOARD_Y - 26 : BOARD_Y + BOARD + 2;
+    if (across)
+        drawExitSign(outX, lineY - 20);
+    else // beside it, where there's more room
+        drawExitSign(smiling.x > 2 ? lineX - 28 : lineX + SQUARE + 3, outY + 4);
     if (out)
         draw(0); // on his way through
     else
-        drawWayOut(OUT_X + 2, OUT_Y + 1, free, !help);
-    pxIconButton(166, 130, 24, 28, IC_UNDO, help ? 0 : T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);
-    pxIconButton(166, 161, 24, 29, IC_RESTART, help ? 0 : T_SPOT_0 + SPOT_AGAIN, PX_LIGHT, true);
+        drawWayOut(outX, outY, way, free, !help);
+    pxIconButton(BUTTON_X, 130, 24, 28, IC_UNDO, help ? 0 : T_SPOT_0 + SPOT_BLOCK_UNDO, PX_LIGHT, true);
+    pxIconButton(BUTTON_X, 161, 24, 29, IC_RESTART, help ? 0 : T_SPOT_0 + SPOT_AGAIN, PX_LIGHT, true);
     if (!help)
         return;
     pxBox(14, 48, 172, 104, paper(), 5);

@@ -30,7 +30,7 @@ static int fewest(const Blocks &start, unsigned movable = ~0u)
             if (blocksSolved(b))
                 return moves;
             for (int i = 0; i < b.count; i++)
-                for (int to = movable >> i & 1 ? 0 : BLOCKS_SIDE + 1; to <= BLOCKS_SIDE; to++) // (the last one is outside)
+                for (int to = movable >> i & 1 ? -1 : BLOCKS_SIDE + 1; to <= BLOCKS_SIDE; to++) // (the first and the last are outside)
                 {
                     Blocks n = b;
                     n.slidCount = 0;
@@ -47,10 +47,18 @@ static int fewest(const Blocks &start, unsigned movable = ~0u)
 int main()
 {
     Blocks b;
+    int ways[BLOCKS_WORLDS][4] = {};
+    BlocksWay before = WAY_RIGHT;
     for (int level = 0; level < BLOCKS_LEVELS; level++)
     {
         blocksStart(b, level);
-        assert(b.block[0].across && b.block[0].y == 2 && b.block[0].length == 2 && !blocksSolved(b));
+        const Block &star = b.block[0];
+        const bool sideways = b.way == WAY_RIGHT || b.way == WAY_LEFT;
+        assert(star.across == sideways && star.length == 2 && !blocksSolved(b));
+        assert(sideways ? star.y == 2 : star.x == 2 || star.x == 3); // the page has room for the door there
+        ways[level / BLOCKS_IN_WORLD][b.way]++;
+        assert(level < 3 ? b.way == WAY_RIGHT : b.way != before); // she learns it first; then never the same twice in a row
+        before = b.way;
         for (int i = 0; i < b.count; i++)
             for (int k = 0; k < b.block[i].length; k++) // whole blocks, none on another
                 assert(blockAt(b, b.block[i].x + (b.block[i].across ? k : 0), b.block[i].y + (b.block[i].across ? 0 : k)) == i);
@@ -62,6 +70,31 @@ int main()
             assert(blocksFewest(level) >= blocksFewest(level - 1));
         else if (level)
             assert(blocksFewest(level) < blocksFewest(level - 1) && blocksFewest(level) > blocksFewest(level - BLOCKS_IN_WORLD));
+    }
+
+    for (const auto &world : ways)
+        for (int n : world)
+            assert(n == 3);
+
+    // The door is only where it should be, and only for the smiling one.
+    for (int level = 0; level < BLOCKS_LEVELS; level++)
+    {
+        blocksStart(b, level);
+        const bool back = b.way == WAY_LEFT || b.way == WAY_UP;
+        int x, y, first, last;
+        blocksOutside(b, &x, &y);
+        Block star = b.block[0];
+        b.block[0] = b.block[1], b.block[1] = star, b.count = 2; // alone with one that isn't in its line, or is
+        blockReach(b, 1, &first, &last);
+        assert(first >= 0 && last < BLOCKS_SIDE);
+        b.block[0] = star, b.count = 1;
+        blockReach(b, 0, &first, &last);
+        assert(first == (back ? -1 : 0) && last == (back ? BLOCKS_SIDE - 1 : BLOCKS_SIDE) && blocksWayOut(b));
+        const int wrong = back ? BLOCKS_SIDE : -1; // the other end is closed
+        assert(!blockSlide(b, 0, star.across ? wrong : x, star.across ? y : wrong) && !blocksSolved(b));
+        assert(blockSlide(b, 0, x, y) && blocksSolved(b) && blockAt(b, x, y) == 0);
+        assert((star.across ? b.block[0].x : b.block[0].y) == (back ? -1 : BLOCKS_SIDE - 1));
+        assert(blocksUndo(b) && !blocksSolved(b) && b.block[0].x == star.x && b.block[0].y == star.y);
     }
 
     // "..C..." "..C.F." "..AAF." "......" "DD...B" "..EE.B"

@@ -107,7 +107,7 @@ const uint8_t SPOT_BOARD = 0, SPOT_BLOCK_UNDO = 1, SPOT_AGAIN = 2, SPOT_OUT = 3,
 // help: what it's all about, on top, the first time.
 void pageBlocks(const Blocks &b, int level, int chosen, int pressed, int shift = 0, bool help = false);
 const int BLOCK_SQUARE = 25; // in cells
-void blocksCell(int x, int y, int *column, int *row);    // the square at (or nearest to) a cell
+void blocksCell(const Blocks &b, int x, int y, int *column, int *row); // the square at (or nearest to) a cell
 
 // ---- L5: "Fråga pappa". T_SPOT_0: the crystal ball, with an answer in it ------------------------
 const int ASK_WAITING = -1, ASK_THINKING = -2, ASK_TURNS = 3; // instead of an answer; the pictures of its swirl

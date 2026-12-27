@@ -37,5 +37,7 @@ void blitzSound(int n, int times, bool quick, bool up);
 
 // Before the page she's going to. party: with confetti, which falls for as long as the melody plays.
 void cheer(GameSound s, bool party);
-void drawConfetti(); // before the rest of that page; nothing if there's no party
+// Before the rest of that page; nothing if there's no party. between: after it instead, and only the pieces
+// that fit whole where it's still empty.
+void drawConfetti(bool between = false);
 void cheerTick();

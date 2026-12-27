@@ -127,6 +127,11 @@ bool pxBeginPlain()
     return true;
 }
 
+void pxEmptyBelow(int y)
+{
+    memcpy(pxCanvas + y * PX_N, scenery + y * PX_N, (PX_N - y) * PX_N);
+}
+
 bool pxBeginGameTitle(int game, bool english)
 {
     if (!begin(false))

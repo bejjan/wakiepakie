@@ -15,6 +15,7 @@ bool pxBeginScene();
 // has changed, going to the next screen is a full refresh, which clears them (seldom in the games and
 // "Gör musik").
 bool pxBeginPlain();
+void pxEmptyBelow(int y); // that page, from this row to its end, as when it began
 // Start the page it shows as a present, asleep or just awake: Stockholm by night or day.
 bool pxBeginTitle();
 // Start the app page: striped wallpaper in grays, and the frame.

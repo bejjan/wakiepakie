@@ -117,7 +117,7 @@ void gameSoundSoftly(GameSound s)
 
 // ---- Confetti ------------------------------------------------------------------------------------
 
-static const int FRAMES = 8, PIECES = 52;
+static const int FRAMES = 8, PIECES = 52, PIECES_BETWEEN = 200; // (most of those don't fit)
 static const unsigned long FRAME_MS = 60; // between the updates, which take about 0.3 s
 static int frame = -1; // -1: no party
 static unsigned long frameAt = 0;
@@ -131,7 +131,17 @@ void cheer(GameSound s, bool party)
     begins = party;
 }
 
-void drawConfetti()
+// Room for a piece. More at its sides: right beside a number, one looks like a minus or a plus.
+static bool empty(int x, int y)
+{
+    for (int j = y - 1; j < y + 10; j++)
+        for (int i = x - 7; i < x + 16; i++)
+            if (i < 0 || j < 0 || i >= PX_N || j >= PX_N || pxCanvas[j * PX_N + i] == pxInk())
+                return false;
+    return true;
+}
+
+void drawConfetti(bool between)
 {
     if (begins)
         partyOn = screen, begins = false;
@@ -146,11 +156,11 @@ void drawConfetti()
         pxMoreSoon();
     uint32_t dice = 20261225; // the same pieces in every picture
     auto roll = [&dice](int n) { return (int)((dice = dice * 1103515245 + 12345) >> 16) % n; };
-    for (int i = 0; i < PIECES; i++)
+    for (int i = 0; i < (between ? PIECES_BETWEEN : PIECES); i++)
     {
         const int kind = roll(5), sway = roll(4), fall = 20 + roll(9);
         const int x = 10 + roll(172) + ((frame + sway) / 2 % 2 ? 3 : 0), y = roll(190) - 185 + frame * fall;
-        if (y < 8 || y > 148)
+        if (y < 8 || y > 148 || (between && !empty(x, y)))
             continue;
         const bool turned = (frame + i) % 2;
         switch (kind)

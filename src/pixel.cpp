@@ -293,30 +293,6 @@ void pxIcon(PxIcon i, float cx, float cy, uint8_t ink)
                 put(x + k, y + j, ink);
 }
 
-void pxIconTwice(PxIcon i, int cx, int cy, uint8_t ink, bool smooth)
-{
-    const int N = 16;
-    const uint16_t *rows = ICONS[i].rows;
-    auto on = [rows](int x, int y) { return rows[constrain(y, 0, N - 1)] >> (N - 1 - constrain(x, 0, N - 1)) & 1; };
-    // A quarter of a cell takes after the two beside it when they are alike, and the cell's other two aren't.
-    auto quarter = [on, smooth](int x, int y) {
-        int c = x / 2, r = y / 2, up = on(c, r - 1), down = on(c, r + 1), left = on(c - 1, r), right = on(c + 1, r);
-        int side = x % 2 ? right : left;
-        return smooth && up != down && left != right && side == (y % 2 ? down : up) ? side : on(c, r);
-    };
-    int x0 = 2 * N, y0 = 2 * N, x1 = 0, y1 = 0; // what's drawn of it
-    for (int pass = 0; pass < 2; pass++)
-        for (int y = 0; y < 2 * N; y++)
-            for (int x = 0; x < 2 * N; x++)
-                if (quarter(x, y))
-                {
-                    if (pass)
-                        put(cx - (x1 - x0) / 2 + x - x0, cy - (y1 - y0) / 2 + y - y0, ink);
-                    else
-                        x0 = min(x0, x), x1 = max(x1, x + 1), y0 = min(y0, y), y1 = max(y1, y + 1);
-                }
-}
-
 static const Numeral *numeral(uint16_t code)
 {
     for (const Numeral &n : NUMERALS)

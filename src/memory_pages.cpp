@@ -25,21 +25,16 @@ static void cardFromTheSide(int x, int y, int w, int h)
     pxRect(x + w / 2 - 1, y + 2, 4, h - 4, paper());
 }
 
-// Black with a picture on it, twice as large as elsewhere.
+// Black with a picture on it.
 static void cardDown(int x, int y, int w, int h, int back, bool pressed)
 {
-    static const PxIcon ICON[] = {IC_SUN, IC_SNOW, IC_MOON, IC_NOTE, IC_LEAF, IC_BUG, IC_PRESENT};
-    static const PxSprite PICTURE[] = {SP_MEMORY_BACK_CAT, SP_MEMORY_BACK_HEART};
-    const int ICONS = sizeof(ICON) / sizeof(*ICON);
-    static_assert(ICONS + sizeof(PICTURE) / sizeof(*PICTURE) == MEMORY_BACKS, "one for each");
+    static const PxSprite PICTURE[] = {SP_MEMORY_BACK_SUN, SP_MEMORY_BACK_SNOW, SP_MEMORY_BACK_MOON,
+                                       SP_MEMORY_BACK_NOTE, SP_MEMORY_BACK_LEAF, SP_MEMORY_BACK_BUG,
+                                       SP_MEMORY_BACK_PRESENT, SP_MEMORY_BACK_CAT, SP_MEMORY_BACK_HEART};
+    static_assert(sizeof(PICTURE) / sizeof(*PICTURE) == MEMORY_BACKS, "one for each");
     PxFace f = pxKey(x, y, w, h, false, PX_DARK);
-    if (back < ICONS)
-        pxIconTwice(ICON[back], x + w / 2, y + (h - 3) / 2, f.ink);
-    else
-    {
-        const PxSprite s = PICTURE[back - ICONS];
-        pxSprite(s, x + (w - pxSpriteWidth(s)) / 2, y + (h - 3 - pxSpriteHeight(s)) / 2);
-    }
+    const PxSprite s = PICTURE[back];
+    pxSprite(s, x + w / 2 - pxSpriteWidth(s) / 2, y + (h - 3) / 2 - pxSpriteHeight(s) / 2, 0, f.ink);
     if (pressed)
         framePressed(x, y, w, h, f.ink);
 }
@@ -136,7 +131,10 @@ void pageMemory(const MemoryPage &p)
             const int size = ofPair ? 30 : 16, cx = x + W - 2 - size / 2, cy = y + H - 2 - size / 2;
             pxBox(cx - size / 2 - 1, cy - size / 2 - 1, size + 2, size + 2, 7, ofPair ? 9 : 6);
             pxBox(cx - size / 2, cy - size / 2, size, size, 0, ofPair ? 8 : 5);
-            ofPair ? pxIconTwice(IC_CHECK, cx, cy, 7) : pxIcon(IC_CHECK, cx, cy, 7);
+            if (ofPair)
+                pxSprite(SP_MEMORY_TICK, cx - 12, cy - 9);
+            else
+                pxIcon(IC_CHECK, cx, cy, 7);
         }
     }
 }

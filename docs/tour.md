@@ -4,7 +4,7 @@ Every part of [wakiepakie](../README.md), screen by screen. The clock speaks Swe
 
 ## The morning show
 
-When the alarm goes off, the frontlight fades up like a sunrise and the show starts. It keeps going, and gets wilder, until she's up.
+When the alarm goes off, the frontlight fades up like a sunrise and the show starts. It keeps going, and gets wilder, until she's up. If nobody touches the clock for 15 minutes, it gives up.
 
 | | | |
 |:---:|:---:|:---:|

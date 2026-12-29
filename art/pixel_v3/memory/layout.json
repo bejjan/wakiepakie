@@ -33,12 +33,12 @@
    46
   ],
   "talk_moa_surprised": [
-   41,
+   42,
    46
   ],
   "talk_moa_thinking": [
    42,
-   44
+   46
   ],
   "choose_dad": [
    40,
@@ -69,7 +69,7 @@
    46
   ],
   "end_moa_second": [
-   41,
+   42,
    46
   ],
   "end_star": [
@@ -119,6 +119,46 @@
   "win_star": [
    11,
    11
+  ],
+  "back_sun": [
+   30,
+   30
+  ],
+  "back_snow": [
+   30,
+   30
+  ],
+  "back_moon": [
+   28,
+   28
+  ],
+  "back_note": [
+   26,
+   26
+  ],
+  "back_leaf": [
+   27,
+   27
+  ],
+  "back_bug": [
+   28,
+   28
+  ],
+  "back_present": [
+   28,
+   27
+  ],
+  "back_cat": [
+   30,
+   29
+  ],
+  "back_heart": [
+   30,
+   27
+  ],
+  "tick": [
+   23,
+   18
   ]
  },
  "cards": {

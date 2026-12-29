@@ -103,6 +103,11 @@ static void drawAlmost(float cx, float cy, PxFont f)
     pxTextMid(f, text, cx, cy, paper());
 }
 
+static void drawCross(int cx, int cy, uint8_t ink)
+{
+    pxSprite(SP_MATHS_CROSS, cx - 11, cy - 11, 0, ink);
+}
+
 static void drawAnswers(const MathsAnswers &a, int y, int w, int h, int columns, int x0 = 10, int step = 46)
 {
     char text[MATHS_OPTIONS][4];
@@ -118,12 +123,12 @@ static void drawAnswers(const MathsAnswers &a, int y, int w, int h, int columns,
         if (i == a.wrong)
         {
             pxBox(x, top, w, h, pxInk(), 3);
-            pxIconTwice(IC_CLOSE, x + w / 2, top + h / 2, paper(), false);
+            drawCross(x + w / 2, top + h / 2, paper());
             continue;
         }
         if (a.tried >> i & 1)
         {
-            pxIconTwice(IC_CLOSE, x + w / 2, top + h / 2, pxInk(), false);
+            drawCross(x + w / 2, top + h / 2, pxInk());
             continue;
         }
         PxFace f = pxButton(x, top, w, h, i == a.lit ? PX_CHOSEN : PX_LIGHT, a.lit < 0 ? spot(i) : 0, true);
@@ -162,7 +167,7 @@ void pageMathsStart(const int cups[WAYS])
             for (int k = 0; k < 3; k++)
                 pxTextLarge(PX_TITLE, (const char *[]){"1", "+", "2"}[k], 20 + k * 11, middle, 1, f.ink);
         else if (i == WAY_BLITZ)
-            pxIconTwice(IC_BOLT, 31, middle, f.ink);
+            pxSprite(SP_MATHS_BOLT, 21, (int)middle - pxSpriteHeight(SP_MATHS_BOLT) / 2, f.ink);
         else // with a white edge between them
             pxSmallHead(CHAR_MOA, 40, middle + 3, 7), pxSmallHead(CHAR_DAD, 24, middle - 3, 7);
         const char *name = tr(GAMES[i].name);

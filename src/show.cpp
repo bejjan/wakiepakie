@@ -10,7 +10,8 @@
 //   Busig - I2 with an I3 strobe every ~6 s
 //   VILD! - I3 every ~4 s, and the shout cycles through all its lines
 //
-// It runs until she gets up: there's no timeout. Afterwards the clock shows
+// It runs until she gets up, but not to an empty house: after a quarter of an
+// hour without a tap or a shake it stops by itself. Afterwards the clock shows
 // the morning, even if it's still night by the clock (wokeUp()).
 //
 // This file is what happens; the drawings are in show_pages.cpp.
@@ -38,6 +39,7 @@ enum Phase : uint8_t
 };
 
 static Phase phase = PH_OFF;
+static unsigned long heardAt; // the latest sign of anybody: a tap, a shake, or the start
 static unsigned long phaseAt, lastBeat, lastHit, lastLight, hitFlashUntil;
 static int beat, hits, snoozes, light;
 static bool inverted;
@@ -45,6 +47,7 @@ static uint8_t userVolume;
 static int startHour;
 static int snoozeShown; // seconds left, as last drawn
 
+static const unsigned long ALONE_MS = 15UL * 60 * 1000;
 static const unsigned long PSST_MS = 20000;
 static const unsigned long SNOOZE_MS = 5UL * 60 * 1000;
 static const unsigned long HIGHFIVE_IDLE_MS = 20000;
@@ -160,6 +163,7 @@ void showStart()
     hits = 0;
     if (phase == PH_OFF)
         snoozes = 0;
+    heardAt = millis(); // (after a snooze, too)
     light = 0;
     lastLight = 0;
     if (sunriseLight)
@@ -255,6 +259,8 @@ static bool shakeTick()
     }
     if (step == shownStep && (!step || b.side == shownSide))
         return step;
+    if (step)
+        heardAt = millis();
     if (step && shownStep && millis() - turnedAt < TURN_MS)
         return true;
     shownStep = step, shownSide = b.side;
@@ -272,6 +278,14 @@ void showTick()
     if (shakeTick())
         return;
     now = millis(); // (a picture takes a while)
+
+    if (phase != PH_SNOOZE && phase != PH_DONE && now - heardAt > ALONE_MS)
+    {
+        Serial.println("Show: nobody here");
+        showStop();
+        goTo(homeScreen(), true);
+        return;
+    }
 
     // Sunrise light: fades up over ~30 s while the show runs.
     if (sunriseLight && phase != PH_SNOOZE && light < 63 && now - lastLight > 500)
@@ -353,6 +367,7 @@ void showTarget(uint8_t id)
 {
     if (shownStep)
         return; // her hands are all over it
+    heardAt = millis();
     switch (phase)
     {
     case PH_PSST:
